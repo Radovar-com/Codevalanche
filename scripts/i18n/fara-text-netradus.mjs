@@ -81,8 +81,9 @@ export const TIPARE = [
     nume: 'cod-intern',
     motiv: 'cod de eroare sau de stare pentru program (litere mici și „_”, fără spații); ecranul arată propoziția tradusă a codului',
     // Un cuvânt sau un cod ajuns ca atare în ecran nu mai este intern.
+    // Primul „:” sau „_” desparte o singură dată, ca un text lung să nu fie încercat în toate felurile.
     // Marcajele scurte (v, x, px și simbolul LinkedIn) rămân nemodificate.
-    potriveste: (id, afisate) => (!afisate?.has(id) || /^(?:v|x|px|in)$/u.test(textDin(id))) && /^[a-z][a-z0-9_]*(?:[:_][a-z0-9_{}…]*)*$/u.test(textDin(id)),
+    potriveste: (id, afisate) => (!afisate?.has(id) || /^(?:v|x|px|in)$/u.test(textDin(id))) && /^[a-z][a-z0-9]*(?:[:_][a-z0-9_:{}…]*)?$/u.test(textDin(id)),
   },
 ]
 

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url"
 import postcss from "postcss"
 import selectorParser from "postcss-selector-parser"
 import ts from "typescript"
+import { reperInregistrat } from "../disciplina/gard-nou.mjs"
 import { listFiles, REPO_ROOT } from "../ui-guard.mjs"
 
 const TOKEN_SHEET = "app/styles/ui-tokens.css"
@@ -317,8 +318,11 @@ function git(root, ...args) {
 }
 
 function previousBaseline(root, revision) {
-  const base = revision && !/^0+$/u.test(revision) ? revision : "HEAD"
-  const commit = git(root, "rev-parse", "--verify", "--end-of-options", base + "^{commit}")
+  const asked = git(root, "rev-parse", "--verify", "--end-of-options", (revision && !/^0+$/u.test(revision) ? revision : "HEAD") + "^{commit}")
+  // The inventory restarts only at a delivered commit named in config/rebazari-liste.json (a protected file).
+  // An older base is judged from that commit, and from there the inventory only shrinks.
+  const restart = reperInregistrat(root, "design-system", BASELINE_PATH)
+  const commit = restart && git(root, "merge-base", restart, asked) !== restart ? restart : asked
   const exists = git(root, "ls-tree", commit, "--", BASELINE_PATH)
   return exists ? parseBaseline(git(root, "show", commit + ":" + BASELINE_PATH)) : undefined
 }

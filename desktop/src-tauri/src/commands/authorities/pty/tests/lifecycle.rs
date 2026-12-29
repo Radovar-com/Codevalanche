@@ -16,7 +16,7 @@ fn a_new_authority_records_the_open_sessions_of_a_previous_instance_as_ended() {
                 cwd: "C:\\work",
                 workspace_root: "C:\\work",
                 workspace_id: None,
-                owner: json!({ "kind": "user" }),
+                owner: json!({ "kind": "user", "seam": "user_terminal_ui", "agentId": null, "agentLabel": null, "agentRunId": null }),
             },
         );
     }
@@ -49,7 +49,7 @@ fn an_ended_session_replays_from_its_attested_transcript() {
                 cwd: "C:\\work",
                 workspace_root: "C:\\work",
                 workspace_id: None,
-                owner: json!({ "kind": "user" }),
+                owner: json!({ "kind": "user", "seam": "user_terminal_ui", "agentId": null, "agentLabel": null, "agentRunId": null }),
             },
         );
         transcripts.append(session_id, output, produced);
@@ -127,7 +127,7 @@ fn an_ended_session_whose_last_frame_was_lost_still_replays_what_was_written() {
                 cwd: r"C:\work",
                 workspace_root: r"C:\work",
                 workspace_id: None,
-                owner: json!({ "kind": "user" }),
+                owner: json!({ "kind": "user", "seam": "user_terminal_ui", "agentId": null, "agentLabel": null, "agentRunId": null }),
             },
         );
         transcripts.append(session_id, written, written.len() as u64);

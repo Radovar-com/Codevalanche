@@ -58,6 +58,7 @@ export const CODEVALANCHE_MODEL_SOURCE_NAME_BY_DRIVER_ID: Record<CodevalanchePro
   zai: "Z.ai",
   moonshot: "Kimi",
   meta: "Meta",
+  openrouter: "OpenRouter",
   // Codevalanche's own engine is simply "Local"; another runtime is named.
   "creator-local": "",
   lmstudio: "LM Studio",

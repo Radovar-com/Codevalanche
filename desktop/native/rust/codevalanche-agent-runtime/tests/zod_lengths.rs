@@ -1,4 +1,4 @@
-//! Replays scripts/fn3/zod-length-oracle.mts for FN-2 and FN-3: zod 4 counts
+//! Replays the retired zod-length oracle for FN-2 and FN-3: zod 4 counts
 //! string lengths in code points, so an emoji counts once and a combining
 //! sequence counts per code point. Each value sits at the schema's limit or
 //! one past it; the Rust owner must take or refuse it exactly as zod does.

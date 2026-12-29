@@ -45,17 +45,17 @@ fn http_authority_rejects_wrong_scope_token_and_terminal_round_before_backend_ef
     let (runtime,round)=crate::runtime::fixture_ready_round(&entry,backend_port,"fixture-backend-token",&binding);
     let state=Arc::new(crate::AppState{config:crate::Config{port,engine_root:root.join("engine"),model_store_root:root.join("models")},
         token:"fixture-control-token".into(),identity:crate::ProcessIdentity::capture(crate::now_ms().unwrap(),1).unwrap(),
-        catalog:vec![entry.clone()],transfers:Mutex::new(Default::default()),runtime,round_claims:Mutex::new(registry(round,&entry,&binding)),
+        catalog:vec![entry.clone()],runtime,round_claims:Mutex::new(registry(round,&entry,&binding)),
         shutdown:AtomicBool::new(false),server:Arc::clone(&server)});
-    let handler_state=Arc::clone(&state);let handler=std::thread::spawn(move||for _ in 0..20{
+    let handler_state=Arc::clone(&state);let handler=std::thread::spawn(move||for _ in 0..16{
         let request=handler_state.server.recv().unwrap();
-        if matches!(request.url(),"/v1/chat/completions"|"/api/chat"){
+        if request.url()=="/v1/chat/completions"{
             assert!(unsupported_inference_route(&request),"omitting the raw owner hook must retain the fail-closed guard");
         }
         crate::handle_request(request,&handler_state);
     });
     let mut statuses=Vec::new();let agent=ureq::AgentBuilder::new().timeout(Duration::from_secs(3)).build();
-    for index in 0..20 {
+    for index in 0..16 {
         if index==3 {let guard=state.round_claims.lock().unwrap().release(&"a".repeat(32),None,None).unwrap();drop(guard);}
         if index==10 {
             let guard=state.runtime.round_lease_bound(&entry,&state.config.model_store_root,&state.config.engine_root,1,&binding.to_string()).unwrap();
@@ -64,20 +64,20 @@ fn http_authority_rejects_wrong_scope_token_and_terminal_round_before_backend_ef
             assert!(registry.publish(&"b".repeat(32),&scope,guard,Reply{token:"fixture-lease-b".into(),binding:binding.clone(),
                 model_id:entry.model_id.clone(),artifact_sha256:entry.sha256.clone(),loaded_generation:1}).is_ok());
         }
-        let mut observed=binding.clone();if [2,14,18].contains(&index){observed["contextWindowTokens"]=json!(16384);}
-        let route=match index{4|10=>"/v1/messages",5|12..=15=>"/v1/chat/completions",6|16..=19=>"/api/chat",7=>"/api/generate",9|11=>"/v1/messages/count_tokens",_=>"/v1/responses"};
+        let mut observed=binding.clone();if [2,14].contains(&index){observed["contextWindowTokens"]=json!(16384);}
+        let route=match index{4|10=>"/v1/messages",5|6|12..=15=>"/v1/chat/completions",7=>"/api/generate",9|11=>"/v1/messages/count_tokens",_=>"/v1/responses"};
         let result=agent.post(&format!("http://127.0.0.1:{port}{route}"))
             .set("Authorization","Bearer fixture-control-token").set("Content-Type","application/json")
-            .set("X-Codevalanche-Round-Contract",if index==8{"future"}else{"v1"}).set("X-Codevalanche-Round-Acquisition-Id",&if index==15||index==19{"c".repeat(32)}else if index>=10{"b".repeat(32)}else{"a".repeat(32)})
-            .set("X-Codevalanche-Round-Lease-Token",if [1,13,17].contains(&index){"wrong-token"}else if index>=10{"fixture-lease-b"}else{"fixture-lease-token"})
+            .set("X-Codevalanche-Round-Contract",if index==8{"future"}else{"v1"}).set("X-Codevalanche-Round-Acquisition-Id",&if index==15{"c".repeat(32)}else if index>=10{"b".repeat(32)}else{"a".repeat(32)})
+            .set("X-Codevalanche-Round-Lease-Token",if [1,13].contains(&index){"wrong-token"}else if index>=10{"fixture-lease-b"}else{"fixture-lease-token"})
             .set("X-Codevalanche-Instance-Binding",&observed.to_string())
             .send_string(&if index==4||index>=9 {json!({"model":entry.tag,"messages":[{"role":"user","content":"task"}],"max_tokens":16,"stream":false})}
                 else{json!({"model":entry.tag,"input":"task","stream":false})}.to_string());
         statuses.push(match result {Ok(reply)=>reply.status(),Err(ureq::Error::Status(status,_))=>status,Err(error)=>panic!("{error}")});
     }
     handler.join().unwrap();done.store(true,Ordering::Release);backend_thread.join().unwrap();state.runtime.stop();
-    assert_eq!(statuses,vec![200,403,409,409,409,409,409,501,400,409,200,200,200,403,409,409,200,403,409,409],"backend calls={}",calls.load(Ordering::Acquire));
-    assert_eq!(calls.load(Ordering::Acquire),5,"only valid Responses, Messages, count_tokens (/tokenize), raw OpenAI and native calls reach the backend");
+    assert_eq!(statuses,vec![200,403,409,409,409,409,409,501,400,409,200,200,200,403,409,409],"backend calls={}",calls.load(Ordering::Acquire));
+    assert_eq!(calls.load(Ordering::Acquire),4,"only valid Responses, Messages, count_tokens (/tokenize) and raw OpenAI calls reach the backend");
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn http_round_release_cancels_admitted_output_before_any_tool_is_published(){
     let root=std::env::temp_dir().join(crate::mint_id("l3-round-cancel"));
     if std::env::var("L3_CANCEL_HTTP_CHILD").as_deref()!=Ok("1") {
         std::fs::create_dir_all(&root).unwrap();
-        for protocol in ["responses","messages","openai","native"] {for phase in ["headers","body"] {
+        for protocol in ["responses","messages","openai"] {for phase in ["headers","body"] {
         let child_root=root.join(format!("{protocol}-{phase}"));std::fs::create_dir_all(&child_root).unwrap();
         let output=std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact","round_rpc::request_authority::tests::http_round_release_cancels_admitted_output_before_any_tool_is_published","--nocapture"])
@@ -100,7 +100,6 @@ fn http_round_release_cancels_admitted_output_before_any_tool_is_published(){
     let root=std::path::PathBuf::from(std::env::var("L3_AUTHORITY_ROOT").unwrap());
     let messages=std::env::var("L3_GATE_PROTOCOL").as_deref()==Ok("messages");
     let openai=std::env::var("L3_GATE_PROTOCOL").as_deref()==Ok("openai");
-    let native=std::env::var("L3_GATE_PROTOCOL").as_deref()==Ok("native");
     let held_body=std::env::var("L3_BUFFERED_PHASE").as_deref()==Ok("body");
     struct HeldBody{prefix:std::io::Cursor<Vec<u8>>,reply:std::io::Cursor<Vec<u8>>,entered:Option<std::sync::mpsc::Sender<()>>,resume:std::sync::mpsc::Receiver<()>}
     impl std::io::Read for HeldBody{fn read(&mut self,buf:&mut[u8])->std::io::Result<usize>{
@@ -135,17 +134,17 @@ fn http_round_release_cancels_admitted_output_before_any_tool_is_published(){
     let entry=entry();let binding=binding();let(runtime,round)=crate::runtime::fixture_ready_round(&entry,backend_port,"fixture-backend-token",&binding);
     let state=Arc::new(crate::AppState{config:crate::Config{port,engine_root:root.join("engine"),model_store_root:root.join("models")},
         token:"fixture-control-token".into(),identity:crate::ProcessIdentity::capture(crate::now_ms().unwrap(),1).unwrap(),catalog:vec![entry.clone()],
-        transfers:Mutex::new(Default::default()),runtime,round_claims:Mutex::new(registry(round,&entry,&binding)),shutdown:AtomicBool::new(false),server:Arc::clone(&server)});
+        runtime,round_claims:Mutex::new(registry(round,&entry,&binding)),shutdown:AtomicBool::new(false),server:Arc::clone(&server)});
     let handler_state=Arc::clone(&state);let handler=std::thread::spawn(move||{let mut jobs=Vec::new();for _ in 0..2{
         let request=handler_state.server.recv().unwrap();let state=Arc::clone(&handler_state);jobs.push(std::thread::spawn(move||crate::handle_request(request,&state)));
     }for job in jobs{job.join().unwrap();}});
     let client=std::thread::spawn(move||{
-        let route=if messages{"/v1/messages"}else if openai{"/v1/chat/completions"}else if native{"/api/chat"}else{"/v1/responses"};
+        let route=if messages{"/v1/messages"}else if openai{"/v1/chat/completions"}else{"/v1/responses"};
         let response=ureq::AgentBuilder::new().timeout(Duration::from_secs(3)).build().post(&format!("http://127.0.0.1:{port}{route}"))
             .set("Authorization","Bearer fixture-control-token").set("Content-Type","application/json")
             .set("X-Codevalanche-Round-Contract","v1").set("X-Codevalanche-Round-Acquisition-Id",&"a".repeat(32))
             .set("X-Codevalanche-Round-Lease-Token","fixture-lease-token").set("X-Codevalanche-Instance-Binding",&binding.to_string())
-            .send_string(&if messages||openai||native{json!({"model":entry.tag,"messages":[{"role":"user","content":"task"}],"max_tokens":16,"stream":false})}
+            .send_string(&if messages||openai{json!({"model":entry.tag,"messages":[{"role":"user","content":"task"}],"max_tokens":16,"stream":false})}
                 else{json!({"model":entry.tag,"input":"task","stream":false})}.to_string());
         let response=match response{Ok(response)=>response,Err(ureq::Error::Status(_,response))=>response,Err(error)=>panic!("{error}")};
         (response.status(),response.into_string().unwrap())
@@ -170,7 +169,7 @@ fn streaming_round_release_cancels_upstream_without_publishing_tool_done(){
     let root=std::env::temp_dir().join(crate::mint_id("l3-round-stream"));
     if std::env::var("L3_STREAM_HTTP_CHILD").as_deref()!=Ok("1") {
         std::fs::create_dir_all(&root).unwrap();
-        for protocol in ["responses","messages","openai","native"] {for phase in ["headers","body"] {
+        for protocol in ["responses","messages","openai"] {for phase in ["headers","body"] {
         let child_root=root.join(format!("{protocol}-{phase}"));std::fs::create_dir_all(&child_root).unwrap();
         let output=std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact","round_rpc::request_authority::tests::streaming_round_release_cancels_upstream_without_publishing_tool_done","--nocapture"])
@@ -190,7 +189,6 @@ fn streaming_round_release_cancels_upstream_without_publishing_tool_done(){
     let root=std::path::PathBuf::from(std::env::var("L3_AUTHORITY_ROOT").unwrap());
     let messages=std::env::var("L3_GATE_PROTOCOL").as_deref()==Ok("messages");
     let openai=std::env::var("L3_GATE_PROTOCOL").as_deref()==Ok("openai");
-    let native=std::env::var("L3_GATE_PROTOCOL").as_deref()==Ok("native");
     let held_headers=std::env::var("L3_STREAM_PHASE").as_deref()==Ok("headers");
     let backend=Arc::new(tiny_http::Server::http(("127.0.0.1",0)).unwrap());let backend_port=backend.server_addr().to_ip().unwrap().port();
     let(entered_tx,entered_rx)=std::sync::mpsc::channel();let(resume_tx,resume_rx)=std::sync::mpsc::channel();
@@ -199,9 +197,9 @@ fn streaming_round_release_cancels_upstream_without_publishing_tool_done(){
         let mut request=backend.recv_timeout(Duration::from_secs(3)).unwrap().unwrap();
         let mut upstream_body=String::new();request.as_reader().read_to_string(&mut upstream_body).unwrap();
         let upstream:Value=serde_json::from_str(&upstream_body).unwrap();
-        let first=format!("data: {}\n\n: {}\n\n",if native{json!({"choices":[{"delta":{"content":"native-prefix"}}]})}else{json!({"choices":[{"delta":{"tool_calls":[
+        let first=format!("data: {}\n\n: {}\n\n",json!({"choices":[{"delta":{"tool_calls":[
             {"index":0,"id":"call","type":"function","function":{"name":"fixture_tool","arguments":"{}"}},
-            {"index":1,"id":"call2","type":"function","function":{"name":"second_tool","arguments":"{}"}}]}}]})}," ".repeat(16384));
+            {"index":1,"id":"call2","type":"function","function":{"name":"second_tool","arguments":"{}"}}]}}]})," ".repeat(16384));
         let model_thread=std::thread::spawn(move||{
             if held_headers{
                 entered_tx.send(()).unwrap();resume_rx.recv_timeout(Duration::from_secs(3)).unwrap();
@@ -229,15 +227,15 @@ fn streaming_round_release_cancels_upstream_without_publishing_tool_done(){
     let server=Arc::new(tiny_http::Server::http(("127.0.0.1",0)).unwrap());let port=server.server_addr().to_ip().unwrap().port();let entry=entry();let binding=binding();
     let(runtime,round)=crate::runtime::fixture_ready_round(&entry,backend_port,"fixture-backend-token",&binding);
     let state=Arc::new(crate::AppState{config:crate::Config{port,engine_root:root.join("engine"),model_store_root:root.join("models")},token:"fixture-control-token".into(),
-        identity:crate::ProcessIdentity::capture(crate::now_ms().unwrap(),1).unwrap(),catalog:vec![entry.clone()],transfers:Mutex::new(Default::default()),runtime,
+        identity:crate::ProcessIdentity::capture(crate::now_ms().unwrap(),1).unwrap(),catalog:vec![entry.clone()],runtime,
         round_claims:Mutex::new(registry(round,&entry,&binding)),shutdown:AtomicBool::new(false),server:Arc::clone(&server)});
     let handler_state=Arc::clone(&state);let handler=std::thread::spawn(move||{let mut jobs=Vec::new();for _ in 0..2{
         let request=handler_state.server.recv().unwrap();let state=Arc::clone(&handler_state);jobs.push(std::thread::spawn(move||crate::handle_request(request,&state)));
     }for job in jobs{job.join().unwrap();}});
-    let client=std::thread::spawn(move||{let result=ureq::AgentBuilder::new().timeout(Duration::from_secs(3)).build().post(&format!("http://127.0.0.1:{port}{}",if messages{"/v1/messages"}else if openai{"/v1/chat/completions"}else if native{"/api/chat"}else{"/v1/responses"}))
+    let client=std::thread::spawn(move||{let result=ureq::AgentBuilder::new().timeout(Duration::from_secs(3)).build().post(&format!("http://127.0.0.1:{port}{}",if messages{"/v1/messages"}else if openai{"/v1/chat/completions"}else{"/v1/responses"}))
         .set("Authorization","Bearer fixture-control-token").set("Content-Type","application/json").set("X-Codevalanche-Round-Contract","v1")
         .set("X-Codevalanche-Round-Acquisition-Id",&"a".repeat(32)).set("X-Codevalanche-Round-Lease-Token","fixture-lease-token")
-        .set("X-Codevalanche-Instance-Binding",&binding.to_string()).send_string(&if messages||openai||native{json!({"model":entry.tag,"messages":[{"role":"user","content":"task"}],"max_tokens":16,"stream":true})}
+        .set("X-Codevalanche-Instance-Binding",&binding.to_string()).send_string(&if messages||openai{json!({"model":entry.tag,"messages":[{"role":"user","content":"task"}],"max_tokens":16,"stream":true})}
             else{json!({"model":entry.tag,"input":"task","stream":true})}.to_string())
         ;let response=match result{Ok(response)=>response,Err(ureq::Error::Status(_,response))=>response,Err(error)=>panic!("{error}")};
         (response.status(),response.into_string().unwrap())});
@@ -252,9 +250,8 @@ fn streaming_round_release_cancels_upstream_without_publishing_tool_done(){
     assert_eq!(state.runtime.snapshot(1)["activeRequests"],0,"retired stream reader must release custody");state.runtime.stop();
     assert!(cancelled.load(Ordering::Acquire));assert!(wire.contains("round_request_cancelled"),"{wire}");
     if held_headers{assert_eq!(status,409,"cancellation before stream headers retains HTTP refusal: {wire}");}
-    else{assert_eq!(status,200);assert!(wire.contains(if messages{"event: error"}else if openai||native{"\"error\""}else{"response.failed"}),"{wire}");}
+    else{assert_eq!(status,200);assert!(wire.contains(if messages{"event: error"}else if openai{"\"error\""}else{"response.failed"}),"{wire}");}
     if openai{assert!(!wire.contains("tool_calls")&&!wire.contains("[DONE]")&&!wire.contains("finish_reason"),"cancelled raw stream cannot publish tool or success: {wire}");}
-    if native{assert!(!wire.contains("done_reason")&&!wire.contains("tool_calls"),"cancelled native stream cannot publish success: {wire}");}
     if messages{assert!(!wire.contains("message_stop")&&!wire.contains("content_block_stop")&&!wire.contains("tool_use"),"cancelled Messages cannot publish tool completion or terminal success: {wire}");}
     assert!(!wire.contains("response.function_call_arguments.done")&&!wire.contains("response.custom_tool_call_input.done"),"{wire}");
 }

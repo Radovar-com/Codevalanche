@@ -1,4 +1,6 @@
 use super::{check, Result};
+use codevalanche_contained_fs::hard_link;
+use codevalanche_conversations::canonical_turns::is_stage;
 use codevalanche_projects::context::{valid_tenant, valid_workspace_id};
 use codevalanche_settings_domain::SettingsEnvironment;
 use std::{
@@ -8,6 +10,7 @@ use std::{
 
 pub const WORK: &str = ".creator-workspaces";
 pub const SETTINGS: &str = SettingsEnvironment::PROFILE_FILE;
+const LEDGER: &str = "turns.jsonl";
 pub const META: &[&str] = &[
     "workspace.json",
     "conversations.json",
@@ -40,7 +43,14 @@ pub fn plain(meta: &fs::Metadata) -> Result<()> {
 pub fn regular(path: &Path) -> Result<()> {
     let meta = fs::symlink_metadata(path)?;
     plain(&meta)?;
-    check(meta.is_file() && codevalanche_contained_fs::hard_link::link_count(path)? == 1)
+    // A turn ledger that an older version was publishing when it stopped kept the name it was staged under.
+    // Opening its conversation drops that name; a copy only reads, and leaves the source as it is.
+    check(
+        meta.is_file()
+            && (hard_link::link_count(path)? == 1
+                || (path.file_name().is_some_and(|name| name == LEDGER)
+                    && hard_link::staged_twin(path, is_stage)?.is_some())),
+    )
 }
 
 fn segment(s: &str) -> bool {
@@ -108,7 +118,7 @@ pub fn allowed(name: &str) -> bool {
     match parts.as_slice() {
         [WORK, tenant, ".creator-private", "studio-ui-state.json"]
         | [WORK, tenant, "studio-ui-state.json"] => valid_tenant(tenant),
-        ["context-os", "conversation-turn-ledgers-v1", a, b, c, "turns.jsonl"] => {
+        ["context-os", "conversation-turn-ledgers-v1", a, b, c, LEDGER] => {
             [a, b, c].iter().all(|k| hex(k, 64))
         }
         ["generated-images", file] => file.split_once('.').is_some_and(|(stem, ext)| {

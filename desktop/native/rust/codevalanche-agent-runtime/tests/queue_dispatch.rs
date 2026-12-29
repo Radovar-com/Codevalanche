@@ -1,5 +1,5 @@
 // The background prompt-queue dispatch's pure parts replay the Node oracle
-// (scripts/fn3/queue-dispatch-oracle.mts): preparation, claim identity and the
+// (the retired queue-dispatch oracle): preparation, claim identity and the
 // claim settlement key; and the queue ledger files read as scheduling hints.
 use codevalanche_agent_runtime::workspace::{queue_dispatch as d, queue_ledger_files as files};
 use serde_json::{json, Value};

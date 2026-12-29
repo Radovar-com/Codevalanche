@@ -424,4 +424,32 @@ mod newer_codex_auth_fields {
         let bytes = document(json!({"bedrock_access_keys":{"access_key_id":"x"}}), json!({}));
         assert_eq!(inspect_codex_auth_bytes(&bytes, 1_800_000_000_000), CodexAuthState::Invalid);
     }
+
+    #[test]
+    fn an_api_key_beside_the_chatgpt_sign_in_is_refused() {
+        let bytes = document(json!({"OPENAI_API_KEY":"sk-x"}), json!({}));
+        assert_eq!(inspect_codex_auth_bytes(&bytes, 1_800_000_000_000), CodexAuthState::Invalid);
+    }
+
+    #[test]
+    fn a_personal_access_token_beside_the_chatgpt_sign_in_is_refused() {
+        let bytes = document(json!({"personal_access_token":"pat"}), json!({}));
+        assert_eq!(inspect_codex_auth_bytes(&bytes, 1_800_000_000_000), CodexAuthState::Invalid);
+    }
+
+    #[test]
+    fn a_sign_in_without_its_refresh_token_is_refused() {
+        let mut doc: Value = serde_json::from_slice(&document(json!({}), json!({}))).unwrap();
+        assert!(doc["tokens"].as_object_mut().unwrap().remove("refresh_token").is_some());
+        let bytes = serde_json::to_vec(&doc).unwrap();
+        assert_eq!(inspect_codex_auth_bytes(&bytes, 1_800_000_000_000), CodexAuthState::Invalid);
+    }
+
+    #[test]
+    fn the_other_credential_kinds_and_a_malformed_refresh_date_are_refused() {
+        for extra in [json!({"agent_identity":{"id":"x"}}), json!({"bedrock_api_key":"x"}), json!({"last_refresh":"ieri"})] {
+            let bytes = document(extra.clone(), json!({}));
+            assert_eq!(inspect_codex_auth_bytes(&bytes, 1_800_000_000_000), CodexAuthState::Invalid, "{extra}");
+        }
+    }
 }

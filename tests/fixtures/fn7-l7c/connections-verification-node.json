@@ -17,7 +17,11 @@
    "defaultBaseUrl": "https://generativelanguage.googleapis.com",
    "modelDiscovery": "gemini_models"
   },
-  "openrouter": null,
+  "openrouter": {
+   "kind": "remote_api",
+   "defaultBaseUrl": "https://openrouter.ai/api/v1",
+   "modelDiscovery": "static"
+  },
   "deepseek": {
    "kind": "remote_api",
    "defaultBaseUrl": "https://api.deepseek.com/v1",
@@ -883,28 +887,40 @@
      "unused": 0
     },
     {
-     "status": 409,
-     "body": "{\"ok\":false,\"error\":\"connection_verification_unavailable\"}",
-     "fetches": [],
-     "unused": 1
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000007\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openrouter\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000007\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred7\",\"version\":\"v1\"},\"activationId\":\"act7r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"c0a95f7705e5b119d24433c59b7dd176cc97e09e329828d7c8378aef81a7dac4\",\"observationGeneration\":1},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "headers": {
+        "authorization": "Bearer synthetic-secret-7-r1"
+       },
+       "method": "GET",
+       "url": "https://openrouter.ai/api/v1/models",
+       "cache": "no-store",
+       "redirect": "error"
+      }
+     ],
+     "unused": 0,
+     "changed": "OpenRouter is a connection of its own now, so its key can be checked"
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"loading\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":1},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"loading\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":2},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
      "fetches": [],
      "unused": 0
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"catalogState\":\"loading\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai-compatible-cloud\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred4\",\"version\":\"v1\"},\"activationId\":\"act4r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"cloud-b1bdfcb95d6a6fe60b9198b84745c5cb0943efcb8b728915ae331782723100b6\"},\"authorityGeneration\":\"6c7b6dc82335caf91066a6462ed4808e970f36d8d58d42397363a8c3654d7af9\",\"observationGeneration\":2},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"catalogState\":\"loading\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai-compatible-cloud\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred4\",\"version\":\"v1\"},\"activationId\":\"act4r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"cloud-b1bdfcb95d6a6fe60b9198b84745c5cb0943efcb8b728915ae331782723100b6\"},\"authorityGeneration\":\"6c7b6dc82335caf91066a6462ed4808e970f36d8d58d42397363a8c3654d7af9\",\"observationGeneration\":3},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
      "fetches": [],
      "unused": 0
     },
     {
-     "status": 409,
-     "body": "{\"ok\":false,\"error\":\"connection_verification_unavailable\"}",
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000007\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openrouter\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000007\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred7\",\"version\":\"v1\"},\"activationId\":\"act7r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"c0a95f7705e5b119d24433c59b7dd176cc97e09e329828d7c8378aef81a7dac4\",\"observationGeneration\":4},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
      "fetches": [],
-     "unused": 0
+     "unused": 0,
+     "changed": "OpenRouter is a connection of its own now, so its key can be checked"
     },
     {
      "answer": {
@@ -914,19 +930,20 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"error\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":3},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"loading\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":5},\"receipt\":{\"state\":\"inconclusive\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
-       "url": "https://api.openai.com/v1/models",
-       "method": "GET",
        "headers": {
         "authorization": "Bearer synthetic-secret-1-r1"
        },
-       "redirect": "error",
-       "cache": "no-store"
+       "method": "GET",
+       "url": "https://api.openai.com/v1/models",
+       "cache": "no-store",
+       "redirect": "error"
       }
      ],
-     "unused": 0
+     "unused": 0,
+     "changed": "a provider that did not answer says nothing about the key: inconclusive, not failed"
     },
     {
      "answer": {
@@ -942,7 +959,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":4},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":6},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -958,7 +975,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":5},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":7},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
      "fetches": [],
      "unused": 0
     }
@@ -1811,7 +1828,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":6},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":8},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -1827,7 +1844,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":7},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":9},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -1843,51 +1860,19 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":8},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":10},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
      "fetches": [],
      "unused": 0
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000008\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"deepseek\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000008\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred8\",\"version\":\"v1\"},\"activationId\":\"act8r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"90c9e3dd5ce5faaf03cb89f7daad9e51661cb5bc15ac3ff98ea7b5707881941b\",\"observationGeneration\":9},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000008\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"deepseek\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000008\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred8\",\"version\":\"v1\"},\"activationId\":\"act8r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"90c9e3dd5ce5faaf03cb89f7daad9e51661cb5bc15ac3ff98ea7b5707881941b\",\"observationGeneration\":11},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.deepseek.com/v1/models",
        "method": "GET",
        "headers": {
         "authorization": "Bearer synthetic-secret-8-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":10},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://api.openai.com/v1/models",
-       "method": "GET",
-       "headers": {
-        "authorization": "Bearer synthetic-secret-1-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":11},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://api.openai.com/v1/models",
-       "method": "GET",
-       "headers": {
-        "authorization": "Bearer synthetic-secret-1-r1"
        },
        "redirect": "error",
        "cache": "no-store"
@@ -1913,19 +1898,20 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":13},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":13},\"receipt\":{\"state\":\"inconclusive\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
-       "url": "https://api.openai.com/v1/models",
-       "method": "GET",
        "headers": {
         "authorization": "Bearer synthetic-secret-1-r1"
        },
-       "redirect": "error",
-       "cache": "no-store"
+       "method": "GET",
+       "url": "https://api.openai.com/v1/models",
+       "cache": "no-store",
+       "redirect": "error"
       }
      ],
-     "unused": 0
+     "unused": 0,
+     "changed": "a provider that did not answer says nothing about the key: inconclusive, not failed"
     },
     {
      "status": 200,
@@ -1945,7 +1931,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":15},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":15},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -2073,7 +2059,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":23},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":23},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -2089,7 +2075,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":24},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":24},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -2105,7 +2091,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":25},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":25},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -2153,7 +2139,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":28},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":28},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -2185,7 +2171,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":30},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":30},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -2233,7 +2219,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":33},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":33},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -2265,7 +2251,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":35},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":35},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -2278,6 +2264,39 @@
       }
      ],
      "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":36},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://api.openai.com/v1/models",
+       "method": "GET",
+       "headers": {
+        "authorization": "Bearer synthetic-secret-1-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":37},\"receipt\":{\"state\":\"inconclusive\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "headers": {
+        "authorization": "Bearer synthetic-secret-1-r1"
+       },
+       "method": "GET",
+       "url": "https://api.openai.com/v1/models",
+       "cache": "no-store",
+       "redirect": "error"
+      }
+     ],
+     "unused": 0,
+     "changed": "a provider that did not answer says nothing about the key, and the list already read stays"
     }
    ]
   },
@@ -2983,7 +3002,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":36},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":38},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.anthropic.com/v1/models",
@@ -3000,7 +3019,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":37},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":39},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.anthropic.com/v1/models",
@@ -3014,40 +3033,6 @@
       },
       {
        "url": "https://api.anthropic.com/v1/models?after_id=claude-a",
-       "method": "GET",
-       "headers": {
-        "anthropic-version": "2023-06-01",
-        "x-api-key": "synthetic-secret-2-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":38},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://api.anthropic.com/v1/models",
-       "method": "GET",
-       "headers": {
-        "anthropic-version": "2023-06-01",
-        "x-api-key": "synthetic-secret-2-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":39},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://api.anthropic.com/v1/models",
        "method": "GET",
        "headers": {
         "anthropic-version": "2023-06-01",
@@ -3089,43 +3074,43 @@
        },
        "redirect": "error",
        "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":42},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://api.anthropic.com/v1/models",
+       "method": "GET",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "synthetic-secret-2-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":43},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://api.anthropic.com/v1/models",
+       "method": "GET",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "synthetic-secret-2-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
       },
       {
        "url": "https://api.anthropic.com/v1/models?after_id=c1",
-       "method": "GET",
-       "headers": {
-        "anthropic-version": "2023-06-01",
-        "x-api-key": "synthetic-secret-2-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":42},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://api.anthropic.com/v1/models",
-       "method": "GET",
-       "headers": {
-        "anthropic-version": "2023-06-01",
-        "x-api-key": "synthetic-secret-2-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":43},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://api.anthropic.com/v1/models",
        "method": "GET",
        "headers": {
         "anthropic-version": "2023-06-01",
@@ -3150,23 +3135,13 @@
        },
        "redirect": "error",
        "cache": "no-store"
-      },
-      {
-       "url": "https://api.anthropic.com/v1/models?after_id=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-       "method": "GET",
-       "headers": {
-        "anthropic-version": "2023-06-01",
-        "x-api-key": "synthetic-secret-2-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
       }
      ],
      "unused": 0
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":45},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":45},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.anthropic.com/v1/models",
@@ -3196,6 +3171,50 @@
        "cache": "no-store"
       },
       {
+       "url": "https://api.anthropic.com/v1/models?after_id=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "method": "GET",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "synthetic-secret-2-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":47},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://api.anthropic.com/v1/models",
+       "method": "GET",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "synthetic-secret-2-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":48},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://api.anthropic.com/v1/models",
+       "method": "GET",
+       "headers": {
+        "anthropic-version": "2023-06-01",
+        "x-api-key": "synthetic-secret-2-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      },
+      {
        "url": "https://api.anthropic.com/v1/models?after_id=a+b%26c%3Dd%2F%C3%A9",
        "method": "GET",
        "headers": {
@@ -3210,7 +3229,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000005\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"zai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000005\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred5\",\"version\":\"v1\"},\"activationId\":\"act5r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"c58cae2cfea56c095c053ab3f3f76f3d20402a16970eddad115a874191394e09\",\"observationGeneration\":47},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000005\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"zai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000005\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred5\",\"version\":\"v1\"},\"activationId\":\"act5r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"c58cae2cfea56c095c053ab3f3f76f3d20402a16970eddad115a874191394e09\",\"observationGeneration\":49},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.z.ai/api/anthropic/v1/models",
@@ -3226,7 +3245,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000006\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"grok\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000006\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred6\",\"version\":\"v1\"},\"activationId\":\"act6r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"1a3639c4122849ae175180cbb148ba2f005c38667e0ae668ca3d5017d6c8995e\",\"observationGeneration\":48},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000006\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"grok\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000006\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred6\",\"version\":\"v1\"},\"activationId\":\"act6r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"1a3639c4122849ae175180cbb148ba2f005c38667e0ae668ca3d5017d6c8995e\",\"observationGeneration\":50},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.x.ai/v1/models",
@@ -3835,7 +3854,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":49},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":51},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://generativelanguage.googleapis.com/v1beta/models",
@@ -3851,7 +3870,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":50},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":52},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://generativelanguage.googleapis.com/v1beta/models",
@@ -3876,48 +3895,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":51},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://generativelanguage.googleapis.com/v1beta/models",
-       "method": "GET",
-       "headers": {
-        "x-goog-api-key": "synthetic-secret-3-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":52},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://generativelanguage.googleapis.com/v1beta/models",
-       "method": "GET",
-       "headers": {
-        "x-goog-api-key": "synthetic-secret-3-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      },
-      {
-       "url": "https://generativelanguage.googleapis.com/v1beta/models?pageToken=p",
-       "method": "GET",
-       "headers": {
-        "x-goog-api-key": "synthetic-secret-3-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":53},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":53},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://generativelanguage.googleapis.com/v1beta/models",
@@ -3937,6 +3915,15 @@
      "fetches": [
       {
        "url": "https://generativelanguage.googleapis.com/v1beta/models",
+       "method": "GET",
+       "headers": {
+        "x-goog-api-key": "synthetic-secret-3-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      },
+      {
+       "url": "https://generativelanguage.googleapis.com/v1beta/models?pageToken=p",
        "method": "GET",
        "headers": {
         "x-goog-api-key": "synthetic-secret-3-r1"
@@ -3966,6 +3953,38 @@
     {
      "status": 200,
      "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":56},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://generativelanguage.googleapis.com/v1beta/models",
+       "method": "GET",
+       "headers": {
+        "x-goog-api-key": "synthetic-secret-3-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":57},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://generativelanguage.googleapis.com/v1beta/models",
+       "method": "GET",
+       "headers": {
+        "x-goog-api-key": "synthetic-secret-3-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":58},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://generativelanguage.googleapis.com/v1beta/models",
@@ -41917,38 +41936,6 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai-compatible-cloud\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred4\",\"version\":\"v1\"},\"activationId\":\"act4r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"cloud-b1bdfcb95d6a6fe60b9198b84745c5cb0943efcb8b728915ae331782723100b6\"},\"authorityGeneration\":\"6c7b6dc82335caf91066a6462ed4808e970f36d8d58d42397363a8c3654d7af9\",\"observationGeneration\":57},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://api.example.com/v1/models",
-       "method": "GET",
-       "headers": {
-        "authorization": "Bearer synthetic-secret-4-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai-compatible-cloud\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred4\",\"version\":\"v1\"},\"activationId\":\"act4r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"cloud-b1bdfcb95d6a6fe60b9198b84745c5cb0943efcb8b728915ae331782723100b6\"},\"authorityGeneration\":\"6c7b6dc82335caf91066a6462ed4808e970f36d8d58d42397363a8c3654d7af9\",\"observationGeneration\":58},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://api.example.com/v1/models",
-       "method": "GET",
-       "headers": {
-        "authorization": "Bearer synthetic-secret-4-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
      "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai-compatible-cloud\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred4\",\"version\":\"v1\"},\"activationId\":\"act4r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"cloud-b1bdfcb95d6a6fe60b9198b84745c5cb0943efcb8b728915ae331782723100b6\"},\"authorityGeneration\":\"6c7b6dc82335caf91066a6462ed4808e970f36d8d58d42397363a8c3654d7af9\",\"observationGeneration\":59},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
@@ -41997,7 +41984,39 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":62},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai-compatible-cloud\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred4\",\"version\":\"v1\"},\"activationId\":\"act4r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"cloud-b1bdfcb95d6a6fe60b9198b84745c5cb0943efcb8b728915ae331782723100b6\"},\"authorityGeneration\":\"6c7b6dc82335caf91066a6462ed4808e970f36d8d58d42397363a8c3654d7af9\",\"observationGeneration\":62},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://api.example.com/v1/models",
+       "method": "GET",
+       "headers": {
+        "authorization": "Bearer synthetic-secret-4-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai-compatible-cloud\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred4\",\"version\":\"v1\"},\"activationId\":\"act4r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"cloud-b1bdfcb95d6a6fe60b9198b84745c5cb0943efcb8b728915ae331782723100b6\"},\"authorityGeneration\":\"6c7b6dc82335caf91066a6462ed4808e970f36d8d58d42397363a8c3654d7af9\",\"observationGeneration\":63},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://api.example.com/v1/models",
+       "method": "GET",
+       "headers": {
+        "authorization": "Bearer synthetic-secret-4-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":64},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -42035,7 +42054,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"catalogState\":\"loading\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai-compatible-cloud\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"configRevision\":2,\"credentialRef\":{\"credentialId\":\"cred4\",\"version\":\"v2\"},\"activationId\":\"act4r2\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"cloud-b6d4fadfe6bb2aadd3aa64a361b88f58054603648d3495deb21a57f2c481a833\"},\"authorityGeneration\":\"6c1ffc53f937aa9badb62ada06eb3019d29d986f7a6870c762ebbcf0700d1f3e\",\"observationGeneration\":64},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"catalogState\":\"loading\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai-compatible-cloud\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000004\",\"configRevision\":2,\"credentialRef\":{\"credentialId\":\"cred4\",\"version\":\"v2\"},\"activationId\":\"act4r2\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"cloud-b6d4fadfe6bb2aadd3aa64a361b88f58054603648d3495deb21a57f2c481a833\"},\"authorityGeneration\":\"6c1ffc53f937aa9badb62ada06eb3019d29d986f7a6870c762ebbcf0700d1f3e\",\"observationGeneration\":65},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
      "fetches": [],
      "unused": 0
     },
@@ -43000,7 +43019,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":70},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":67},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.anthropic.com/v1/models",
@@ -43027,7 +43046,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":71},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":68},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.anthropic.com/v1/models",
@@ -43044,7 +43063,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":72},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":69},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://generativelanguage.googleapis.com/v1beta/models",
@@ -43069,7 +43088,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":73},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"gemini\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000003\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred3\",\"version\":\"v1\"},\"activationId\":\"act3r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"49179525f378f02d9fc8d04a41d8b296a2e8a9ba64ed7d7cd1f7c51b0c68df65\",\"observationGeneration\":70},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://generativelanguage.googleapis.com/v1beta/models",
@@ -43611,13 +43630,13 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"loading\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":74},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"loading\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":71},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
      "fetches": [],
      "unused": 0
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":75},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":72},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.openai.com/v1/models",
@@ -43633,7 +43652,45 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":76},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":73},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
+     "fetches": [],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":74},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://api.openai.com/v1/models",
+       "method": "GET",
+       "headers": {
+        "authorization": "Bearer synthetic-secret-1-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":75},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "fetches": [
+      {
+       "url": "https://api.openai.com/v1/models",
+       "method": "GET",
+       "headers": {
+        "authorization": "Bearer synthetic-secret-1-r1"
+       },
+       "redirect": "error",
+       "cache": "no-store"
+      }
+     ],
+     "unused": 0
+    },
+    {
+     "status": 200,
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":76},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
      "fetches": [],
      "unused": 0
     },
@@ -43655,45 +43712,7 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":78},\"receipt\":{\"state\":\"failed\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://api.openai.com/v1/models",
-       "method": "GET",
-       "headers": {
-        "authorization": "Bearer synthetic-secret-1-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"stale\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":79},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
-     "fetches": [],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":80},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
-     "fetches": [
-      {
-       "url": "https://api.openai.com/v1/models",
-       "method": "GET",
-       "headers": {
-        "authorization": "Bearer synthetic-secret-1-r1"
-       },
-       "redirect": "error",
-       "cache": "no-store"
-      }
-     ],
-     "unused": 0
-    },
-    {
-     "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":81},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":78},\"receipt\":{\"state\":\"verified\",\"facet\":\"catalog\",\"effects\":[\"network\"],\"observedAtMs\":1700000000000}}}",
      "fetches": [
       {
        "url": "https://api.anthropic.com/v1/models",
@@ -43710,13 +43729,13 @@
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":82},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"openai\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000001\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred1\",\"version\":\"v1\"},\"activationId\":\"act1r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"6ef0e9c53c2f0ef8a9d01f8c667c09d31f6b61a519f0dbbfeff584943f9ba969\",\"observationGeneration\":79},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
      "fetches": [],
      "unused": 0
     },
     {
      "status": 200,
-     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":83},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
+     "body": "{\"ok\":true,\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"catalogState\":\"fresh\",\"verification\":{\"descriptiveVerificationContext\":{\"providerId\":\"anthropic\",\"connectionId\":\"cvconn_00000000-0000-4000-8000-000000000002\",\"configRevision\":1,\"credentialRef\":{\"credentialId\":\"cred2\",\"version\":\"v1\"},\"activationId\":\"act2r1\",\"storeEpoch\":\"epoch1\",\"runtimeRevision\":\"connections-provider-models@1\",\"policyId\":\"codevalanche-api-key\",\"policyRevision\":1,\"context\":{\"routeId\":\"provider-models\",\"methodId\":\"api_key\",\"environmentId\":\"epoch1\",\"accountId\":null,\"selectionId\":null,\"scopeId\":\"desktop-global\"},\"authorityGeneration\":\"3ebd1824d57bea5e5019f62a6881c04c91350ef5516f8b9fa7c06944b1a47c99\",\"observationGeneration\":80},\"receipt\":{\"state\":\"untested\",\"facet\":null,\"effects\":[],\"observedAtMs\":null}}}",
      "fetches": [],
      "unused": 0
     }

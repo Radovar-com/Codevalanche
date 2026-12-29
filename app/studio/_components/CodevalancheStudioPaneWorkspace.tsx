@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, type ComponentPropsWithoutRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { useCodevalancheTextDirection } from "@/lib/localization/codevalancheLocalizationRuntime"
@@ -8,6 +8,14 @@ import { useCodevalancheTextDirection } from "@/lib/localization/codevalancheLoc
 import { resolveCodevalancheLogicalResizeDelta } from "./codevalancheStudioDirection"
 import { CODEVALANCHE_PANE_LAYOUT_LIMITS, clampCodevalanchePaneRegionRatio } from "./codevalancheStudioPaneLayout.ts"
 import type { CodevalancheStudioPanesController } from "./useCodevalancheStudioPanes"
+
+import { Button } from "@/components/ui/button"
+import { Minus } from "@/components/ui/icons"
+import { CodevalancheStudioPaneControls, CodevalancheStudioPaneHeader, CodevalancheStudioPaneIconButton, CodevalancheStudioPaneTitle } from "./CodevalancheStudioPaneChrome"
+import { CODEVALANCHE_STUDIO_PANE_CHROME_CLASS } from "./CodevalancheStudioPaneHost"
+import { measure } from "./video/measure.ts"
+import { useCodevalancheStudioProjectSetup } from "./codevalancheStudioProjectKind.ts"
+import { CreativeRail, CreativeVisible, WorkshopBeside, StudioCreativeDock, type CreativeTool } from "./studioCreativeDock"
 
 export type CodevalancheStudioPaneRegionMode = "closed" | "docked" | "overlay" | "maximized" | "covering"
 
@@ -136,23 +144,94 @@ function ContentSurface({ as: Surface, zone, corners, size, ...rest }: Omit<Comp
  */
 export function CodevalancheStudioPaneWorkspace(input: {
   panes: CodevalancheStudioPanesController
+  workspaceId?: string
   sidebarCollapsed: boolean
   bar: ReactNode
   children: ReactNode
+  /** A modal outside the pane region also covers its native Browser window. */
+  modalOpen?: boolean
   /** A board is on screen: it takes the whole content area, and the panes wait, mounted, behind it. */
   boardOpen?: boolean
   /** K4: the zone the conversation is inside the frame; absent keeps the separate rounded panel. */
   frame?: CodevalancheStudioFrameZone | null
 }) {
   const { panes } = input
-  const mode = input.boardOpen ? "closed" : resolveCodevalancheStudioPaneRegionMode(panes)
+  const [target, setTarget] = useState<HTMLDivElement | null>(null)
+  const [tool, setTool] = useState<CreativeTool | null>(null)
+  const toolName = tool === "Mix" ? studioT("studio.video.name") : tool === "Arcade" ? studioT("studio.arcade.workshop") : tool
+  const [extent, setExtent] = useState<"beside" | "full">("beside")
+  const large = extent === "full"
+  const [share, resize] = useState(.60)
+  const [presence, setPresence] = useState<"shown" | "parked">("shown")
+  const parked = presence === "parked"
+  // The bar already has a button that brings the tool back.
+  const typed = !!useCodevalancheStudioProjectSetup(input.workspaceId), kept = !!input.bar && (tool === "Mix" || typed)
+  const closeTool = useRef<(() => void) | null>(null)
+  const returnButton = useRef<HTMLButtonElement>(null)
+  const [work, setWork] = useState<"free" | "capturing">("free")
+  const capturing = work === "capturing"
+  useLayoutEffect(() => {
+    if (!target || !tool) { setWork("free"); return }
+    const sync = () => {
+      const recording = !!target.querySelector('[data-capturing="true"]')
+      setWork(recording ? "capturing" : "free")
+      if (recording) setPresence("shown")
+    }
+    const observer = new MutationObserver(changes => {
+      if (changes.some(record => record.type==="attributes" ||
+        [...record.addedNodes, ...record.removedNodes].some(node => node instanceof Element &&
+          (node.hasAttribute("data-capturing") || node.querySelector("[data-capturing]"))))) sync()
+    })
+    observer.observe(target, {subtree:true, childList:true, attributes:true, attributeFilter:["data-capturing"]})
+    sync()
+    return () => observer.disconnect()
+  }, [target, tool])
+  const occupant = useRef<symbol | null>(null)
+  // Another tool asked for the place. It opens only if this one closed for it, never because the conversation changed.
+  const waiting = useRef<{ next: () => void; granted?: boolean } | null>(null)
+  const claim = useCallback((name: CreativeTool, close: () => void) => {
+    if (occupant.current) return null
+    const token = Symbol()
+    closeTool.current = close
+    occupant.current = token
+    setTool(name)
+    setExtent("beside")
+    setPresence("shown")
+    return () => {
+      if (occupant.current !== token) return
+      closeTool.current = null
+      occupant.current = null
+      setTool(null)
+      const asked = waiting.current
+      waiting.current = null
+      if (asked?.granted) asked.next()
+    }
+  }, [])
+  const dock = useMemo(() => target ? { target, claim, show: () => setPresence("shown"), settle: (closing: boolean) => { waiting.current = closing && waiting.current ? { ...waiting.current, granted: true } : null } } : null, [target, claim])
+  const active = !!tool && !input.boardOpen
+  const editing = active && !parked
+  const width = panes.content?.width ?? 0
+  const compact = width < CODEVALANCHE_PANE_LAYOUT_LIMITS.conversationMinWidth + CODEVALANCHE_PANE_LAYOUT_LIMITS.gap + 360
+  const full = editing && large
+  const split = editing && !compact && !full
+  const overlay = editing && compact && !full
+  const limits = CODEVALANCHE_PANE_LAYOUT_LIMITS
+  const available = Math.max(0, width - limits.conversationMinWidth - limits.gap)
+  const pixels = Math.min(available, Math.max(360, Math.round(width * share)))
+  useLayoutEffect(() => {
+    if (editing || !target) return
+    target.querySelectorAll("video,audio").forEach(node => {
+      if (node instanceof HTMLMediaElement && !node.paused) node.pause()
+    })
+  }, [target, editing])
+  const mode = editing || input.boardOpen ? "closed" : resolveCodevalancheStudioPaneRegionMode(panes)
   const regionWidth = mode === "docked"
     ? panes.regionSize ? `${panes.regionSize.width}px` : `${Math.round(panes.layout.regionRatio * 1000) / 10}%`
     : mode === "overlay" ? `calc(100% - ${CODEVALANCHE_PANE_LAYOUT_LIMITS.overlayStartMargin}px)` : undefined
   const framed = !!input.frame
   const glued = framed && (mode === "docked" || mode === "covering") && panes.openKinds.every((kind) => kind === "worker")
   const gap = framed && !glued ? CODEVALANCHE_PANE_LAYOUT_LIMITS.gap : undefined
-  const covered = mode === "maximized" || mode === "covering"
+  const covered = full || mode === "maximized" || mode === "covering"
   const regionSize: CSSProperties = mode === "docked" ? {
       width: regionWidth,
       // Keep the Composer usable while ResizeObserver catches up with the sidebar transition.
@@ -164,6 +243,11 @@ export function CodevalancheStudioPaneWorkspace(input: {
     : regionSize
   return (
     <div
+      onClickCapture={event=>{
+        if (!editing || capturing || !(event.target instanceof Element)) return
+        const paneButton = event.target.closest("button[data-testid^=codevalanche-pane-bar-],[data-testid^=add-tool-]")
+        if (paneButton && !["codevalanche-pane-bar-mix", "codevalanche-pane-bar-more"].includes(paneButton.getAttribute("data-testid") ?? "") && !paneButton.matches(":disabled,[aria-disabled=true]")) setPresence("parked")
+      }}
       data-testid="codevalanche-pane-workspace"
       data-cv-frame-workspace={framed ? "" : undefined}
       className={framed
@@ -188,11 +272,14 @@ export function CodevalancheStudioPaneWorkspace(input: {
             covered ? "invisible" : "",
           ].join(" ")}
         >
-          {input.children}
+          <StudioCreativeDock.Provider value={dock}>
+            <CreativeVisible.Provider value={!tool || editing}><WorkshopBeside.Provider value={editing && tool === "Arcade"}>{input.children}</WorkshopBeside.Provider></CreativeVisible.Provider>
+          </StudioCreativeDock.Provider>
         </ContentSurface>
         <ContentSurface
           as="div"
           data-testid="codevalanche-pane-region"
+          aria-hidden={input.modalOpen || undefined}
           data-mode={mode}
           zone={glued ? "task" : undefined}
           corners={{ start: mode === "covering" && input.sidebarCollapsed, top: true, end: true, bottom: true }}
@@ -207,8 +294,34 @@ export function CodevalancheStudioPaneWorkspace(input: {
           {mode === "docked" ? <RegionDivider panes={panes} /> : null}
           <div ref={panes.regionRef} data-codevalanche-pane-region="" className="absolute inset-0" style={glued ? { borderRadius: "inherit", overflow: "hidden" } : undefined} />
         </ContentSurface>
+        <div ref={measure({ "--creative-width": `${pixels}px`, "--creative-gap": `${limits.gap}px`, "--creative-start": `${limits.overlayStartMargin}px` })}
+          className="studio-creative-pane" data-place={full ? "full" : split ? "split" : overlay ? "overlay" : "closed"} data-framed={framed} data-testid="studio-creative-pane" data-tool={tool ?? undefined} aria-hidden={!editing||undefined}>
+          {split && <RegionDivider panes={{ ...panes, layout:{...panes.layout,root:null,regionRatio:pixels/width},
+            setRegionRatio: value => resize(Math.min(available/width,Math.max(360/width,value))) }} />}
+          <section aria-label={toolName ?? undefined} tabIndex={-1}
+            data-testid="studio-creative-frame" data-maximized={full || undefined}
+            className={CODEVALANCHE_STUDIO_PANE_CHROME_CLASS + " studio-creative-frame relative flex-1"}>
+            {tool && <CodevalancheStudioPaneHeader testId="studio-creative-header" controls={<>
+              <CodevalancheStudioPaneIconButton label={studioT("studio.core.windowMinimize")} disabled={capturing}
+                testId="studio-creative-park" onClick={()=>{setPresence("parked");requestAnimationFrame(()=> (returnButton.current ?? target?.closest('[data-testid="codevalanche-pane-workspace"]')?.querySelector<HTMLButtonElement>(tool === "Mix" ? '[data-testid="codevalanche-pane-bar-mix"]' : '[data-testid="codevalanche-pane-bar-game"]'))?.focus())}}>
+                <Minus aria-hidden className="size-[var(--cv-icon)]" />
+              </CodevalancheStudioPaneIconButton>
+              <CodevalancheStudioPaneControls kind={tool==="Mix"?"mix":"arcade"} name={toolName ?? tool}
+                maximized={large} onToggleMaximized={()=>setExtent(large ? "beside" : "full")}
+                closeDisabled={capturing} onClose={()=>closeTool.current?.()} />
+            </>}>
+              <CodevalancheStudioPaneTitle>{toolName}</CodevalancheStudioPaneTitle>
+            </CodevalancheStudioPaneHeader>}
+            <div ref={setTarget} className="studio-creative-target relative min-h-0 min-w-0 flex-1 overflow-hidden" />
+          </section>
+        </div>
       </div>
-      {input.bar}
+      {active&&parked&&!kept&&<Button variant="native" size="unstyled" type="button" ref={returnButton} data-testid="studio-creative-return" className="self-center rounded border border-[var(--cv-border)] px-2 py-3"
+        onClick={()=>{setExtent("beside");setPresence("shown");requestAnimationFrame(()=>target?.querySelector<HTMLElement>("button:enabled")?.focus())}}>{toolName}</Button>}
+      <CreativeRail.Provider value={active ? { tool, visible:editing, toggle:capturing?undefined:()=>{setExtent("beside");setPresence(parked ? "shown" : "parked")},
+        replace:capturing?undefined:next=>{waiting.current={next};setPresence("shown");closeTool.current?.()} } : null}>
+        {input.bar}
+      </CreativeRail.Provider>
     </div>
   )
 }

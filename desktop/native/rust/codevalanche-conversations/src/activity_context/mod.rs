@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::fs;
 const FILE: &str = "activity-context.json";
+pub(crate) const CHANGED_ELSEWHERE: &str = "Activity context changed in another request.";
 const EPOCH: &str = "1970-01-01T00:00:00.000Z";
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -465,7 +466,7 @@ pub fn mutate_raw(ctx: &Context, wid: &str, cid: &str, source: &str) -> Result<S
         let mut doc = load(&root, wid)?;
         if doc.revision != patch.expected_revision {
             return Err(
-                Error::new(409, "", "Activity context changed in another request.")
+                Error::new(409, "", CHANGED_ELSEWHERE)
                     .with_details(json!({"currentRevision":doc.revision})),
             );
         }

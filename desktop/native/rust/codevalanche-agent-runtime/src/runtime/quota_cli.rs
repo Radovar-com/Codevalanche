@@ -229,7 +229,7 @@ pub fn claude_cli_failure_quota(
     claude_cli_subscription_quota(observation, route, observed_at)
 }
 
-fn codex_quota_window(windows: &Value) -> Option<(String, &str)> {
+pub(super) fn codex_quota_window(windows: &Value) -> Option<(String, &str)> {
     let mut latest = None::<(f64, String, &Value)>;
     for window in windows.as_array()?.iter().filter(|window| {
         window["usedPercent"]
@@ -274,6 +274,35 @@ fn codex_cli_subscription_quota(
     answer: &str,
     observed_at: &str,
 ) -> Option<QuotaFailure> {
+    let now = chrono::DateTime::parse_from_rfc3339(observed_at)
+        .ok()?
+        .timestamp_millis();
+    let rate_limits = codevalanche_ai_connections::json::from_str(&observation.rate_limits.to_string()).ok()?;
+    let windows = codevalanche_ai_connections::usage::read_codex_windows(&rate_limits, now);
+    let windows = serde_json::from_str(&windows.to_string()).ok()?;
+    let partial = observation.model_work_observed || !answer.trim().is_empty();
+    codex_quota_failure(
+        facts,
+        input,
+        codex_quota_window(&windows),
+        partial || observation.steering_sent,
+        partial,
+        json!({"kind":"codex_thread","id":observation.thread_id}),
+        observed_at,
+    )
+}
+
+/// The checkpoint facts of an exhausted ChatGPT subscription; `window` is its
+/// reset and name, when known.
+pub(super) fn codex_quota_failure(
+    facts: &crate::ports::ModelFacts,
+    input: &Value,
+    window: Option<(String, &str)>,
+    prompt_accepted: bool,
+    partial: bool,
+    continuity: Value,
+    observed_at: &str,
+) -> Option<QuotaFailure> {
     if !codex_default_connection_bound(facts)
         && super::quota_flow::codex_profile_binding(facts).is_none()
     {
@@ -287,13 +316,6 @@ fn codex_cli_subscription_quota(
     }) {
         return None;
     }
-    let now = chrono::DateTime::parse_from_rfc3339(observed_at)
-        .ok()?
-        .timestamp_millis();
-    let rate_limits = codevalanche_ai_connections::json::from_str(&observation.rate_limits.to_string()).ok()?;
-    let windows = codevalanche_ai_connections::usage::read_codex_windows(&rate_limits, now);
-    let windows = serde_json::from_str(&windows.to_string()).ok()?;
-    let window = codex_quota_window(&windows);
     let reset_at = window.as_ref().map(|(reset, _)| reset);
     let rate_limit_type = window
         .as_ref()
@@ -314,14 +336,12 @@ fn codex_cli_subscription_quota(
     let reasoning_effort = input["reasoningEffort"]
         .as_str()
         .filter(|s| !s.is_empty() && s.encode_utf16().count() <= 64 && *s == s.trim());
-    let partial = observation.model_work_observed || !answer.trim().is_empty();
-    let prompt_accepted = partial || observation.steering_sent;
     Some(QuotaFailure {
         details: json!({
             "provider":"codex","modelId":model_id,"authRoute":"codex_chatgpt_subscription",
             "resetAt":reset_at,"rateLimitType":rate_limit_type,"observedAt":observed_at,
             "promptAccepted":prompt_accepted,"partialOutput":partial,"exactContinuationHandle":null,
-            "continuity":{"kind":"codex_thread","id":observation.thread_id},
+            "continuity":continuity,
         }),
         provider_request: json!({
             "modelId":model_id,"prompt":prompt,"systemInstruction":null,"responseFormat":"text",

@@ -1,0 +1,18 @@
+/* The side panel shared by Mix and Arcade. The chat keeps its own width beside it. */
+.studio-creative-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: 0;
+  min-height: 0;
+  margin-block: var(--cv-space-4, 16px);
+}
+.studio-creative-pane[data-framed=true] { margin-block: 0; }
+.studio-creative-pane[data-place=closed] { display: none; }
+.studio-creative-pane[data-place=split] { width: var(--creative-width); margin-inline-start: var(--creative-gap); }
+.studio-creative-pane:is([data-place=full], [data-place=overlay]) { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 20; }
+.studio-creative-pane[data-place=full] { inset-inline-start: 0; }
+.studio-creative-pane[data-place=overlay] { width: calc(100% - var(--creative-start)); box-shadow: var(--cv-shadow-pane-workspace-shadow); }
+.studio-creative-pane[data-framed=true] .studio-creative-frame { --codevalanche-studio-panel-bg: var(--codevalanche-studio-frame-task); }
+.studio-creative-target { isolation: isolate; container: studio-edit / size; }

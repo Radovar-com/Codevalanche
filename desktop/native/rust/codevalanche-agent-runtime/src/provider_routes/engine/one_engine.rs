@@ -8,7 +8,7 @@
 //! engine-control, started by the app's one starter. Settings reads its
 //! status, starts a model through the same Start a conversation uses
 //! (`lifecycle::start_model`), and stops, recovers and restarts that engine.
-use super::{control::EngineControl, lifecycle::{self, LiveLifecycle}, EngineStarter};
+use super::{control::{recovery_outcome, EngineControl, Ownership}, lifecycle::{self, LiveLifecycle}, EngineStarter};
 use crate::provider_routes::env::Env;
 use codevalanche_ai_connections::{
     self as fn2,
@@ -83,9 +83,22 @@ impl EngineOwner for OneEngine {
         self.action("stop", &json!({"model": tag}))
     }
     fn recover(&self) -> Result<(), LocalError> {
-        // An engine that is not running has nothing to recover.
+        // An engine that does not answer is started: the person is told it
+        // was recovered or restarted only when it answers again.
         if self.status().is_none() {
-            return Ok(());
+            let root = self.root()?;
+            // Read before the start, which may replace a lock it can prove stale.
+            let lock = self.control.reclaim_stale_lock();
+            let starter: &dyn EngineStarter = self.control.as_ref();
+            starter.ensure_started(&self.base(), &root);
+            if self.status().is_some() {
+                return Ok(());
+            }
+            if lock.spawnable || lock.ownership == Ownership::Held {
+                return Err(unreachable());
+            }
+            let refused = recovery_outcome(lock, None);
+            return Err(LocalError::new(refused.status, refused.error.unwrap_or("codevalanche_local_engine_unreachable"), &refused.message));
         }
         self.action("recover", &json!({}))
     }

@@ -136,8 +136,9 @@ function UndoSelectionContents(input: Parameters<typeof CodevalancheStudioTurnUn
       </>}
       <AlertDialogFooter>
         <AlertDialogCancel>{t("studio.remaining.undoConfirmKeep")}</AlertDialogCancel>
-        {choices && selected.size ? <AlertDialogAction variant="destructive" className="h-auto whitespace-normal"
-          onClick={() => input.onConfirm({ revision: choices.revision, indices: [...selected].sort((a,b) => a-b) })}>
+        {choices && choices.selectable.length > 0 ? <AlertDialogAction variant="destructive" className="h-auto whitespace-normal"
+          disabled={selected.size === 0}
+          onClick={selected.size ? () => input.onConfirm({ revision: choices.revision, indices: [...selected].sort((a,b) => a-b) }) : undefined}>
           {t("studio.turnJournal.undoSelected")} ({selected.size.toLocaleString(translator.formattingLocale)})
         </AlertDialogAction> : null}
       </AlertDialogFooter>

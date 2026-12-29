@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "እርስዎን በመጠበቅ ላይ",
   "desktop.terminal.stale": "ያረጀ — የቅርብ ጊዜ ምልክት የለም",
   "desktop.terminal.stopping": "በማቆም ላይ",
-  "desktop.terminal.unknown": "ሁኔታው አይገኝም"
+  "desktop.terminal.unknown": "ሁኔታው አይገኝም",
+  "desktop.tray.background": "ወኪሎችዎ አሁንም እየሠሩ ነው። Codevalancheን ከsystem tray ይክፈቱ።"
 }

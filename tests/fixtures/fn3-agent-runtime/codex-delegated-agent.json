@@ -1,0 +1,640 @@
+{
+ "about": "One Codex run with one agent: what the app-server sent, and the journal lines the engine keeps ({secret} stands for a known key).",
+ "notifications": [
+  {
+   "method": "thread/started",
+   "params": {
+    "thread": {
+     "id": "thread_root"
+    }
+   }
+  },
+  {
+   "method": "turn/started",
+   "params": {
+    "threadId": "thread_root",
+    "turn": {
+     "id": "turn_root",
+     "status": "inProgress",
+     "items": []
+    }
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "thread_root",
+    "turnId": "turn_root",
+    "itemId": "msg_root",
+    "delta": "Delegating "
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "threadId": "thread_root",
+    "turnId": "turn_root",
+    "startedAtMs": 1791709200000,
+    "item": {
+     "type": "collabAgentToolCall",
+     "id": "call_spawn",
+     "tool": "spawnAgent",
+     "status": "inProgress",
+     "senderThreadId": "thread_root",
+     "receiverThreadIds": [],
+     "prompt": "Find why the discount disappears in src/",
+     "model": null,
+     "reasoningEffort": null,
+     "agentsStates": {}
+    }
+   }
+  },
+  {
+   "method": "thread/started",
+   "params": {
+    "thread": {
+     "id": "thread_child_ada",
+     "parentThreadId": "thread_root",
+     "agentNickname": "Ada",
+     "agentRole": "explorer",
+     "preview": "Find why the discount disappears in src/",
+     "source": {
+      "subAgent": {
+       "thread_spawn": {
+        "parent_thread_id": "thread_root",
+        "depth": 1,
+        "agent_path": null,
+        "agent_nickname": "Ada",
+        "agent_role": "explorer"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "threadId": "thread_root",
+    "turnId": "turn_root",
+    "completedAtMs": 1791709200000,
+    "item": {
+     "type": "collabAgentToolCall",
+     "id": "call_spawn",
+     "tool": "spawnAgent",
+     "status": "completed",
+     "senderThreadId": "thread_root",
+     "receiverThreadIds": [
+      "thread_child_ada"
+     ],
+     "prompt": "Find why the discount disappears in src/",
+     "model": null,
+     "reasoningEffort": null,
+     "agentsStates": {
+      "thread_child_ada": {
+       "status": "running",
+       "message": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "method": "turn/started",
+   "params": {
+    "threadId": "thread_child_ada",
+    "turn": {
+     "id": "turn_child_1",
+     "status": "inProgress",
+     "items": [],
+     "error": null
+    }
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "threadId": "thread_child_ada",
+    "turnId": "turn_child_1",
+    "completedAtMs": 1791709200000,
+    "item": {
+     "type": "userMessage",
+     "id": "child_prompt",
+     "content": [
+      {
+       "type": "text",
+       "text": "Find why the discount disappears in src/"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "threadId": "thread_child_ada",
+    "turnId": "turn_child_1",
+    "startedAtMs": 1791709200000,
+    "item": {
+     "type": "commandExecution",
+     "id": "cmd_child_1",
+     "command": "rg -n discount src",
+     "cwd": "C:\\Users\\me\\projects\\shop",
+     "processId": null,
+     "source": "agent",
+     "status": "inProgress",
+     "commandActions": [
+      {
+       "type": "search",
+       "command": "rg -n discount src",
+       "query": "discount",
+       "path": "src"
+      }
+     ],
+     "aggregatedOutput": null,
+     "exitCode": null,
+     "durationMs": null
+    }
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "thread_child_ada",
+    "turnId": "turn_child_1",
+    "itemId": "cmd_child_1",
+    "delta": "src/cart.ts:14"
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "threadId": "thread_child_ada",
+    "turnId": "turn_child_1",
+    "completedAtMs": 1791709200000,
+    "item": {
+     "type": "commandExecution",
+     "id": "cmd_child_1",
+     "command": "rg -n discount src",
+     "cwd": "C:\\Users\\me\\projects\\shop",
+     "processId": null,
+     "source": "agent",
+     "status": "completed",
+     "commandActions": [
+      {
+       "type": "search",
+       "command": "rg -n discount src",
+       "query": "discount",
+       "path": "src"
+      }
+     ],
+     "aggregatedOutput": "src/cart.ts:14: discount = 0\nOPENAI_API_KEY={secret}",
+     "exitCode": 0,
+     "durationMs": 900
+    }
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "thread_child_ada",
+    "turnId": "turn_child_1",
+    "itemId": "msg_child",
+    "delta": "child-only-answer: the refresh path resets the discount."
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "threadId": "thread_child_ada",
+    "turnId": "turn_child_1",
+    "completedAtMs": 1791709200000,
+    "item": {
+     "type": "agentMessage",
+     "id": "msg_child",
+     "text": "child-only-answer: the refresh path resets the discount."
+    }
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "thread_child_ada",
+    "turnId": "turn_child_1",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 5300,
+      "inputTokens": 5000,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 300,
+      "reasoningOutputTokens": 0
+     },
+     "last": {
+      "totalTokens": 5300,
+      "inputTokens": 5000,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 300,
+      "reasoningOutputTokens": 0
+     },
+     "modelContextWindow": 258000
+    }
+   }
+  },
+  {
+   "method": "error",
+   "params": {
+    "threadId": "thread_child_ada",
+    "turnId": "turn_child_1",
+    "willRetry": false,
+    "error": {
+     "message": "child-only-failure"
+    }
+   }
+  },
+  {
+   "method": "turn/completed",
+   "params": {
+    "threadId": "thread_child_ada",
+    "turn": {
+     "id": "turn_child_1",
+     "status": "completed",
+     "items": [],
+     "error": null,
+     "durationMs": 4200
+    }
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "threadId": "thread_root",
+    "turnId": "turn_root",
+    "completedAtMs": 1791709200000,
+    "item": {
+     "type": "collabAgentToolCall",
+     "id": "call_wait",
+     "tool": "wait",
+     "status": "completed",
+     "senderThreadId": "thread_root",
+     "receiverThreadIds": [
+      "thread_child_ada"
+     ],
+     "prompt": null,
+     "model": null,
+     "reasoningEffort": null,
+     "agentsStates": {
+      "thread_child_ada": {
+       "status": "completed",
+       "message": "child-only-answer: the refresh path resets the discount."
+      }
+     }
+    }
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "threadId": "thread_root",
+    "turnId": "turn_root",
+    "completedAtMs": 1791709200000,
+    "item": {
+     "type": "agentMessage",
+     "id": "msg_root",
+     "text": "Delegating done: the parent answer."
+    }
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "thread_root",
+    "turnId": "turn_root",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 900,
+      "inputTokens": 600,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 300,
+      "reasoningOutputTokens": 0
+     },
+     "last": {
+      "totalTokens": 900,
+      "inputTokens": 600,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 300,
+      "reasoningOutputTokens": 0
+     },
+     "modelContextWindow": 258000
+    }
+   }
+  },
+  {
+   "method": "turn/completed",
+   "params": {
+    "threadId": "thread_root",
+    "turn": {
+     "id": "turn_root",
+     "status": "completed",
+     "items": [],
+     "error": null,
+     "durationMs": 9000
+    }
+   }
+  }
+ ],
+ "journal": [
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 1,
+   "ts": "2026-10-11T09:00:01.000Z",
+   "kind": "run.started",
+   "payloadV": 1,
+   "payload": {
+    "actor": {
+     "id": "u",
+     "kind": "local_user"
+    },
+    "workspace": {
+     "id": "w1",
+     "rootRef": "local:C:\\Users\\me\\projects\\shop"
+    }
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 2,
+   "ts": "2026-10-11T09:00:02.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"thread/started\",\"raw\":{\"type\":\"thread/started\",\"thread\":{\"id\":\"thread_root\"}},\"presentation\":{\"kind\":\"known\",\"component\":\"lifecycle\",\"label\":\"lifecycle · thread/started\"},\"links\":[]}",
+    "stdoutLine": true
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 3,
+   "ts": "2026-10-11T09:00:03.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"turn/started\",\"raw\":{\"type\":\"turn/started\",\"threadId\":\"thread_root\",\"turn\":{\"id\":\"turn_root\",\"status\":\"inProgress\",\"items\":[]}},\"presentation\":{\"kind\":\"known\",\"component\":\"lifecycle\",\"label\":\"lifecycle · turn/started\"},\"links\":[]}",
+    "stdoutLine": true
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 4,
+   "ts": "2026-10-11T09:00:04.000Z",
+   "kind": "tool.stdout",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "chunk": "{\"format\":\"codevalanche.assistant_delta.v1\",\"source\":\"codex_app_server\",\"itemId\":\"msg_root\",\"text\":\"Delegating \",\"done\":false}\n"
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 5,
+   "ts": "2026-10-11T09:00:05.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"thread_root\",\"turnId\":\"turn_root\",\"startedAtMs\":1791709200000,\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"call_spawn\",\"tool\":\"spawnAgent\",\"status\":\"inProgress\",\"senderThreadId\":\"thread_root\",\"receiverThreadIds\":[],\"prompt\":\"Find why the discount disappears in src/\",\"model\":null,\"reasoningEffort\":null,\"agentsStates\":{}}},\"presentation\":{\"kind\":\"known\",\"component\":\"subagent\",\"label\":\"subagent · item/started\"},\"links\":[]}",
+    "stdoutLine": true
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 6,
+   "ts": "2026-10-11T09:00:06.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"thread_child_ada\",\"method\":\"thread/started\",\"thread\":{\"parentThreadId\":\"thread_root\",\"agentNickname\":\"Ada\",\"agentRole\":\"explorer\"}}"
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 7,
+   "ts": "2026-10-11T09:00:07.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"thread_root\",\"turnId\":\"turn_root\",\"completedAtMs\":1791709200000,\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"call_spawn\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"senderThreadId\":\"thread_root\",\"receiverThreadIds\":[\"thread_child_ada\"],\"prompt\":\"Find why the discount disappears in src/\",\"model\":null,\"reasoningEffort\":null,\"agentsStates\":{\"thread_child_ada\":{\"status\":\"running\",\"message\":null}}}},\"presentation\":{\"kind\":\"known\",\"component\":\"subagent\",\"label\":\"subagent · item/completed\"},\"links\":[]}",
+    "stdoutLine": true
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 8,
+   "ts": "2026-10-11T09:00:08.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"thread_child_ada\",\"method\":\"turn/started\",\"turn\":{\"id\":\"turn_child_1\",\"status\":\"inProgress\",\"durationMs\":null}}"
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 9,
+   "ts": "2026-10-11T09:00:09.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"thread_child_ada\",\"method\":\"item/completed\",\"turnId\":\"turn_child_1\",\"item\":{\"type\":\"userMessage\",\"id\":\"child_prompt\",\"content\":[{\"type\":\"text\",\"text\":\"Find why the discount disappears in src/\"}]},\"completedAtMs\":1791709200000}"
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 10,
+   "ts": "2026-10-11T09:00:10.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"thread_child_ada\",\"method\":\"item/started\",\"turnId\":\"turn_child_1\",\"item\":{\"type\":\"commandExecution\",\"id\":\"cmd_child_1\",\"command\":\"rg -n discount src\",\"cwd\":\"C:\\\\Users\\\\me\\\\projects\\\\shop\",\"processId\":null,\"source\":\"agent\",\"status\":\"inProgress\",\"commandActions\":[{\"type\":\"search\",\"command\":\"rg -n discount src\",\"query\":\"discount\",\"path\":\"src\"}],\"aggregatedOutput\":null,\"exitCode\":null,\"durationMs\":null},\"startedAtMs\":1791709200000}"
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 11,
+   "ts": "2026-10-11T09:00:11.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"thread_child_ada\",\"method\":\"item/completed\",\"turnId\":\"turn_child_1\",\"item\":{\"type\":\"commandExecution\",\"id\":\"cmd_child_1\",\"command\":\"rg -n discount src\",\"cwd\":\"C:\\\\Users\\\\me\\\\projects\\\\shop\",\"processId\":null,\"source\":\"agent\",\"status\":\"completed\",\"commandActions\":[{\"type\":\"search\",\"command\":\"rg -n discount src\",\"query\":\"discount\",\"path\":\"src\"}],\"aggregatedOutput\":\"src/cart.ts:14: discount = 0\\nOPENAI_API_KEY=[REDACTED]\",\"exitCode\":0,\"durationMs\":900},\"completedAtMs\":1791709200000}"
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 12,
+   "ts": "2026-10-11T09:00:12.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"thread_child_ada\",\"method\":\"item/completed\",\"turnId\":\"turn_child_1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"msg_child\",\"text\":\"child-only-answer: the refresh path resets the discount.\"},\"completedAtMs\":1791709200000}"
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 13,
+   "ts": "2026-10-11T09:00:13.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"thread_child_ada\",\"method\":\"thread/tokenUsage/updated\",\"turnId\":\"turn_child_1\",\"tokenUsage\":{\"total\":{\"totalTokens\":5300}}}"
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 14,
+   "ts": "2026-10-11T09:00:14.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"thread_child_ada\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"turn_child_1\",\"status\":\"completed\",\"durationMs\":4200},\"error\":null}"
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 15,
+   "ts": "2026-10-11T09:00:15.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"thread_root\",\"turnId\":\"turn_root\",\"completedAtMs\":1791709200000,\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"call_wait\",\"tool\":\"wait\",\"status\":\"completed\",\"senderThreadId\":\"thread_root\",\"receiverThreadIds\":[\"thread_child_ada\"],\"prompt\":null,\"model\":null,\"reasoningEffort\":null,\"agentsStates\":{\"thread_child_ada\":{\"status\":\"completed\",\"message\":\"child-only-answer: the refresh path resets the discount.\"}}}},\"presentation\":{\"kind\":\"known\",\"component\":\"subagent\",\"label\":\"subagent · item/completed\"},\"links\":[]}",
+    "stdoutLine": true
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 16,
+   "ts": "2026-10-11T09:00:16.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"thread_root\",\"turnId\":\"turn_root\",\"completedAtMs\":1791709200000,\"item\":{\"type\":\"agentMessage\",\"id\":\"msg_root\",\"text\":\"Delegating done: the parent answer.\"}},\"presentation\":{\"kind\":\"known\",\"component\":\"message\",\"label\":\"message · item/completed\"},\"links\":[]}",
+    "stdoutLine": true
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 17,
+   "ts": "2026-10-11T09:00:17.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"thread/tokenUsage/updated\",\"raw\":{\"type\":\"thread/tokenUsage/updated\",\"threadId\":\"thread_root\",\"turnId\":\"turn_root\",\"tokenUsage\":{\"total\":{\"totalTokens\":900,\"inputTokens\":600,\"cachedInputTokens\":0,\"cacheWriteInputTokens\":0,\"outputTokens\":300,\"reasoningOutputTokens\":0},\"last\":{\"totalTokens\":900,\"inputTokens\":600,\"cachedInputTokens\":0,\"cacheWriteInputTokens\":0,\"outputTokens\":300,\"reasoningOutputTokens\":0},\"modelContextWindow\":258000}},\"presentation\":{\"kind\":\"generic\",\"component\":\"generic_event\",\"label\":\"New codex event: thread/tokenUsage/updated\"},\"links\":[]}",
+    "stdoutLine": true
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 18,
+   "ts": "2026-10-11T09:00:18.000Z",
+   "kind": "evidence.added",
+   "payloadV": 1,
+   "payload": {
+    "toolCallId": "tc",
+    "capabilityId": "external_agent.run",
+    "providerId": "external-agent",
+    "kind": "stream_json",
+    "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"turn/completed\",\"raw\":{\"type\":\"turn/completed\",\"threadId\":\"thread_root\",\"turn\":{\"id\":\"turn_root\",\"status\":\"completed\",\"items\":[],\"error\":null,\"durationMs\":9000}},\"presentation\":{\"kind\":\"known\",\"component\":\"lifecycle\",\"label\":\"lifecycle · turn/completed\"},\"links\":[]}",
+    "stdoutLine": true
+   }
+  },
+  {
+   "v": 1,
+   "runId": "run_codex_sub",
+   "seq": 19,
+   "ts": "2026-10-11T09:00:18.000Z",
+   "kind": "run.finished",
+   "payloadV": 1,
+   "payload": {}
+  }
+ ]
+}

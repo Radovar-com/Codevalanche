@@ -18,9 +18,22 @@ pub(crate) fn hide_app_folder(root: &Path) {
         hidden().insert(root.to_path_buf());
     }
 }
+/// Where the journal of writes to `root` is kept. A `.creator` that is the person's own link
+/// is never followed: the journal is then with the app's records of the project, `storage`,
+/// under a name that says it is about the project's folder.
+pub(crate) fn journal_place(root: &Path, storage: &Path) -> ProjectsResult<PathBuf> {
+    crate::fs::checked_path(root, ".creator/mutations", true).or_else(|refused| {
+        let linked = root != storage
+            && std::fs::symlink_metadata(root.join(".creator"))
+                .is_ok_and(|found| codevalanche_platform::paths::is_link_or_reparse(&found));
+        if linked { crate::fs::checked_path(storage, ".creator/folder-mutations", true) } else { Err(refused) }
+    })
+}
 /// The folder of the journal, hidden before anything is written to it.
-pub(crate) fn journal_folder(root: &Path) -> ProjectsResult<PathBuf> {
-    let folder = crate::fs::checked_path(root, ".creator/mutations", true)?;
-    hide_app_folder(root);
+pub(crate) fn journal_folder(root: &Path, storage: &Path) -> ProjectsResult<PathBuf> {
+    let folder = journal_place(root, storage)?;
+    if folder.starts_with(root) {
+        hide_app_folder(root);
+    }
     Ok(folder)
 }

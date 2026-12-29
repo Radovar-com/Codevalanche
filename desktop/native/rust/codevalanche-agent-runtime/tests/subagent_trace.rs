@@ -1,4 +1,4 @@
-//! Replays scripts/fn3/subagent-trace-oracle.mts: the exact `subagent.control`
+//! Frozen answers: the exact `subagent.control`
 //! line Node's `controlCodexCliSubagent` appends to `logs/run-trace.log`, and
 //! that the POST `runs/[runId]/subagents` route appends it for a run without
 //! a live control (`run_not_live`), but never for a refused body.
@@ -31,7 +31,7 @@ impl RequestLease for Lease {
 fn fixture() -> Value {
     serde_json::from_str(include_str!("../../../../../tests/fixtures/fn3-agent-runtime/subagent-trace-node.json")).unwrap()
 }
-/// Node's ISO time, replaced as the oracle replaced it.
+/// Node's ISO time, replaced as the frozen answers replaced it.
 fn untimed(line: &str) -> String {
     let record: Value = serde_json::from_str(line).unwrap();
     let time = record["time"].as_str().unwrap();

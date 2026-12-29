@@ -6,10 +6,10 @@ isolated relay. The browser build needs public origins and a publishable
 client key. Keep server secrets, local profiles and session data out of the
 static files.
 
-The adapter in [edgeIdentityAction.mjs](server/edgeIdentityAction.mjs) accepts
-a server-verified identity and session context. Run
-`node --test tests/web-remote-edge.test.mjs` at the repository root to test
-its decisions with a simulated account service. The tests make no deployments.
+The desktop asks the account service again for every browser it admits. Run
+`cargo test --locked -p codevalanche-phone-bridge --test web_remote_account` in
+`desktop/native/rust` to test these decisions with a simulated account service.
+The tests make no deployments.
 
 See the [threat model](THREAT-MODEL.md) for pairing, revocation and trust
 boundaries. Review the built client, relay configuration, account integration

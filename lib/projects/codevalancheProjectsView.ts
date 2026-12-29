@@ -1,4 +1,5 @@
 /** Human-facing projections of existing project state; never execution authority. */
+import type { OwnerStartPlan } from "../generated/contracts/workspace-routes/owner-approvals.ts"
 import type { ProjectsTaskRecord, ProjectsTaskState, ProjectsTaskChangedFile, ProjectsTaskCheck } from "./codevalancheProjectsTaskRecord.ts"
 import type { ProjectsCoordinatorSummary } from "./codevalancheProjectsCoordinatorSummary.ts"
 import type { ProjectsAttentionItemView } from "./codevalancheProjectsAttentionView.ts"
@@ -53,6 +54,8 @@ export type ProjectsOverviewTask = {
   /** F01-10: the attempt its state speaks of, once it ended; absent while it works and when the failure is not of that attempt. */
   lastRunId?: string
   /** F03: the rows of its chat that hold the owner's own note from the project; `mixed`: the Coordinator's words went with it. */
+  /** Only historically attested links. A delivered row takes precedence over the worker's turn. */
+  requestOrigins?: { row?: string; run?: string; requestId: string }[]
   ownerWords?: { row: string; run: string | null; mixed: boolean }[]
   /** Missions: who ended this done agent (its close, or the owner's "Accept as is"); absent when it finished by itself. */
   closedBy?: "coordinator" | "owner"
@@ -157,14 +160,12 @@ type ProjectsOverviewThread = {
 }
 /** One thread behind an answer: what had happened there then. No agent: a watched conversation, or the project itself.
  *  `messageId`: the answer in that thread the update was about; missing when it is not known. */
-type ProjectsAnswerSource = { agentId: string | null; conversationId: string | null; title: string | null; event: string | null; atMs: number; messageId?: string | null }
+export type ProjectsExchange = { kind: "asked"; message: string; answers: string[] } | { kind: "from"; message: string } | { kind: "sent" }
+type ProjectsAnswerSource = { projectMessage?: ProjectsExchange; agentId: string | null; conversationId: string | null; title: string | null; event: string | null; atMs: number; messageId?: string | null }
 /** F02: the plan the owner asked to see before anything starts; `after` names other parts, or agents that exist. */
-export type ProjectsStartPlanAfter = { part: number } | { agent: string; title: string | null }
-type ProjectsStartPlanPart = { title: string | null; instructions: string | null; result: string | null; check: string | null
-  model: string | null; modelName?: string | null; effort: string | null; after: ProjectsStartPlanAfter[] }
+export type ProjectsStartPlanAfter = OwnerStartPlan["parts"][number]["after"][number]
 /** `chosen`: what the owner pressed Start on, once they did; a window opened later finishes the start with the same. */
-type ProjectsStartPlanChosen = { part: number; model: string | null; effort: string | null; agent: string | null; agentTitle: string | null; after: ProjectsStartPlanAfter[] }
-export type ProjectsStartPlan = { planId: string; state: "open" | "starting"; atMs: number; parts: ProjectsStartPlanPart[]; chosen?: ProjectsStartPlanChosen[] | null }
+export type ProjectsStartPlan = OwnerStartPlan
 export type ProjectsStartPlanOptions = { agents: { agentId: string; title: string }[]; models: { model: string; name: string; tool: string | null; efforts: string[] | null }[] }
 /** What an agent received at its start (`missions.start_memory`), or what the next one would (no `model`). */
 export type ProjectsReceivedAtStart = {
@@ -191,6 +192,9 @@ export type ProjectsOverviewView = {
   coordinatorStop?: { stopped: number; working: number } | null
   /** What each turn of the Coordinator was told about, as delivered: the threads its answer sums up. */
   answerSources?: { runId: string; sources: ProjectsAnswerSource[] }[] | null
+  /** Coordinator instructions per owner request, counted by recipient. Never an acknowledgement of file changes. */
+  messageReceipts?: { requestId: string; received: number; total: number
+    recipients: { agentId: string; state: "received" | "queued" | "unconfirmed" | "failed" }[] }[]
   /** Missions: when the mission ended by itself (nothing was left); absent or null while open. */
   finishedAt?: string | null
   /** Missions: false when the agents work only in the chat, in no folder. */
@@ -235,7 +239,9 @@ export type ProjectsCheckRequest = { id: string; command: string; cwd?: string |
 export type ProjectsOwnerQuestion = { requestId: string; question: string; options: { label: string; consequence: string }[]; recommended: number
   state: "open" | "answered" | "dismissed"; chosen?: number | null; atMs?: number
   /** B3: the owner's own words, when they answered without choosing an option. */
-  freeAnswer?: string | null }
+  freeAnswer?: string | null
+  /** A message to another project that waits for the owner: the options are the app's own (once, always, no), in this order. */
+  projectMessage?: { project: string; message: string } }
 /** B3 (contract INTERFATA-B-C.md §1): one decision's trace. Answer a worker's request through its native request, then `decision_outcome`. */
 export type ProjectsOwnerDecision = {
   decisionId: string
@@ -283,17 +289,7 @@ export type ProjectsOwnerNotice = { seq: number; kind: string; atMs: number; tex
   past?: boolean
   /** n10 I2: `budget.reached_80` / `budget.reached_100`; tokens, or points of the plan's % for `planPercent`. */
   budgetKind?: "tokens" | "planPercent"; used?: number; limit?: number; estimatedRuns?: number }
-type ProjectsLibraryItem = {
-  id: string
-  label: string
-  kind: "file" | "result"
-  threadId: string
-  conversationId: string
-  path?: string
-  href?: string
-  createdAt: string
-}
-export type ProjectsLibraryView = { items: ProjectsLibraryItem[] }
+export type { ProjectsLibraryView } from "../generated/contracts/workspace-routes/project-reads.ts"
 /**
  * What one Projects conversation produced or points at, for the chips above its composer (owner, 30 Oct 2026, "like claude.ai").
  * A pull request's `state` and `branch` are null when the forge could not be asked: the chip then shows only what is known.

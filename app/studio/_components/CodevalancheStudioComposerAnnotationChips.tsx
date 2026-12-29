@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
 import { nativeAnnotationSessionNumber } from "@/lib/codevalanche/workspace/workspacePreviewInspectorProtocol.ts"
 import { Check, Image as ImageIcon, MousePointer2, X } from "@/components/ui/icons"
 
@@ -17,6 +17,8 @@ import {
 import { describeCodevalancheStudioAnnotationChip } from "./codevalancheStudioAnnotationChipDetails.ts"
 import type { StudioAnnotationChip } from "./containers/useStudioAnnotationChips.ts"
 import { InlineChip } from "./InlineChip"
+
+const VideoMomentChip = lazy(() => import("./VideoAnnotation").then(module => ({ default: module.VideoMomentChip })))
 
 /**
  * The elements the person marked in the Browser panel, waiting in the chat
@@ -54,6 +56,11 @@ export function CodevalancheStudioComposerAnnotationChips(input: {
       className={`pb-2 ${INLINE_CHIP_STRIP_CLASS}`}
     >
       {input.chips.map((chip, index) => {
+        if (chip.previewKey?.startsWith("video-frame:")) return (
+          <Suspense key={chip.id} fallback={chip.label}>
+            <VideoMomentChip chip={chip} disabled={input.disabled} onRemove={input.onRemove} />
+          </Suspense>
+        )
         const number = index + 1
         const session = showSessions ? nativeAnnotationSessionNumber(chip.previewKey) : null
         const origin = session ? studioT("studio.browser.sessionNumber", { number: session }) : null

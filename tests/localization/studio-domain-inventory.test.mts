@@ -1,9 +1,10 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { CODEVALANCHE_STUDIO_LOCALE_KEYS as studio } from "../../lib/localization/codevalancheStudioLocaleKeys.ts"
+import { CODEVALANCHE_ENGLISH_TEXTS, isCodevalancheStudioTextKey } from "../../lib/localization/codevalancheEnglishTexts.ts"
 import { readCatalog, readTexts } from "../../scripts/texts/store.mjs"
 import { textKeys } from "../helpers/localizedTexts.mts"
 
+const studio = Object.keys(CODEVALANCHE_ENGLISH_TEXTS).filter(isCodevalancheStudioTextKey)
 const coordinator: readonly string[] = textKeys("studio.coordinator.")
 
 test("Studio holds every Coordinator text once, and a plural is a plural in every language", () => {

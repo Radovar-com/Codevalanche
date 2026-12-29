@@ -5,7 +5,6 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
 import * as registry from "../../lib/ai/runtimePackRegistry.ts"
-import * as pins from "../../lib/desktop/codevalancheDesktopCodexCliCliPin.ts"
 import { overrideCodevalancheTrustAnchorsForTests } from "../../lib/desktop/codevalancheDesktopTrustAnchors.ts"
 
 const hash = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex")
@@ -75,19 +74,4 @@ test("edited anchor, pointer and member each fail closed", t => {
   writeFileSync(f.pointerPath, JSON.stringify(f.pointer))
   writeFileSync(f.executablePath, "tampered candidate bytes")
   assert.equal(f.resolve(), null)
-})
-
-test("trusted runtime returns one immutable version/hash/path selection and finite bundled fallback", t => {
-  const f = fixture(t)
-  const resolver = (pins as Record<string, unknown>).resolveCodevalancheDesktopCodexCliTrustedRuntime
-  assert.equal(typeof resolver, "function")
-  if (typeof resolver !== "function") return
-  const input = { stateRoot: f.stateRoot, resourcesPath: f.resourcesPath, platform: "win32", arch: "x64",
-    deps: { resolveActivePack: f.resolve, resolveBundledExecutable: () => "C:\\fixture\\bundled\\codex.exe" } }
-  const selected = resolver(input)
-  assert.deepEqual(selected, { executablePath: f.executablePath, version: "0.160.0", sha256: hash(f.binary), source: "active-pack" })
-  assert.equal(Object.isFrozen(selected), true)
-  writeFileSync(f.executablePath, "tampered candidate bytes")
-  assert.deepEqual(resolver(input), { executablePath: "C:\\fixture\\bundled\\codex.exe", version: "0.179.0",
-    sha256: pins.resolveCodevalancheDesktopCodexCliTrustedCliSha256("win32", "x64"), source: "bundled", fallbackReason: "runtime_pack_verification_failed" })
 })

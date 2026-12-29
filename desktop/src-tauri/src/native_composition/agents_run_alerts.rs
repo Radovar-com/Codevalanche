@@ -1,11 +1,9 @@
-//! The phone notifications of every run, sent from the native journal. Node's
-//! journal observer sent them while Node ran the agents; the app shell still
-//! decides (settings, frequency, focus, one push per event). With phone access
-//! off, nothing is read and nothing is sent.
+//! Run alerts for paired phones and the hidden Studio share a journal observer.
+//! Each channel stays independent. The app shell applies settings and deduplication.
 use codevalanche_agent_runtime::{RunAlert, RuntimeStore};
 use serde_json::{json, Value};
 use std::path::PathBuf;
-use std::sync::{mpsc, Arc};
+use std::sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc};
 
 /// `publishRunNotification`'s fields for `notice`, in the app's words.
 /// No `projectsRun`: the Studio alerts on this computer by itself.
@@ -28,33 +26,40 @@ fn notification(notice: &RunAlert, (title, body): (String, String)) -> Value {
 /// never waits for it. `false` when the store has its observer already.
 fn observe(
     store: &Arc<RuntimeStore>,
-    enabled: impl Fn() -> bool + Send + 'static,
+    phone_enabled: impl Fn() -> bool + Send + 'static,
+    hidden: Arc<AtomicBool>,
     words: impl Fn(&str) -> Option<(String, String)> + Send + 'static,
-    publish: impl Fn(&Value) + Send + 'static,
+    publish: impl Fn(&Value, bool, bool) + Send + 'static,
 ) -> bool {
-    let (send, committed) = mpsc::channel::<Value>();
+    let (send, committed) = mpsc::channel::<(Value, bool)>();
     // Weak: the store holds the sender, so the thread ends with the store.
     let source = Arc::downgrade(store);
     let sending = std::thread::Builder::new().name("codevalanche-run-alerts".into()).spawn(move || {
-        for event in committed {
-            if !enabled() {
+        for (event, background) in committed {
+            let phone = phone_enabled();
+            if !(phone || background) {
                 continue;
             }
             let Some(notice) = source.upgrade().and_then(|store| store.run_alert(&event)) else { continue };
             if let Some(words) = words(notice.event) {
-                publish(&notification(&notice, words));
+                publish(&notification(&notice, words), background, phone);
             }
         }
     });
     sending.is_ok() && store.observe_run_alerts(Arc::new(move |event| {
-        let _ = send.send(json!({"runId": event["runId"], "kind": event["kind"]}));
+        let _ = send.send((json!({"runId": event["runId"], "kind": event["kind"]}), hidden.load(Ordering::Acquire)));
     }))
 }
 
 /// Startup's call, once the app shell exists; nothing when no run runtime composed.
-pub fn start(user_data_path: PathBuf, words: impl Fn(&str) -> Option<(String, String)> + Send + 'static, publish: impl Fn(&Value) + Send + 'static) {
+pub fn start(
+    user_data_path: PathBuf,
+    hidden: Arc<AtomicBool>,
+    words: impl Fn(&str) -> Option<(String, String)> + Send + 'static,
+    publish: impl Fn(&Value, bool, bool) + Send + 'static,
+) {
     if let Some(store) = super::agents::composed_journal() {
-        observe(&store, move || crate::feature_flags::is_phone_companion_enabled(&user_data_path), words, publish);
+        observe(&store, move || crate::feature_flags::is_phone_companion_enabled(&user_data_path), hidden, words, publish);
     }
 }
 
@@ -65,7 +70,7 @@ mod tests {
     use std::time::Duration;
 
     #[test]
-    fn a_run_that_ends_is_published_only_while_phone_access_is_on() {
+    fn background_run_alerts_keep_the_phone_channel_independent() {
         let dir = tempfile::tempdir().unwrap();
         let store = RuntimeStore::open(codevalanche_agent_runtime::JournalConfig {
             root_dir: dir.path().canonicalize().unwrap().join("journal"),
@@ -77,8 +82,9 @@ mod tests {
         let on = Arc::new(AtomicBool::new(false));
         let (send, published) = mpsc::channel();
         let enabled = on.clone();
-        assert!(observe(&store, move || enabled.load(Ordering::SeqCst), |event| Some((event.to_owned(), "words".to_owned())), move |value| {
-            let _ = send.send(value.clone());
+        let hidden = Arc::new(AtomicBool::new(false));
+        assert!(observe(&store, move || enabled.load(Ordering::SeqCst), hidden.clone(), |event| Some((event.to_owned(), "words".to_owned())), move |value, background, phone| {
+            let _ = send.send((value.clone(), background, phone));
         }));
         let fail = |run: &str| {
             for (kind, payload) in [
@@ -92,8 +98,15 @@ mod tests {
         assert!(published.recv_timeout(Duration::from_millis(500)).is_err(), "phone access is off");
         on.store(true, Ordering::SeqCst);
         fail("run_on");
-        assert_eq!(published.recv_timeout(Duration::from_secs(5)).unwrap(), json!({"event": "failure", "eventId": "codevalanche-run-failed:run_on",
-            "runId": "run_on", "workspaceId": "ws_1", "conversationId": "c1", "title": "failure", "body": "words"}));
+        assert_eq!(published.recv_timeout(Duration::from_secs(5)).unwrap(), (json!({"event": "failure", "eventId": "codevalanche-run-failed:run_on",
+            "runId": "run_on", "workspaceId": "ws_1", "conversationId": "c1", "title": "failure", "body": "words"}), false, true));
+        on.store(false, Ordering::SeqCst);
+        hidden.store(true, Ordering::Release);
+        fail("run_hidden");
+        hidden.store(false, Ordering::Release);
+        let (notice, background, phone) = published.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(notice["runId"], "run_hidden");
+        assert!(background && !phone);
         assert!(published.recv_timeout(Duration::from_millis(200)).is_err(), "once");
     }
 

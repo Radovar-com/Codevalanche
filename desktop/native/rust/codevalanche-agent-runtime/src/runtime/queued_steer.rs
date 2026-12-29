@@ -74,7 +74,7 @@ pub fn resend_delivery_id(delivery_id: &str) -> String {
 pub fn is_session_command(message: &str) -> bool {
     for command in ["/compact", "/clear"] {
         if let Some(rest) = message.strip_prefix(command) {
-            return rest.chars().next().is_none_or(char::is_whitespace);
+            return rest.chars().next().is_none_or(crate::peers::text::js_space);
         }
     }
     false
@@ -90,16 +90,31 @@ pub struct QueuedSteerOutcome {
     pub created_at: Option<String>,
     pub body: Option<String>,
 }
+
+use serde::Serialize;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueuedSteerReply {
+    pub ok: bool,
+    pub status: String,
+    pub reason: Option<String>,
+    pub message_id: Option<String>,
+    pub created_at: Option<String>,
+    pub body: Option<String>,
+    pub snapshot: Value,
+}
+
 impl QueuedSteerOutcome {
-    pub fn route_body(&self) -> Value {
-        json!({
-            "ok": self.status == "delivered" || self.status == "discarded",
-            "status": self.status,
-            "reason": self.reason,
-            "messageId": self.message_id,
-            "createdAt": self.created_at,
-            "body": self.body,
-            "snapshot": self.snapshot,
+    pub fn route_body(self) -> Value {
+        json!(QueuedSteerReply {
+            ok: self.status == "delivered" || self.status == "discarded",
+            status: self.status,
+            reason: self.reason,
+            message_id: self.message_id,
+            created_at: self.created_at,
+            body: self.body,
+            snapshot: self.snapshot,
         })
     }
 }

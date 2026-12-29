@@ -46,6 +46,16 @@ impl ClaudeRun {
         if let Some(object) = value.as_object_mut() {
             object.remove("resume");
             object.remove("mcpConfigPath");
+            // A live MCP stdio process keeps its tools/list and cannot switch
+            // catalogs when a lease is rerouted. Compare capability bits only,
+            // never the private token, file name or listening address.
+            if let Some(owner) = &self.mcp {
+                use codevalanche_claude_permission_bridge::real_browser::{ENABLED, IMAGES};
+                let flags = &owner.server()["env"];
+                if flags[ENABLED] == "1" {
+                    object.insert("codevalancheUserBrowserImages".into(), Value::Bool(flags[IMAGES] == "1"));
+                }
+            }
             // `fingerprintClaudeCliSessionLaunch`: a per-run `--mcp-config`
             // path is not compared; the plugin launch's summary is.
             if let Some(extra) = object.get_mut("extraArgs").and_then(Value::as_array_mut) {

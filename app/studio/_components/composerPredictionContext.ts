@@ -18,7 +18,7 @@ export function buildComposerPredictionContext(input: Pick<CodevalancheStudioCha
   const changed = projection
     ? Boolean(projection.changeSet?.applyStatus === "applied" && projection.changeSet.changedPathCount)
       || Boolean(audit?.status === "captured" && audit.changedPaths.length)
-    : Boolean(input.latestRun?.changedPaths.length)
+    : Boolean(input.latestRun?.changedPaths?.length)
   return {
     scope: JSON.stringify([input.selectedWorkspace?.id, input.conversationId]),
     running,

@@ -1,6 +1,6 @@
 "use client"
 
-import type { CodevalancheWorkspacePreviewSession } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
+import type { CodevalancheWorkspaceNewFileChoice, CodevalancheWorkspacePreviewSession } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import type {
   CodevalancheWorkspaceAgentLoopRun,
   CodevalancheWorkspaceAgentRequestMode,
@@ -30,7 +30,6 @@ export {
 // Annotate is the single inspector experience; the retired "edit" component
 // inspector left the vocabulary with its subsystem (owner decision 2026-08-17).
 type StudioInspectorMode = "annotate" | null
-type StudioFileTemplateId = "route_page" | "component" | "contract"
 
 export type StudioPreviewState = {
   session: CodevalancheWorkspacePreviewSession | null
@@ -85,7 +84,7 @@ export type StudioFileEditorState = {
   draftPersistenceStatus: "idle" | "saved" | "failed"
   isSavingFile: boolean
   newFilePath: string
-  newFileTemplate: StudioFileTemplateId
+  newFileTemplate: CodevalancheWorkspaceNewFileChoice
   newFileTitle: string
   isCreatingFile: boolean
   fileOperationTargetPath: string
@@ -392,7 +391,7 @@ export type StudioAction =
   | { type: "fileEditor/setDeleteConfirmation"; value: string }
   | { type: "fileEditor/setRunningFileOperation"; isRunning: boolean }
   | { type: "fileEditor/setNewFilePath"; path: string }
-  | { type: "fileEditor/setNewFileTemplate"; template: StudioFileTemplateId }
+  | { type: "fileEditor/setNewFileTemplate"; template: CodevalancheWorkspaceNewFileChoice }
   | { type: "fileEditor/setNewFileTitle"; title: string }
   | { type: "fileEditor/resetForSelectedFile"; content: string }
   | { type: "fileEditor/resetTabsForWorkspace"; selectedPath: string | null }

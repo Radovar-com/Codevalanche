@@ -11,6 +11,11 @@ import {
   type CodevalancheErrorReportStep,
 } from "./codevalancheErrorReportCatalog.ts"
 import { announceCodevalancheDurableRendererPreference } from "../../ui/codevalancheDurableRendererPreferenceEvents.ts"
+import {
+  CODEVALANCHE_ERROR_REPORT_FIELDS as REPORT_KEYS,
+  CODEVALANCHE_ERROR_REPORT_MAX_BATCH as MAX_BATCH,
+} from "../../generated/contracts/workspace-routes/report-fields.ts"
+import { readErrorReportReply } from "../../generated/contracts/workspace-routes/error-report-replies.ts"
 import { codevalancheRoutePath } from "../../generated/contracts/workspace-routes/index.ts"
 
 /**
@@ -46,7 +51,7 @@ export type CodevalancheErrorReportInput = {
 }
 
 export type ErrorReportStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
-export type ErrorReportFetch = (input: string, init: RequestInit) => Promise<Pick<Response, "ok" | "status">>
+export type ErrorReportFetch = (input: string, init: RequestInit) => Promise<Pick<Response, "ok" | "status"> & { json(): Promise<unknown> }>
 
 export const CODEVALANCHE_ERROR_REPORTS_CONSENT_KEY = "codevalanche.error-reports.consent"
 export const CODEVALANCHE_ERROR_REPORTS_QUEUE_KEY = "codevalanche.error-reports.queue"
@@ -54,8 +59,7 @@ export const CODEVALANCHE_ERROR_REPORTS_SENT_KEY = "codevalanche.error-reports.s
 export const CODEVALANCHE_ERROR_REPORTS_LAST_KEY = "codevalanche.error-reports.last"
 export const CODEVALANCHE_ERROR_REPORTS_ROUTE = codevalancheRoutePath("/api/codevalanche-desktop/error-reports")
 export const MAX_QUEUE = 50
-export const MAX_BATCH = 20
-const REPORT_KEYS = ["os", "code", "screen", "step", "ai", "hour"] as const
+export { MAX_BATCH }
 const HOUR_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:00:00Z$/
 
 type Durable = (key: string, value: string | null) => void
@@ -308,10 +312,11 @@ async function sendWaitingReports(): Promise<number> {
         cache: "no-store",
         body: JSON.stringify({ reports: batch }),
       })
-      ok = response.ok
+      const outcome = readErrorReportReply(response.status, response.ok, await response.json(), batch.length)
+      ok = outcome === "accepted"
       // 400: the batch can never be accepted (an old report, a list the
       // server no longer takes); it is dropped so it cannot block the rest.
-      refused = response.status === 400
+      refused = outcome === "refused"
     } catch { ok = false }
     if (refused) {
       const rest = readCodevalancheErrorReportQueue().slice(batch.length)

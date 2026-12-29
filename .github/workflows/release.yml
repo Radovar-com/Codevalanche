@@ -216,8 +216,8 @@ jobs:
       # CV-021 (security audit, 17 Oct 2026): no dependency lifecycle scripts run in CI.
       # The lockfile's install-script packages need none on these runners:
       # onnxruntime-node ships its win32/darwin CPU binaries (its postinstall only fetches
-      # Linux CUDA providers), protobufjs' postinstall is a CLI version check, @google/genai's
-      # preinstall is a no-op, and fsevents ships prebuilt. So there is nothing to rebuild.
+      # Linux CUDA providers), protobufjs' postinstall is a CLI version check,
+      # and fsevents ships prebuilt. So there is nothing to rebuild.
       - name: Install dependencies
         run: npm ci --ignore-scripts --engine-strict
 

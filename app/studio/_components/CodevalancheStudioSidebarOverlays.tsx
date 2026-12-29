@@ -9,7 +9,7 @@ import { CodevalancheStudioSidebarSearchEmptyState } from "./CodevalancheStudioS
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useMemo, type Dispatch, type KeyboardEvent, type SetStateAction } from "react"
+import { useLayoutEffect, useMemo, useRef, type Dispatch, type KeyboardEvent, type SetStateAction } from "react"
 import { Folder, X } from "@/components/ui/icons"
 import { translateCodevalancheStudio as studioT, formatCodevalancheStudioNumber, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import { CodevalancheStudioDisplayMessageText } from "./CodevalancheStudioFailureText" // #191
@@ -34,6 +34,9 @@ import type { CodevalancheStudioConversationSidebar } from "./CodevalancheStudio
 import { displayCodevalancheStudioConversationTitle } from "./codevalancheStudioConversationTitleDisplay"
 import { resolveCodevalancheStudioPageConversation } from "./codevalancheStudioPagesBoardModel.ts"
 import { requestCodevalancheStudioPageOpen } from "./codevalancheStudioPageOpenRequest.ts"
+import { mayLeaveStudioConversation } from "./codevalancheStudioLeaveConversation.ts"
+import { bindArcadeStudio } from "./codevalancheArcadeEntry.ts"
+import { CODEVALANCHE_STUDIO_PROJECT_CREATED_EVENT } from "./CodevalancheStudioNewProjectHost"
 import { CODEVALANCHE_STUDIO_BOARD_SLOT_ID, closeCodevalancheStudioHomeBoard, revealCodevalancheStudioSearchResult } from "./codevalancheStudioHomeBoardsStore.ts"
 
 const CodevalancheStudioAutomationsDialog = dynamic(
@@ -264,7 +267,13 @@ function SidebarSearchResults(input: Props) {
                   data-search-result={index}
                   href={href}
                   scroll={result.matchedEntryId ? false : undefined}
-                  onClick={() => {
+                  onClick={event => {
+                    const elsewhere = isFromOtherProject || result.conversation.id !== selectedConversationId
+                    if (elsewhere && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) && !mayLeaveStudioConversation()) {
+                      event.preventDefault()
+                      closeStudioOverlay("search")
+                      return
+                    }
                     // COR-S: a match inside a folded step opens that step; Escape comes back here.
                     if (result.matchedStep) {
                       beginCodevalancheStepSearchReveal({
@@ -323,19 +332,54 @@ function SidebarSearchResults(input: Props) {
   )
 }
 
+/** Lends Arcade this window's projects and conversations. It reads them only when a person makes a game. */
+function ArcadeStudioPort({ workspaces, archivedProjects, projectWorkspaces, selectedWorkspace, selectedConversationId, router, canonicalConversationsForWorkspace, newBarEnabled }: Props) {
+  const latest = useRef({ router, canonicalConversationsForWorkspace })
+  useLayoutEffect(() => { latest.current = { router, canonicalConversationsForWorkspace } })
+  const workspaceId = selectedWorkspace.id
+  useLayoutEffect(() => bindArcadeStudio({
+    projects: projectWorkspaces,
+    archived: () => workspaces.filter(workspace => workspace.id in archivedProjects),
+    selected: { workspaceId, conversationId: selectedConversationId },
+    conversations: id => latest.current.canonicalConversationsForWorkspace(id),
+    mayOpen: (id, conversationId) => (id === workspaceId && conversationId === selectedConversationId) || mayLeaveStudioConversation(),
+    projectMade: () => {
+      window.dispatchEvent(new Event(CODEVALANCHE_STUDIO_PROJECT_CREATED_EVENT))
+      latest.current.router.refresh()
+    },
+    reveal: (id, conversationId, created) => {
+      if (created) window.dispatchEvent(new Event(CODEVALANCHE_STUDIO_PROJECT_CREATED_EVENT))
+      revealCodevalancheStudioSearchResult(created || projectWorkspaces.some(workspace => workspace.id === id) ? id : null, !!newBarEnabled)
+      if (id !== workspaceId || conversationId !== selectedConversationId) latest.current.router.push(buildStudioConversationHref(id, conversationId))
+      if (created) latest.current.router.refresh()
+    },
+  }), [workspaces, archivedProjects, projectWorkspaces, workspaceId, selectedConversationId, newBarEnabled])
+  return null
+}
+
 /** Pages from every project and task on this computer; an archived project's stay out, as on Projects. */
 function PagesBoard({ workspaces, archivedProjects, projectWorkspaces, selectedWorkspace, selectedConversationId, router, navigateToProjectLanding, canonicalConversationsForWorkspace, newBarEnabled }: Props) {
   const projects = useMemo(() => workspaces.filter((workspace) => !(workspace.id in archivedProjects))
-    .map((workspace) => ({ id: workspace.id, name: describeCodevalancheStudioWorkspaceName(workspace), rootDir: workspace.rootDir })), [workspaces, archivedProjects])
-  return <CodevalancheStudioPagesBoard projects={projects} onOpen={(item) => {
-    if (item.kind === "damagedBoard" || item.kind === "damagedPage") return
-    const { workspaceId } = item
-    const conversationId = resolveCodevalancheStudioPageConversation(item.conversationId, canonicalConversationsForWorkspace(workspaceId))
-    requestCodevalancheStudioPageOpen({ workspaceId, conversationId, target: item.kind === "board" ? { boardId: item.board.boardId } : { pageId: item.page.pageId } })
-    revealCodevalancheStudioSearchResult(projectWorkspaces.some((workspace) => workspace.id === workspaceId) ? workspaceId : null, !!newBarEnabled)
+    .map(w => ({ id: w.id, tenantId: w.tenantId, ownerId: w.ownerId, createdAt: w.createdAt, rootDir: w.rootDir, name: describeCodevalancheStudioWorkspaceName(w) })), [workspaces, archivedProjects])
+  const mayOpen = (workspaceId: string, conversationId?: string) =>
+    (workspaceId === selectedWorkspace.id && conversationId === selectedConversationId) || mayLeaveStudioConversation()
+  const reveal = (workspaceId: string, conversationId: string | null) => {
+    revealCodevalancheStudioSearchResult(projectWorkspaces.some(workspace => workspace.id === workspaceId) ? workspaceId : null, !!newBarEnabled)
     if (conversationId) {
       if (workspaceId !== selectedWorkspace.id || conversationId !== selectedConversationId) router.push(buildStudioConversationHref(workspaceId, conversationId))
     } else if (workspaceId !== selectedWorkspace.id) void navigateToProjectLanding(workspaceId)
+  }
+  return <CodevalancheStudioPagesBoard projects={projects} conversationsForWorkspace={canonicalConversationsForWorkspace}
+    mayOpenConversation={mayOpen} onOpenConversation={(workspaceId, conversationId) => { if (mayOpen(workspaceId, conversationId)) reveal(workspaceId, conversationId) }}
+    onOpen={(item) => {
+    if (item.kind === "damagedBoard" || item.kind === "damagedPage") return
+    const { workspaceId } = item
+    const conversationId = resolveCodevalancheStudioPageConversation(item.conversationId, canonicalConversationsForWorkspace(workspaceId))
+    // Without its conversation, a page of the project on screen opens beside the one that is there.
+    if (conversationId ? !mayOpen(workspaceId, conversationId) : workspaceId !== selectedWorkspace.id && !mayLeaveStudioConversation()) return
+    const target = "file" in item ? {file:item.file} : item.kind === "board" ? {boardId:item.board.boardId} : {pageId:item.page.pageId}
+    requestCodevalancheStudioPageOpen({ workspaceId, conversationId, target })
+    reveal(workspaceId, conversationId)
   }} />
 }
 
@@ -350,8 +394,16 @@ export function CodevalancheStudioSidebarOverlays(input: Props) {
     setProjectPendingArchive, isArchivingProjectChats, handleArchiveProjectChats,
     projectActionError, setProjectActionError, isLogoutConfirmOpen, setIsLogoutConfirmOpen,
   } = input
+  function openAutomationConversation({ workspaceId, conversationId }: { workspaceId: string; conversationId: string }) {
+    if ((workspaceId !== selectedWorkspace.id || conversationId !== input.selectedConversationId) && !mayLeaveStudioConversation()) {
+      setSimpleOverlayOpen("automations", false)
+      return
+    }
+    router.push(buildStudioConversationHref(workspaceId, conversationId))
+  }
   return (
     <>
+      <ArcadeStudioPort {...input} />
       <CodevalancheStudioPanelBoundary name="search" fallbackSlotId={CODEVALANCHE_STUDIO_BOARD_SLOT_ID}
         resetKey={searchOpen ? selectedWorkspace.id : null}>
         <SidebarSearch {...input} />
@@ -365,11 +417,14 @@ export function CodevalancheStudioSidebarOverlays(input: Props) {
         <CodevalancheStudioPanelBoundary name="automations-board" fallbackSlotId={CODEVALANCHE_STUDIO_BOARD_SLOT_ID} resetKey={selectedWorkspace.id}>
           <CodevalancheStudioAutomationsBoard
             onClose={closeCodevalancheStudioHomeBoard}
+            onOpenProject={(id) => {
+              if (id !== selectedWorkspace.id && !mayLeaveStudioConversation()) return
+              revealCodevalancheStudioSearchResult(input.projectWorkspaces.some(workspace => workspace.id === id) ? id : null, !!input.newBarEnabled)
+              void input.navigateToProjectLanding(id)
+            }}
             workspaces={workspaces}
             selectedWorkspaceId={selectedWorkspace.id}
-            onOpenConversation={({ workspaceId, conversationId }) => {
-              router.push(buildStudioConversationHref(workspaceId, conversationId))
-            }}
+            onOpenConversation={openAutomationConversation}
             onOpenFolder={onNewProject}
             setError={setError}
           />
@@ -382,9 +437,7 @@ export function CodevalancheStudioSidebarOverlays(input: Props) {
             onOpenChange={(open) => setSimpleOverlayOpen("automations", open)}
             workspaces={workspaces}
             selectedWorkspaceId={selectedWorkspace.id}
-            onOpenConversation={({ workspaceId, conversationId }) => {
-              router.push(buildStudioConversationHref(workspaceId, conversationId))
-            }}
+            onOpenConversation={openAutomationConversation}
             onOpenFolder={onNewProject}
             setError={setError}
           />

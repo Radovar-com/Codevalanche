@@ -19,6 +19,11 @@ export function studioMessageRef(messageId: string) {
   return `message:${messageId}`
 }
 
+/** The owner's question in a Coordinator turn. Never the answer or a later turn. */
+export function studioOwnerRunRef(runId: string) {
+  return `owner-run:${runId}`
+}
+
 /** The place of one attempt: the answer its run left in the thread (F05, the failure before a repair). */
 export function studioRunRef(runId: string) {
   return `run:${runId}`
@@ -71,10 +76,12 @@ export function followCodevalancheStudioRequestAnchor(input: {
   const typing = () => finish()
   // Someone who scrolled, clicked or used the keyboard since the click is not taken elsewhere for a card that is gone.
   const moving = () => { moved = true; if (input.quiet) finish() }
+  const ownerRun = input.requestEventRef.startsWith("owner-run:") ? input.requestEventRef.slice(10) : null
   const locate = () => {
     const id = `#${CSS.escape(studioRequestAnchorId(input.requestEventRef))}`
     // A saved message is drawn under its entry id, `message:<id>`; one just written, under its own.
-    const selector = messageId !== null ? `[data-message-id="${CSS.escape(messageId)}"],[data-message-id="${CSS.escape(input.requestEventRef)}"]` : input.requestEventRef.startsWith("run:")
+    const selector = ownerRun !== null ? `[data-chat-speaker="user"][data-owner-run-id="${CSS.escape(ownerRun)}"]`
+      : messageId !== null ? `[data-message-id="${CSS.escape(messageId)}"],[data-message-id="${CSS.escape(input.requestEventRef)}"]` : input.requestEventRef.startsWith("run:")
       ? `[data-message-run-id="${CSS.escape(input.requestEventRef.slice(4))}"]` : input.requestEventRef.startsWith("run-decision:")
       ? `${id},[data-run-decision-ref="${CSS.escape(input.requestEventRef)}"]` : id
     const panes = Array.from(document.querySelectorAll<HTMLElement>("[data-codevalanche-chat-workspace]"))
@@ -97,7 +104,7 @@ export function followCodevalancheStudioRequestAnchor(input: {
   const watch = (look: () => void) => {
     const watching = new MutationObserver(look)
     watching.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: [
-      "id", "data-run-decision-ref", "data-message-id", "data-message-run-id", "data-codevalanche-chat-workspace", "data-codevalanche-chat-conversation", "hidden", "aria-hidden", "inert",
+      "id", "data-run-decision-ref", "data-message-id", "data-message-run-id", "data-owner-run-id", "data-codevalanche-chat-workspace", "data-codevalanche-chat-conversation", "hidden", "aria-hidden", "inert",
     ] })
     return watching
   }
@@ -108,6 +115,7 @@ export function followCodevalancheStudioRequestAnchor(input: {
   // An old message can be outside what the conversation has read or drawn: it is asked for, then looked for again.
   const { workspaceId, conversationId } = input, runId = input.requestEventRef.startsWith("run:") ? input.requestEventRef.slice(4) : null
   const reach = messageId !== null ? createCodevalancheStudioMessageReach({ workspaceId, conversationId, messageId })
+    : ownerRun !== null ? createCodevalancheStudioMessageReach({ workspaceId, conversationId, runId: ownerRun, owner: true })
     : runId !== null ? createCodevalancheStudioMessageReach({ workspaceId, conversationId, runId }) : null
   let reading = reach?.() ?? false
   const again = () => { if (!done && !find() && reach) reading = reach() }

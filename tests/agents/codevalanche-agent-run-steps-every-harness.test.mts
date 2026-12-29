@@ -28,7 +28,6 @@ registerRepositoryImportResolution()
 
 const { foldCodevalancheAgentRunSteps } = await import("../../lib/agent/codevalancheAgentRunSteps.ts")
 const { projectCodevalancheHarnessSemanticEvent } = await import("../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts")
-const { createDeepseekHarnessAcpClient } = await import("../../lib/desktop/deepseekHarnessExternalAgentProvider.ts")
 const { formatCodevalancheAgentRunStepsSummary } = await import("../../app/studio/_components/codevalancheAgentRunStepsSummary.ts")
 type CodevalancheAgentEvent = import("../../lib/agent/codevalancheAgentPlatformKernel.ts").CodevalancheAgentEvent
 
@@ -195,20 +194,4 @@ test("DeepSeek harness: ACP tool calls are step rows, the harness's own title as
     { id: "acp:t2", kind: "file_read", label: "cart.py", status: "failed", description: "Read cart.py", output: "permission denied" },
   ])
   assert.equal(formatCodevalancheAgentRunStepsSummary(foldCodevalancheAgentRunSteps(run.events).steps, "en"), "Ran 1 command and read 1 file")
-})
-
-test("DeepSeek harness: the ACP client hands its tool calls over verbatim and never as answer text", () => {
-  const answer: string[] = []
-  const calls: Record<string, unknown>[] = []
-  const client = createDeepseekHarnessAcpClient({
-    write: () => {},
-    onAssistantText: (text) => answer.push(text),
-    onToolCall: (params) => calls.push(params),
-    resolvePermission: async () => "deny",
-  })
-  const update = { sessionUpdate: "tool_call", toolCallId: "t1", title: "List files", kind: "read", status: "pending", content: { type: "text", text: "not an answer" } }
-  client.acceptChunk(`${JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-1", update } })}\n`)
-  client.acceptChunk(`${JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "acp-1", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Hello" } } } })}\n`)
-  assert.deepEqual(calls, [{ sessionId: "acp-1", update }])
-  assert.deepEqual(answer, ["Hello"])
 })

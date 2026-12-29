@@ -114,7 +114,7 @@ fn open_as(
         body: &body,
     };
     ingress
-        .serve_stream_live(&req, Some(&|| Arc::new(|| true)))
+        .serve_stream_live(&req, Some(&|| Arc::new(|_| true)))
         .map(|answer| answer.unwrap())
         .unwrap_or_else(|| (ingress.serve(&req).unwrap(), None))
 }

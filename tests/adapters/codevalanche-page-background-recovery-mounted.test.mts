@@ -62,7 +62,7 @@ test("theme sync drains the latest change after a lost reply and drops obsolete 
     window.project = id => window.show(<Theme id={id}/>)
   `)
   await page.evaluate('window.ink = "first"; window.project("a")')
-  await page.evaluate('window.pending[0].resolve({ ok: true })')
+  await page.evaluate('window.pending[0].resolve(Response.json({ ok: true }))')
   await page.evaluate('window.change(""); window.change("first")')
   assert.equal(await page.evaluate("window.calls.length"), 1)
   await page.evaluate('window.change("first"); window.change("second"); window.change("third"); window.change("first")')

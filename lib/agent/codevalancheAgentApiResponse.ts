@@ -1,7 +1,7 @@
 import type { CodevalancheAgentEvent, CodevalancheAgentRunState } from "./codevalancheAgentPlatformKernel.ts"
 import type { CodevalancheAgentRunControlProjection } from "./codevalancheAgentRunControlProjection.ts"
 import type { CodevalancheAgentRunEventsPage } from "./codevalancheAgentRunEventsPage.ts"
-import type { CodevalancheAgentRunOsProjectionBundle } from "./codevalancheAgentRunOsProjection.ts"
+import type { CodevalancheAgentRunOsProjectionBundle } from "./codevalancheChatRunOsSupport.ts"
 import type { CodevalancheRuntimeTruth } from "./codevalancheAgentRuntimeTruth.ts"
 import type { CodevalancheSubscriptionQuotaCheckpointProjection } from "../ai/subscriptionQuota.ts"
 

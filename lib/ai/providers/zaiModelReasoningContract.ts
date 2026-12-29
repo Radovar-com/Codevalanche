@@ -1,17 +1,17 @@
 import { classifyCodevalancheModelSelection } from "../codevalancheProviderContracts.ts"
 
-type CodevalancheZaiReasoningEffort = "low" | "high" | "extra_high"
+type ZaiEffortLevel = "low" | "high" | "extra_high"
 
-export type CodevalancheZaiModelCapability = {
+type CodevalancheZaiModelLimits = {
   modelId: string
   label: string
-  supportedReasoningEfforts: readonly CodevalancheZaiReasoningEffort[]
-  defaultReasoningEffort: CodevalancheZaiReasoningEffort
+  supportedReasoningEfforts: readonly ZaiEffortLevel[]
+  defaultReasoningEffort: ZaiEffortLevel
   maxOutputTokens?: number
   zaiPlanBodyMaxTokens: number
 }
 
-export const CODEVALANCHE_ZAI_MODEL_CAPABILITIES: readonly CodevalancheZaiModelCapability[] = [
+export const CODEVALANCHE_ZAI_MODEL_CAPABILITIES: readonly CodevalancheZaiModelLimits[] = [
   {
     modelId: "glm-5.2",
     label: "GLM-5.2",
@@ -32,7 +32,7 @@ export const CODEVALANCHE_ZAI_MODEL_CAPABILITIES: readonly CodevalancheZaiModelC
 
 export function getCodevalancheZaiModelCapability(
   modelId: string | null | undefined,
-): CodevalancheZaiModelCapability | null {
+): CodevalancheZaiModelLimits | null {
   const normalized = stripZaiModelPrefix(modelId ?? "").toLowerCase()
   if (!normalized) return null
   return CODEVALANCHE_ZAI_MODEL_CAPABILITIES.find((capability) => (
@@ -68,7 +68,7 @@ export function buildCodevalancheZaiReasoningBody(input: {
   }
 
   const reasoningEffort = input.reasoningEffort ?? capability.defaultReasoningEffort
-  if (!capability.supportedReasoningEfforts.includes(reasoningEffort as CodevalancheZaiReasoningEffort)) {
+  if (!capability.supportedReasoningEfforts.includes(reasoningEffort as ZaiEffortLevel)) {
     throw new Error(`zai_reasoning_effort_unsupported:${capability.modelId}:${reasoningEffort}`)
   }
   if (input.providerId === "zai-plan" && capability.modelId === "glm-5.2") {

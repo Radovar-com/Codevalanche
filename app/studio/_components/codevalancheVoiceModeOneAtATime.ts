@@ -55,7 +55,9 @@ export function blockCodevalancheReadAloudForDictation(): () => void {
   const capture = {}
   dictationCaptures.add(capture)
   stopCodevalancheReadAloud()
-  return () => { dictationCaptures.delete(capture) }
+  // Voice mode must wait even while the system is asking for permission.
+  emit()
+  return () => { if (dictationCaptures.delete(capture)) emit() }
 }
 
 export function claimCodevalancheReadAloud(session: CodevalancheReadAloudSession): boolean {
@@ -120,7 +122,7 @@ export function noteCodevalancheDictationRecording(who: object, recording: boole
 }
 
 export function isCodevalancheDictationRecording(): boolean {
-  return dictations.size > 0
+  return dictationCaptures.size > 0 || dictations.size > 0
 }
 
 /** True while any composer in this window records a dictation. */

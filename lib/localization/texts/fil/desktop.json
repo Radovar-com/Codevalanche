@@ -2,7 +2,7 @@
   "desktop.contract.incompatible": "Hindi compatible sa engine ang bersyon ng Studio window na ito. I-restart ang Codevalanche.",
   "desktop.tray.open": "Buksan ang Codevalanche",
   "desktop.tray.newConversation": "Bagong pag-uusap",
-  "desktop.tray.quickAsk": "Quick Ask",
+  "desktop.tray.quickAsk": "Mabilisang Tanong",
   "desktop.tray.quit": "Umalis sa Codevalanche",
   "desktop.tray.working": "Gumagana ang agent",
   "desktop.fatal.heading": "Hindi natapos ang pagsisimula ng Codevalanche",
@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Naghihintay sa iyo",
   "desktop.terminal.stale": "Luma na — walang kamakailang signal",
   "desktop.terminal.stopping": "Humihinto",
-  "desktop.terminal.unknown": "Hindi available ang state"
+  "desktop.terminal.unknown": "Hindi available ang state",
+  "desktop.tray.background": "Gumagana pa ang mga agent mo. Buksan ang Codevalanche mula sa system tray."
 }

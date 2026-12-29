@@ -1,30 +1,6 @@
 [
   {
-    "file": ".reconcile/acceptance-runtime.mjs",
-    "occurrences": 1
-  },
-  {
-    "file": ".reconcile/pairing-acceptance.mjs",
-    "occurrences": 5
-  },
-  {
-    "file": ".reconcile/physical-device-acceptance.mjs",
-    "occurrences": 7
-  },
-  {
     "file": "app/account/page.tsx",
-    "occurrences": 1
-  },
-  {
-    "file": "app/api/codevalanche-desktop/providers/qualification/resolveCodevalancheDesktopCliQualifications.ts",
-    "occurrences": 2
-  },
-  {
-    "file": "app/api/codevalanche-desktop/providers/qualification/updates/recovery/route.ts",
-    "occurrences": 3
-  },
-  {
-    "file": "app/api/codevalanche-desktop/providers/qualification/updates/resolveCodevalancheDesktopCliUpdates.ts",
     "occurrences": 1
   },
   {
@@ -52,20 +28,12 @@
     "occurrences": 1
   },
   {
-    "file": "desktop/bridge/__tests__/bridge.test.mjs",
-    "occurrences": 1
-  },
-  {
     "file": "desktop/bridge/__tests__/companion-contract-sol-s1-p3.test.mjs",
     "occurrences": 1
   },
   {
     "file": "desktop/bridge/browser/securityPolicy.mjs",
     "occurrences": 5
-  },
-  {
-    "file": "desktop/bridge/start.mjs",
-    "occurrences": 8
   },
   {
     "file": "desktop/src-tauri/tests/bridge_execution_harness.mjs",
@@ -76,47 +44,7 @@
     "occurrences": 1
   },
   {
-    "file": "lib/ai/providers/anthropicRuntime.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/ai/providers/deepseekChatCompletionsRuntime.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/ai/providers/grokResponsesRuntime.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/ai/providers/metaChatCompletionsRuntime.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/ai/providers/moonshotChatCompletionsRuntime.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/ai/providers/nativeTextModels.ts",
-    "occurrences": 3
-  },
-  {
-    "file": "lib/ai/providers/zaiTextModelRuntime.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/ai/providers/zcodeSubscriptionProtocolClient.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/ai/providers/zcodeSubscriptionRuntime.ts",
-    "occurrences": 2
-  },
-  {
     "file": "lib/ai/runtimePackRegistry.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/ai/textModels.ts",
     "occurrences": 1
   },
   {
@@ -156,10 +84,6 @@
     "occurrences": 1
   },
   {
-    "file": "lib/codevalanche/workspace/git/codevalancheSterileGit.ts",
-    "occurrences": 1
-  },
-  {
     "file": "lib/codevalanche/workspace/workspaceAiBudget.ts",
     "occurrences": 3
   },
@@ -176,91 +100,11 @@
     "occurrences": 1
   },
   {
-    "file": "lib/desktop/codevalancheDesktopClaudeAccountProfiles.ts",
-    "occurrences": 6
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopClaudeCliAuthProbe.ts",
-    "occurrences": 2
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopClaudeCliAuthProcess.ts",
-    "occurrences": 3
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopClaudePermissionBridge.ts",
-    "occurrences": 2
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopCodexAccountProfiles.ts",
-    "occurrences": 6
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopCodexAuth.ts",
-    "occurrences": 5
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopCodexCliCliPin.ts",
-    "occurrences": 2
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopCodexCliRunRefusal.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopCodexNativeExecutable.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopComputerUseRuntime.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopConnectorService.ts",
-    "occurrences": 3
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopConnectorStore.ts",
-    "occurrences": 5
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopPackagedCodexExecutable.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopRuntimeProviderStatuses.ts",
-    "occurrences": 2
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopSecretAtRest.ts",
-    "occurrences": 3
-  },
-  {
     "file": "lib/desktop/codevalancheDesktopUpdaterVerificationGate.cjs",
     "occurrences": 1
   },
   {
-    "file": "lib/desktop/codevalancheDesktopUsageCredentialBinding.ts",
-    "occurrences": 2
-  },
-  {
-    "file": "lib/desktop/codevalancheDesktopUsageStorePath.ts",
-    "occurrences": 1
-  },
-  {
     "file": "lib/desktop/codevalancheNativeKernelClient.ts",
-    "occurrences": 2
-  },
-  {
-    "file": "lib/desktop/codexCliDynamicToolOffer.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/desktop/local-models/codexCliLocalEngineHome.ts",
-    "occurrences": 1
-  },
-  {
-    "file": "lib/desktop/plugins/codevalancheDesktopPluginRegistryMutation.ts",
     "occurrences": 2
   },
   {
@@ -388,10 +232,6 @@
     "occurrences": 1
   },
   {
-    "file": "scripts/codevalanche-kernel-live-budget.mts",
-    "occurrences": 1
-  },
-  {
     "file": "scripts/codevalanche-tauri-install-rehearsal.mjs",
     "occurrences": 5
   },
@@ -402,10 +242,6 @@
   {
     "file": "scripts/codevalanche-tauri-update-rehearsal.mjs",
     "occurrences": 13
-  },
-  {
-    "file": "scripts/codevalanche-ui-annotation-seed.mts",
-    "occurrences": 2
   },
   {
     "file": "scripts/codevalanche-windows-installer-matrix.mjs",
@@ -452,68 +288,12 @@
     "occurrences": 1
   },
   {
-    "file": "scripts/harness-manifest/qualify-npm-pin.mjs",
-    "occurrences": 3
-  },
-  {
     "file": "scripts/harness-manifest/sign.mjs",
     "occurrences": 1
   },
   {
-    "file": "scripts/mandat-20260913/w2-boot-timeline.mjs",
-    "occurrences": 2
-  },
-  {
     "file": "scripts/measure-codevalanche-desktop-performance.mjs",
     "occurrences": 3
-  },
-  {
-    "file": "scripts/plan-20260912/lot0-lib.mjs",
-    "occurrences": 1
-  },
-  {
-    "file": "scripts/plan-20260912/lot5-measure.mjs",
-    "occurrences": 1
-  },
-  {
-    "file": "scripts/plan-20260912/lot6-startup-imports.mjs",
-    "occurrences": 4
-  },
-  {
-    "file": "scripts/plan-20260912/lot6-voice-residency.mjs",
-    "occurrences": 1
-  },
-  {
-    "file": "scripts/plan-20260912/lot6-workspace-listing.mjs",
-    "occurrences": 3
-  },
-  {
-    "file": "scripts/plan-20260912/p1-fixture.mjs",
-    "occurrences": 4
-  },
-  {
-    "file": "scripts/plan-20260912/p1-measure.mjs",
-    "occurrences": 4
-  },
-  {
-    "file": "scripts/plan-20260912/p2-long-session.mjs",
-    "occurrences": 5
-  },
-  {
-    "file": "scripts/plan-20260912/p3-mutation-check.mjs",
-    "occurrences": 2
-  },
-  {
-    "file": "scripts/plan-20260912/p4-lib.mjs",
-    "occurrences": 1
-  },
-  {
-    "file": "scripts/plan-20260912/p6-bench.mjs",
-    "occurrences": 9
-  },
-  {
-    "file": "scripts/plan-20260912/p6-fixture.mjs",
-    "occurrences": 4
   },
   {
     "file": "scripts/playwright-assertion-reporter.mjs",
@@ -552,20 +332,8 @@
     "occurrences": 2
   },
   {
-    "file": "scripts/probes/harness-update/run-harness-update-probes.mjs",
-    "occurrences": 4
-  },
-  {
     "file": "scripts/probes/lib/probe-profile.mjs",
     "occurrences": 1
-  },
-  {
-    "file": "scripts/probes/qualify-mandate-b2-native-review.mjs",
-    "occurrences": 8
-  },
-  {
-    "file": "scripts/prove-runtime-bus-import-slice.mjs",
-    "occurrences": 2
   },
   {
     "file": "scripts/provision-codevalanche-accounts-local.mts",
@@ -672,40 +440,12 @@
     "occurrences": 12
   },
   {
-    "file": "tests/_fixtures/r05/engine-control-start.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/_helpers/browserRemoteFixture.mjs",
-    "occurrences": 2
-  },
-  {
-    "file": "tests/_helpers/browserRemoteTestPrerequisites.mjs",
-    "occurrences": 5
-  },
-  {
     "file": "tests/_helpers/codevalanche-protected-process-monitor.mjs",
     "occurrences": 1
   },
   {
-    "file": "tests/_helpers/codevalanche-registry-warning-probe.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/_helpers/codevalancheAgentToolShareLeaseOwner.mts",
-    "occurrences": 3
-  },
-  {
     "file": "tests/_helpers/codevalancheDesktopUpdateFeedSignerFixture.mjs",
     "occurrences": 1
-  },
-  {
-    "file": "tests/_helpers/codevalancheLocalPrefixCacheOwner.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/_helpers/codevalancheMcpPairingReloadProbe.mts",
-    "occurrences": 2
   },
   {
     "file": "tests/_helpers/codevalancheMotionRegression.mts",
@@ -744,10 +484,6 @@
     "occurrences": 4
   },
   {
-    "file": "tests/_helpers/conversationTurnLedgerLeaseProbe.mjs",
-    "occurrences": 2
-  },
-  {
     "file": "tests/_helpers/declareTestRuntime.mts",
     "occurrences": 2
   },
@@ -770,10 +506,6 @@
   {
     "file": "tests/_helpers/localEngineRepair/instrumentedBackingEngine.mjs",
     "occurrences": 1
-  },
-  {
-    "file": "tests/_helpers/localEngineRepair/nativeCodexTerminalReplay.mts",
-    "occurrences": 2
   },
   {
     "file": "tests/_helpers/mobileBridgeFakePushFetch.mjs",
@@ -816,91 +548,7 @@
     "occurrences": 1
   },
   {
-    "file": "tests/ai-provider-anthropic-transport.test.mts",
-    "occurrences": 25
-  },
-  {
-    "file": "tests/ai-provider-gemini-parity.test.mts",
-    "occurrences": 4
-  },
-  {
-    "file": "tests/ai-provider-grok-responses.test.mts",
-    "occurrences": 46
-  },
-  {
-    "file": "tests/ai-provider-moonshot-multiturn.test.mts",
-    "occurrences": 4
-  },
-  {
-    "file": "tests/ai-provider-moonshot-streaming-conversation.test.mts",
-    "occurrences": 4
-  },
-  {
-    "file": "tests/ai-provider-openai-streaming.test.mts",
-    "occurrences": 22
-  },
-  {
-    "file": "tests/ai-provider-zai-runtime.test.mts",
-    "occurrences": 9
-  },
-  {
-    "file": "tests/chat/ai-text-model-assistant-turn-blast-radius.test.mts",
-    "occurrences": 4
-  },
-  {
-    "file": "tests/adapters/browser-remote-authstamp-host.test.mjs",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/browser-remote/actual-settings-lifecycle.mjs",
-    "occurrences": 5
-  },
-  {
-    "file": "tests/agents/codevalanche-agent-journal-compaction-crash.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/chat/codevalanche-chat-attachment-empty-batches.test.mts",
-    "occurrences": 8
-  },
-  {
-    "file": "tests/codevalanche-codex-sign-in-refusal-f5.test.mts",
-    "occurrences": 5
-  },
-  {
-    "file": "tests/agents/codevalanche-desktop-agent-durable-lease-corruption.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/agents/codevalanche-desktop-agent-durable-recovery-streaming.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/agents/codevalanche-desktop-claude-login-lifetime.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/agents/codevalanche-desktop-claude-native-approval-bridge.test.mts",
-    "occurrences": 3
-  },
-  {
-    "file": "tests/codevalanche-desktop-claude-usage-session.test.mts",
-    "occurrences": 21
-  },
-  {
     "file": "tests/plugins/codevalanche-desktop-codex-isolated-home-mcp-overrides.test.mts",
-    "occurrences": 2
-  },
-  {
-    "file": "tests/agents/codevalanche-desktop-computer-use-cancellation.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/agents/codevalanche-desktop-connector-launch-injection.test.mts",
-    "occurrences": 5
-  },
-  {
-    "file": "tests/contracts/codevalanche-desktop-connector-oauth-contract.test.mts",
     "occurrences": 2
   },
   {
@@ -922,18 +570,6 @@
   {
     "file": "tests/updates/codevalanche-desktop-installer-webview2-bootstrapper.test.mts",
     "occurrences": 3
-  },
-  {
-    "file": "tests/local-models/codevalanche-desktop-local-ai-browse-installs.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/chat/codevalanche-desktop-native-attachments.test.mts",
-    "occurrences": 8
-  },
-  {
-    "file": "tests/adapters/codevalanche-desktop-process-launch-authority.test.mts",
-    "occurrences": 1
   },
   {
     "file": "tests/updates/codevalanche-desktop-public-release-publish-order.test.mts",
@@ -980,24 +616,8 @@
     "occurrences": 2
   },
   {
-    "file": "tests/diagnostics/codevalanche-diagnostic-pack.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/agents/codevalanche-durable-journal-streamed-output-appends.test.mts",
-    "occurrences": 2
-  },
-  {
     "file": "tests/agents/codevalanche-harness-manifest-review-regressions.test.mts",
     "occurrences": 2
-  },
-  {
-    "file": "tests/agents/codevalanche-harness-private-recovery-route.test.mts",
-    "occurrences": 7
-  },
-  {
-    "file": "tests/localization/codevalanche-instruction-file-cap.test.mts",
-    "occurrences": 5
   },
   {
     "file": "tests/local-models/codevalanche-local-engine-cancel-envelope.test.mts",
@@ -1012,16 +632,8 @@
     "occurrences": 2
   },
   {
-    "file": "tests/agents/codevalanche-managed-round-codex-config.test.mts",
-    "occurrences": 2
-  },
-  {
     "file": "tests/adapters/codevalanche-native-kernel-client.test.mts",
     "occurrences": 7
-  },
-  {
-    "file": "tests/agents/codevalanche-recovery-runtime-adapters.test.mts",
-    "occurrences": 1
   },
   {
     "file": "tests/codevalanche-rust-contained-fileops.test.mts",
@@ -1040,20 +652,8 @@
     "occurrences": 3
   },
   {
-    "file": "tests/agents/codevalanche-security-journal-stress.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/plugins/codevalanche-security-mcp-orphan-cleanup.test.mts",
-    "occurrences": 1
-  },
-  {
     "file": "tests/shared/codevalanche-security-offline-isolation.test.mts",
     "occurrences": 2
-  },
-  {
-    "file": "tests/agents/codevalanche-security-private-directory.test.mts",
-    "occurrences": 11
   },
   {
     "file": "tests/shared/codevalanche-session-legacy-token-refusal.test.mts",
@@ -1080,10 +680,6 @@
     "occurrences": 1
   },
   {
-    "file": "tests/chat/codevalanche-studio-conversation-page-spine-memo.test.mts",
-    "occurrences": 12
-  },
-  {
     "file": "tests/limits/codevalanche-studio-dev-override-authority.test.mts",
     "occurrences": 4
   },
@@ -1096,10 +692,6 @@
     "occurrences": 1
   },
   {
-    "file": "tests/codevalanche-studio-run-one-canonical-turn-copy.test.mts",
-    "occurrences": 8
-  },
-  {
     "file": "tests/shared/codevalanche-test-lane-profile-isolation.test.mts",
     "occurrences": 1
   },
@@ -1110,10 +702,6 @@
   {
     "file": "tests/updates/codevalanche-user-browser-installed-acceptance.test.mts",
     "occurrences": 9
-  },
-  {
-    "file": "tests/voice/codevalanche-voice-dialogue-server.test.mts",
-    "occurrences": 12
   },
   {
     "file": "tests/codevalanche-voice-dictation-real-submit-race.test.mts",
@@ -1132,80 +720,12 @@
     "occurrences": 4
   },
   {
-    "file": "tests/chat/codevalanche-workspace-agent-conversation-coordination.test.mts",
-    "occurrences": 8
-  },
-  {
-    "file": "tests/limits/codevalanche-workspace-ai-budget-migrated.test.mts",
-    "occurrences": 4
-  },
-  {
-    "file": "tests/limits/codevalanche-workspace-ai-usage-ledger-actor.test.mts",
-    "occurrences": 5
-  },
-  {
-    "file": "tests/adapters/codevalanche-workspace-atomic-write-transient-lock-regression.test.mts",
-    "occurrences": 2
-  },
-  {
-    "file": "tests/codevalanche-workspace-conversation-canonical-projection.test.mts",
-    "occurrences": 8
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-conversation-message-history-owner.test.mts",
-    "occurrences": 2
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-conversation-message-store-concurrency.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-conversation-message-store-migration.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-conversation-search-history.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-conversation-turn-ledger-lease-fail-closed.test.mts",
-    "occurrences": 1
-  },
-  {
     "file": "tests/git/codevalanche-workspace-e2e-profile-isolation.test.mts",
     "occurrences": 1
   },
   {
     "file": "tests/shared/codevalanche-workspace-enterprise-auth.test.mts",
     "occurrences": 4
-  },
-  {
-    "file": "tests/updates/codevalanche-workspace-git-not-installed.test.mts",
-    "occurrences": 3
-  },
-  {
-    "file": "tests/git/codevalanche-workspace-github-credential-authority.test.mts",
-    "occurrences": 15
-  },
-  {
-    "file": "tests/shared/codevalanche-workspace-manifest-atomic-write.test.mts",
-    "occurrences": 10
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-registry-removal.test.mts",
-    "occurrences": 6
-  },
-  {
-    "file": "tests/git/codevalanche-workspace-snapshot-restore-absent-delete.test.mts",
-    "occurrences": 8
-  },
-  {
-    "file": "tests/git/codevalanche-workspace-snapshot-restore-conformance.test.mts",
-    "occurrences": 4
-  },
-  {
-    "file": "tests/codevalanche-workspace-store.test.mts",
-    "occurrences": 230
   },
   {
     "file": "tests/components/codevalanche-studio-conversation-switch-scroll-mounted.test.mts",
@@ -1232,44 +752,12 @@
     "occurrences": 1
   },
   {
-    "file": "tests/fixtures/codevalanche-agent-durable-crash-worker.mts",
-    "occurrences": 4
-  },
-  {
-    "file": "tests/fixtures/codevalanche-agent-durable-streamed-crash-worker.mts",
-    "occurrences": 7
-  },
-  {
-    "file": "tests/fixtures/codevalanche-agent-journal-compaction-crash-worker.mts",
-    "occurrences": 3
-  },
-  {
     "file": "tests/fixtures/codevalanche-agent-journal-fuzzer.mts",
     "occurrences": 1
   },
   {
-    "file": "tests/fixtures/llamaServerBinaryDouble.mjs",
-    "occurrences": 6
-  },
-  {
     "file": "tests/fixtures/local-engine-facade/fakeLlama.mjs",
     "occurrences": 2
-  },
-  {
-    "file": "tests/fixtures/sol22-local-core-source-loader.mjs",
-    "occurrences": 3
-  },
-  {
-    "file": "tests/fixtures/sol22-w02-process-control/loader.test.mjs",
-    "occurrences": 6
-  },
-  {
-    "file": "tests/fixtures/sol22-w02-process-control/process-fixture.mjs",
-    "occurrences": 2
-  },
-  {
-    "file": "tests/fixtures/windows-appcontainer-pipe-probe.mjs",
-    "occurrences": 3
   },
   {
     "file": "tests/fixtures/windows-process-supervisor-fixture.mjs",
@@ -1278,10 +766,6 @@
   {
     "file": "tests/helpers/agentChatContainerSources.mts",
     "occurrences": 1
-  },
-  {
-    "file": "tests/helpers/localEngineFacadeHarness.mts",
-    "occurrences": 5
   },
   {
     "file": "tests/helpers/localEngineFacadeStack.mts",
@@ -1318,9 +802,5 @@
   {
     "file": "tests/super-regression/parity/codex-lane.mjs",
     "occurrences": 2
-  },
-  {
-    "file": "tests/support/codevalancheManagedLocalEngineMintProbe.mjs",
-    "occurrences": 3
   }
 ]

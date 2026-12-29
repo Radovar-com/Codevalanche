@@ -41,19 +41,6 @@ export const CODEVALANCHE_AGENT_RUN_LIMIT_RETIRED_DEFAULTS = Object.freeze({
   maxTokens: 200_000_000,
 })
 
-export const CODEVALANCHE_AGENT_RUN_LIMIT_ENV = Object.freeze({
-  maxSteps: "CODEVALANCHE_AGENT_RUN_MAX_STEPS",
-  maxTokens: "CODEVALANCHE_AGENT_RUN_MAX_TOKENS",
-})
-
-export type CodevalancheAgentRunLimits = {
-  /** null: no step limit. */
-  readonly maxSteps: number | null
-  /** null: no token limit. */
-  readonly maxTokens: number | null
-  readonly warnRatio: number
-}
-
 /** The run limits as Settings stores them (`composer.runMaxSteps` / `composer.runMaxTokens`): null is Off. */
 export type CodevalancheAgentRunLimitSettings = {
   readonly runMaxSteps?: number | null
@@ -73,32 +60,6 @@ export function normalizeCodevalancheAgentRunLimitSetting(
   if (value === null) return null
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) return fallback
   return value === retiredDefault ? null : value
-}
-
-/**
- * The limits a run gets: an exported `CODEVALANCHE_AGENT_RUN_MAX_*` first, then
- * a number stored in Settings, then the defaults (Off).
- */
-export function resolveCodevalancheAgentRunLimitsFromSettings(input: {
-  readonly env?: Readonly<Record<string, string | undefined>>
-  readonly settings?: CodevalancheAgentRunLimitSettings | null
-}): CodevalancheAgentRunLimits {
-  const env = input.env ?? {}
-  const settings = input.settings ?? {}
-  const steps = readEnvLimit(env[CODEVALANCHE_AGENT_RUN_LIMIT_ENV.maxSteps])
-  const tokens = readEnvLimit(env[CODEVALANCHE_AGENT_RUN_LIMIT_ENV.maxTokens])
-  return {
-    maxSteps: steps ? steps.value
-      : normalizeCodevalancheAgentRunLimitSetting(settings.runMaxSteps, CODEVALANCHE_AGENT_RUN_LIMIT_DEFAULTS.maxSteps, CODEVALANCHE_AGENT_RUN_LIMIT_RETIRED_DEFAULTS.maxSteps),
-    maxTokens: tokens ? tokens.value
-      : normalizeCodevalancheAgentRunLimitSetting(settings.runMaxTokens, CODEVALANCHE_AGENT_RUN_LIMIT_DEFAULTS.maxTokens, CODEVALANCHE_AGENT_RUN_LIMIT_RETIRED_DEFAULTS.maxTokens),
-    warnRatio: CODEVALANCHE_AGENT_RUN_LIMIT_DEFAULTS.warnRatio,
-  }
-}
-
-/** The looser of two limits: Off (null) beats any number, a higher number beats a lower one. */
-export function loosestCodevalancheAgentRunLimit(a: number | null, b: number | null): number | null {
-  return a === null || b === null ? null : Math.max(a, b)
 }
 
 /**
@@ -122,8 +83,8 @@ export const CODEVALANCHE_AGENT_RUN_LIMIT_BUDGET_IDS = Object.freeze({
   tokens: "run.tokens",
 })
 
-/** UPF S4: the `budgetId` of the workspace token budget's lines (lib/agent/codevalancheWorkspaceTokenBudget.ts). */
-export const CODEVALANCHE_WORKSPACE_TOKEN_BUDGET_ID = "workspace.tokens"
+/** UPF S4: the `budgetId` of the workspace token budget's lines in a run's journal. */
+const CODEVALANCHE_WORKSPACE_TOKEN_BUDGET_ID = "workspace.tokens"
 
 /**
  * What the conversation says for a `budget.updated`: a run-limit note, or the
@@ -152,11 +113,3 @@ export function readCodevalancheAgentRunLimitNote(payload: unknown): Codevalanch
   return metric && severity && current !== null && limit !== null ? { metric, severity, current, limit } : null
 }
 
-function readEnvLimit(raw: string | undefined): { value: number | null } | null {
-  const text = raw?.trim().toLowerCase() ?? ""
-  if (!text) return null
-  if (text === "0" || text === "off") return { value: null }
-  const parsed = Number(text)
-  // An invalid export is ignored: Settings (or the default, Off) decides.
-  return Number.isSafeInteger(parsed) && parsed > 0 ? { value: parsed } : null
-}

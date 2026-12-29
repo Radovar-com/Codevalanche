@@ -9,10 +9,8 @@
 //! prints, logs or returns one except `read_credential`, which is for the
 //! launch environment of the run that holds the lease.
 //!
-//! Every answer, code and ordering is Node's: the oracle
-//! (`scripts/fn3/connections-runtime-oracle.mts`) drives Node's real class and
-//! this one through the same frames and compares every answer and every
-//! revocation that fired.
+//! Every answer, code and ordering is the one the retired Node class gave to
+//! the same frames.
 use host_json::{json, Map};
 pub(crate) use host_json::Value;
 use sha2::{Digest, Sha256};
@@ -85,7 +83,7 @@ fn fail(reason: &str) -> Value {
 /// for the provider's driver, an unnamed account). Providers that are not
 /// drivers have none.
 pub fn legacy_alias(provider: &str) -> Option<String> {
-    if !matches!(provider, "anthropic" | "openai" | "gemini" | "deepseek" | "grok" | "zai" | "moonshot" | "meta") {
+    if !matches!(provider, "anthropic" | "openai" | "gemini" | "deepseek" | "grok" | "zai" | "moonshot" | "meta" | "openrouter") {
         return None;
     }
     let hash: String = Sha256::digest(format!("creator-provider-connection/v1 {provider} unnamed ").as_bytes()).iter().map(|b| format!("{b:02x}")).collect();

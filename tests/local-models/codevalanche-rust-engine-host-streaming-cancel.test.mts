@@ -38,17 +38,10 @@
  * and none may be silently ignored (an unknown id is refused, not shrugged off).
  *
  * Partial output on cancellation follows the product's ESTABLISHED rule, not a
- * new one. `lib/desktop/local-models/codevalancheDesktopLocalAiStreaming.ts` returns
- * `{ ok: false, text: <partial preserved>, error: "Local AI stream aborted" }`;
- * `lib/ai/textModelPartialOutputError.ts` documents that "Aborted streams …
- * are likewise never retried"; `lib/ai/providers/retryPolicy.ts` maps the
- * `aborted` failure class to `{ retry: false, maxRetries: 0, delayMs: 0 }`.
+ * new one: an aborted stream is never retried and keeps what it already said.
  * So: tokens already delivered STAY delivered, and the terminal frame is a
- * `retryable:false` envelope — the wire spelling of "never retried". That frame
- * is graded by the REAL contract reader `readEngineHostFailureEnvelope`, and
- * the whole cancelled stream is replayed through the REAL product parser
- * `parseCodevalancheDesktopLocalAiStreamingResponse` to prove the established
- * `{ ok:false, text:<partial>, error }` shape comes out the other end.
+ * `retryable:false` envelope, the wire spelling of "never retried". That frame
+ * is graded by the contract reader `readEngineHostFailureEnvelope`.
  *
  * The build is assumed done beforehand (`cargo build --release` in
  * desktop/native/rust/engine-host). If the binaries are absent the suite skips
@@ -65,8 +58,7 @@ import path from "node:path"
 import { promisify } from "node:util"
 import { after, before, test } from "node:test"
 
-import { readEngineHostFailureEnvelope } from "../../lib/ai/engineHostContract.ts"
-import { parseCodevalancheDesktopLocalAiStreamingResponse } from "../../lib/desktop/local-models/codevalancheDesktopLocalAiStreaming.ts"
+import { readEngineHostFailureEnvelope } from "../helpers/satelliteContracts/engineHost.ts"
 
 const execFileAsync = promisify(execFile)
 
@@ -431,7 +423,7 @@ test("cancellation STOPS THE WORK: the stream is cut short and the slot is immed
   const envelope = readEngineHostFailureEnvelope(terminal)
   assert.notEqual(envelope, null, `contract rejected the cancellation envelope: ${JSON.stringify(terminal)}`)
   assert.equal(envelope?.error, "request_cancelled")
-  assert.equal(envelope?.retryable, false, "an aborted stream is never retried (lib/ai/providers/retryPolicy.ts)")
+  assert.equal(envelope?.retryable, false, "an aborted stream is never retried")
   assert.equal(envelope?.retryAfterMs, null)
   assert.ok(cancelledTokens.length > 0, "tokens delivered before the cancel must be preserved, not retracted")
 
@@ -652,41 +644,6 @@ test("/cancel is behind the bearer token, fail-closed", { skip: rustHostUnavaila
   })
   assert.equal(response.status, 401, "an unauthenticated caller must not be able to stop someone's work")
   assert.equal(readEngineHostFailureEnvelope(await response.json() as Record<string, unknown>)?.error, "auth_token_missing")
-})
-
-test("a cancelled stream is read by the REAL product parser as the established incomplete outcome", { skip: rustHostUnavailable }, async () => {
-  // Grading by the product's own reader, not by hand-rolled shape assertions.
-  // `parseCodevalancheDesktopLocalAiStreamingResponse` is what the desktop client
-  // uses for OpenAI-compatible local engines; the established rule it encodes
-  // is `{ ok: false, text: <partial preserved>, error }`.
-  const requestId = "product-parser"
-  let cancelIssued = false
-  const cancelled = await timedChat(chatBody({ requestId }), 30_000, () => {
-    cancelIssued = true
-    void postJson("/cancel", { requestId })
-  })
-  assert.ok(cancelIssued)
-
-  const bytes = new TextEncoder().encode(cancelled.body)
-  const result = await parseCodevalancheDesktopLocalAiStreamingResponse(
-    {
-      body: new ReadableStream<Uint8Array>({
-        start(controller) { controller.enqueue(bytes); controller.close() },
-      }),
-    },
-    "openai-compatible-local",
-    MODEL,
-    false,
-    () => null,
-  )
-  assert.notEqual(result, null, "the product parser must read the cancelled stream")
-  assert.equal(result?.ok, false, "a cancelled run is not a success")
-  assert.equal(result?.error, "request_cancelled", "the reason must survive to the product layer")
-  assert.ok(
-    (result?.text.length ?? 0) > 0,
-    `partial output must be PRESERVED, matching lib/desktop/local-models/codevalancheDesktopLocalAiStreaming.ts; got ${JSON.stringify(result?.text)}`,
-  )
-  console.log(`product parser: ok=${result?.ok} error=${JSON.stringify(result?.error)} partial=${JSON.stringify(result?.text)}`)
 })
 
 test("the auth token is drawn from the OS CSPRNG — pinned at the SOURCE, and two hosts never share one", { skip: rustHostUnavailable }, async () => {

@@ -165,7 +165,11 @@ impl WorkspaceGuard {
     }
     pub fn runs(&self) -> Result<Vec<Value>> {
         let mut rows: Vec<Value> = self.read("runs.json")?;
-        for r in &rows {
+        for r in &mut rows {
+            // Older versions saved every retention run as "propose"; it worked in the project itself.
+            if r["mode"] == "propose" {
+                r["mode"] = json!("local");
+            }
             if ["runId", "automationId", "startedAt"]
                 .iter()
                 .any(|k| r[*k].as_str().is_none_or(|s| s.is_empty()))

@@ -48,3 +48,15 @@ fn a_stop_closes_a_tool_that_never_started() {
     fail_unstarted_tool(&store, "run_a", &tool(&store), NOW, &mut || {}).unwrap();
     assert_eq!(tool(&store)["status"], "failed");
 }
+
+/// The count of updates is text, so it goes on past what a number can hold.
+#[test]
+fn a_count_kept_as_text_grows_past_what_a_number_holds_and_stops_at_its_limit() {
+    for (value, next) in [("0", "1"), ("9", "10"), ("999", "1000"), ("90071992547409931234567890", "90071992547409931234567891")] {
+        assert_eq!(super::increment(value).unwrap(), next);
+    }
+    for value in ["", "+1", "-1", " 1", "1 ", "1.0", "1e3"] {
+        assert_eq!(super::increment(value).unwrap_err().code, "operation_wire_integer_invalid", "{value:?}");
+    }
+    assert_eq!(super::increment(&"9".repeat(128)).unwrap_err().code, "operation_wire_integer_overflow");
+}

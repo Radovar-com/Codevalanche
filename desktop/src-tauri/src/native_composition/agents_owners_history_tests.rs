@@ -209,6 +209,83 @@ fn a_journaled_run_crosses_into_the_next_runs_history() {
 }
 
 #[test]
+fn compact_resume_reads_the_signed_source_through_its_anchor_only_once() {
+    use codevalanche_agent_runtime::runtime::{native_plans::Continuity, native_plans_context};
+    let fixture = Fixture::new();
+    let store = fixture.store();
+    let ctx = fixture.ctx();
+    let old = fixture.conversation();
+    let conversations = codevalanche_conversations::Context::new(fixture.projects());
+    let model = ModelChoice {
+        harness_id: "claude-code".into(), driver_id: "anthropic-cli".into(),
+        connection_id: "conn_claude".into(), model_id: "claude-sonnet".into(),
+    };
+    let turn = |cid: &str, run: &str, prompt: &str, answer: &str, second: u32| {
+        let at = format!("2026-10-29T10:00:{second:02}.000Z");
+        let end = format!("2026-10-29T10:00:{:02}.000Z", second + 1);
+        let tool = format!("call_{run}");
+        let workspace = json!({"id":fixture.workspace,"rootRef":format!("local:{}",fixture.root.display()),"conversationId":cid});
+        store.append(run, "run.started", &json!({
+            "actor":{"id":USER,"kind":"local_user"},"workspace":workspace,"permissionSnapshot":[],
+            "engine":{"modelChoice":{"harnessId":model.harness_id,"driverId":model.driver_id,
+                "connectionId":model.connection_id,"modelId":model.model_id}}
+        }), &at).unwrap();
+        store.append(run, "tool.requested", &json!({"toolCallId":tool,"capabilityId":"external_agent.run",
+            "providerId":"claude-code","input":{"prompt":prompt,"displayPrompt":prompt},"cancelPolicy":"boundary_only"}), &at).unwrap();
+        store.append(run, "tool.resolved", &json!({"toolCallId":tool,"capabilityId":"external_agent.run",
+            "providerId":"claude-code","output":{}}), &end).unwrap();
+        store.append(run, "run.finished", &json!({"reason":"completed"}), &end).unwrap();
+        for (role, words, date) in [("user",prompt,&at), ("assistant",answer,&end)] {
+            super::super::agents_owners::Fn4RunConversations.persist(&ctx, &TranscriptWrite {
+                scope: fixture.scope(cid), run_id:run.into(), role:role.into(), text:words.into(),
+                message_id:format!("desktop-run-{role}:{run}"),created_at:date.clone(),
+                metadata:json!({"modelId":"claude-sonnet","status":"finished"}),
+            }).unwrap();
+        }
+    };
+    turn(&old, "run_anchor", "Build an offline map", "Decision: keep amber.\nDone: saved.\nOpen: add lakes?", 1);
+    let created = conversations::create(&conversations, &fixture.workspace, &json!({
+        "idempotencyKey":"resume-fixture", "compactResume":true,
+        "forkedFromConversationId":old, "forkedFromMessageId":"desktop-run-assistant:run_anchor",
+        "forkedFromRunId":"run_anchor","forkedAt":ctx.now
+    })).unwrap();
+    let child = created["id"].as_str().unwrap();
+    turn(&old, "run_later", "New private topic", "Do not carry this answer", 3);
+    let scope = fixture.scope(child);
+    let sources = ShellHandoffSources::new(&ctx, &fixture.workspace, child, Some(store.clone()));
+    let read = |model: &ModelChoice, scope: &RunScope| {
+        history_with(&sources, scope, model, Some("run_next"), &handoff_window::WindowSources::default())
+    };
+    let history = read(&model, &scope).unwrap();
+    assert_eq!(history["compactResume"], true);
+    assert_eq!(history["messages"].as_array().unwrap().len(), 2);
+    assert_eq!(fork_with(&sources, &scope), ForkResolution::NotForked);
+    let words = "Continue where we left off.";
+    let built = native_plans_context::materialize(&history, &model, "run_next", words, &Continuity::Fresh).unwrap();
+    assert_eq!(built["currentPrompt"], words);
+    assert_eq!(built["selectedMaterials"], json!([]));
+    let context = built["context"].as_str().unwrap();
+    for wanted in ["Build an offline map", "keep amber", "saved", "add lakes?"] {
+        assert!(context.contains(wanted));
+    }
+    for absent in ["New private topic", "Do not carry", "quotedHistory", words] {
+        assert!(!context.contains(absent));
+    }
+    let mut different = fixture.scope(child);
+    different.actor_id = "other-user".into();
+    assert!(read(&model, &different).is_err());
+    assert!(read(&choice(), &scope).is_err());
+    let mut other_connection = model.clone();
+    other_connection.connection_id = "different".into();
+    assert!(read(&other_connection, &scope).is_err());
+    turn(child, "run_first_child", words, "Added lakes.", 5);
+    let later = read(&model, &scope).unwrap();
+    assert_ne!(later["compactResume"], true);
+    assert!(later["messages"].to_string().contains("Added lakes."));
+    assert!(!later["messages"].to_string().contains("keep amber"));
+}
+
+#[test]
 fn without_a_journal_the_history_is_empty_and_a_fork_is_never_resolved() {
     let fixture = Fixture::new();
     let ctx = fixture.ctx();

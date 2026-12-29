@@ -46,7 +46,8 @@ test('the light keeps the markup of ComputerUseScreenGlow and the rules and colo
 
 test('the light follows the saved text size and reduced motion, also when they change', async () => {
   const { computerUseGlowDocument } = await glow()
-  const [script] = /(?<=<script>).*(?=<\/script>)/su.exec(await computerUseGlowDocument(root))
+  const document = await computerUseGlowDocument(root)
+  const script = document.slice(document.indexOf('<script>') + '<script>'.length, document.lastIndexOf('</script>'))
   let saved = { textScalePercent: 120, reduceMotion: true }
   const attributes = {}, style = {}, listeners = {}
   runInNewContext(script, {

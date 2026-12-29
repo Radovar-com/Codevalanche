@@ -6,6 +6,9 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+#[path = "import_reply.rs"]
+mod import_reply;
+
 fn failure(code: &str, detail: impl AsRef<str>) -> Response {
     let status = match code {
         "destination_exists" | "github_auth_required" => 409,
@@ -15,22 +18,28 @@ fn failure(code: &str, detail: impl AsRef<str>) -> Response {
     };
     Response::json(
         status,
-        json!({"ok":false,"code":code,"error":if code=="github_import_unavailable"{detail.as_ref().to_owned()}else{format!("codevalanche_github_project_import_{code}: {}",detail.as_ref())}}),
+        import_reply::refused(Some(code), if code == "github_import_unavailable" {
+            detail.as_ref().to_owned()
+        } else {
+            format!("codevalanche_github_project_import_{code}: {}", detail.as_ref())
+        }),
     )
 }
+pub(super) const INVALID_REQUEST: &str = "Invalid GitHub import request";
+pub(super) const INVALID_JSON: &str = "Request body is not valid JSON.";
 pub(crate) fn handle(service: &GithubService, ctx: &Context, req: &Request) -> Response {
     let body = match req.json() {
         Ok(v) if v.is_object() => v,
         Ok(_) => {
             return Response::json(
                 400,
-                json!({"ok":false,"error":"Invalid GitHub import request"}),
+                import_reply::refused(None, INVALID_REQUEST),
             )
         }
         Err(_) => {
             return Response::json(
                 400,
-                json!({"ok":false,"error":"Invalid GitHub import request","issues":[{"code":"invalid_json","path":[],"message":"Request body is not valid JSON."}]}),
+                import_reply::invalid_json(),
             )
         }
     };
@@ -48,7 +57,7 @@ pub(crate) fn handle(service: &GithubService, ctx: &Context, req: &Request) -> R
     {
         return Response::json(
             400,
-            json!({"ok":false,"code":"import_request_invalid","error":"Invalid GitHub import request."}),
+            import_reply::refused(Some("import_request_invalid"), "Invalid GitHub import request."),
         );
     }
     let parent = match destination(
@@ -77,13 +86,13 @@ pub(crate) fn handle(service: &GithubService, ctx: &Context, req: &Request) -> R
         }
     };
     match complete(ctx, req, &body, &parent) {
-        Ok(workspace) => Response::json(201, json!({"ok":true,"workspace":workspace})),
+        Ok(workspace) => Response::json(201, import_reply::created(workspace)),
         Err((code, message)) => failure(&code, message),
     }
 }
 fn destination(ctx: &Context, req: &Request, requested: &str) -> Result<PathBuf, Response> {
     let refuse =
-        |code, message| Response::json(403, json!({"ok":false,"code":code,"error":message}));
+        |code, message| Response::json(403, import_reply::refused(Some(code), message));
     let token = ctx.desktop_launch_token.trim();
     let actual = req
         .header("x-codevalanche-desktop-launch-token")

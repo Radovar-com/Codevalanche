@@ -59,7 +59,7 @@ const CHUNK_BYTES:usize=3_072;
 const SHARED_POLL_CHUNKS:usize=2;
 /// An output-lane poll answers up to 16 chunks but never more than 9 KiB of
 /// output: at most ~13 KiB of JSON once base64'd, under the 16 KiB response
-/// cap of the sidecar's control client (codevalancheDesktopBackendLifecycleClient.ts).
+/// cap of the sidecar's control client.
 pub(crate) const OUTPUT_POLL_CHUNKS:usize=16;
 pub(crate) const OUTPUT_POLL_BYTES:usize=3*CHUNK_BYTES;
 /// The longest an output-lane poll waits for its first chunk. Advertised to

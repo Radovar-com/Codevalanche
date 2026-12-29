@@ -1,5 +1,5 @@
 import { resolveCodevalancheStudioConversationRoute } from '../../codevalancheStudioRouteResolution.ts'
-import type { CodevalancheWorkspaceConversationSummary } from '../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts'
+import { projectArchiveQuery, projectSelectionQuery, readProjectCandidates, readProjectChoice } from '../../../../lib/generated/contracts/workspace-routes/project-reads.ts'
 import { codevalancheRoutePath } from '../../../../lib/generated/contracts/workspace-routes/index.ts'
 
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>
@@ -10,7 +10,7 @@ type Fetcher = (url: string, init: RequestInit) => Promise<Response>
  * `git status` of its folder) is the recovery card's read, not the window's
  * (speed audit item 6, 2026-11-08).
  */
-export const CODEVALANCHE_STUDIO_BOOTSTRAP_RECOVERY_URL = `${codevalancheRoutePath("/api/codevalanche-desktop/session-recovery")}?scope=selection`
+export const CODEVALANCHE_STUDIO_BOOTSTRAP_RECOVERY_URL = `${codevalancheRoutePath("/api/codevalanche-desktop/session-recovery")}${projectSelectionQuery}`
 
 /** One bootstrap only: share reads without retaining account data across loads. */
 export function createCodevalancheStudioBootstrapReadAhead(input: {
@@ -45,32 +45,27 @@ export function createCodevalancheStudioBootstrapReadAhead(input: {
     if (url === codevalancheRoutePath("/api/codevalanche/workspaces") && requestedWorkspace) {
       const resource = codevalancheRoutePath("/api/codevalanche/workspaces/:param", requestedWorkspace)
       start(resource, init)
-      start(`${resource}/conversations?archived=include`, init)
+      start(`${resource}/conversations${projectArchiveQuery}`, init)
       if (requestedConversation) {
         start(`${resource}/conversation?slice=1&conversationId=${encodeURIComponent(requestedConversation)}&limit=80`, init)
       }
     }
     const manifest = /^\/api\/codevalanche\/workspaces\/([^/?]+)$/u.exec(url)
     if (manifest) {
-      const conversations = start(`${url}/conversations?archived=include`, init)
+      const conversations = start(`${url}/conversations${projectArchiveQuery}`, init)
       void (async () => {
         const response = await conversations
         if (!response.ok) return
-        const body = await response.clone().json() as { ok?: boolean; conversations?: CodevalancheWorkspaceConversationSummary[] }
-        if (body.ok !== true || !Array.isArray(body.conversations)) return
-        const rows = body.conversations
+        const workspaceId = decodeURIComponent(manifest[1]!)
+        const rows = readProjectCandidates(await response.clone().json(), workspaceId)
+        if (!rows) return
         let conversationId = requestedConversation
         if (!requestedWorkspace && !conversationId) {
           const savedResponse = await start(recoveryUrl, init)
-          if (savedResponse.ok) {
-            const saved = await savedResponse.clone().json() as {
-              ok?: boolean; configured?: boolean
-              plan?: { session?: { project?: { workspaceId?: string }; conversationId?: string } }
-            }
-            if (saved.ok === true && saved.configured === true && saved.plan?.session?.project?.workspaceId === decodeURIComponent(manifest[1]!)) {
-              conversationId = saved.plan.session.conversationId || undefined
-            }
-          }
+          if (!savedResponse.ok) return
+          const saved = readProjectChoice(await savedResponse.clone().json(), workspaceId)
+          if (saved === null) return
+          conversationId = saved
         }
         const route = resolveCodevalancheStudioConversationRoute({
           conversations: rows.filter(row => !row.archived),

@@ -14,10 +14,8 @@ uses `FN6A_NODE_EXECUTABLE`. Do not reuse Windows dependencies on Linux/macOS.
 
 ```sh
 cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core -p codevalanche-workspace-github -p codevalanche-workspace-preview -p codevalanche-workspace-publishing -p codevalanche-workspace-web --all-features --tests
-cargo +1.100.1 test --locked --manifest-path tests/rust/astra131-ingress/Cargo.toml --test fn6-ingress-http
 node --experimental-strip-types --test tests/git/fn6-route-ownership.test.mts tests/git/fn6-watch-ownership.test.mts tests/git/fn6-github-differential.test.mts
 node --experimental-strip-types tests/git/fn6-publish-recordings.mts
-node tests/git/fn6-preview-html-oracle.mjs
 npm run test:zona -- git
 ```
 

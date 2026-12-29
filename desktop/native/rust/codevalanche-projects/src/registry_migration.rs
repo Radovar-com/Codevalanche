@@ -7,6 +7,13 @@ fn refused(detail: &str) -> ProjectsError {
         &format!("Codevalanche workspace metadata migration preflight refused: {detail}"),
     )
 }
+/// Another program can hold one record: the person is told which one, and that nothing began.
+fn unreadable(path: &Path, error: &std::io::Error) -> ProjectsError {
+    refused(&format!(
+        "{} cannot be read: {error}. Nothing has been migrated and your project was not changed. Close whatever is holding that file (on Windows an open editor, a file-sync client or an antivirus scan will lock it), then open the project again.",
+        path.display()
+    ))
+}
 fn plan(
     root: &Path,
     relative: &str,
@@ -47,7 +54,8 @@ fn plan(
                     "metadata copy exceeds its size or file-count budget",
                 ));
             }
-            out.push((p, fs::read(e.path())?));
+            let bytes = fs::read(e.path()).map_err(|error| unreadable(&e.path(), &error))?;
+            out.push((p, bytes));
         } else {
             return Err(refused("metadata contains an unsupported entry"));
         }
@@ -87,6 +95,11 @@ pub fn migrate(ctx: &ProjectsContext, id: &str, m: &Value) -> ProjectsResult<()>
         disk::write_atomic(&probe, b"preflight")?;
         fs::remove_file(probe)?;
         check_space(&registry, total)?;
+        // Every place is one the copy may use, or not one record is written.
+        for (path, _) in &files {
+            metadata_file(&registry, path, true)
+                .map_err(|e| refused(&format!("{path} cannot be copied: {}", e.message)))?;
+        }
         files.sort_by(|(a, _), (b, _)| {
             (a == "workspace.json")
                 .cmp(&(b == "workspace.json"))
@@ -121,16 +134,31 @@ pub fn migrate(ctx: &ProjectsContext, id: &str, m: &Value) -> ProjectsResult<()>
     }
     Ok(())
 }
-#[cfg(windows)]
+/// The copied bytes, and 16 MB for the records written around them.
 fn check_space(path: &Path, total: u64) -> ProjectsResult<()> {
+    let available =
+        available_bytes(path).ok_or_else(|| refused("free disk space could not be checked"))?;
+    if available < u128::from(total) + 16 * 1024 * 1024 {
+        return Err(refused("not enough free disk space"));
+    }
+    Ok(())
+}
+#[cfg(windows)]
+fn available_bytes(path: &Path) -> Option<u128> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    #[cfg(test)]
+    if let Some(told) = tests::told(path) {
+        return told;
+    }
     let path = path
         .as_os_str()
         .encode_wide()
         .chain(Some(0))
         .collect::<Vec<_>>();
     let mut available = 0;
+    // SAFETY: `path` is NUL-terminated and outlives the call, `available` is a
+    // writable u64, and Windows accepts null for the two outputs not asked for.
     let ok = unsafe {
         GetDiskFreeSpaceExW(
             path.as_ptr(),
@@ -139,26 +167,22 @@ fn check_space(path: &Path, total: u64) -> ProjectsResult<()> {
             std::ptr::null_mut(),
         )
     };
-    if ok == 0 {
-        return Err(refused("free disk space could not be checked"));
-    }
-    if available < total + 16 * 1024 * 1024 {
-        return Err(refused("not enough free disk space"));
-    }
-    Ok(())
+    (ok != 0).then(|| u128::from(available))
 }
 #[cfg(unix)]
-fn check_space(path: &Path, total: u64) -> ProjectsResult<()> {
+fn available_bytes(path: &Path) -> Option<u128> {
     use std::os::unix::ffi::OsStrExt;
-    let path = std::ffi::CString::new(path.as_os_str().as_bytes())
-        .map_err(|_| refused("free disk space could not be checked"))?;
+    #[cfg(test)]
+    if let Some(told) = tests::told(path) {
+        return told;
+    }
+    let path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    // SAFETY: `statvfs` is a plain C struct of integers; all zeroes is a valid value.
     let mut stats: libc::statvfs = unsafe { std::mem::zeroed() };
-    if unsafe { libc::statvfs(path.as_ptr(), &mut stats) } != 0 {
-        return Err(refused("free disk space could not be checked"));
-    }
-    let available = stats.f_bavail as u128 * stats.f_frsize as u128;
-    if available < total as u128 + 16 * 1024 * 1024 {
-        return Err(refused("not enough free disk space"));
-    }
-    Ok(())
+    // SAFETY: `path` is a CString that outlives the call and `stats` is writable.
+    (unsafe { libc::statvfs(path.as_ptr(), &mut stats) } == 0)
+        .then(|| stats.f_bavail as u128 * stats.f_frsize as u128)
 }
+#[cfg(test)]
+#[path = "registry_migration_tests.rs"]
+mod tests;

@@ -84,7 +84,7 @@ async function fixtureScript(direction: "ltr"|"rtl"="ltr") {
     import{CodevalancheStudioProjectWorkerPanel}from'@/app/studio/_components/CodevalancheStudioProjectWorkerPanel';
     import{TooltipProvider}from'@/components/ui/tooltip';
     import{CodevalancheStudioCoordinatorContext}from'@/app/studio/_components/codevalancheStudioCoordinatorContext';
-    import{replayCodevalancheAgentRunState as replay}from'@/lib/agent/codevalancheAgentRunStateReducer';
+    import{windowRunState as replay}from'@/tests/_helpers/windowRunStates';
     import{codevalancheStudioAgentBand}from'@/app/studio/_components/CodevalancheStudioAgentBands';
     import{writeStoredAppModelPreference}from'@/app/studio/_components/containers/studioComposerDraftStorage';
     window.codevalancheDesktop={enabled:true,source:'local-sidecar',platform:'windows'};

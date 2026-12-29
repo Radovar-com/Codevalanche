@@ -15,6 +15,16 @@ test("a model's table shows an escaped entity as it was written", async () => {
   assert.deepEqual(parseCodevalancheDiscoverReadmeTable("| Tag |\n| --- |\n| &amp;lt;b&amp;gt; &lt;i&gt; |")?.rows, [["&lt;b&gt; <i>"]])
 })
 
+test("a table cell keeps its text and none of its markup, also when removing some joins the rest", async () => {
+  const { parseCodevalancheDiscoverReadmeTable } = await import("../../app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts")
+  const read = (text: string) => parseCodevalancheDiscoverReadmeTable(`<table><tr><td>${text}</td></tr></table>`)?.header
+  for (const [text, shown] of [
+    ["<b>Coding</b>  <i>41</i>", "Coding 41"], ["a<br>b<br/>c", "a\nb\nc"], ["1<!-- note -->2", "12"], ["2 < 3", "2 < 3"],
+    ["a<script>x</script>b<STYLE k>y</style>c", "abc"],
+    ["<scr<script>x</script>ipt>", ""], ["<scr<script>x</script>ipt>y</script>z", "z"], ["<!-<!-- a -->- b -->c", "c"],
+  ]) assert.deepEqual(read(text!), [shown], text)
+})
+
 test("only figma.com and its own subdomains are read as Figma", () => {
   const source = (host: string) => buildWorkspaceFigmaLiteExtraction({ uri: `https://${host}/design/abcdefghijklmnopqrstuv/File` }).source
   assert.equal(source("notfigma.com"), "design_file_reference")

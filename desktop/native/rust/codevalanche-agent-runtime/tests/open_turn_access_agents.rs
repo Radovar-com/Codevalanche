@@ -471,16 +471,14 @@ impl Turn {
                 4,
             ),
             Muse => {
-                let run = actors::muse::MuseRun { project_full_access: false, helper, admitted: muse_admitted(root), prompt, run_id, request_timeout: LIMIT };
-                actors::muse::spawn(resources, run, 4)
+                let run = actors::muse::MuseRun { project_full_access: false, helper, admitted: muse_admitted(root), prompt, run_id, request_timeout: LIMIT };                actors::muse::spawn(resources, run, 4)
             }
             OpenCode => {
-                let run = actors::opencode::OpenCodeRun { helper, admitted: opencode_admitted(root), prompt, run_id, can_ask: true };
+                let run = actors::opencode::OpenCodeRun { reactions: None, helper, admitted: opencode_admitted(root), prompt, run_id, can_ask: true };
                 actors::opencode::spawn(resources, run, 4)
             }
             Pi => {
-                let run = actors::pi::PiRun { helper, admitted: pi_admitted(root), prompt, run_id, request_timeout: LIMIT };
-                actors::pi::spawn(resources, run, 4)
+                let run = actors::pi::PiRun { helper, admitted: pi_admitted(root), prompt, run_id, request_timeout: LIMIT, reactions: None };                actors::pi::spawn(resources, run, 4)
             }
             ZCode => actors::zcode::spawn(
                 resources,

@@ -37,9 +37,3 @@ export function isCodevalancheLegacyDefaultQueuePayload(payload: { modelId?: str
     || Boolean(choice && typeof choice === "object" && "modelId" in choice
       && typeof choice.modelId === "string" && isCodevalancheHarnessDefaultModelId(choice.modelId))
 }
-
-/** What a launch door hands its CLI: the harness default becomes no model at all. */
-export function resolveCodevalancheHarnessModelForLaunch(model: string | null | undefined): string | undefined {
-  if (typeof model !== "string" || !model.trim() || isCodevalancheHarnessDefaultModelId(model)) return undefined
-  return model
-}

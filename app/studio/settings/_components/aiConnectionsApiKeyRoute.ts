@@ -21,7 +21,7 @@ type Dependencies = {
 }
 
 export function apiKeyChatUnavailable(driverId: string): boolean {
-  return driverId === "meta" || driverId === "openai-compatible-cloud"
+  return driverId === "openai-compatible-cloud"
 }
 
 /** The compatible cloud API has no provider route: it only ever runs by its own instance. */

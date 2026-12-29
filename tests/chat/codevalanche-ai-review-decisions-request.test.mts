@@ -42,16 +42,18 @@ test("all five ledger operations send the generated descriptors through the cano
   t.after(() => hook.deregister())
   const review = await import(client.href) as typeof import("../../app/studio/_components/containers/agentChatAiReviewDecisions.ts")
   const calls: Array<{ url: string; init?: RequestInit }> = []
+  const record = { workspaceId, runId, path, createdAt: comment.createdAt, deleted: false, revision: 1 }
+  const thread = { ...record, kind: "comment", scope: "hunk", hunkId, diffSha256, commentId: comment.id, comment: comment.comment }
   const answers = [
     { ok: true, decisions: [{ runId, path, decision: "accepted" }] },
-    { ok: true },
-    { ok: true, decision: { ...comment, id: "event-one", commentId: comment.id } },
-    { ok: true, decision: { ...comment, id: "event-two", commentId: comment.id, revision: 2 } },
-    { ok: true },
+    { ok: true, decision: { ...record, id: "event", kind: "decision", decision: "rejected", scope: "file" } },
+    { ok: true, decision: { ...thread, id: comment.id } },
+    { ok: true, decision: { ...thread, id: "event-two", revision: 2 } },
+    { ok: true, decision: { ...thread, id: "event-three", revision: 3, deleted: true, comment: null } },
   ]
   t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
     calls.push({ url, init })
-    return Response.json(answers[calls.length - 1])
+    return Response.json(answers[calls.length - 1], { status: [200, 201, 201, 200, 200][calls.length - 1] })
   })
 
   assert.deepEqual(await review.loadCodevalancheStudioAiReviewLedger({ workspaceId }), {

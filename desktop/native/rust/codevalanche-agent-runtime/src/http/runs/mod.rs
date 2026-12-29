@@ -1,8 +1,16 @@
 //! Desktop run HTTP projections and in-process adapters.
+mod action_contract;
+pub(in crate::http) mod message_contract;
+mod action_projection;
+pub(in crate::http) mod action_reply;
+#[cfg(test)]
+pub(in crate::http) use action_reply::mutations::probe_plain;
 mod action_routes;
+mod shape;
 mod approve;
 mod question;
 mod cancel;
+pub(in crate::http) use cancel::CancelIssues;
 pub mod automation_origins;
 mod controls;
 pub mod admission_receipt;
@@ -15,6 +23,18 @@ pub mod observation;
 pub mod recover;
 pub mod unwaited_approval;
 pub mod queued_steer;
+pub(crate) mod prompt_queue {
+    pub(crate) mod intent;
+    pub(crate) mod read;
+
+    pub(crate) fn read_contract() -> serde_json::Value {
+        (read::operation_contract().export)()
+    }
+
+    pub(crate) fn intent_contract() -> serde_json::Value {
+        (intent::operation_contract().export)()
+    }
+}
 pub mod prompt_queue_tick;
 pub mod restart_intent;
 pub mod recovery_attempts;

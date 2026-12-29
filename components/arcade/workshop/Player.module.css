@@ -1,0 +1,117 @@
+.root {
+  width: min(100%, 470px, max(240px, calc(100dvh - 286px)));
+  margin-inline: auto;
+  background: var(--arc-card, Canvas);
+  color: var(--arc-ink, CanvasText);
+  padding: var(--arc-s3, 10px);
+  border: 1px solid var(--arc-edge, ButtonBorder);
+  border-radius: var(--arc-panel, 12px);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.root, .root * { box-sizing: border-box }
+.root:focus-visible, .root button:focus-visible { outline: 2px solid var(--arc-focus, Highlight); outline-offset: 2px }
+.bar, .status, .pad { display: flex; align-items: center; justify-content: space-between; gap: var(--arc-s2, 8px); flex-wrap: wrap }
+.bar strong { font-size: var(--arc-subhead, 17px); overflow-wrap: anywhere; min-width: 0; flex: 1 1 50% }
+.root p { margin: 8px 0 12px; color: var(--arc-secondary, CanvasText); font-size: var(--arc-label, 14px); line-height: 1.4 }
+.root .bar button, .root .pad button, .root .levels button, .root .next {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--arc-ink, ButtonText);
+  background: var(--arc-raised, ButtonFace);
+  font: inherit;
+  gap: var(--arc-s1, 4px);
+  min-height: var(--arc-md, 34px);
+  padding: 4px 10px;
+  cursor: pointer;
+  border: 1px solid var(--arc-strong, ButtonBorder);
+  border-radius: var(--arc-control, 8px);
+  touch-action: manipulation;
+}
+.root button[aria-disabled=true] { opacity: .58; cursor: default }
+.levels { display: flex; gap: clamp(3px,1.8cqw,8px); margin-block: 0 var(--arc-s2,8px) }
+.root .levels button {
+  min-width: 0;
+  flex: 1;
+  padding: 3px 0;
+  line-height: 1;
+  font-weight: 650;
+  font-size: clamp(12px,4.5cqw,16px);
+  color: var(--arc-secondary,CanvasText);
+  border-color: var(--arc-edge,ButtonBorder);
+}
+.root .levels button[aria-current] {
+  border-color: var(--arc-brand,Highlight);
+  box-shadow: inset 0 -2px 0 var(--arc-brand,Highlight);
+  color: var(--arc-ink,CanvasText);
+  background: var(--arc-tint,ButtonFace);
+}
+.levels button img { width: clamp(15px,6cqw,22px); aspect-ratio: 1 }
+.levels button span { color: var(--arc-brand,CanvasText); font-size: 1.2em }
+.root button[aria-disabled=false]:hover { background: var(--arc-hover, Highlight) }
+.root button[aria-disabled=false]:active { box-shadow: inset 0 0 0 2px var(--arc-brand, Highlight) }
+.root .next {
+  font-weight: 650;
+  min-height: max(42px,var(--arc-lg,42px));
+  width: 100%;
+  background: var(--arc-brand,Highlight);
+  color: var(--arc-on-brand,HighlightText);
+  border-color: transparent;
+}
+.root .next[aria-disabled=false]:hover { background: var(--arc-brand-hover,Highlight) }
+.board {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1;
+  grid-template: repeat(7, 1fr)/repeat(7, 1fr);
+  gap: .75%;
+  overflow: hidden;
+  border-radius: var(--arc-panel, 12px);
+  padding: 2%;
+  touch-action: pinch-zoom;
+  user-select: none;
+}
+.actor { position: absolute; inset: 0; pointer-events: none }
+.actor img { filter: drop-shadow(0 2px 2px #04081790) }
+.board [data-tile="*"] img { filter: drop-shadow(0 0 4px #fff3ab77) }
+.board [data-tile="P"] { box-shadow: inset 0 0 10px #d1d6ff66; border-radius: 50% }
+.board img { display: block; position: absolute; inset: 4%; width: 92%; height: 92%; pointer-events: none }
+.board > img { inset: 0; width: 100%; height: 100%; z-index: -1 }
+.board > div { position: relative; border-radius: 16%; background: #c2eeff18; box-shadow: inset 0 0 0 1px #effaff26 }
+.board > div[data-danger=true] { background: repeating-linear-gradient(135deg,#d1314b7a 0 4px,#ff718555 4px 8px); box-shadow: inset 0 0 0 1px #ff8e9b }
+.pause { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb,var(--arc-card, Canvas) 90%,transparent); backdrop-filter: blur(6px) }
+.status { margin-block: 10px; font-size: var(--arc-label, 14px) }
+.status i { color: var(--arc-brand, currentColor); font-style: normal }
+.status strong { flex-basis: 100%; text-align: center; color: var(--arc-brand, currentColor) }
+.root[data-level] .status { gap: 5px; font-size: clamp(12px,4.6cqw,15px) }
+.root[data-level] .status b { font-size: 1.12em }
+.root[data-level] .status bdi { color: var(--arc-ink,CanvasText) }
+.root[data-level] .board { box-shadow: inset 0 0 0 1px #ffffff18, 0 2px 4px #0001 }
+.root[data-level] .board > div { background: linear-gradient(155deg,#d9f9ff26,#d9f9ff0a); box-shadow: inset 0 1px #ffffff30, inset 0 -2px #05061930 }
+.root[data-level] .board [data-tile="P"] { box-shadow: inset 0 0 10px #d1d6ff66 }
+.pad { flex-wrap: nowrap; gap: clamp(4px,2cqw,8px) }
+.root .pad button { flex: 1; min-width: 0; min-height: max(42px,var(--arc-lg,42px)); font-size: 21px; padding-inline: 2px }
+@container (max-width: 306px) {
+  .status { font-size: 12px; gap: 5px }
+  .root .bar button { padding: 4px 6px; font-size: 13px }
+}
+.root .bar p { flex: 1 1 50%; min-width: 0; overflow-wrap: anywhere; margin: 0 }
+.root .bar:has(p) { margin-bottom: var(--arc-s2, 8px) }
+.actor[data-row="1"] { grid-row: 1 / span 1 }
+.actor[data-column="1"] { grid-column: 1 / span 1 }
+.actor[data-row="2"] { grid-row: 2 / span 1 }
+.actor[data-column="2"] { grid-column: 2 / span 1 }
+.actor[data-row="3"] { grid-row: 3 / span 1 }
+.actor[data-column="3"] { grid-column: 3 / span 1 }
+.actor[data-row="4"] { grid-row: 4 / span 1 }
+.actor[data-column="4"] { grid-column: 4 / span 1 }
+.actor[data-row="5"] { grid-row: 5 / span 1 }
+.actor[data-column="5"] { grid-column: 5 / span 1 }
+.actor[data-row="6"] { grid-row: 6 / span 1 }
+.actor[data-column="6"] { grid-column: 6 / span 1 }
+.actor[data-row="7"] { grid-row: 7 / span 1 }
+.actor[data-column="7"] { grid-column: 7 / span 1 }

@@ -16,8 +16,8 @@ const mount = async (t: test.TestContext) => openCodevalancheChromiumBundle(t, a
       if(init?.method==='POST'){const body=JSON.parse(init.body);if(body.expectedRevision!==revision)return Response.json({ok:false,error:'projects_instructions_revision_stale'},{status:409});
         text=body.text;revision++;return Response.json({ok:true,view:{}})}
       if(window.__down)return Response.json({ok:false,error:window.__down===401?'unauthorized':'native_request_timeout'},{status:window.__down});
-      if(url.includes('view=memory'))return Response.json({ok:true,view:{instructions:{text,revision,maxChars:8000},index:null,
-        topics:[{name:'style.md',bytes:5,updatedAt:'2026-12-01T00:00:00.000Z',version:'v1'}],limits:{fileBytes:262144,entries:200}}});
+      if(url.includes('view=memory'))return Response.json({ok:true,view:{instructions:{text,revision,maxChars:12000},index:null,
+        topics:[{name:'style.md',path:'docs/project-memory/style.md',sizeBytes:5,updatedAt:'2026-12-01T00:00:00.000Z'}],limits:{fileBytes:262144,entries:200}}});
       if(url.includes('view=turns'))return Response.json({ok:true,view:${JSON.stringify(usage)}});
       return Response.json({ok:true,view:{text:'x',bytes:1,parts:[],earlier:[]}})};
     function App(){const [line,setLine]=React.useState('1');window.__line=setLine;

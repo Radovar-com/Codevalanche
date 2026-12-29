@@ -6,6 +6,7 @@ import { useCodevalancheStudioLocalization } from "../../../lib/localization/cod
 import { useCodevalancheStudioCoordinator } from "./codevalancheStudioCoordinatorContext.tsx"
 import { CodevalancheStudioProjectsAgentMention } from "./CodevalancheStudioProjectsAgentMention.tsx"
 import { eventTime } from "./CodevalancheStudioCoordinatorEventRow.tsx"
+import { CodevalancheStudioArtifactsFrom } from "./CodevalancheStudioArtifactsContext.tsx"
 import { CodevalancheStudioQuotedAnswer } from "./CodevalancheStudioQuotedAnswer.tsx"
 
 /** Placeholder the agent's live pill takes inside the translated "From {agent}". */
@@ -33,6 +34,6 @@ export function CodevalancheStudioFromAgentBox(input: { id?: string; conversatio
       ? <Button variant="ghost" size="xs" title={viewChanges} aria-label={`${viewChanges} · ${fileLabel}`}
         onClick={surface.onViewChanges}><FileText aria-hidden />{fileLabel}</Button>
       : <FromBoxChip icon={<FileText aria-hidden />}>{fileLabel}</FromBoxChip> : null}
-    rich><CodevalancheStudioQuotedAnswer id={input.id ?? `${input.from.conversationId}-${input.createdAt ?? ""}`} body={input.body.trim()}
-      workspaceId={surface.workspaceId} conversationId={input.conversationId} /></FromBox>
+    rich><CodevalancheStudioArtifactsFrom conversationId={input.from.conversationId}><CodevalancheStudioQuotedAnswer id={input.id ?? `${input.from.conversationId}-${input.createdAt ?? ""}`} body={input.body.trim()}
+      workspaceId={surface.workspaceId} conversationId={input.conversationId} /></CodevalancheStudioArtifactsFrom></FromBox>
 }

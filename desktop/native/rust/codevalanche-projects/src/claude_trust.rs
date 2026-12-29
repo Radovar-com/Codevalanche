@@ -31,12 +31,15 @@ pub enum TrustState {
     Declined,
     Unknown,
 }
+#[path = "claude_trust_view.rs"]
+mod view;
+
 impl TrustState {
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Trusted => "trusted",
-            Self::Declined => "declined",
-            Self::Unknown => "unknown",
+            Self::Trusted => view::TRUSTED,
+            Self::Declined => view::DECLINED,
+            Self::Unknown => view::UNKNOWN,
         }
     }
 }
@@ -301,7 +304,7 @@ pub fn write(workspace_root: &str, trusted: bool, user_data_dir: Option<&str>, n
         return failed;
     }
     let state = read_state(workspace_root, None, user_data_dir);
-    json!({"ok":true,"trusted":state == TrustState::Trusted,"state":state.as_str()})
+    view::reply(state)
 }
 
 /// The route `workspaces/[workspaceId]/claude-settings-trust` (GET reads,
@@ -327,7 +330,7 @@ pub fn route(method: &str, root: crate::ProjectsResult<String>, body: Option<&Va
     match root {
         Ok(root) => {
             let state = read_state(&root, None, user_data_dir);
-            (200, json!({"ok":true,"trusted":state == TrustState::Trusted,"state":state.as_str()}), true)
+            (200, view::reply(state), true)
         }
         Err(_) => (409, unavailable, true),
     }

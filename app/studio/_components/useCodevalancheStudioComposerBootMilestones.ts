@@ -221,7 +221,8 @@ export function useCodevalancheStudioComposerHeldSend(input: {
     if (!heldSend) return
     if (heldSend.conversationId === input.conversationId && heldSend.stops !== stops) { setHeldSend(null); return }
     const plan = planCodevalancheStudioComposerHeldSendRelease({
-      heldFileLost: heldSend.files.some((id) => !files.includes(id)),
+      // Uploads keep their local ID. A later addition, like a removal, needs a fresh Send.
+      heldFileLost: heldSend.files.length !== files.length || heldSend.files.some((id) => !files.includes(id)),
       heldText: heldSend.text, heldConversationId: heldSend.conversationId, conversationId: input.conversationId,
       agentPrompt: input.agentPrompt, canSubmitPrompt: input.canSubmitPrompt, isRunningAgent: input.isRunningAgent,
       isSubmittingPrompt: input.isSubmittingPrompt, block: input.readComposerSubmitBlock(input.agentPrompt),

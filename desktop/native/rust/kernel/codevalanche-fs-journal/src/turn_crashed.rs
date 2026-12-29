@@ -98,7 +98,7 @@ impl TurnStore {
         Ok(self.changed_at(folder)?.is_some_and(|changed| changed <= *turn.end()))
     }
 
-    /// The latest time the system keeps for a name: on Unix also that of a move or a new date.
+    /// The latest time the system keeps for a name, including a move where available.
     fn changed_at(&self, path: &Path) -> FsResult<Option<i64>> {
         let metadata = if path.as_os_str().is_empty() {
             Some(self.filesystem.root_metadata()?)
@@ -117,6 +117,13 @@ impl TurnStore {
                 time.ok().and_then(|time| crate::meta::system_time_to_millis(time.into_std()))
             };
             let (Some(written), Some(made)) = (ms(metadata.modified()), ms(metadata.created())) else { return Ok(None) };
+            // An editor can publish a draft by renaming it over an existing document.
+            // The draft's creation and write dates may both predate the crash.
+            #[cfg(windows)]
+            if metadata.is_file() {
+                let Ok(file) = self.filesystem.open_file(path) else { return Ok(None) };
+                return Ok(codevalanche_process_birth::file_change_ms(&file).map(|changed| changed.max(written).max(made)));
+            }
             Ok(Some(written.max(made)))
         }
     }

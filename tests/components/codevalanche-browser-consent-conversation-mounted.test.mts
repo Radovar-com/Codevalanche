@@ -1,3 +1,4 @@
+import { addGeneratedContractModules } from "../_helpers/generatedContractModules.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
 import { createRequire } from "node:module"
@@ -179,7 +180,6 @@ async function buildBundle(): Promise<string> {
     "./codevalancheAgentRunStepExit.ts": await compile("app/studio/_components/codevalancheAgentRunStepExit.ts"),
     "./codevalancheUnifiedDiffText.ts": await compile("app/studio/_components/codevalancheUnifiedDiffText.ts"),
     "../../../lib/agent/codevalancheAgentUnifiedDiffPaths.ts": await compile("lib/agent/codevalancheAgentUnifiedDiffPaths.ts"),
-    "./codevalancheResponseTimelineRunFolder.ts": await compile("app/studio/_components/codevalancheResponseTimelineRunFolder.ts"),
     "./codevalancheStudioProjectSidebarGroupsModel.ts": await compile("app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"),
     "./codevalancheStudioAppOwnFolder.ts": await compile("app/studio/_components/codevalancheStudioAppOwnFolder.ts"),
     "./codevalancheStudioProjectSidebarGroupsModel.ts": await compile("app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"),
@@ -255,7 +255,7 @@ async function buildBundle(): Promise<string> {
     "./CodevalancheVercelCards.tsx": `exports.VercelResultCard = () => null; exports.VercelApprovalCard = () => null;`,
     "./AgentWorkingMark.tsx": `exports.useLatchedAgentRunProviderDriverId = () => null; exports.readAgentRunOwnProviderDriverId = () => null;`,
     "./CodevalancheResponseTimelineRecoveryRows": `exports.InterruptedRecoveryRow = () => null; exports.RevisionRow = () => null;`,
-    "./CodevalancheResponseTimelineProviderQuestionRow": `exports.ProviderQuestionRow = () => null;`,
+    "./CollapsibleProviderQuestion": `exports.CollapsibleProviderQuestion = () => null;`,
     "./CodevalancheStudioElicitationCard": `exports.CodevalancheStudioElicitationCard = () => null;`,
     "@/lib/agent/codevalancheAgentElicitation": `exports.readCodevalancheAgentElicitation = () => null;`,
     "./codevalancheStudioRunFailureDetail.ts": `exports.describeCodevalancheStudioRunFailureDetail = () => null;`,
@@ -321,6 +321,7 @@ async function buildBundle(): Promise<string> {
       };
     `, { compilerOptions: { esModuleInterop: true, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
   }
+  await addGeneratedContractModules(modules)
   const factories = Object.entries(modules).map(([id, source]) => (
     `${JSON.stringify(id)}: function(module, exports, require, process) {\n${source}\n}`
   )).join(",\n")

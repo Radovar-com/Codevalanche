@@ -66,6 +66,12 @@ switch (mode) {
     const { createBrowserRemoteFilesFetch } = await import("../../lib/browser-remote/browserRemoteFiles.ts")
     const { buildStoredChatAttachmentPreviewUrl } = await import("../../app/studio/_components/containers/studioChatAttachmentModel.ts")
     const { workspaceId, receipt, path, status, headers } = input
+    const { readWorkspaceAttachment } = await import("../../lib/agent/codevalancheChatAttachments.ts")
+    const { readStudioComposerPastedAttachmentText } = await import("../../app/studio/_components/codevalancheStudioComposerPasteModel.ts")
+    const { agentMessageRoutes } = await import("../../lib/generated/contracts/agent-message/index.ts")
+    const posted = agentMessageRoutes["chatAttachments.upload"]
+    assert.equal(posted.path, path)
+    assert.equal(posted.method, "POST")
     const upload = resolveRoute("POST", "/companion/attachments")
     assert.equal(upload.upstreamPath, path)
     assert.equal(input.uploadStatus, 201)
@@ -73,6 +79,11 @@ switch (mode) {
     const { id, ...summary } = receipt.attachment
     assert.deepEqual(summary, { batchId: "batch", fileName: "x.txt", mimeType: "text/plain", sizeBytes: 5, kind: "document" })
     assert.equal(typeof id, "string")
+    const stored = await readWorkspaceAttachment(Response.json(receipt, { status: input.uploadStatus }), "batch", summary)
+    assert.deepEqual(stored, { ok: true, attachment: receipt.attachment })
+    for (const [code, batch] of [[202, "batch"], [201, "different"]] as const) {
+      assert.equal((await readWorkspaceAttachment(Response.json(receipt, { status: code }), batch, summary)).ok, false)
+    }
     const preview = buildStoredChatAttachmentPreviewUrl(workspaceId, id)
     assert.ok(preview)
     for (const bad of [{}, { id: [id, id] }]) {
@@ -93,6 +104,17 @@ switch (mode) {
     assert.equal(response?.status, 200)
     assert.equal(response?.headers.get("Content-Type"), "text/plain")
     assert.equal(await response?.text(), "hello")
+    const text = await readStudioComposerPastedAttachmentText({
+      workspaceId, attachment: { id, largePaste: { charCount: 5, byteCount: 5, lineCount: 1 } },
+      fetchImpl: async (target, init) => {
+        assert.equal(target, preview)
+        assert.equal(init?.method, agentMessageRoutes["chatAttachments.read"].method)
+        const reply = await read(asset, headers)
+        assert.ok(reply)
+        return reply
+      },
+    })
+    assert.equal(text, "hello")
     for (const bad of [undefined, "hello"]) assert.equal((await read(bad, headers))?.status, 502)
     assert.equal((await read(asset, {}))?.status, 502)
     assert.equal((await read(asset, { "Content-Type": "text/html" }))?.status, 502)
@@ -208,7 +230,8 @@ switch (mode) {
       const bad = await observeCodevalancheAgentRunStream(runId, {
         fetchImpl: alterFinal("reason", wrong), afterSeq, onEvent: () => {},
       })
-      assert.deepEqual(bad, { kind: "renew" })
+      // An end without a readable reason proves nothing: the screen reads the run again.
+      assert.deepEqual(bad, { kind: "lagged" })
     }
     break
   }

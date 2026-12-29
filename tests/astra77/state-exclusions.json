@@ -1,11 +1,5 @@
 [
   {
-    "file": "app/studio/_components/CodevalancheAgentRunSteps.tsx",
-    "hash": "46a82cfe9cb14df82b016c65cd068638c66fb832f86ceaf9acac20f3a35569ee",
-    "count": 1,
-    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
-  },
-  {
     "file": "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx",
     "hash": "af5ed1cc9ec79da8ac5abfe9056c93b2d63cd20c8b0ad71d92faac4566c89c34",
     "count": 1,
@@ -92,12 +86,6 @@
   {
     "file": "app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx",
     "hash": "d02e5ef2f36777142dd7f318b1bf158632dc339d334165543bd28cbefd42286a",
-    "count": 1,
-    "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
-  },
-  {
-    "file": "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
-    "hash": "28a318b9e446cc8922be31735dc50cff4ae101aa10ec51288bed24f6ca303357",
     "count": 1,
     "reason": "Indicator existent de acțiune sau progres al unei operații, nu înlocuitor al conținutului unei liste; fixat prin hash și număr de apariții."
   },
@@ -332,18 +320,6 @@
   {
     "file": "app/studio/_components/CodevalancheStudioNewHubDialog.tsx",
     "hash": "759f40f4652d32a6ae2402c51f476d6e3d962db4c35d9de918448a196c61b1d4",
-    "count": 1,
-    "reason": "Text de ajutor sub câmpul Obiectiv (goalHintEmpty/goalHintSend), nu o stare goală."
-  },
-  {
-    "file": "app/studio/_components/CodevalancheStudioNewHubDialog.tsx",
-    "hash": "022b181967ece9f4c97ef7e0f33736f5b61ea41c5c974114e92ac6039cdceeaf",
-    "count": 1,
-    "reason": "Livrat în 1.1.83, de trecut pe starea comună: dialogul Proiect nou ține locul listei de foldere goale cu un buton scris de mână („contextEmpty”)."
-  },
-  {
-    "file": "app/studio/_components/CodevalancheStudioNewHubDialog.tsx",
-    "hash": "60b940ea2233c9b9b484f355e413e7c20f2201622c85817a2ddbddc4ba31e178",
     "count": 1,
     "reason": "Text de ajutor sub câmpul Obiectiv (goalHintEmpty/goalHintSend), nu o stare goală."
   },

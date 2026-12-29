@@ -1,12 +1,15 @@
 import { z } from "zod"
 import { CodevalancheConnectionInstanceIdSchema } from "../../ai/codevalancheConnectionsContracts.ts"
+import type { DeclaredModel } from "../../generated/contracts/workspace-routes/settings-reads.ts"
 import { CodevalancheModelPreferenceSchema, serializeCodevalancheModelPreference } from "../../ai/codevalancheModelPreference.ts"
 
 const modelId = z.string().min(1).max(1024).refine(value => value === value.trim() && !value.includes(String.fromCharCode(0)) && !/[\r\n]/u.test(value))
 const modelIds = z.array(modelId).max(256).refine(values => new Set(values).size === values.length)
 /** The existing exact ModelChoice wire schema accepts at most 256 raw model characters. */
 export const CODEVALANCHE_CUSTOM_MODEL_ID_MAX_LENGTH = 256
-const declaredModel = z.object({ rawModelId: modelId.refine(value => value.length <= CODEVALANCHE_CUSTOM_MODEL_ID_MAX_LENGTH), label: z.string().trim().min(1).max(256).optional() }).strict()
+const declaredModel = z.object({
+  rawModelId: modelId.refine(value => value.length <= CODEVALANCHE_CUSTOM_MODEL_ID_MAX_LENGTH), label: z.string().trim().min(1).max(256).optional(),
+} satisfies { [K in keyof DeclaredModel]-?: z.ZodType<DeclaredModel[K]> }).strict()
 const row = z.object({
   connectionId: CodevalancheConnectionInstanceIdSchema,
   selection: CodevalancheModelPreferenceSchema.nullable().optional(),

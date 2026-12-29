@@ -256,8 +256,8 @@ const ACTIONS_OUTSIDE_THE_SCALE: Readonly<Record<string, ReturnType<typeof pinOu
   "studio-queue-conflict-keep-server": pinOutside("flex", "0", "center", "center", "normal", "500", []),
   "studio-queue-conflict-enqueue-legacy": pinOutside("flex", "0", "center", "center", "normal", "500", []),
   "codevalanche-effort-picker": pinOutside("flex", "1", "center", "normal", "normal", "400", []),
-  // 54603dd8cc replaced the square glyph with the labelled pill.
-  "codevalanche-fast-mode-toggle": pinOutside("flex", "0", "center", "normal", "normal", "500", ["auto"]),
+  // 27 Dec 2026: the labelled pill became a round bolt.
+  "codevalanche-fast-mode-toggle": pinOutside("flex", "0", "center", "center", "normal", "400", ["auto"]),
   "playlist-model-picker-trigger": pinOutside("inline-flex", "1", "center", "normal", "normal", "400", ["auto", "auto"]),
   // d2b9b02199 added the decorative disclosure chevron.
   "Project context": pinOutside("flex", "0", "center", "center", "nowrap", "500", ["none", "none"]),
@@ -388,17 +388,9 @@ test("composer actions keep their pinned geometry in light, dark and narrow stat
   await page.locator('[data-region="effort"] > div > button').click()
   await settleComposerGeometry(page)
   const fast = page.getByRole("switch")
-  assert.equal(await fast.innerText(), "Fast")
-  const fastSize = await fast.evaluate(e => {
-    const box = e.getBoundingClientRect(), style = getComputedStyle(e)
-    const chrome = [style.columnGap, style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth]
-    return { height: box.height, width: box.width, chrome,
-      contentWidth: [...e.children].reduce((total, child) => total + child.getBoundingClientRect().width, 0) }
-  })
-  assert.equal(fastSize.height, 24)
-  assert.deepEqual(fastSize.chrome, ["4px", "8px", "8px", "1px", "1px"])
-  const expectedFastWidth = fastSize.contentWidth + fastSize.chrome.reduce((total, measure) => total + Number.parseFloat(measure), 0)
-  assert.ok(Math.abs(fastSize.width - expectedFastWidth) < 0.02, "the Fast pill fits its label and icon")
+  assert.equal(await fast.innerText(), "")
+  const fastBox = await fast.boundingBox()
+  assert.deepEqual(fastBox && [fastBox.width, fastBox.height], [32, 32], "the bolt is the 32 px round control")
   assert.deepEqual(await fast.locator("svg").evaluate(e => { const r = e.getBoundingClientRect(); return [r.width, r.height] }), [16, 16])
   assert.deepEqual(errors, [])
 })

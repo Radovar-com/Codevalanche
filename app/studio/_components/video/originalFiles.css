@@ -1,0 +1,17 @@
+.cvcut .mix-originals{margin:0 12px;min-width:0;border-bottom:1px solid var(--line);font-size:13px}
+.cvcut .mix-inspector .mix-originals{margin:0}
+.cvcut .mix-originals summary{padding:7px 0;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.cvcut .mix-originals summary::marker{color:var(--lav)}
+.cvcut .mix-originals bdi[dir=ltr]{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cvcut .mix-originals summary bdi{font-size:12px;font-weight:400;color:var(--muted)}
+.cvcut .mix-original-name{display:block;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.cvcut .mix-original-body{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding-bottom:7px}
+.cvcut .mix-original-uses{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;position:relative;max-height:94px;overflow:auto;overscroll-behavior:contain}
+.cvcut .mix-original-uses button{min-width:0;justify-content:flex-start;padding:4px 7px;min-height:29px;font-size:12px}
+.cvcut .mix-original-uses button:focus-visible{outline-offset:-2px}
+.cvcut .mix-original-body :is(video,img){width:100%;height:clamp(110px,18vh,172px);object-fit:contain;background:var(--surface);border-radius:var(--control)}
+.cvcut .mix-original-info{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.cvcut .mix-original-info small{overflow-wrap:anywhere}
+.cvcut .mix-slip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-block:4px}
+.cvcut .mix-slip button{min-width:0;padding:4px;font-variant-numeric:tabular-nums}
+.cvcut .mix-original-info a{min-width:32px;padding:4px}

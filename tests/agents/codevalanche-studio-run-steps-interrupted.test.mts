@@ -4,7 +4,7 @@
  * `_build/audit-cod-20260926/CT/FINDINGS.md` CT-01. When the app restarted
  * under a run, the run owner recorded the interruption -- the harness turn's
  * `tool.failed` with code `external_agent_interrupted_by_runtime_restart`, which
- * the run state reads as `interrupted` (`codevalancheAgentRunStateReducer.ts`) --
+ * the run state reads as `interrupted` (`codevalanche-agent-runtime/src/kernel.rs`) --
  * and the run waited for Continue, Verify, Repeat or Stop. But the step fold
  * (`lib/agent/codevalancheAgentRunSteps.ts`) stopped its open rows only on
  * `run.finished`, `run.failed` or `run.cancelled`, and the harness turn's own
@@ -27,7 +27,7 @@ import {
   foldCodevalancheAgentRunSteps,
 } from "../../lib/agent/codevalancheAgentRunSteps.ts"
 import { presentCodevalancheAgentStudioTimelineEvents } from "../../lib/agent/codevalancheAgentStudioTimelineEvents.ts"
-import { replayCodevalancheAgentRun } from "../../lib/agent/codevalancheAgentRunReplay.ts"
+import { engineRunState } from "../_helpers/engineRunStates.mts"
 import { projectCodevalancheHarnessSemanticEvent } from "../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts"
 
 const RUN_ID = "run_ct01"
@@ -81,7 +81,7 @@ test("the interruption stops every open step and settles the turn, like a run's 
   assert.deepEqual(fold.snapshot().steps.map((step) => [step.kind, step.status]), [["command", "running"], ["approval", "running"]])
 
   const interruption = run.push("tool.failed", INTERRUPTION)
-  assert.equal(replayCodevalancheAgentRun(run.events).status, "interrupted", "the run state reads the same event as interrupted")
+  assert.equal(engineRunState(run.events).status, "interrupted", "the run state reads the same event as interrupted")
   assert.equal(fold.accept(interruption), true, "the interruption changes the rows")
   const snapshot = fold.snapshot()
   assert.deepEqual(snapshot.steps.map((step) => [step.kind, step.status]), [["command", "stopped"], ["approval", "stopped"]],
@@ -112,7 +112,7 @@ test("a stale recovery for another tool stays in history but cannot reopen this 
   const stale = run.push("run.recovery.decision", { decision: "continue", uncertainToolCallId: "earlier-call", verification: "required" })
   const fold = createCodevalancheAgentRunStepFold()
   for (const event of run.events) fold.accept(event)
-  assert.equal(replayCodevalancheAgentRun(run.events).status, "interrupted")
+  assert.equal(engineRunState(run.events).status, "interrupted")
   assert.equal(fold.settled, true, "the current interrupted call owns the decision")
   assert.deepEqual(presentCodevalancheAgentStudioTimelineEvents(stale, new Map()), [
     { label: "Recovery: continue", detail: null, tone: "info" },
@@ -146,7 +146,7 @@ test("the Stop after an interruption keeps the rows stopped; a Repeat the run ca
   repeated.push("tool.failed", INTERRUPTION)
   repeated.push("run.recovery.decision", { decision: "repeat", uncertainToolCallId: EXTERNAL.toolCallId, verification: "required" })
   repeated.push("tool.requested", { toolCallId: "tc_again", capabilityId: "terminal.exec", providerId: "local-terminal", input: { command: "npm test", cwd: ROOT }, cancelPolicy: "reversible" })
-  assert.equal(replayCodevalancheAgentRun(repeated.events).status, "running", "the run state is running again")
+  assert.equal(engineRunState(repeated.events).status, "running", "the run state is running again")
   const afterRepeat = foldCodevalancheAgentRunSteps(repeated.events)
   assert.deepEqual(afterRepeat.steps.map((step) => [step.id, step.status]), [
     ["codex:call_test", "stopped"],

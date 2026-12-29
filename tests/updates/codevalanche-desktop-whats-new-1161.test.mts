@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs"
 import test from "node:test"
 
 import {
-  CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES,
   resolveCodevalancheDesktopWhatsNewPresentation,
   selectCodevalancheDesktopWhatsNewCopy,
 } from "../../lib/desktop/codevalancheDesktopWhatsNew.ts"
+import { CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES } from "../../lib/desktop/codevalancheDesktopWhatsNewNotes.ts"
 import {
   compareCodevalancheDesktopReleaseVersions,
   parseCodevalancheDesktopReleaseHistory,
@@ -24,7 +24,7 @@ test("an update from 1.1.60 selects the dated 1.1.61 notes card", () => {
   const notes = notes1161()
   const entries = parseCodevalancheDesktopReleaseHistory(readFileSync(new URL("../../CHANGELOG.md", import.meta.url), "utf8"))
   const presentation = resolveCodevalancheDesktopWhatsNewPresentation({
-    entries, currentVersion: "1.1.61", lastSeenVersion: "1.1.60",
+    entries, currentVersion: "1.1.61", lastSeenVersion: "1.1.60", notes: CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES,
   })
   assert.equal(presentation.kind, "card")
   if (presentation.kind !== "card") return

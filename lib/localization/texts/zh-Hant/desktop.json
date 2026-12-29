@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "等待你的回覆",
   "desktop.terminal.stale": "已過時 — 近期沒有訊號",
   "desktop.terminal.stopping": "正在停止",
-  "desktop.terminal.unknown": "無法取得狀態"
+  "desktop.terminal.unknown": "無法取得狀態",
+  "desktop.tray.background": "你的代理仍在工作。請從系統匣開啟 Codevalanche。"
 }

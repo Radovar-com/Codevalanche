@@ -314,3 +314,77 @@ fn queued_reply_matches_the_published_job_and_duplicate_requests_reuse_it() {
     assert_eq!(resume["job"]["completedBytes"], 125);
     assert_eq!(resume["message"], format!("{} resuming.", entry.label));
 }
+
+fn discovered() -> Value {
+    json!({
+        "repoId":"lmstudio-community/gemma-4-E4B-it-GGUF", "file":"gemma-4-E4B-it-Q4_K_M.gguf", "quant":"Q4_K_M",
+        "sha256":"A".repeat(64), "sizeBytes":5_335_291_936u64, "revision":"99210a71094c6aa8559f764e0cadedd7d89de94d",
+        "displayName":"Gemma 4 E4B Q4_K_M", "architecture":"gemma4", "contextLength":131_072, "licenseId":"apache-2.0"
+    })
+}
+
+fn discovered_with(key: &str, value: Value) -> Value {
+    let mut artifact = discovered();
+    artifact[key] = value;
+    artifact
+}
+
+/// The name, id and address of a discovered model follow from its repository, variant and pinned
+/// revision alone; the address is never taken from the request.
+#[test]
+fn a_discovered_model_gets_the_same_name_id_and_pinned_address_every_time() {
+    let spec = browse::artifact_spec(&discovered_with("url", json!("https://elsewhere.example/x.gguf")), 0).unwrap();
+    assert_eq!(spec["tag"], "lmstudio-community.gemma-4-e4b-it-gguf:q4_k_m");
+    assert_eq!(spec["id"], "hf-lmstudio-community-gemma-4-e4b-it-gguf-q4_k_m");
+    assert_eq!(spec["modelId"], "creator-local:lmstudio-community.gemma-4-e4b-it-gguf:q4_k_m");
+    assert_eq!(spec["sha256"], "a".repeat(64));
+    assert_eq!(spec["contextLength"], 131_072);
+    assert_eq!(
+        spec["url"],
+        "https://huggingface.co/lmstudio-community/gemma-4-E4B-it-GGUF/resolve/99210a71094c6aa8559f764e0cadedd7d89de94d/gemma-4-E4B-it-Q4_K_M.gguf"
+    );
+    assert_eq!(browse::artifact_spec(&discovered(), 0).unwrap()["tag"], spec["tag"]);
+    // Two long repositories that differ only at the end keep two names.
+    let long = |name: &str| {
+        let spec = browse::artifact_spec(&discovered_with("repoId", json!(format!("{}/{}{name}", "a".repeat(80), "b".repeat(70)))), 0).unwrap();
+        let tag = spec["tag"].as_str().unwrap().to_owned();
+        assert!(tag.split(':').next().unwrap().len() <= 64, "{tag}");
+        tag
+    };
+    assert_ne!(long("x"), long("y"));
+}
+
+/// Each wrong coordinate is refused under its own name; a model without a stated architecture is not.
+#[test]
+fn each_wrong_coordinate_of_a_discovered_model_is_refused_by_name() {
+    for (key, value, code) in [
+        ("repoId", json!("no-slash"), "browse_repo_invalid"),
+        ("file", json!("../evil.gguf"), "browse_file_invalid"),
+        ("file", json!("model.bin"), "browse_file_invalid"),
+        ("file", json!("dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"), "browse_file_invalid"),
+        ("quant", json!("!!"), "browse_quant_invalid"),
+        ("sha256", json!("zz"), "browse_sha256_invalid"),
+        ("sizeBytes", json!(0), "browse_size_invalid"),
+        ("revision", json!("main"), "browse_revision_invalid"),
+        ("displayName", json!(" "), "browse_display_name_invalid"),
+        ("architecture", json!("made-up-arch"), "browse_architecture_unsupported"),
+    ] {
+        let error = browse::artifact_spec(&discovered_with(key, value.clone()), 0).unwrap_err();
+        assert_eq!((error.status, error.code.as_str()), (400, code), "{key} {value}");
+    }
+    browse::artifact_spec(&discovered_with("file", json!("Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf")), 0).unwrap();
+    browse::artifact_spec(&discovered_with("architecture", Value::Null), 0).unwrap();
+}
+
+/// A register that exists but cannot be read is left as it is: the new intent is refused,
+/// never written over the ones already there.
+#[test]
+fn a_register_that_cannot_be_read_is_never_replaced() {
+    let (_dir, ctx, artifact, _) = fixture();
+    let owner = EngineRuntime::new();
+    let path = browse_installs::path(&ctx.user_data);
+    fs::create_dir_all(path.join("kept")).unwrap();
+    owner.execute(&ctx, "install_browse_model", None, &json!({"artifact":artifact})).unwrap_err();
+    assert!(path.join("kept").is_dir());
+    assert!(owner.jobs.lock().unwrap().is_empty());
+}

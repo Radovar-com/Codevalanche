@@ -21,10 +21,6 @@ fn adapter_name(result: &AgentResult<CommandAdapter>) -> Value {
     }
 }
 
-/// The incumbent's selection for every registered harness and every bound
-/// driver id (`scripts/fn3/harness-command-adapter-oracle.mts`), when the
-/// test is given Node.
-
 #[test]
 fn the_adapter_follows_the_registered_binding() {
     assert_eq!(adapter_name(&command_adapter("codex", "openai"))["adapter"], "codex-pinned");

@@ -839,6 +839,36 @@ fn a_newer_list_with_an_earlier_codex_is_refused() {
     assert_eq!(bench.asked_for(&unsupported), Vec::<u64>::new(), "refused before the download");
 }
 
+/// Other bytes under the revision already running are refused too, however they are signed.
+#[test]
+fn another_build_under_the_active_revision_is_refused() {
+    let (mut bench, current, next) = updated_once();
+    let fork = Release::of(next.version.clone(), current.revision, next.program.clone());
+    bench.publish(6, &fork);
+    assert_eq!(bench.refresh(), true);
+    let held = bench.held();
+    bench.asked_for(&fork);
+    assert_eq!(bench.install(), running("503 rollback_refused", &current));
+    assert_eq!(bench.held()[3..], held[3..], "what is active stays the same");
+    assert_eq!(fs::read(bench.payload(&current).join("bin/codex.exe")).unwrap(), current.program);
+    assert_eq!(bench.asked_for(&fork), Vec::<u64>::new(), "refused before the download");
+    assert_eq!(bench.start(), running("started", &current));
+}
+
+/// Only the two approved packs can be asked for; no other name reaches a path or a download.
+#[test]
+fn a_pack_this_app_does_not_know_is_refused_before_any_file_or_download() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = Context::new(dir.path().join("profile"), BTreeMap::new(), 1_700_000_000_000, Arc::new(Local(0)), Arc::new(NoSecrets)).unwrap();
+    for id in ["unknown-pack", "x/../../../outside", ""] {
+        let body = json!({"action":"install","packId":id});
+        let response = super::RuntimePackService::new().handle(&ctx, &Request::new("POST", "/api/codevalanche-desktop/runtime-packs", body));
+        let answer: Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!((response.status, answer["error"].as_str().unwrap()), (400, "runtime_pack_not_approved"), "{id}");
+    }
+    assert!(!ctx.user_data.join("runtime-packs").exists());
+}
+
 /// The same path with two real Codex programs: the bundled version named by
 /// `FN3_REAL_CODEX_BEFORE` and a newer one by `FN3_REAL_CODEX`, both without an
 /// account. Each says its own version and passes the app's own trial start.

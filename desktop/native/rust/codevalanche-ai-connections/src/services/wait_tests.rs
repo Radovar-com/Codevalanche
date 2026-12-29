@@ -49,6 +49,7 @@ fn observe(case: &'static str, ttl_ms: i64) -> (Duration, Value) {
         }),
         authority: None,
         definitions: None,
+        sign_in_ms: 600_000,
     };
     let (release, events) = std::sync::mpsc::channel();
     let pending = Arc::new(Pending {

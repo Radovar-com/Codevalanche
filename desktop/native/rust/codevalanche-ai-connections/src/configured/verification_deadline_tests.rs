@@ -246,6 +246,7 @@ fn authentication_deadline_preserves_known_catalog_and_retry_wins_over_late_prob
             })
         },
     );
+    assert!(observer.evidence(&ctx, &target).is_none(), "a list of models alone is no sign-in");
     let (entered, ready) = mpsc::sync_channel(1);
     let (release, blocked) = mpsc::sync_channel(1);
     let blocked = Mutex::new(blocked);

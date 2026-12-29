@@ -1,3 +1,4 @@
+use crate::compare::replies::{self as wire, Success};
 use crate::{files, fs, snapshots, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json, Value};
 use std::{
@@ -28,13 +29,13 @@ fn stamp(path: &Path) -> String {
 }
 /// An unresolved legacy journal depends on the contents of every target.
 /// Only reuse a clean result while the journal is still absent.
-fn durability_evidence(root: &Path, storage: &Path) -> Option<String> {
+fn durability_evidence(state: &Path, storage: &Path) -> Option<String> {
     if storage.join(".creator/mutation-journal.json").try_exists().ok()? {
         return None;
     }
     let mut parts = Vec::new();
     for name in ["journal", "staging"] {
-        let dir = root.join(".creator/mutations").join(name);
+        let dir = state.join(name);
         match std::fs::read_dir(&dir) {
             Ok(entries) => {
                 let mut described = entries
@@ -116,38 +117,28 @@ pub fn read(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
     ctx.root(m)?;
     let preview = preview(ctx, m)?;
     let index = snapshots::read_index(ctx, m)?;
-    let latest = index["snapshots"]
-        .as_array()
-        .and_then(|s| s.last())
-        .map(|s| s["id"].clone())
-        .unwrap_or(Value::Null);
+    let latest = index["snapshots"].as_array().and_then(|s| s.last());
     let status = durability(ctx, m)?;
-    let journal = &status["journal"];
-    let journal_status = if native_unavailable(&status["rustRecovery"]) {
-        json!("unavailable")
-    } else {
-        journal["status"].clone()
-    };
-    let files = journal["journal"]["files"]
-        .as_array()
-        .map(|files| {
-            files
-                .iter()
-                .map(|f| json!({"relativePath":f["relativePath"],"action":f["action"]}))
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    Ok(
-        json!({"ok":true,"panels":{"previewSession":preview,"latestWorkspaceSnapshotId":latest,"workspaceDurability":{"interruptedMutation":status["interruptedMutation"],"journalStatus":journal_status,"runId":journal["journal"].get("runId").cloned().unwrap_or(Value::Null),"fileCount":files.len(),"files":files},"activityLedgerReport":ledger(ctx,m)?}}),
-    )
+    let unavailable = native_unavailable(&status["rustRecovery"]);
+    let durability = wire::Durability::read(&status, unavailable)
+        .ok_or_else(|| ProjectsError::new(500, "workspace_durability_invalid", "workspace_durability_invalid"))?;
+    Ok(wire::Panels::write(wire::PanelReply {
+        ok: Success,
+        panels: wire::PanelStatus {
+            preview: wire::object(preview)?,
+            snapshot: latest.and_then(|s| s["id"].as_str()).map(str::to_owned),
+            durability,
+            ledger: wire::object(ledger(ctx, m)?)?,
+        },
+    }))
 }
 /// The caller owns the project's mutation lock. A miss still needs the
 /// recovery pass before a manifest can be returned.
 pub(crate) fn cached_durability(root: &Path, storage: &Path) -> ProjectsResult<Option<Value>> {
-    fs::checked_path(root, ".creator/mutations", true)?;
+    let state = crate::git::exclude::journal_place(root, storage)?;
     fs::checked_path(storage, ".creator/mutation-journal.json", false)?;
     let key = format!("{}\0{}", root.display(), storage.display());
-    let Some(evidence) = durability_evidence(root, storage) else {
+    let Some(evidence) = durability_evidence(&state, storage) else {
         return Ok(None);
     };
     Ok(durability_cache()
@@ -184,10 +175,10 @@ pub fn durability(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
         crate::recovery::process_started_at_ms().unwrap_or(0),
     )
     .map_err(|e| ProjectsError::new(500, "mutation_recovery_failed", e.to_string()))?;
-    let state = fs::checked_path(&root, ".creator/mutations", true)?;
+    let state = crate::git::exclude::journal_place(&root, &storage)?;
     let mut rust = if state.exists() {
         // Also after an agent's write, which does not pass through `files`.
-        crate::git::exclude::hide_app_folder(&root);
+        crate::git::exclude::journal_folder(&root, &storage)?;
         match codevalanche_fs_journal::recovery::recover(&root, &state, now_ms, &Default::default())
         {
             Ok(report) => {
@@ -299,7 +290,7 @@ pub fn durability(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
     }
     let interrupted = journal["status"] != "clear" || native_unavailable(&rust);
     let status = json!({"interruptedMutation":interrupted,"journal":journal,"recoveredMutation":recovered,"staleTempFilesRemoved":sweep.removed_paths.len(),"staleTempFilePaths":sweep.removed_paths,"checkedAt":now,"rustRecovery":rust});
-    let evidence = if interrupted { None } else { durability_evidence(&root, &storage) };
+    let evidence = if interrupted { None } else { durability_evidence(&state, &storage) };
     let mut cache = durability_cache().lock().unwrap_or_else(|e| e.into_inner());
     if let Some(evidence) = evidence {
         cache.insert(key, (evidence, status.clone()));
@@ -648,8 +639,8 @@ fn coordination(e: &Value, out: &mut Value) {
             .split(" Draft:")
             .next()
             .unwrap_or("")
-            .trim()
-            .trim_end_matches('.');
+            .trim();
+        let raw = raw.strip_suffix('.').unwrap_or(raw);
         let more = regex::Regex::new(r"(?i)\s+and\s+\d+\s+more$").unwrap();
         let raw = more.replace(raw, "");
         paths = readable_paths(raw.split(',').map(str::trim).map(|s| json!(s)));
@@ -661,10 +652,32 @@ fn coordination(e: &Value, out: &mut Value) {
         details.push(json!({"label":"Path","value":path,"status":"neutral"}));
     }
     if let Some((_, draft)) = summary.split_once(" Draft:") {
-        let draft = draft.trim().trim_end_matches('.').trim();
+        let draft = draft.trim();
+        let draft = draft.strip_suffix('.').unwrap_or(draft).trim();
         if !draft.is_empty() {
             details.push(json!({"label":"Draft","value":draft,"status":"neutral"}));
         }
     }
     out["details"] = json!(details);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The sentences are the ones the agent runtime writes; the screen reads
+    /// the same cases.
+    #[test]
+    fn the_ledger_finds_the_choice_the_paths_and_the_draft_in_the_sentence() {
+        let cases: Value =
+            serde_json::from_str(include_str!("../../../../../tests/fixtures/both-sides/projects.json")).unwrap();
+        for case in cases["coordinationSummaries"].as_array().unwrap() {
+            let mut row = json!({"details":[],"changedPaths":[]});
+            coordination(&json!({"summary":case["summary"],"actor":"user"}), &mut row);
+            assert_eq!(row["title"], json!(format!("Recovery: {}", case["label"].as_str().unwrap())));
+            assert_eq!(row["changedPaths"], case["relevantPaths"]);
+            let draft = row["details"].as_array().unwrap().iter().find(|d| d["label"] == "Draft");
+            assert_eq!(draft.map_or(&Value::Null, |d| &d["value"]), &case["promptPreview"]);
+        }
+    }
 }

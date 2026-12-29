@@ -51,6 +51,4 @@ jobs:
         run: cargo +1.100.1 build --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core --example fn6-process-fixture -p codevalanche-workspace-web --example fn6-web-probe -p codevalanche-workspace-github --example fn6-github-probe
       - name: Run native Linux domain and boundary tests
         run: cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core -p codevalanche-workspace-github -p codevalanche-workspace-preview -p codevalanche-workspace-publishing -p codevalanche-workspace-web --all-features --tests
-      # The ingress HTTP test (tests/rust/astra131-ingress) compiles shell modules outside the shell and
-      # has fallen behind the shell's module graph (missions, notifications, device preview). It stays out
-      # of this workflow until that harness is rebuilt; the shell's own tests cover the same routes.
+      # The shell's own tests (desktop/src-tauri/src/proxy/http_ingress/tests) cover the HTTP routes.

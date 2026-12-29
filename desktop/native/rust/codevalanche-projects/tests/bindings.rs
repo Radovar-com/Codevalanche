@@ -169,7 +169,7 @@ fn two_concurrent_binds_cannot_claim_one_catalog_project() {
 /// B-2 sweep: the catalog's TypeScript sources (`data/projects.ts`,
 /// `lib/projects/workspaceProjectBinding.ts`, `projectContextIdAliases.ts`)
 /// were deleted before n10, so `bindings_catalog.json` is the authority now
-/// and the drift check against them (`scripts/fn1/bindings-oracle.mts`,
+/// and the drift check against them (the retired bindings oracle,
 /// archived) could only fail. What stays checkable is that the catalog
 /// holds together: unique ids, an alias for every id, the two maps inverse
 /// to each other, and every alias resolving back to its id.

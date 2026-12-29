@@ -395,6 +395,18 @@ impl TextModels {
 }
 
 #[cfg(test)]
+#[path = "../../../../../../tests/adapters/text-replay.rs"]
+mod text_replay;
+#[cfg(test)]
+#[path = "../../../../../../tests/adapters/zai-text.rs"]
+mod zai_replay;
+#[cfg(all(test, feature = "gemini"))]
+#[path = "../../../../../../tests/adapters/gemini-text.rs"]
+mod gemini_replay;
+#[cfg(test)]
+#[path = "../../../../../../tests/adapters/compatible-cloud.rs"]
+mod compatible_cloud_replay;
+#[cfg(test)]
 #[path = "../../../../../../tests/adapters/anthropic-text.rs"]
 mod anthropic_replay;
 #[cfg(test)]
@@ -416,7 +428,7 @@ mod registry_alias {
 
     fn driver_1_1_36(prefix: &str) -> Option<&'static str> {
         let normalized = trim_ecma(prefix).to_lowercase();
-        if let Some(id) = ["openai", "codex", "anthropic", "anthropic-cli", "gemini", "deepseek", "grok", "zai", "zai-plan", "moonshot", "meta", "creator-local", "lmstudio", "openai-compatible-local", "openai-compatible-cloud", "acp", "opencode", "pi", "muse"]
+        if let Some(id) = ["openai", "codex", "anthropic", "anthropic-cli", "gemini", "deepseek", "grok", "zai", "zai-plan", "moonshot", "meta", "openrouter", "creator-local", "lmstudio", "openai-compatible-local", "openai-compatible-cloud", "acp", "opencode", "pi", "muse"]
             .iter()
             .find(|id| **id == normalized)
         {

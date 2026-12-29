@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "正在等待你",
   "desktop.terminal.stale": "已过时 — 近期没有信号",
   "desktop.terminal.stopping": "正在停止",
-  "desktop.terminal.unknown": "状态不可用"
+  "desktop.terminal.unknown": "状态不可用",
+  "desktop.tray.background": "你的智能体仍在工作。请从系统托盘打开 Codevalanche。"
 }

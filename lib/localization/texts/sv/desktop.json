@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Väntar på dig",
   "desktop.terminal.stale": "Inaktuell — ingen aktuell signal",
   "desktop.terminal.stopping": "Stoppar",
-  "desktop.terminal.unknown": "Tillståndet är inte tillgängligt"
+  "desktop.terminal.unknown": "Tillståndet är inte tillgängligt",
+  "desktop.tray.background": "Dina agenter arbetar fortfarande. Öppna Codevalanche från systemfältet."
 }

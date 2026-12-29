@@ -5,7 +5,7 @@
 //! body or an ambient profile; every answer comes from the shell's own jar,
 //! verifier and launch environment.
 use crate::proxy::{
-    cookies::{now_ms, SessionCookieJar},
+    cookies::{now_ms, SessionCookieContext, SessionCookieJar},
     http_ingress::session::{self, Admission, AdmittedSession, SessionConfig, SessionSource},
 };
 use codevalanche_projects::{
@@ -41,12 +41,30 @@ impl LiveSession {
             config: Arc::new(SessionConfig::from_values(&refs)),
         }
     }
+    pub(crate) fn local_owner(&self) -> Option<(String, String)> {
+        self.observation().map(|(seen, _)| seen.owner())
+    }
+
+    pub(crate) fn observation(&self) -> Option<(session::Continuity, SessionCookieContext)> {
+        let now = now_ms();
+        let (cookie, epoch, false) = self.jar.native_snapshot(now)? else { return None };
+        let observed = session::observe(&self.config, &cookie, now, None, false)?;
+        self.same(epoch).then_some((observed, epoch))
+    }
+
+    fn same(&self, expected: SessionCookieContext) -> bool {
+        matches!(self.jar.native_snapshot(now_ms()), Some((_, epoch, false)) if epoch == expected)
+    }
+
     /// The admitted identity of the jar's current value. An empty jar
     /// (Accounts mode before sign-in), a fenced value or a refused cookie is
     /// no current account.
     pub fn current(&self) -> Result<AdmittedSession, &'static str> {
+        self.current_bound().map(|(session, _)| session)
+    }
+    pub(crate) fn current_bound(&self) -> Result<(AdmittedSession, SessionCookieContext), &'static str> {
         let now = now_ms();
-        let (cookie, _, fenced) = self
+        let (cookie, epoch, fenced) = self
             .jar
             .native_snapshot(now)
             .ok_or("native_session_absent")?;
@@ -54,8 +72,8 @@ impl LiveSession {
             return Err("native_session_fenced");
         }
         match session::admit(&self.config, &cookie, now) {
-            Admission::Admit(session) => Ok(session),
-            Admission::Relay(_) => Err("native_session_invalid"),
+            Admission::Admit(session) if self.same(epoch) && session.expires_at_ms > now_ms() as i64 => Ok((session, epoch)),
+            _ => Err("native_session_invalid"),
         }
     }
     /// Admits `tenant`/`user` only while they are still the current account.

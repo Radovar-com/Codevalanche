@@ -9,8 +9,10 @@
  * WHY THIS FILE EXISTS. A Rust satellite that grades itself proves nothing — the
  * claimant supplying its own evidence is the disease this codebase was built to
  * kill, and a new language is a fresh place for it to hide. So each graded entry
- * names a TypeScript contract module under `lib/` and the READER NAMES inside it
- * that grade what the satellite emits. The harness resolves graders by name from
+ * names a TypeScript contract module and the READER NAMES inside it that grade
+ * what the satellite emits: under `lib/` while TypeScript reads that output in the
+ * product, under `tests/helpers/satelliteContracts/` (the frozen reader) once the
+ * product reads it in Rust. The harness resolves graders by name from
  * that module; an inline lambda in a test file is not accepted, because a lambda
  * can assert anything, including nothing.
  *
@@ -20,7 +22,7 @@
  * single grade, so an always-passing reader fails the first time it is used.
  *
  * THREE ENTRY STATES, checked rather than believed (see `assertGradingAuthority`):
- *   - GRADED: contractModulePath under lib/ + graders + negativeControls. The
+ *   - GRADED: contractModulePath + graders + negativeControls. The
  *     end state for every satellite that produces a binary.
  *   - ledgerOnly: for entries ALL of whose crates produce no binary; the claim
  *     is verified against the manifests.
@@ -39,32 +41,28 @@
 
 import { createRequire } from "node:module"
 
-import * as nativeToolContracts from "../../lib/desktop/nativeToolContracts.ts"
-import * as engineHostContract from "../../lib/ai/engineHostContract.ts"
-import * as codevalancheDesktopAutomationDeliveryContract from "../../lib/desktop/codevalancheDesktopAutomationDeliveryContract.ts"
-import * as codevalancheAccountCredentialAuthorityContract from "../../lib/desktop/codevalancheAccountCredentialAuthorityContract.ts"
+import * as nativeToolContracts from "./satelliteContracts/nativeTools.ts"
+import * as engineHostContract from "./satelliteContracts/engineHost.ts"
+import * as codevalancheDesktopAutomationDeliveryContract from "./satelliteContracts/automationDelivery.ts"
+import * as codevalancheDesktopBridgeTlsContract from "./satelliteContracts/bridgeTls.ts"
+import * as codevalancheAccountCredentialAuthorityContract from "./satelliteContracts/accountCredentialAuthority.ts"
 import * as codevalancheDesktopCliUpdateContract from "../../lib/desktop/codevalancheDesktopCliUpdateContract.ts"
 import * as codevalancheDesktopComputerUseProtocol from "../../lib/desktop/codevalancheDesktopComputerUseProtocol.ts"
-import * as codevalancheDesktopFileContainmentContract from "../../lib/desktop/codevalancheDesktopFileContainmentContract.ts"
-import * as codevalancheDesktopManagedLocalEngineTrust from "../../lib/desktop/local-models/codevalancheDesktopManagedLocalEngineTrust.ts"
+import * as codevalancheDesktopFileContainmentContract from "./satelliteContracts/fileContainment.ts"
+import * as engineControlContract from "./satelliteContracts/engineControl.ts"
 import * as codevalancheDesktopRustDownloaderClient from "../../lib/desktop/codevalancheDesktopRustDownloaderClient.ts"
-import * as codevalancheDesktopRustPtyClient from "../../lib/desktop/codevalancheDesktopRustPtyClient.ts"
-import * as codevalancheDesktopSafeResetContract from "../../lib/desktop/codevalancheDesktopSafeResetContract.ts"
-import * as codevalancheDesktopWindowsPowerContract from "../../lib/desktop/codevalancheDesktopWindowsPowerContract.ts"
-import * as codevalancheNativeHostClient from "../../lib/desktop/codevalancheNativeHostClient.ts"
+import * as codevalancheDesktopRustPtyClient from "./satelliteContracts/ptyHost.ts"
+import * as codevalancheDesktopProcessSupervisorReceipt from "./satelliteContracts/processSupervisor.ts"
+import * as codevalancheDesktopSafeResetContract from "./satelliteContracts/safeReset.ts"
+import * as codevalancheDesktopWindowsPowerContract from "./satelliteContracts/windowsPower.ts"
+import * as codevalancheNativeHostClient from "./satelliteContracts/nativeHost.ts"
 import * as portableProfileContract from "../../lib/desktop/codevalanchePortableProfileContract.ts"
 
 import type { RustSatellite } from "./rustSatelliteHarness.mts"
 
 const require = createRequire(import.meta.url)
-const codevalancheDesktopProcessSupervisorReceipt = require(
-  "../../lib/desktop/codevalancheDesktopProcessSupervisorReceipt.cjs",
-) as Readonly<Record<string, unknown>>
 const codevalancheDesktopUpdaterVerificationGate = require(
   "../../lib/desktop/codevalancheDesktopUpdaterVerificationGate.cjs",
-) as Readonly<Record<string, unknown>>
-const codevalancheDesktopBridgeTlsContract = require(
-  "../../lib/desktop/codevalancheDesktopBridgeTlsContract.cjs",
 ) as Readonly<Record<string, unknown>>
 
 /**
@@ -82,7 +80,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-store"],
     binaries: ["codevalanche-store-restore"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-store", "--bin", "codevalanche-store-restore"],
-    contractModulePath: "lib/desktop/nativeToolContracts.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/nativeTools.ts",
     contractModule: nativeToolContracts,
     graders: { receipt: "readStoreRestoreReceipt", list: "readStoreCopyList", error: "readStoreRestoreError" },
     negativeControls: [
@@ -119,7 +117,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-desktop-host-domain"],
     binaries: ["codevalanche-terminal"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-desktop-host-domain"],
-    contractModulePath: "lib/desktop/nativeToolContracts.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/nativeTools.ts",
     contractModule: nativeToolContracts,
     graders: { status: "readTerminalStatus" },
     negativeControls: [
@@ -135,7 +133,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-account-credential-authority"],
     binaries: ["codevalanche-account-credential-authority"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-account-credential-authority"],
-    contractModulePath: "lib/desktop/codevalancheAccountCredentialAuthorityContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/accountCredentialAuthority.ts",
     contractModule: codevalancheAccountCredentialAuthorityContract,
     graders: { refusal: "readCodevalancheAccountCredentialAuthorityRefusal" },
     negativeControls: [
@@ -159,7 +157,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     workspaceDir: "desktop/native/rust",
     crates: ["codevalanche-engine-host", "codevalanche-loopback-http", "fake-engine"],
     binaries: ["codevalanche-engine-host", "fake-engine"],
-    contractModulePath: "lib/ai/engineHostContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/engineHost.ts",
     contractModule: engineHostContract,
     graders: {
       identity: "readEngineHostIdentity",
@@ -206,8 +204,8 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-engine-control"],
     binaries: ["codevalanche-engine-control"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-engine-control"],
-    contractModulePath: "lib/desktop/local-models/codevalancheDesktopManagedLocalEngineTrust.ts",
-    contractModule: codevalancheDesktopManagedLocalEngineTrust,
+    contractModulePath: "tests/helpers/satelliteContracts/engineControl.ts",
+    contractModule: engineControlContract,
     graders: {
       health: "readCodevalancheManagedLocalEngineHealthDocument",
     },
@@ -251,7 +249,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     // this satellite's binary so preparing the beachhead cannot fail on a
     // sibling satellite's build breakage.
     cargoBuildArgs: ["-p", "codevalanche-native-host"],
-    contractModulePath: "lib/desktop/codevalancheNativeHostClient.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/nativeHost.ts",
     contractModule: codevalancheNativeHostClient,
     graders: {
       helloAck: "readCodevalancheNativeHostHelloAck",
@@ -289,7 +287,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-automation-delivery"],
     binaries: ["codevalanche-automation-delivery-host"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-automation-delivery"],
-    contractModulePath: "lib/desktop/codevalancheDesktopAutomationDeliveryContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/automationDelivery.ts",
     contractModule: codevalancheDesktopAutomationDeliveryContract,
     graders: {
       response: "readCodevalancheDesktopAutomationDeliveryResponse",
@@ -321,7 +319,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-bridge-tls"],
     binaries: ["codevalanche-bridge-tls-host"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-bridge-tls"],
-    contractModulePath: "lib/desktop/codevalancheDesktopBridgeTlsContract.cjs",
+    contractModulePath: "tests/helpers/satelliteContracts/bridgeTls.ts",
     contractModule: codevalancheDesktopBridgeTlsContract,
     graders: {
       response: "readCodevalancheDesktopBridgeTlsResponse",
@@ -377,7 +375,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     // The probe emits an EngineHost identity line, so it is graded by the very
     // same product reader as the engine host — no bespoke grading surface
     // exists for the harness to flatter itself with.
-    contractModulePath: "lib/ai/engineHostContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/engineHost.ts",
     contractModule: engineHostContract,
     graders: {
       identity: "readEngineHostIdentity",
@@ -422,7 +420,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     // shape the desktop's containment door reads. Grading it with that door
     // means the crate is judged by the code that would have to live with its
     // answers, not by a shape written next to the crate.
-    contractModulePath: "lib/desktop/codevalancheDesktopFileContainmentContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/fileContainment.ts",
     contractModule: codevalancheDesktopFileContainmentContract,
     graders: {
       verdict: "readCodevalancheDesktopFileContainmentVerdict",
@@ -649,7 +647,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-safe-reset"],
     binaries: ["codevalanche-safe-reset-host"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-safe-reset"],
-    contractModulePath: "lib/desktop/codevalancheDesktopSafeResetContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/safeReset.ts",
     contractModule: codevalancheDesktopSafeResetContract,
     graders: { envelope: "readCodevalancheDesktopSafeResetHostEnvelope" },
     negativeControls: [
@@ -669,7 +667,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-windows-power"],
     binaries: ["codevalanche-windows-power-host"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-windows-power"],
-    contractModulePath: "lib/desktop/codevalancheDesktopWindowsPowerContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/windowsPower.ts",
     contractModule: codevalancheDesktopWindowsPowerContract,
     graders: {
       frame: "readCodevalancheDesktopWindowsPowerEnvelope",
@@ -745,7 +743,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-process-supervisor"],
     binaries: ["codevalanche-process-supervisor"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-process-supervisor"],
-    contractModulePath: "lib/desktop/codevalancheDesktopProcessSupervisorReceipt.cjs",
+    contractModulePath: "tests/helpers/satelliteContracts/processSupervisor.ts",
     contractModule: codevalancheDesktopProcessSupervisorReceipt,
     graders: {
       prepared: "readCodevalancheDesktopProcessSupervisorPreparedReceipt",
@@ -808,7 +806,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-pty-host", "codevalanche-pty-protocol"],
     binaries: ["codevalanche-pty-host"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-pty-host"],
-    contractModulePath: "lib/desktop/codevalancheDesktopRustPtyClient.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/ptyHost.ts",
     contractModule: codevalancheDesktopRustPtyClient,
     graders: { frame: "readCodevalancheDesktopRustPtyHostFrame" },
     graderInput: { frame: "jsonLine" },
@@ -824,6 +822,18 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
         corrupt: () => [],
       },
     ],
+    buildTimeoutMs: 10 * 60_000,
+  },
+  {
+    id: "browser-bridge",
+    summary: "The connected browser's local link: the broker the shell owns, the native messaging relay and the per-user browser registration.",
+    workspaceDir: "desktop/native/rust",
+    crates: ["codevalanche-browser-bridge"],
+    binaries: [],
+    ledgerOnly: {
+      reason:
+        "A library with no executable of its own: the browser starts codevalanche-claude-permission-bridge, whose entry is graded, and the relay runs inside it. Its replies to the interface are read by lib/generated/contracts/studio-decision-replies.ts.",
+    },
     buildTimeoutMs: 10 * 60_000,
   },
   {
@@ -928,7 +938,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-browser-consent"],
     binaries: ["consent-contract-probe"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-browser-consent"],
-    contractModulePath: "lib/desktop/nativeToolContracts.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/nativeTools.ts",
     contractModule: nativeToolContracts,
     graders: { settings: "readBrowserConsentSettings" },
     negativeControls: [
@@ -944,7 +954,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-conversations"],
     binaries: ["fn4-import-probe", "fn4-voice-engine-probe"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-conversations"],
-    contractModulePath: "lib/desktop/nativeToolContracts.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/nativeTools.ts",
     contractModule: nativeToolContracts,
     graders: { importReport: "readConversationImportReport", transcript: "readSpeechTranscript" },
     negativeControls: [
@@ -961,7 +971,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-static-preview"],
     binaries: ["codevalanche-static-preview-probe"],
     cargoBuildArgs: ["--offline", "--features", "probe-cli", "-p", "codevalanche-static-preview"],
-    contractModulePath: "lib/desktop/nativeToolContracts.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/nativeTools.ts",
     contractModule: nativeToolContracts,
     graders: { ready: "readStaticPreviewReady" },
     negativeControls: [
@@ -978,7 +988,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-agent-process"],
     binaries: ["codevalanche-agent-process-host"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-agent-process"],
-    contractModulePath: "lib/desktop/nativeToolContracts.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/nativeTools.ts",
     contractModule: nativeToolContracts,
     graders: { completed: "readClosedAgentTurn" },
     negativeControls: [
@@ -995,7 +1005,7 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
     crates: ["codevalanche-claude-permission-bridge"],
     binaries: ["codevalanche-claude-permission-bridge"],
     cargoBuildArgs: ["--offline", "-p", "codevalanche-claude-permission-bridge"],
-    contractModulePath: "lib/desktop/nativeToolContracts.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/nativeTools.ts",
     contractModule: nativeToolContracts,
     graders: { initialize: "readPermissionBridgeInitialization" },
     negativeControls: [

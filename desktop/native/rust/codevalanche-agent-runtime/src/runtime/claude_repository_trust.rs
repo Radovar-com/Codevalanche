@@ -6,9 +6,8 @@
 //! `.claude` or `.mcp.json`. The walk stops at the home folder, and the
 //! person's own Claude folder (`~/.claude`, `CLAUDE_CONFIG_DIR`) never counts.
 //! The card is the run's ordinary question (`user_question.*`), and only the
-//! answer "trust" loads the folder's settings for this run. Replayed against
-//! Node by tests/claude_repository_trust.rs
-//! (scripts/fn3/claude-repository-trust-oracle.mts).
+//! answer "trust" loads the folder's settings for this run. The unit tests
+//! replay the frozen answers of the earlier TypeScript walk.
 use super::transitions::{fail, text};
 use super::*;
 use super::owners::NativeActorPlan;
@@ -380,6 +379,41 @@ mod tests {
         assert!(!repository_settings_held(&repo, &home, None), "a clean folder below home holds nothing (home's own .claude never counts)");
         std::fs::write(repo.join(".mcp.json"), "{}").unwrap();
         assert!(repository_settings_held(&repo, &home, None));
+    }
+
+    /// Which folders count as holding Claude settings, case by case, and the
+    /// exact card with the one answer that trusts (frozen answers).
+    #[cfg(unix)]
+    #[test]
+    fn the_folders_that_count_are_the_frozen_ones() {
+        let frozen: Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/fixtures/fn3-agent-runtime/claude-repository-trust-node.json"))).unwrap();
+        for case in frozen["cases"].as_array().unwrap() {
+            let id = text(&case["id"]);
+            let temp = tempfile::tempdir().unwrap();
+            let root = std::fs::canonicalize(temp.path()).unwrap();
+            for entry in case["entries"].as_array().unwrap() {
+                let at = root.join(text(&entry["path"]));
+                std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+                match text(&entry["kind"]) {
+                    "dir" => std::fs::create_dir_all(&at).unwrap(),
+                    "file" => std::fs::write(&at, "{}").unwrap(),
+                    _ => std::os::unix::fs::symlink(text(&entry["target"]), &at).unwrap(),
+                }
+            }
+            let config = case["configDir"].as_str().map(|dir| match dir.trim() {
+                "" => dir.to_owned(),
+                path => dir.replace(path, &root.join(path).to_string_lossy()),
+            });
+            let found = repository_settings_found(&root.join(text(&case["workspace"])), &root.join(text(&case["home"])), config.as_deref());
+            assert_eq!(found, case["asked"] == true, "{id}");
+            if found {
+                assert_eq!(card("claude_repository_trust_<uuid>"), case["card"], "{id}");
+            }
+            for run in case["runs"].as_array().unwrap().iter().filter(|_| case["abortAfterAnswer"] != true) {
+                let answered = found && trusted(&json!({"repositoryTrust":{"selectedOptionIds":run["answer"]}}));
+                assert_eq!(answered, run["trusted"] == true, "{id} {}", run["answer"]);
+            }
+        }
     }
 
     #[cfg(windows)]

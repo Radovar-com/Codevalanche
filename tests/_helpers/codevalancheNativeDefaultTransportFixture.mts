@@ -1,7 +1,7 @@
 import { runAgentChatDesktopProtocolLifecycle } from "../../app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts"
 import { createStudioActiveRunRegistry } from "../../app/studio/_components/containers/useStudioRunController.ts"
 import { startCodevalancheAgentStudioExternalRun } from "../../lib/agent/codevalancheAgentStudioClient.ts"
-import { createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
 export async function runNativeDefaultTransportFixture(payload: unknown, queueClaim?: unknown, onStart?: () => void, ownedResult?: Record<string, unknown>) {
   const requests: { url: string; body: any }[] = [], localEntries: any[] = [], errors: unknown[] = []
   const registry = createStudioActiveRunRegistry()

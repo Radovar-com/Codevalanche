@@ -14,14 +14,11 @@ export const engineRoutes = {
   action: engineRuntime + ":param",
   status: engineRuntime + "status",
   health: API_PREFIX + "health",
-  chat: API_PREFIX + "chat",
-  pull: API_PREFIX + "pull",
-  pullControl: API_PREFIX + "pull/control",
   tags: API_PREFIX + "tags",
-  delete: API_PREFIX + "delete",
 }
 export const runs = agent + "runs/:param/"
 const ai = native + "codevalanche-ai-connections/src/"
+const panelFile = native + "codevalanche-projects/src/notifications/panel.rs"
 const missions = shell + "native_route_extensions/missions.rs"
 export const engine = native + "engine-host/codevalanche-engine-control/src/main.rs"
 const definitions = [
@@ -47,7 +44,7 @@ const extensions = [
 ]
 const extensionFile = name => shell + "native_route_" + name + ".rs"
 const configured = ["managed", "verification", "authentication", "local_generation"].map(name => ai + "configured/" + name + ".rs")
-export const httpFiles = [...definitions, ...configured, conversations, domain, browser, incoming, missions, engine,
+export const httpFiles = [...definitions, ...configured, conversations, domain, browser, incoming, missions, panelFile, engine,
   ai + "routes.rs", ai + "domain.rs", ai + "flows/http.rs",
   ...extensions.map(([name]) => extensionFile(name)), extensionFile("extensions/artifact_versions")]
 export function need(value, message) {
@@ -158,9 +155,22 @@ export function httpRegistry(read) {
   kinds.set("OwnerCardRetry", "projects/owner-cards/:param/retry")
   const dispatch = [...missionSource.matchAll(/\(Kind::(\w+)(?:\(id\))?, "(\w+)"\) =>/g)]
   for (const match of dispatch) add(missions, workspace + need(kinds.get(match[1]), match[1]), [match[2]], match.index)
-  const stream = need(/kind != Kind::Stream \|\| \*request\.method != Method::GET/.exec(missionSource), "Missing attention stream")
-  add(missions, workspace + need(kinds.get("Stream"), "No stream route"), ["GET"], stream.index)
-  for (const kind of kinds.keys()) need(kind === "Stream" || dispatch.some(m => m[1] === kind), "Unbound project handler " + kind)
+  const panel = read(panelFile)
+  const method = need(/const GET: &str = "([A-Z]+)"/u.exec(panel), "Missing panel method")[1]
+  need(panel.includes("method: GET, action:"), "Missing panel binding")
+  const guarded = new Set()
+  for (const [kind, name, guard] of [
+    ["Attention", "ATTENTION", "(Kind::Attention, method) if method == panel::ATTENTION.method"],
+    ["Stream", "STREAM", "kind != Kind::Stream || request.method.as_str() != panel::STREAM.method"],
+  ]) {
+    const index = missionSource.indexOf(guard)
+    const tail = need(kinds.get(kind), "No panel route " + kind)
+    const row = panel.split("attention_read!(" + name + ":")[1]?.split(");")[0]
+    need(index >= 0 && row?.includes(JSON.stringify(tail)), "Missing panel dispatch " + kind)
+    add(missions, workspace + tail, [method], index)
+    guarded.add(kind)
+  }
+  for (const kind of kinds.keys()) need(guarded.has(kind) || dispatch.some(m => m[1] === kind), "Unbound project handler " + kind)
   const engineSource = read(engine)
   const dispatchEngine = need(/match \(method\.as_str\(\), url\.as_str\(\)\) \{([\s\S]*?)"engine_route_not_found"/.exec(engineSource), "Missing engine dispatch")
   const hello = need(/const REACHABILITY_PROBE_ROUTE: &str = "(\/[^"]+)"/.exec(engineSource), "Missing engine probe route")[1]

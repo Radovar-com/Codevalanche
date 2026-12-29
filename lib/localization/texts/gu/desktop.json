@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "તમારી રાહ જુએ છે",
   "desktop.terminal.stale": "જૂનું — તાજેતરનો કોઈ સિગ્નલ નથી",
   "desktop.terminal.stopping": "રોકાઈ રહ્યું છે",
-  "desktop.terminal.unknown": "સ્થિતિ ઉપલબ્ધ નથી"
+  "desktop.terminal.unknown": "સ્થિતિ ઉપલબ્ધ નથી",
+  "desktop.tray.background": "તમારા એજન્ટ હજી કામ કરી રહ્યા છે. સિસ્ટમ ટ્રેમાંથી Codevalanche ખોલો."
 }

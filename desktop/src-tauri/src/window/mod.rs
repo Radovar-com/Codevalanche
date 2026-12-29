@@ -565,7 +565,7 @@ impl<R: Runtime> StudioWindow<R> {
         // Variant B: the renderer draws the titlebar. See `controls` for the
         // platform split and the Windows 11 Snap Layouts caveat.
         .decorations(controls::titlebar_plan(std::env::consts::OS).decorations)
-        .initialization_script(&format!("{initialization_script}\n;{}", skeleton_controls::initialization_script()))
+        .initialization_script(&format!("window.__cvPlainLaunch = {};\n{initialization_script}\n;{}", std::env::args_os().len() == 1, skeleton_controls::initialization_script()))
         // A frame keeps its own wheel: previews and videos pass Ctrl+wheel up to
         // Studio (useCodevalancheWheelZoom), which zooms the window.
         .initialization_script_for_all_frames(include_str!("frame_wheel_zoom.js"))
@@ -701,7 +701,7 @@ impl<R: Runtime> StudioWindow<R> {
         // `window.open("/studio?workspaceId=…&conversationId=…")`. Without this handler
         // every new window is refused, as in every product launch (the product's
         // "Open in new window" is still off, CODEVALANCHE_STUDIO_SECOND_WINDOW_AVAILABLE).
-        let builder = if crate::playlist_mode::mission_fixture_active() {
+        let builder = if crate::playlist_mode::second_window_fixture_active() {
             let popup_handoff = handoff.clone();
             builder.on_new_window(move |url, _features| {
                 if second_window_allowed(popup_handoff.allows_proxy_origin(&url), &url) {

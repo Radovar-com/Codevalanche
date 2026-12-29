@@ -4,21 +4,18 @@ The run-domain tests live with `codevalanche-agent-runtime` under
 `desktop/native/rust/codevalanche-agent-runtime/tests/run_*.rs`.
 `run_lifecycle.rs` is the separate FN1 integration suite.
 
-The checked-in oracles come from the retained TypeScript implementations:
+The checked-in answers were captured from the TypeScript implementations, now
+removed together with the capture scripts. They are frozen; do not regenerate:
 
-- `scripts/fn3/run-domain-oracle.mts`: admission IDs and native reservation ID
+- run domain: admission IDs and native reservation ID
   replacement, cancellation order, operation envelopes, signed steer receipts,
   recovery choices, deferred question resumes, native permission offers, and
   native diff settlement. The private pure diff-decision function is extracted
   unchanged from its TypeScript source, with the source hash recorded.
-- `scripts/fn3/run-policy-oracle.mts`: command risk decisions, capability
+- run policy: command risk decisions, capability
   actions, UTF-16 terminal risk hashes, one-time policy grants, and explicit
-  deadline derivation. Command strings in this script are data; they are never
+  deadline derivation. Command strings in these answers are data; they are never
   executed.
-
-Use the pinned Node 24.24.0 development runtime to capture these oracles, after
-setting `FN3_TEST_ROOT` to an absolute, explicitly owned temporary directory.
-The captures do not invoke model providers or use personal authentication.
 
 For Rust tests, set `CARGO_TARGET_DIR` to the agreed shared target directory.
 The native protocol tests additionally require absolute `FN3_AGENT_HELPER` and

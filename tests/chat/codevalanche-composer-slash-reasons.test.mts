@@ -9,7 +9,7 @@ import test from "node:test"
  * si doar in engleza (mesaj critic netradus + inselator).
  *
  * (a) Meniul slash. `normalizeCodevalancheStudioHarnessSlashCommands` (codevalancheStudioSlashCommands.ts:44-45) pune `disabledReason = command.delivery.reason`
- *     pentru orice comanda `unsupported`; pentru catalogul Codex fixat (`listCodevalancheCodexPinnedCommands`, codevalancheDesktopHarnessCommandCatalog.ts:9-11)
+ *     pentru orice comanda `unsupported`; pentru catalogul Codex fixat (`tests/fixtures/codex-pinned-commands.json`, aceeasi lista pe care o serveste gazda, tinuta de `desktop_metadata.rs`)
  *     motivul e `"native-tui-only"` sau `"native-control-adapter-unavailable"`. `CodevalancheStudioSlashCommandMenu.tsx:97-101` il afiseaza AS-IS sub comanda.
  *     Cele mai multe din cele ~60 de comenzi Codex apar in meniu cu un cod, nu cu un motiv (fara traducere, fara explicatie).
  * (b) Comanda tastata. Cand catalogul nu e in meniu (lipit + Enter, sau spatiul dupa nume a inchis meniul), `invokeTypedSlashCommand`
@@ -27,7 +27,8 @@ import test from "node:test"
 
 const { createCodevalancheStudioComposerReferenceActions } = await import("../../app/studio/_components/codevalancheStudioComposerReferenceActions.ts")
 const { normalizeCodevalancheStudioHarnessSlashCommands } = await import("../../app/studio/_components/codevalancheStudioSlashCommands.ts")
-const { listCodevalancheCodexPinnedCommands } = await import("../../lib/desktop/codevalancheDesktopHarnessCommandCatalog.ts")
+const { default: codexPinnedCommands } = await import("../fixtures/codex-pinned-commands.json", { with: { type: "json" } }) as {
+  default: Parameters<typeof normalizeCodevalancheStudioHarnessSlashCommands>[0] }
 const { prepareCodevalancheDesktopHarnessCommandInvocation, codevalancheHarnessCommandIdentity } = await import("../../lib/desktop/codevalancheDesktopHarnessCommandsClient.ts")
 const { formatCodevalancheStudioCommandUnavailableReason } = await import("../../app/studio/_components/codevalancheStudioSlashCommands.ts")
 const { loadCodevalancheLocaleBundle } = await import("../../lib/localization/codevalancheLocaleBundleRegistry.ts")
@@ -52,7 +53,7 @@ test("owned slash refusal codes use the real Romanian and Arabic bundles; extern
   for (const locale of ["ro", "ar"] as const) {
     await loadCodevalancheLocaleBundle(locale)
     const translator = createCodevalancheTranslator(locale)
-    const commands = normalizeCodevalancheStudioHarnessSlashCommands(listCodevalancheCodexPinnedCommands(), { translate: (key, values) => translator.t(key, values) })
+    const commands = normalizeCodevalancheStudioHarnessSlashCommands(codexPinnedCommands, { translate: (key, values) => translator.t(key, values) })
     const status = commands.find(command => command.id === "status")
     assert.equal(status?.disabledReason, locale === "ro"
       ? "Această comandă merge doar în terminal."
@@ -80,7 +81,7 @@ test("control: verificatorul separa o propozitie de un cod de masina", () => {
 })
 
 test("meniul slash: motivul pentru care o comanda Codex e dezactivata trebuie sa fie o propozitie, nu un cod (ce citeste omul sub comanda)", () => {
-  const commands = normalizeCodevalancheStudioHarnessSlashCommands(listCodevalancheCodexPinnedCommands())
+  const commands = normalizeCodevalancheStudioHarnessSlashCommands(codexPinnedCommands)
   const disabled = commands.filter((command) => command.disabledReason)
   assert.ok(disabled.length > 0 && disabled.length < commands.length, "catalogul real are si comenzi active, si comenzi dezactivate")
   const codes = disabled.filter((command) => !readsAsSentence(command.disabledReason ?? ""))

@@ -197,15 +197,48 @@ fn third_party_notices(cfg: &DomainConfig) -> Result<DomainResponse, &'static st
     // `process.cwd().toWellFormed()` is the path the kernel host is given.
     cwd.to_str().ok_or("domain_error")?;
     let frame = handlers::third_party_notices(cwd, cfg.value(PACKAGED_RESOURCES_PATH));
+    notices_response(&frame)
+}
+
+#[path = "../../../../native/rust/codevalanche-native-host/src/desktop_information.rs"]
+pub(crate) mod wire;
+use wire::{Field, Flag};
+pub(crate) type InfoNode = Value;
+fn info_string(text: String) -> Value { Value::String(text) }
+pub(crate) fn info_object(fields: Vec<(String, Value)>) -> Value {
+    Value::Object(fields.into_iter().collect())
+}
+
+// Preserve insertion order even in builds without serde_json/preserve_order.
+pub(crate) fn ordered_json(fields: Vec<(String, Value)>) -> Vec<u8> {
+    use serde::{ser::SerializeMap, Serializer};
+    let mut bytes = Vec::new();
+    let mut out = serde_json::Serializer::new(&mut bytes);
+    let written = out.serialize_map(Some(fields.len())).and_then(|mut map| {
+        fields.iter().try_for_each(|(key, value)| map.serialize_entry(key, value))?;
+        map.end()
+    });
+    // Text keys and JSON values always encode; half an object is never sent.
+    written.map(|()| bytes).unwrap_or_default()
+}
+
+const NOTICES_UNAVAILABLE: &str = "third_party_notices_unavailable";
+wire::tags! { NoticesError { Unavailable => NOTICES_UNAVAILABLE } }
+wire::record! { NoticesMissing {
+    required ok: Flag<false> => "ok",
+    required error: NoticesError => "error",
+}}
+
+fn notices_response(frame: &Value) -> Result<DomainResponse, &'static str> {
     match (frame["status"].as_u64(), frame["error"].as_str()) {
         // `Response.json({ ok: false, error })`, keys in insertion order.
-        (Some(404), Some("third_party_notices_unavailable")) => Ok(DomainResponse {
-            status: 404,
+        (Some(404), Some(NOTICES_UNAVAILABLE)) => Ok(DomainResponse {
+            status: wire::status(404),
             headers: vec![
                 ("cache-control", "no-store".into()),
                 ("content-type", JSON.into()),
             ],
-            body: br#"{"ok":false,"error":"third_party_notices_unavailable"}"#.to_vec(),
+            body: ordered_json(NoticesMissing { ok: Flag, error: NoticesError::Unavailable }.members()),
         }),
         (Some(200), None) => {
             let bytes = STANDARD
@@ -214,7 +247,7 @@ fn third_party_notices(cfg: &DomainConfig) -> Result<DomainResponse, &'static st
             // `Buffer.toString("utf8")` replaces each malformed sequence.
             let text = String::from_utf8_lossy(&bytes).into_owned();
             Ok(DomainResponse {
-                status: 200,
+                status: wire::status(200),
                 headers: vec![
                     ("cache-control", "no-store".into()),
                     ("content-type", "text/plain; charset=utf-8".into()),
@@ -224,6 +257,36 @@ fn third_party_notices(cfg: &DomainConfig) -> Result<DomainResponse, &'static st
         }
         _ => Err("domain_error"),
     }
+}
+
+#[test]
+fn information_notices() {
+    use serde_json::json;
+    let missing = || {
+        let reply = notices_response(&json!({"status":404,"error":NOTICES_UNAVAILABLE})).unwrap();
+        assert_eq!(reply.headers, [("cache-control", "no-store".to_owned()), ("content-type", JSON.to_owned())]);
+        reply
+    };
+    assert_eq!(missing().body, br#"{"ok":false,"error":"third_party_notices_unavailable"}"#);
+    let failed = wire::verify_message("notices", 404, NoticesMissing::schema(), 2, || {
+        let reply = missing();
+        (reply.status, serde_json::from_slice(&reply.body).unwrap())
+    });
+    let text = || {
+        let reply = notices_response(&json!({"status":200,"bodyBase64":STANDARD.encode(b"x\xff\n")})).unwrap();
+        assert_eq!(reply.headers, [("cache-control", "no-store".to_owned()),
+            ("content-type", "text/plain; charset=utf-8".to_owned())]);
+        (reply.status, Value::String(String::from_utf8(reply.body).unwrap()))
+    };
+    assert_eq!(text().1, "x\u{fffd}\n");
+    let total = failed + wire::verify_message("text", 200, String::schema(), 0, text);
+    assert_eq!(total, 8);
+    assert!(notices_response(&json!({"status":200,"bodyBase64":"!"})).is_err());
+    assert!(notices_response(&json!({"status":404,"error":"other"})).is_err());
+    let route = NativeRoute::ThirdPartyNotices;
+    println!("\nCV_INFO_ROUTE {}", json!({"id":"notices","mutations":total,"method":"GET","path":route.path(),
+        "action":route.action(),"requestBytes":0,"responses":{"200":String::schema(),"404":NoticesMissing::schema()},
+        "limits":{"fileBytes":handlers::desktop_third_party_notices::MAX_BYTES},"deadlines":{"nativeMs":null}}));
 }
 
 /// `tryExecuteNativeStudioAppUiState` for GET. Only the passthrough success

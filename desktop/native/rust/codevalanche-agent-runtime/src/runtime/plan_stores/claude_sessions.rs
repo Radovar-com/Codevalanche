@@ -10,7 +10,7 @@
 //! (`<path>.corrupt-<ms>-<uuid>`) and the atomic publish through
 //! `<profile>/.tmp-private` (durable-file-io.mjs `writeFileAtomicDurable`).
 //! Fixtures: `tests/fixtures/fn3-agent-runtime/claude_sessions/`, recorded by
-//! `scripts/fn3/claude-sessions-oracle.mts` from the real Node functions.
+//! the retired claude-sessions oracle from the real Node functions.
 use crate::runtime::native_plans::Continuity;
 use crate::{AgentError, AgentResult};
 use serde_json::{json, Map, Value};

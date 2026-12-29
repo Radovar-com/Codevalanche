@@ -9,17 +9,18 @@ import { showToast } from "@/components/ui/toast"
 import { createConversationTransfer, type PreparedConversationTransfer, type TransferPreview, type TransferResult } from "@/lib/desktop/conversation-transfer/conversationTransferClient.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { translateCodevalancheSettings as commonT } from "@/lib/localization/codevalancheSettingsLocalization.ts"
-import type { CONVERSATION_TRANSFER_LOCALE_KEYS } from "@/lib/localization/codevalancheConversationTransferLocale.ts"
+import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys.ts"
 import { getCodevalancheLocalizationServerSnapshot, getCodevalancheLocalizationSnapshot } from "@/lib/localization/codevalancheLocalizationRuntime.ts"
 import { getCodevalancheTimePresentation } from "@/lib/localization/codevalancheLocalePresentationRef.ts"
 import { formatCodevalancheDateTime } from "@/lib/localization/codevalancheTimeFormat.ts"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData.ts"
+import { mayLeaveStudioConversation } from "./codevalancheStudioLeaveConversation.ts"
 import { codevalancheConversationMarkdownFileName, readCodevalancheConversationMarkdown } from "./codevalancheConversationMarkdownExport.ts"
 import { studioFetch } from "@/lib/client-runtime/studioRequest.ts"
 
 const transfer = createConversationTransfer()
 
-export function translateConversationTransfer(key: typeof CONVERSATION_TRANSFER_LOCALE_KEYS[number]) {
+export function translateConversationTransfer(key: Extract<CodevalancheStudioLocaleKey, `studio.transfer.${string}`>) {
   const snapshot = typeof window === "undefined"
     ? getCodevalancheLocalizationServerSnapshot()
     : getCodevalancheLocalizationSnapshot()
@@ -80,6 +81,7 @@ export function ConversationTransferPreview({ preview }: { preview: TransferPrev
   return (
     <section className="min-w-0 space-y-2">
       <h3 className="text-sm font-semibold">{preview.title}</h3>
+      {preview.incomplete ? <p role="status">{studioT("studio.remaining.partial")}</p> : null}
       <p role="status" className="text-platform-caption">{status}</p>
       {preview.messages.length > 0 ? (
         <ol role="list" aria-label={t("studio.transfer.pending")} className="max-h-48 overflow-auto divide-y text-platform-caption">
@@ -120,7 +122,7 @@ export function CodevalancheConversationImportDialog(props: {
   return <ConversationImportDialogView workspaceName={props.workspaceName} onClose={props.onClose}
     prepare={file => transfer.preview(props.workspaceId, file)}
     onImported={() => router.refresh()}
-    onOpenConversation={id => router.push(buildStudioConversationHref(props.workspaceId, id))} />
+    onOpenConversation={id => { if (mayLeaveStudioConversation()) router.push(buildStudioConversationHref(props.workspaceId, id)) }} />
 }
 
 export function ConversationImportDialogView({ workspaceName, onClose, prepare, onImported, onOpenConversation }: {
@@ -150,7 +152,7 @@ export function ConversationImportDialogView({ workspaceName, onClose, prepare, 
   }
 
   async function commit() {
-    if (!prepared || busy) return
+    if (!prepared || prepared.preview.incomplete || busy) return
     setPhase("importing")
     try {
       setResult(await prepared.commit())
@@ -180,7 +182,7 @@ export function ConversationImportDialogView({ workspaceName, onClose, prepare, 
         {!busy ? (
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => picker.current?.click()}>{t("studio.transfer.chooseFile")}</Button>
-            {prepared && !result ? <Button size="sm" onClick={() => void commit()}>{commonT("common.import")}</Button> : null}
+            {prepared && !prepared.preview.incomplete && !result ? <Button size="sm" onClick={() => void commit()}>{commonT("common.import")}</Button> : null}
             {result ? (
               <Button size="sm" onClick={() => {
                 onOpenConversation(result.conversationId)

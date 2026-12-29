@@ -8,7 +8,7 @@ import {
   projectCodevalancheRunMessagePart as oldProjectMessagePart,
 } from "./fixtures/old-build-8621dea8d/projectionMessageParts.old.ts"
 import { projectCodevalancheRunMessagePart } from "../lib/codevalanche/run-os/projectionMessageParts.ts"
-import { CodevalancheWorkspaceConversationReportSchema } from "../lib/codevalanche/workspace/schemas/delivery.ts"
+import { conversationReportOmitted, conversationReportRow } from "../lib/generated/contracts/workspace-routes/conversation-rows.ts"
 import {
   CODEVALANCHE_WORKSPACE_CONVERSATION_REPORT_ENTRY_LIMIT,
   boundWorkspaceConversationReportEntries,
@@ -106,7 +106,8 @@ test("rollback: the old conversation-report schema strips Lot 3b's three fields 
   // The old build's schema is this one without the three fields Lot 3b added.
   // `omit` reproduces it exactly, because a zod object strips unknown keys by
   // default -- which is precisely why the old build tolerates a new report.
-  const oldSchema = CodevalancheWorkspaceConversationReportSchema.omit({
+  const newSchema = conversationReportRow.partial(conversationReportOmitted)
+  const oldSchema = newSchema.omit({
     entryTotal: true,
     entryLimit: true,
     entriesTruncated: true,
@@ -131,7 +132,7 @@ test("rollback: the old conversation-report schema strips Lot 3b's three fields 
   assert.equal("entriesTruncated" in parsed, false)
   assert.deepEqual(parsed.entries, [])
   // And the new schema keeps them, so the two differ by exactly those keys.
-  const kept = CodevalancheWorkspaceConversationReportSchema.parse(newReport)
+  const kept = newSchema.parse(newReport)
   assert.equal(kept.entryTotal, 2000)
   assert.equal(kept.entryLimit, null)
   assert.equal(kept.entriesTruncated, false)

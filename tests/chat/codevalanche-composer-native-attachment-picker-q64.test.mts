@@ -114,11 +114,11 @@ test("what the shell picked becomes real files with the chosen bytes", async () 
   assert.deepEqual(await pickCodevalancheDesktopAttachments({
     kind: "files",
     bridge: { pick: async () => ({ ok: false, error: "attachment_selection_unavailable" }) },
-  }), { kind: "failed", error: "attachment_selection_unavailable" })
+  }), { kind: "refused", error: "attachment_selection_unavailable" })
   assert.deepEqual(await pickCodevalancheDesktopAttachments({
     kind: "files",
     bridge: { pick: async () => ({ garbage: true }) },
-  }), { kind: "failed", error: "attachment_selection_payload_invalid" })
+  }), { kind: "invalid", error: "attachment_selection_payload_invalid" })
 })
 
 test("the desktop app never falls back to the WebView2 chooser; the web preview keeps the input", async () => {
@@ -140,7 +140,7 @@ test("the desktop app never falls back to the WebView2 chooser; the web preview 
     ...common,
     kind: "files",
     bridge: { pick: async () => ({ ok: false, error: "attachment_selection_worker_failed" }) },
-  }), "failed")
+  }), "refused")
   assert.equal(htmlInputOpened, 1, "a failed shell dialog must not reopen the WebView2 chooser")
   assert.deepEqual(notices.at(-1), [{ key: "studio.composer.attachmentPicker.failed" }])
 
@@ -159,6 +159,19 @@ test("the desktop app never falls back to the WebView2 chooser; the web preview 
     bridge: { pick: async () => ({ ok: true, canceled: true, files: [], skipped: [], truncated: false }) },
   })
   assert.equal(notices.length, noticeCount, "a cancel is not news")
+})
+
+test("a large file another place takes is not refused; the others are", async () => {
+  const notices: unknown[] = [], offered: unknown[] = []
+  const skipped = [{ name: "trip.mov", reason: "too_large", sizeBytes: 40_000_000 }, { name: "book.pdf", reason: "too_large", sizeBytes: 50_000_000 }]
+  await openCodevalancheStudioComposerAttachmentPicker({
+    kind: "files", openHtmlInput: () => {}, onFiles: () => {},
+    bridge: { pick: async () => ({ ok: true, canceled: false, files: [], skipped, truncated: false }) },
+    offerElsewhere: file => { offered.push(file); return file.name === "trip.mov" },
+    onNotice: messages => notices.push(messages),
+  })
+  assert.deepEqual(offered, [{ name: "trip.mov", size: 40_000_000 }, { name: "book.pdf", size: 50_000_000 }])
+  assert.deepEqual(notices, [[{ key: "studio.composer.attachmentPicker.tooLarge", values: { names: "book.pdf", megabytes: 32 } }]])
 })
 
 test("every file the picker could not add is named, by reason", () => {
@@ -232,7 +245,7 @@ test("contract, bridge and Rust command agree, and the dialog's filter is the in
   // calling Studio window, so it can be centred on that window before it is shown.
   assert.match(rust, /show_owned_dialog\(owner\.0 as isize/, "on Windows the dialog goes through the centring runner")
   assert.match(rust, /rfd::FileDialog::new\(\)\.set_parent\(owner\)/, "on Windows the dialog is owned by the Studio window")
-  const extensions = [...rust.match(/SUPPORTED_EXTENSIONS: &\[&str\] = &\[([\s\S]*?)\];/)![1].matchAll(/"([a-z]+)"/g)]
+  const extensions = [...rust.match(/SUPPORTED_EXTENSIONS: &\[&str\] = &\[([\s\S]*?)\];/)![1].matchAll(/"([a-z0-9]+)"/g)]
     .map((match) => match[1])
   const menu = read("app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx")
   const accept = menu.match(/accept="([^"]+)"/)![1]

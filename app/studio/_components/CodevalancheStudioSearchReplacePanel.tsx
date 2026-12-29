@@ -129,9 +129,9 @@ export function CodevalancheStudioSearchReplacePanel(input: CodevalancheStudioSe
           data-testid="search-replace-applied"
           padding="sm" className="mx-3 mb-2"
         >
-          <p className="text-xs text-[var(--codevalanche-neutral-700)]">
-            {studioT("studio.search.changedFiles", { files: countLabel(state.applied.changedPaths.length, "file") })}
-          </p>
+          {!state.applied.unverified ? <p className="text-xs text-[var(--codevalanche-neutral-700)]">
+            {studioT("studio.search.changedFiles", { files: countLabel(state.applied.fileCount, "file") })}
+          </p> : null}
           {state.undoDivergedPaths.length > 0 ? (
             <Banner tone="warning" data-testid="search-replace-undo-stale" className="mt-2">
               <p className="text-xs text-[var(--cv-warning)]">

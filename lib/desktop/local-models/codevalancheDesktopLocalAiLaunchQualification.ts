@@ -50,57 +50,6 @@ export type CodevalancheDesktopLocalAiLaunchQualification =
   /** This computer's fingerprint could not be read, so no profile can be shown to match it. */
   | "unverified"
 
-export type CodevalancheDesktopLocalAiReviewedLaunchProfile = {
-  readonly policyId: string
-  readonly artifactSha256: string
-  /** `fingerprint_id` of the computer the profile was calibrated on. */
-  readonly hardwareFingerprintId: string
-}
-
-/**
- * The reviewed launch profiles engine-control compiles in
- * (`REVIEWED_PROFILE_RECEIPTS` in qualification.rs, one receipt per file under
- * `hardware-admission/codevalanche-hardware-contract/reviewed-profiles/`).
- * A mirror, kept equal to the receipts by
- * `tests/codevalanche-studio-first-run-leftovers.test.mts`: adding a receipt to
- * the engine without adding it here fails that test, never a user's download.
- */
-const CODEVALANCHE_DESKTOP_LOCAL_AI_REVIEWED_LAUNCH_PROFILES: readonly CodevalancheDesktopLocalAiReviewedLaunchProfile[] = [
-  {
-    // Qwen3.8 27B calibrated on the reference RX 7800 XT profile.
-    policyId: "laneP-qwen35-profileA-vulkan-32k-q8_0/v2",
-    artifactSha256: "322e194ff79741c7baa497c240f677f54b201b0efab44ca8e50f122b39123482",
-    hardwareFingerprintId: "7f1efe69666542a0",
-  },
-]
-
-/** The architectures engine-control starts only through a reviewed profile (`uses_reviewed_memory_v2`). */
-const CODEVALANCHE_DESKTOP_LOCAL_AI_REVIEWED_PROFILE_ARCHITECTURES: readonly string[] = ["qwen35"]
-
-export function resolveCodevalancheDesktopLocalAiLaunchQualification(input: {
-  /** The model file's architecture, as the catalog declares it. */
-  readonly architecture: string | null | undefined
-  readonly artifactSha256: string | null | undefined
-  /** This computer's fingerprint id from the Rust hardware authority, or null when unread. */
-  readonly hardwareFingerprintId: string | null | undefined
-  /** Injected for tests; the product reads the mirror above. */
-  readonly profiles?: readonly CodevalancheDesktopLocalAiReviewedLaunchProfile[]
-}): CodevalancheDesktopLocalAiLaunchQualification {
-  if (!input.architecture || !CODEVALANCHE_DESKTOP_LOCAL_AI_REVIEWED_PROFILE_ARCHITECTURES.includes(input.architecture)) {
-    return "not_required"
-  }
-  const artifact = input.artifactSha256?.trim().toLowerCase() ?? ""
-  const fingerprintId = input.hardwareFingerprintId?.trim().toLowerCase() ?? ""
-  // 18 Oct 2026 (owner: "yes, like Bionic"): engine-control prices a qwen35
-  // file from its own header and starts it on the ordinary plan
-  // (`candidate_has_source_bounded_basis`); a reviewed profile that names this
-  // exact file and computer still wins (`PlannedMemoryBinding::takes_unreviewed_path`).
-  // So the answer is never a refusal any more: reviewed here, or ordinary.
-  const reviewedHere = (input.profiles ?? CODEVALANCHE_DESKTOP_LOCAL_AI_REVIEWED_LAUNCH_PROFILES)
-    .some((profile) => profile.artifactSha256 === artifact && profile.hardwareFingerprintId === fingerprintId)
-  return reviewedHere ? "admitted" : "not_required"
-}
-
 /** True when a download may be offered: the model can start here, or needs no reviewed profile. */
 export function isCodevalancheDesktopLocalAiLaunchOfferable(
   qualification: CodevalancheDesktopLocalAiLaunchQualification | null | undefined,

@@ -31,7 +31,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 
 use codevalanche_host_api::{
-    required_capability, KernelCapability, RequestEnvelope, RequestId, ResponseEnvelope, WireError,
+    required_capability, KernelCapability, HostRequestFrame, RequestId, ResponseEnvelope, WireError,
     HOST_API_VERSION,
 };
 use codevalanche_host_runtime::{Dispatch, HostRuntime};
@@ -422,7 +422,7 @@ fn admit_request<D: Dispatch>(
         return Err(queued_fatal(out, "missing_request_id"));
     };
 
-    let envelope: RequestEnvelope = match serde_json::from_value(value.clone()) {
+    let envelope: HostRequestFrame = match serde_json::from_value(value.clone()) {
         Ok(envelope) => envelope,
         Err(error) => {
             let label = value

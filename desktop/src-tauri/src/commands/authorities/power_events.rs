@@ -50,6 +50,7 @@ use std::thread;
 use std::time::Duration;
 
 use serde_json::{json, Value};
+use crate::commands::shell_reply::{Flag, Interruption, PowerEvent, SleepKind};
 
 /// The wall-clock overshoot that counts as a suspend.
 ///
@@ -90,18 +91,18 @@ pub fn sleep_interruption_frame(
     resumed_at_ms: u64,
     active_task_count_at_suspend: usize,
 ) -> Value {
-    json!({
-        "type": "sleepInterruption",
-        "suspendedAtMs": suspended_at_ms,
-        "resumedAtMs": resumed_at_ms,
-        "activeTaskCountAtSuspend": active_task_count_at_suspend,
+    PowerEvent::send(Interruption {
+        kind: SleepKind,
+        suspended_at_ms,
+        resumed_at_ms,
+        active_task_count_at_suspend,
         // The process was not running. A frame claiming otherwise is refused by
         // the reader, which is the guarantee this constant carries.
-        "executedWhileSuspended": false,
+        executed_while_suspended: Flag,
         // Work was in flight and has now been accounted for. With nothing in
         // flight there was nothing to reconcile, and saying otherwise would put
         // an incident in front of a user who did not have one.
-        "reconciled": active_task_count_at_suspend > 0,
+        reconciled: active_task_count_at_suspend > 0,
     })
 }
 
@@ -166,6 +167,9 @@ impl SuspendDetector {
         let native_sink = Arc::clone(&config.sink);
         let native_journal = Arc::clone(&journal);
         let native = crate::platform::power::start_native_monitor(Arc::new(move |event| {
+            if matches!(event, NativePowerEvent::WillSleep | NativePowerEvent::DidWake) {
+                crate::fn7_auth::power_transition();
+            }
             let at_ms = native_clock();
             let active_tasks = native_tasks();
             let interruption = native_history.lock().unwrap_or_else(std::sync::PoisonError::into_inner).native(event, at_ms, active_tasks);
@@ -213,6 +217,7 @@ impl SuspendDetector {
                         resumed_at_ms,
                     } = classify_gap(before, after, sample_interval, threshold_ms)
                     {
+                        crate::fn7_auth::power_transition();
                         crate::logging::info(
                             "machine resumed from suspend",
                             Some(json!({
@@ -273,13 +278,13 @@ pub fn production_machine_observer(focused: FocusReader) -> super::power::Machin
         window_focused: focused(),
         system_idle_seconds: system_idle_seconds(),
         session_locked: false,
-        on_battery: power_source() == PowerSource::Battery,
+        on_battery: power_source() == PowerSupply::Battery,
         battery_percent: battery_percent(),
     })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PowerSource {
+pub enum PowerSupply {
     Battery,
     Ac,
     Unknown,
@@ -293,12 +298,12 @@ fn read_power_status() -> Option<(u8, u8)> {
     crate::platform::power_observation::power_status()
 }
 
-fn power_source() -> PowerSource {
+fn power_source() -> PowerSupply {
     match read_power_status() {
         // 0 = offline (on battery), 1 = online, 255 = unknown.
-        Some((0, _)) => PowerSource::Battery,
-        Some((1, _)) => PowerSource::Ac,
-        _ => PowerSource::Unknown,
+        Some((0, _)) => PowerSupply::Battery,
+        Some((1, _)) => PowerSupply::Ac,
+        _ => PowerSupply::Unknown,
     }
 }
 
@@ -513,7 +518,7 @@ mod tests {
     fn a_battery_percentage_the_os_calls_unknown_is_not_reported_as_a_number() {
         // 255 is Windows' "unknown"; anything above 100 must read as absent
         // rather than as a full charge.
-        assert!(matches!(power_source(), PowerSource::Battery | PowerSource::Ac | PowerSource::Unknown));
+        assert!(matches!(power_source(), PowerSupply::Battery | PowerSupply::Ac | PowerSupply::Unknown));
         if let Some(percent) = battery_percent() {
             assert!((0.0..=100.0).contains(&percent));
         }

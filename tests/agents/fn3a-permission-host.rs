@@ -245,3 +245,77 @@ fn configs_preserve_base_settings_and_progressive_offer_and_private_location() {
     );
     plan.cleanup().unwrap();
 }
+
+/// A late call of an ended run is refused, never answered by another live run.
+/// What waited for a turn that never came, or was in flight at the end, ends too.
+#[test]
+fn an_ended_runs_calls_are_refused_and_never_left_waiting() {
+    use std::{sync::mpsc, thread, time::Duration};
+    let _guard = SERIAL.lock().unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let host = BridgeHost::acquire().unwrap();
+    let body = json!({"kind":"peer","tool":"codevalanche_list_tasks","callId":"1","arguments":{}});
+    let options = |id: &str| RunOptions::new(root.path(), std::env::current_exe().unwrap(), id).enable("CODEVALANCHE_PEER_TOOLS_ENABLED");
+    let live = host.prepare(options("live"), Arc::new(|_, _| Ok(json!({"run":"live"})))).unwrap();
+    let (entered, arrived) = mpsc::channel();
+    let ended = host
+        .prepare(
+            options("ended"),
+            Arc::new(move |_, cancel| {
+                entered.send(()).unwrap();
+                while !cancel.is_cancelled() {
+                    thread::yield_now();
+                }
+                Err("peer_call_cancelled".into())
+            }),
+        )
+        .unwrap();
+    let call = |token: &str| {
+        let (url, token, body) = (host.url().to_owned(), token.to_owned(), body.clone());
+        thread::spawn(move || post(&url, &token, &body))
+    };
+    let in_flight = call(ended.token());
+    arrived.recv_timeout(Duration::from_secs(5)).unwrap();
+    ended.cleanup().unwrap();
+    assert_eq!(in_flight.join().unwrap().unwrap()["message"], "peer_call_cancelled");
+    assert!(post(host.url(), ended.token(), &body).is_err(), "the ended run's token reached a live run");
+    assert_eq!(post(host.url(), live.token(), &body).unwrap()["run"], "live");
+
+    let lease = live.lease();
+    lease.hold();
+    let waiting = call(live.token());
+    lease.route(None);
+    assert_eq!(waiting.join().unwrap().unwrap()["message"], "claude_permission_bridge_run_ended");
+    live.cleanup().unwrap();
+    lease.release();
+    assert_eq!(host.stats(), (0, 0));
+}
+
+/// Two calls under one id would act twice; a tool this run was not given is refused.
+#[test]
+fn a_repeated_computer_call_and_a_tool_not_offered_are_refused_before_the_handler() {
+    let _guard = SERIAL.lock().unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let host = BridgeHost::acquire().unwrap();
+    let (url, own) = (host.url().to_owned(), Arc::new(Mutex::new(String::new())));
+    let token = own.clone();
+    let body = json!({"kind":"computer_use","tool":"computer_list_windows","callNonce":"same","arguments":{}});
+    let again = body.clone();
+    let run = host
+        .prepare(
+            RunOptions::new(root.path(), std::env::current_exe().unwrap(), "same").enable("CODEVALANCHE_COMPUTER_USE_ENABLED"),
+            Arc::new(move |call, _| {
+                let repeated = post(&url, &token.lock().unwrap(), &again).unwrap();
+                Ok(json!({"repeated":repeated["message"],"turn":call["turn_id"]}))
+            }),
+        )
+        .unwrap();
+    *own.lock().unwrap() = run.token().to_owned();
+    assert_eq!(post(host.url(), run.token(), &body).unwrap(), json!({"repeated":"computer_use_request_id_duplicate","turn":"claude:same"}));
+    let bare = host
+        .prepare(RunOptions::new(root.path(), std::env::current_exe().unwrap(), "bare"), Arc::new(|_, _| panic!("a tool nobody offered")))
+        .unwrap();
+    assert_eq!(post(host.url(), bare.token(), &body).unwrap()["message"], "claude_computer_use_tool_unavailable");
+    bare.cleanup().unwrap();
+    run.cleanup().unwrap();
+}

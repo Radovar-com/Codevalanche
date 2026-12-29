@@ -252,14 +252,6 @@
       "reason": "Large component kept intact pending Astra 104/107/108 ownership"
     },
     {
-      "path": "app/studio/_components/CodevalancheStudioChatAttachmentPreviewDialog.tsx",
-      "line": 86,
-      "rule": "inline-style",
-      "value": "{{ transform: `scale(${input.zoom})` }}",
-      "message": "app/studio/_components/CodevalancheStudioChatAttachmentPreviewDialog.tsx:86: inline-style \"{{ transform: `scale(${input.zoom})` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
-      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
-    },
-    {
       "path": "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
       "line": 592,
       "rule": "arbitrary",
@@ -676,22 +668,6 @@
       "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
     },
     {
-      "path": "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
-      "line": 178,
-      "rule": "inline-style",
-      "value": "{{ paddingInlineStart: `${input.depth * 14}px` }}",
-      "message": "app/studio/_components/CodevalancheSubagentGroupRow.tsx:178: inline-style \"{{ paddingInlineStart: `${input.depth * 14}px` }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
-      "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
-    },
-    {
-      "path": "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
-      "line": 185,
-      "rule": "arbitrary",
-      "value": "max-w-[30%]",
-      "message": "app/studio/_components/CodevalancheSubagentGroupRow.tsx:185: arbitrary \"max-w-[30%]\"; mută măsura într-un token cu nume după rol.",
-      "reason": "Existing numeric geometry or token composition found by the corrected AST scan; preserve until its zone is migrated"
-    },
-    {
       "path": "app/studio/_components/CodevalancheSubscriptionRingCard.tsx",
       "line": 108,
       "rule": "inline-style",
@@ -754,134 +730,6 @@
       "value": "{{\n            height: \"100dvh\",\n            maxHeight: \"100dvh\",\n            width: \"100vw\",\n            maxWidth: \"100vw\",\n          }}",
       "message": "app/studio/_components/StudioLayoutChrome.tsx:403: inline-style \"{{\\n            height: \\\"100dvh\\\",\\n            maxHeight: \\\"100dvh\\\",\\n            width: \\\"100vw\\\",\\n            maxWidth: \\\"100vw\\\",\\n          }}\"; mută stilul static în CSS sau documentează valoarea calculată.",
       "reason": "Computed layout, caller style or state-dependent paint; preserve runtime behavior"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 19,
-      "rule": "hex",
-      "value": "#F5A044",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:19: hex \"#F5A044\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 19,
-      "rule": "hex",
-      "value": "#DD7A1D",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:19: hex \"#DD7A1D\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 20,
-      "rule": "hex",
-      "value": "#F2C14E",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:20: hex \"#F2C14E\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 20,
-      "rule": "hex",
-      "value": "#D99A2B",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:20: hex \"#D99A2B\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 21,
-      "rule": "hex",
-      "value": "#F26D6D",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:21: hex \"#F26D6D\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 21,
-      "rule": "hex",
-      "value": "#D93B3B",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:21: hex \"#D93B3B\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 22,
-      "rule": "hex",
-      "value": "#F58BB8",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:22: hex \"#F58BB8\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 22,
-      "rule": "hex",
-      "value": "#D9528F",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:22: hex \"#D9528F\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 23,
-      "rule": "hex",
-      "value": "#9D8FFF",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:23: hex \"#9D8FFF\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 23,
-      "rule": "hex",
-      "value": "#6C5CFF",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:23: hex \"#6C5CFF\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 24,
-      "rule": "hex",
-      "value": "#5B9EF5",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:24: hex \"#5B9EF5\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 24,
-      "rule": "hex",
-      "value": "#2F6FD8",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:24: hex \"#2F6FD8\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 25,
-      "rule": "hex",
-      "value": "#4FC8C4",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:25: hex \"#4FC8C4\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 25,
-      "rule": "hex",
-      "value": "#2A9D98",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:25: hex \"#2A9D98\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 26,
-      "rule": "hex",
-      "value": "#5DC98A",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:26: hex \"#5DC98A\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
-    },
-    {
-      "path": "app/studio/_components/codevalancheAgentIdenticonModel.ts",
-      "line": 26,
-      "rule": "hex",
-      "value": "#2F9D62",
-      "message": "app/studio/_components/codevalancheAgentIdenticonModel.ts:26: hex \"#2F9D62\"; înlocuiește culoarea cu un token semantic.",
-      "reason": "Data/export palette or shared constant requires separate consumer proof"
     },
     {
       "path": "app/studio/_components/codevalancheStudioChatPanelShared.ts",

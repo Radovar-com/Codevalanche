@@ -1,11 +1,5 @@
 // Exact SVG bodies, with multiplicity. Adding another drawing to an approved file fails the guard.
 export const APPROVED_GRAPHICS = {
-  "app/studio/_components/CodevalancheAgentIdenticon.tsx": {
-    "reason": "Generated identity pattern keyed by agent identity.",
-    "fingerprints": [
-      "54a6fd78b3622efe9bbf45ec92d31ffa7f03f0d8c015d0511b89cde6a83ffee9"
-    ]
-  },
   "app/studio/_components/CodevalancheFigmaLogo.tsx": {
     "reason": "Figma's five-color brand mark.",
     "fingerprints": [

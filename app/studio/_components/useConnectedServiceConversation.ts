@@ -1,9 +1,12 @@
 "use client"
+import { replyJson } from "./replyJson.ts"
+import {
+  readServicePanel, type ConnectedServiceAction, type ConnectedServiceId,
+} from "../../../lib/generated/contracts/workspace-routes/service-panel-reads.ts"
 import { redactSecretLikePlainText } from "@/lib/agent/codevalancheSecretLikeRedaction.ts"
 import { useEffect, useRef, useState } from "react"
 import { useCodevalancheStudioClosedProject } from "./codevalancheStudioHomeBoardsStore.ts"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
-import { ServiceAction, ServiceId, type ConnectedServiceAction, type ConnectedServiceId } from "@/lib/desktop/connected-services/serviceActionContracts.ts"
 import { subscribeToCodevalancheWake } from "@/lib/ui/codevalancheWakeSignal"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheRoutePath } from "@/lib/generated/contracts/workspace-routes/index.ts"
@@ -48,13 +51,13 @@ export function useConnectedServiceConversation(workspaceId: string | null, conv
           cache: "no-store",
           signal: controller.signal,
         })
-        const value = await response.json()
-        if (value.error === "workspace_folder_missing") {
+        const value = readServicePanel(await replyJson(response), response.status)
+        if (value.kind === "folderMissing") {
           if (!controller.signal.aborted && generation === turn) setSnapshot({key,actions:[],available:[],failed:false,folderMissing:true})
           return
         }
-        if (!response.ok || value.ok !== true || !Array.isArray(value.actions) || value.actions.length > 500 || !Array.isArray(value.available) || value.available.length > 4) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.connectedServicesInvalidResponse, "")
-        const actions = value.actions.map((row: unknown) => ServiceAction.parse(row)), available = value.available.map((id: unknown) => ServiceId.parse(id))
+        if (!response.ok || value.kind !== "read") throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.connectedServicesInvalidResponse, "")
+        const { actions, available } = value
         // Project labels can be supplied by a remote service. Apply the same
         // boundary before the row can reach details, a private review or export.
         if (actions.some((row: ConnectedServiceAction) => [row.target, row.link ?? ""].some(text =>

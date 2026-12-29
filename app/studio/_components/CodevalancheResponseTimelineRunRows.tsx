@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/dialog"
 import type { CodevalancheProviderDriverId } from "@/lib/ai/providerIdentity.ts"
 import { AgentWorkingMark } from "./AgentWorkingMark.tsx"
+import { CodevalancheArcadeBreak } from "./CodevalancheArcadeGate"
 import { CodevalancheWorkingVerb, useCodevalancheWorkingVerbStretch } from "./CodevalancheWorkingVerb.tsx"
 import { collapseCodevalanchePlanSteps, describeCodevalancheRunFileSafety, type CodevalancheResponseTimelinePart } from "./codevalancheResponseTimelineModel"
 import { isCodevalancheGeneralWorkingState, readCodevalancheWorkingVerbRunId } from "./codevalancheWorkingVerbModel.ts"
@@ -56,7 +57,6 @@ import {
 } from "./CodevalancheResponseTimelinePrimitives"
 import { describeCodevalancheStudioApprovalRule } from "./codevalancheStudioApprovalRuleLabel.ts"
 import { CHAT_META_CLASS, CHAT_TITLE_CLASS } from "@/lib/ui/conversation-styles"
-import { CodevalancheRunFolderLine } from "./CodevalancheRunFolderLine"
 import { DisclosureChevron } from "@/components/ui/disclosure-chevron"
 import { codevalancheAgentRunStepsRegionId, useCodevalancheAgentRunHasStepRows } from "./CodevalancheAgentRunSteps"
 import { useStudioRequestDraft } from "./codevalancheStudioRequestDrafts"
@@ -136,7 +136,9 @@ function WorkingStatusLine({ runId, children, testId }: { runId: string | null; 
 export function LiveRow({
   part,
   providerDriverId,
+  arcadeElapsedMs,
 }: {
+  arcadeElapsedMs?: number
   part: Extract<CodevalancheResponseTimelinePart, { kind: "live" }>
   /**
    * The provider actually running, latched at run start by the timeline. The
@@ -150,6 +152,7 @@ export function LiveRow({
   const general = Boolean(part.headline) && isCodevalancheGeneralWorkingState({ activity: part.activity })
   const stretch = useCodevalancheWorkingVerbStretch({ runId: readCodevalancheWorkingVerbRunId(part.id), general })
   return (
+    <CodevalancheArcadeBreak elapsedMs={arcadeElapsedMs}>
     <WorkingStatusLine runId={readCodevalancheWorkingVerbRunId(part.id)} testId="codevalanche-live-status-line">
       {part.tone === "danger" ? <ErrorNotice className="size-[var(--cv-icon)] shrink-0 text-[var(--cv-danger)]" /> : <AgentWorkingMark
         provider={providerDriverId}
@@ -178,6 +181,7 @@ export function LiveRow({
           same action inside the status line only made the row look like a
           control surface. `cancelRequested` still reads through the label. */}
     </WorkingStatusLine>
+    </CodevalancheArcadeBreak>
   )
 }
 
@@ -202,7 +206,9 @@ export function PlanRow({
   part,
   providerDriverId = null,
   ownPlanHidden = false,
+  arcadeElapsedMs,
 }: {
+  arcadeElapsedMs?: number
   part: Extract<CodevalancheResponseTimelinePart, { kind: "plan" }>
   /** See `LiveRow`: the running line draws the same provider mark. */
   providerDriverId?: CodevalancheProviderDriverId | null
@@ -256,7 +262,9 @@ export function PlanRow({
             <AgentPlanSteps part={part} />
           </div>
         ) : null}
-        <WorkingStatusLine runId={readCodevalancheWorkingVerbRunId(part.id)} testId="codevalanche-agent-plan-header">{line}</WorkingStatusLine>
+        <CodevalancheArcadeBreak elapsedMs={arcadeElapsedMs}>
+          <WorkingStatusLine runId={readCodevalancheWorkingVerbRunId(part.id)} testId="codevalanche-agent-plan-header">{line}</WorkingStatusLine>
+        </CodevalancheArcadeBreak>
       </div>
     )
   }
@@ -873,10 +881,6 @@ export function RunningReviewRow({
  * is stopped. Nothing here runs on a timer: the bounded hold in the provider
  * ends the TURN, never the user's command.
  */
-export function FolderRow({ part }: { part: Extract<CodevalancheResponseTimelinePart, { kind: "folder" }> }) {
-  return <CodevalancheRunFolderLine path={part.path} />
-}
-
 export function BackgroundWorkRow({
   part,
   pendingAction,

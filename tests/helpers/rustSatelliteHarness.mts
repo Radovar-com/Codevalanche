@@ -18,9 +18,10 @@
  *      `observeJsonOverHttp` can mint. A hand-written literal is not gradeable.
  *    - The grader is never supplied by the caller. It is looked up BY NAME from
  *      the registry entry's `contractModule`, and `assertGradingAuthority`
- *      refuses any satellite whose contract module does not live under `lib/`.
- *      The grading authority is therefore product TypeScript, never test-local
- *      shapes and never anything in `desktop/native/rust/**`.
+ *      refuses any satellite whose contract module does not live under `lib/` or
+ *      `tests/helpers/satelliteContracts/` (the frozen readers of outputs the
+ *      product now reads in Rust). The grading authority is therefore never the
+ *      shape of one test and never anything in `desktop/native/rust/**`.
  *    - Every graded observation kind must declare at least one NEGATIVE CONTROL,
  *      and `gradeObservation` runs those controls against the real emitted
  *      sample on EVERY grade. A grader that cannot say NO fails the first time
@@ -80,8 +81,12 @@ import { RUST_SATELLITES, RUST_SATELLITE_DISCOVERY_ROOTS } from "./rustSatellite
 /** Repo root, derived from this file's own location — never from `process.cwd()`. */
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
 
-/** Grading authority must be product TypeScript. This is the only allowed home. */
-const GRADER_MODULE_ROOT = "lib/"
+/**
+ * The only allowed homes of a grading authority: product TypeScript, or the frozen
+ * readers of outputs the product now reads in Rust. Never a shape of one test, and
+ * never anything under `desktop/native/rust/**`.
+ */
+const GRADER_MODULE_ROOTS = ["lib/", "tests/helpers/satelliteContracts/"]
 
 /** How much of a captured log a failure message carries. Enough to debug, bounded enough to read. */
 const LOG_TAIL_LINES = 80
@@ -124,7 +129,7 @@ export interface RustSatellite {
   readonly crates: readonly string[]
   /** Bin stems that must exist under `target/release` after the build. */
   readonly binaries: readonly string[]
-  /** Repo-relative path of the TypeScript contract module supplying the graders. MUST be under `lib/`. */
+  /** Repo-relative path of the TypeScript contract module supplying the graders. MUST be under `lib/` or `tests/helpers/satelliteContracts/`. */
   readonly contractModulePath?: string
   /** The namespace object of that module (`import * as contract from "..."`). */
   readonly contractModule?: Readonly<Record<string, unknown>>
@@ -366,10 +371,10 @@ export function assertGradingAuthority(satellite: RustSatellite): void {
   }
 
   const modulePath = (satellite.contractModulePath ?? "").replace(/\\/gu, "/")
-  if (!modulePath.startsWith(GRADER_MODULE_ROOT)) {
+  if (path.posix.normalize(modulePath) !== modulePath || !GRADER_MODULE_ROOTS.some((root) => modulePath.startsWith(root))) {
     fail(
       `Satellite ${satellite.id} nominates ${JSON.stringify(modulePath)} as its grading authority, ` +
-        `but graders must come from product TypeScript under ${JSON.stringify(GRADER_MODULE_ROOT)}.\n` +
+        `but graders must come from ${GRADER_MODULE_ROOTS.join(" or ")}.\n` +
         "A satellite graded by test-local shapes — or by anything under desktop/native/rust/** — " +
         "is a satellite grading itself, which is the exact failure mode this harness exists to prevent.",
     )
@@ -431,7 +436,7 @@ export function assertGradingAuthority(satellite: RustSatellite): void {
  * `assertGradingAuthority` checks that an entry NAMES a module under `lib/` and
  * that the named reader exists on the object it supplied. It cannot, on its own,
  * tell whether that object really is that module — a satellite could name
- * `lib/ai/engineHostContract.ts` while handing over a hand-written stand-in
+ * `tests/helpers/satelliteContracts/engineHost.ts` while handing over a hand-written stand-in
  * whose readers accept everything.
  *
  * So this re-imports each declared contract module from disk and asserts the

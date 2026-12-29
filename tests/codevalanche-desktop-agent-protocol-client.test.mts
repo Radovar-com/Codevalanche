@@ -1,7 +1,4 @@
 import assert from "node:assert/strict"
-import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
 import test from "node:test"
 
 import {
@@ -18,26 +15,9 @@ import {
   startCodevalancheAgentProtocolRun,
   type CodevalancheAgentProtocolFetch,
 } from "../lib/agent/codevalancheAgentProtocolClient.ts"
-import {
-  buildCodevalancheAgentApiRequest,
-  createCountingCodevalancheAgentProvider,
-  createFakeCodevalancheAgentApiProviderRegistry,
-  executeCodevalancheAgentApiRequest,
-  type CodevalancheAgentApiRequestToolAction,
-  type CodevalancheAgentApiRuntimeDeps,
-} from "../lib/agent/codevalancheAgentApiRuntime.ts"
 import { buildStudioClientResultFromResponse } from
   "../lib/agent/codevalancheAgentStudioClientResults.ts"
-import { createJsonlCodevalancheAgentEventStore } from
-  "../lib/agent/codevalancheAgentDurableEventLog.ts"
-import {
-  createEmptyCodevalancheAgentRunState,
-  type CodevalancheAgentProviderRequest,
-} from "../lib/agent/codevalancheAgentPlatformKernel.ts"
-import {
-  createInMemoryCodevalancheAgentEventStore,
-  type CodevalancheAgentEventStore,
-} from "../lib/agent/codevalancheAgentRunOwner.ts"
+import { createEmptyCodevalancheChatKernelState } from "../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import { ClaudeCliModelIdValidationError } from "../lib/desktop/claudeCliInvocationIdentity.ts"
 
 function createFetchRecorder() {
@@ -55,7 +35,7 @@ function createFetchRecorder() {
 test("Studio client preserves a quota checkpoint and rebuilds the real suspended run projection", async () => {
   const calls: string[] = []
   const state = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run-quota",
     status: "running" as const,
   }
@@ -106,10 +86,6 @@ test("createCodevalancheAgentProtocolRequestId returns unique robust ids", () =>
   assert.match(second, /^req_tool_[A-Za-z0-9_-]+/)
   assert.notEqual(first, second)
 })
-
-
-
-
 
 test("getCodevalancheAgentRunHistory reads desktop run list", async () => {
   const calls: Array<{ input: string; init?: { method?: string; headers?: Record<string, string>; body?: string; cache?: RequestCache } }> = []
@@ -287,336 +263,6 @@ test("requestCodevalancheAgentTool posts a generic protocol tool request", async
   assert.equal(body.deadlineAt, "2026-07-17T18:00:00.000Z")
 })
 
-test("restored admission retries a durably accepted lost-response input exactly once", async (t) => {
-  const providerCalls = { count: 0, requests: [] as CodevalancheAgentProviderRequest[] }
-  const providers = createFakeCodevalancheAgentApiProviderRegistry()
-  providers["external-agent"] = createCountingCodevalancheAgentProvider(
-    providers["external-agent"],
-    providerCalls,
-  )
-  const eventLogRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codevalanche-exactly-once-"))
-  t.after(() => fs.rmSync(eventLogRoot, { recursive: true, force: true }))
-  const leaseOwnerId = "exactly-once-retry-test"
-  let generatedId = 0
-  let requestTimestamp = Date.parse("2026-09-02T00:00:00.000Z")
-  const deps: CodevalancheAgentApiRuntimeDeps = {
-    store: createJsonlCodevalancheAgentEventStore({
-      rootDir: eventLogRoot,
-      createdAt: "2026-09-02T00:00:00.000Z",
-      leaseOwnerId,
-    }),
-    runtimeTruth: { truthMode: "durable", eventLogRootConfigured: true },
-    providers,
-    now: () => new Date(requestTimestamp++).toISOString(),
-    newId: (prefix) => `${prefix}_${++generatedId}`,
-  }
-  let inputRequests = 0
-  const fetchImpl: CodevalancheAgentProtocolFetch = async (url, init) => {
-    const body = JSON.parse(init?.body || "{}") as Record<string, any>
-    const timestamp = new Date(requestTimestamp++).toISOString()
-    let response
-    if (url === "/api/codevalanche-desktop/agent/runs") {
-      response = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-        id: String(body.id),
-        timestamp,
-        payload: {
-          action: "start_run",
-          admissionKey: body.admissionKey,
-          acceptedPrompt: body.acceptedPrompt,
-          workspace: body.workspace,
-          goal: body.goal,
-          engine: body.engine,
-        },
-      }))
-    } else {
-      const match = /^\/api\/codevalanche-desktop\/agent\/runs\/([^/]+)\/(input|run|approve|events)$/u.exec(url)
-      assert.ok(match, `unexpected protocol URL: ${url}`)
-      const runId = decodeURIComponent(match[1])
-      if (match[2] === "input") {
-        response = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-          id: String(body.id),
-          timestamp,
-          runId,
-          payload: {
-            action: "request_tool",
-            capabilityId: String(body.capabilityId),
-            providerId: String(body.providerId),
-            toolCallId: String(body.toolCallId),
-            toolInput: body.toolInput,
-          },
-        }))
-        inputRequests += 1
-        if (inputRequests === 1) {
-          assert.equal(response.ok, true, response.error)
-          throw new Error("simulated_lost_input_response")
-        }
-      } else if (match[2] === "run") {
-        response = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-          id: `run_request_${requestTimestamp}`,
-          timestamp,
-          runId,
-          payload: { action: "run_next_actions" },
-        }))
-      } else if (match[2] === "approve") {
-        response = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-          id: `approval_request_${requestTimestamp}`,
-          timestamp,
-          runId,
-          payload: {
-            action: "grant_approval",
-            approvalId: String(body.approvalId),
-            scope: body.scope,
-            grant: body.grant,
-            batched: body.batched,
-          },
-        }))
-      } else {
-        response = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-          id: `events_request_${requestTimestamp}`,
-          timestamp,
-          runId,
-          payload: { action: "list_events" },
-        }))
-      }
-    }
-    return { ok: response.ok, json: async () => response }
-  }
-  const restoredAdmission = {
-    workspaceRoot: "C:/repo",
-    // The desktop binds the registered project; this in-process stand-in reads
-    // the body as sent, so the start names its project as Studio's always does.
-    workspaceId: "workspace_1",
-    admissionKey: "cq_restored_exactly_once",
-    prompt: "preserve these exact prompt bytes",
-    displayPrompt: "preserve these exact prompt bytes",
-    conversationId: "conversation_exactly_once",
-    selectedModelId: "codex:gpt-5.6",
-  }
-
-  await assert.rejects(
-    executeCodevalancheAgentProtocolPrompt(restoredAdmission, fetchImpl),
-    /simulated_lost_input_response/,
-  )
-  deps.store = createJsonlCodevalancheAgentEventStore({
-    rootDir: eventLogRoot,
-    createdAt: "ignored-after-durable-reopen",
-    leaseOwnerId,
-  })
-  const retried = await executeCodevalancheAgentProtocolPrompt(restoredAdmission, fetchImpl)
-
-  const allEvents = deps.store.list()
-  assert.equal(retried[1]?.ok, true, retried[1]?.error)
-  assert.equal(providerCalls.count, 1, "provider invocation count")
-  assert.equal(allEvents.filter((event) => event.kind === "run.started").length, 1, "durable run count")
-  assert.equal(
-    allEvents.filter((event) => event.kind === "tool.requested").length,
-    1,
-    "durable tool.requested count",
-  )
-})
-
-test("request_tool rejects a reused identity when capability, provider, or input changes", async () => {
-  const original = {
-    action: "request_tool" as const,
-    capabilityId: "external_agent.run",
-    providerId: "external-agent",
-    toolCallId: "external_stable_admission",
-    toolInput: { prompt: "exact prompt", workspaceRoot: "C:/repo" },
-  }
-  const conflicts: Array<{ label: string; action: CodevalancheAgentApiRequestToolAction }> = [
-    {
-      label: "capability",
-      action: { ...original, capabilityId: "fs.list_dir" },
-    },
-    {
-      label: "provider",
-      action: { ...original, providerId: "different-external-agent" },
-    },
-    {
-      label: "input",
-      action: { ...original, toolInput: { prompt: "different prompt", workspaceRoot: "C:/repo" } },
-    },
-  ]
-
-  for (const conflict of conflicts) {
-    const store = createInMemoryCodevalancheAgentEventStore()
-    let generatedId = 0
-    const deps: CodevalancheAgentApiRuntimeDeps = {
-      store,
-      runtimeTruth: { truthMode: "durable", eventLogRootConfigured: true },
-      providers: createFakeCodevalancheAgentApiProviderRegistry(),
-      now: () => "2026-09-02T00:00:00.000Z",
-      newId: (prefix) => `${prefix}_${++generatedId}`,
-    }
-    const started = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-      id: `start_${conflict.label}`,
-      timestamp: "2026-09-02T00:00:00.000Z",
-      payload: {
-        action: "start_run",
-        workspace: { id: "workspace_1", rootRef: "local:C:/repo" },
-      },
-    }))
-    assert.equal(started.ok, true, started.error)
-    const admitted = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-      id: `tool_${conflict.label}_original`,
-      timestamp: "2026-09-02T00:00:01.000Z",
-      runId: started.runId || "",
-      payload: original,
-    }))
-    assert.equal(admitted.ok, true, admitted.error)
-
-    const rejected = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-      id: `tool_${conflict.label}_conflict`,
-      timestamp: "2026-09-02T00:00:02.000Z",
-      runId: started.runId || "",
-      payload: conflict.action,
-    }))
-
-    assert.equal(rejected.ok, false, conflict.label)
-    assert.equal(rejected.error, "tool_request_conflict", conflict.label)
-    assert.equal(
-      store.list(started.runId || "").filter((event) => event.kind === "tool.requested").length,
-      1,
-      conflict.label,
-    )
-  }
-})
-
-test("request_tool compares input by durable JSON shape without conflating omitted and null", async (t) => {
-  const eventLogRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codevalanche-tool-input-json-"))
-  t.after(() => fs.rmSync(eventLogRoot, { recursive: true, force: true }))
-  const leaseOwnerId = "tool-input-json-test"
-  let generatedId = 0
-  const deps: CodevalancheAgentApiRuntimeDeps = {
-    store: createJsonlCodevalancheAgentEventStore({
-      rootDir: eventLogRoot,
-      createdAt: "2026-09-02T01:00:00.000Z",
-      leaseOwnerId,
-    }),
-    runtimeTruth: { truthMode: "durable", eventLogRootConfigured: true },
-    providers: createFakeCodevalancheAgentApiProviderRegistry(),
-    now: () => "2026-09-02T01:00:00.000Z",
-    newId: (prefix) => `${prefix}_${++generatedId}`,
-  }
-  const started = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-    id: "start_tool_input_json",
-    timestamp: "2026-09-02T01:00:00.000Z",
-    payload: {
-      action: "start_run",
-      workspace: { id: "workspace_1", rootRef: "local:C:/repo" },
-    },
-  }))
-  assert.equal(started.ok, true, started.error)
-  const originalInput = { retained: "value", omittedByJson: undefined }
-  const original = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-    id: "tool_input_json_original",
-    timestamp: "2026-09-02T01:00:01.000Z",
-    runId: started.runId || "",
-    payload: {
-      action: "request_tool",
-      capabilityId: "fs.list_dir",
-      providerId: "local-fs-list",
-      toolCallId: "tool_input_json",
-      toolInput: originalInput,
-    },
-  }))
-  assert.equal(original.ok, true, original.error)
-
-  deps.store = createJsonlCodevalancheAgentEventStore({
-    rootDir: eventLogRoot,
-    createdAt: "ignored-after-tool-input-reopen",
-    leaseOwnerId,
-  })
-  const replayed = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-    id: "tool_input_json_replay",
-    timestamp: "2026-09-02T01:00:02.000Z",
-    runId: started.runId || "",
-    payload: {
-      action: "request_tool",
-      capabilityId: "fs.list_dir",
-      providerId: "local-fs-list",
-      toolCallId: "tool_input_json",
-      toolInput: originalInput,
-    },
-  }))
-  assert.equal(replayed.ok, true, replayed.error)
-
-  const explicitNull = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-    id: "tool_input_json_null_conflict",
-    timestamp: "2026-09-02T01:00:03.000Z",
-    runId: started.runId || "",
-    payload: {
-      action: "request_tool",
-      capabilityId: "fs.list_dir",
-      providerId: "local-fs-list",
-      toolCallId: "tool_input_json",
-      toolInput: { retained: "value", omittedByJson: null },
-    },
-  }))
-  assert.equal(explicitNull.ok, false)
-  assert.equal(explicitNull.error, "tool_request_conflict")
-  assert.equal(
-    deps.store.list(started.runId || "").filter((event) => event.kind === "tool.requested").length,
-    1,
-  )
-})
-
-test("request_tool replays an identical append that wins after the initial lookup", async () => {
-  const durableStore = createInMemoryCodevalancheAgentEventStore()
-  let generatedId = 0
-  const deps: CodevalancheAgentApiRuntimeDeps = {
-    store: durableStore,
-    runtimeTruth: { truthMode: "durable", eventLogRootConfigured: true },
-    providers: createFakeCodevalancheAgentApiProviderRegistry(),
-    now: () => "2026-09-02T01:30:00.000Z",
-    newId: (prefix) => `${prefix}_${++generatedId}`,
-  }
-  const started = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-    id: "start_tool_append_race",
-    timestamp: "2026-09-02T01:30:00.000Z",
-    payload: {
-      action: "start_run",
-      workspace: { id: "workspace_1", rootRef: "local:C:/repo" },
-    },
-  }))
-  assert.equal(started.ok, true, started.error)
-  let competingAppendWon = false
-  const racingStore: CodevalancheAgentEventStore = {
-    append(event) {
-      if (event.kind === "tool.requested" && !competingAppendWon) {
-        competingAppendWon = true
-        durableStore.append(event)
-      }
-      durableStore.append(event)
-    },
-    list: (runId) => durableStore.list(runId),
-    listSince: (runId, afterSeq) => durableStore.listSince?.(runId, afterSeq) || [],
-  }
-  deps.store = racingStore
-
-  const replayedWinner = await executeCodevalancheAgentApiRequest(deps, buildCodevalancheAgentApiRequest({
-    id: "tool_append_race_loser",
-    timestamp: "2026-09-02T01:30:01.000Z",
-    runId: started.runId || "",
-    payload: {
-      action: "request_tool",
-      capabilityId: "fs.list_dir",
-      providerId: "local-fs-list",
-      toolCallId: "tool_append_race",
-      toolInput: { relativePath: "." },
-    },
-  }))
-
-  assert.equal(competingAppendWon, true)
-  assert.equal(replayedWinner.ok, true, replayedWinner.error)
-  assert.equal(
-    durableStore.list(started.runId || "").filter((event) => event.kind === "tool.requested").length,
-    1,
-  )
-})
-
-
-
 test("desktop shell file write helper requests fs.write_file through local provider", async () => {
   const { calls, fetchImpl } = createFetchRecorder()
 
@@ -658,11 +304,6 @@ test("desktop shell approval helper can explicitly deny a pending approval", asy
     reason: "approval_denied",
   })
 })
-
-
-
-
-
 
 test("desktop shell external run can carry a separate display prompt", async () => {
   const { calls, fetchImpl } = createFetchRecorder()
@@ -1441,61 +1082,6 @@ test("startCodevalancheAgentProtocolRun carries the exact goal binding in the du
 
   const body = JSON.parse(calls[0].init?.body || "{}")
   assert.deepEqual(body.goal, goal)
-})
-
-/**
- * TASK 2 SCOPED RE-REVIEW of 1ef2fb20e (the review the handoff recorded as
- * interrupted).
- *
- * canonicalizeCodevalancheAgentPersistedJson decides whether an exactly
- * retried durable tool request REPLAYS or CONFLICTS. It sorted object keys
- * with String.prototype.localeCompare, which is ICU collation: it returns 0
- * for DISTINCT keys ("a" vs "a\u200b", NFC "á" vs NFD "á"), and Array#sort is
- * stable, so two objects with the same key set in different insertion order
- * canonicalize to different strings. A retry whose JSON key order differs from
- * the persisted line is then refused as tool_request_conflict even though it
- * is the same request. The order also varies with the host's ICU build, which
- * a durable identity must never do.
- */
-test("persisted-JSON canonicalization is total and locale-independent", async () => {
-  const { canonicalizeCodevalancheAgentPersistedJson } = await import(
-    "../lib/agent/codevalancheAgentApiRuntime.ts"
-  )
-  const zeroWidth = "a​"
-  const nfc = "á"
-  const nfd = "á"
-  // Pre-condition: these ARE collation ties, which is what made the sort
-  // fall back to insertion order.
-  assert.equal("a".localeCompare(zeroWidth), 0)
-  assert.equal(nfc.localeCompare(nfd), 0)
-
-  for (const [left, right] of [["a", zeroWidth], [nfc, nfd]] as const) {
-    const forward = canonicalizeCodevalancheAgentPersistedJson({ [left]: 1, [right]: 2 })
-    const reverse = canonicalizeCodevalancheAgentPersistedJson({ [right]: 2, [left]: 1 })
-    assert.equal(forward, reverse, `key order must not change the canonical form: ${JSON.stringify([left, right])}`)
-  }
-
-  // Nested objects and arrays follow the same rule.
-  assert.equal(
-    canonicalizeCodevalancheAgentPersistedJson({ outer: { a: 1, [zeroWidth]: 2 }, list: [{ x: 1, y: 2 }] }),
-    canonicalizeCodevalancheAgentPersistedJson({ list: [{ y: 2, x: 1 }], outer: { [zeroWidth]: 2, a: 1 } }),
-  )
-
-  // Distinct documents still canonicalize distinctly.
-  assert.notEqual(
-    canonicalizeCodevalancheAgentPersistedJson({ a: 1 }),
-    canonicalizeCodevalancheAgentPersistedJson({ a: 2 }),
-  )
-  // Omitted/undefined does not create a false conflict; explicit null stays
-  // distinct. This is the behaviour 1ef2fb20e added and it must survive.
-  assert.equal(
-    canonicalizeCodevalancheAgentPersistedJson({ a: 1, b: undefined }),
-    canonicalizeCodevalancheAgentPersistedJson({ a: 1 }),
-  )
-  assert.notEqual(
-    canonicalizeCodevalancheAgentPersistedJson({ a: 1, b: null }),
-    canonicalizeCodevalancheAgentPersistedJson({ a: 1 }),
-  )
 })
 
 // ui-1141 item 4 (9 Nov 2026): several projects may share one folder and each

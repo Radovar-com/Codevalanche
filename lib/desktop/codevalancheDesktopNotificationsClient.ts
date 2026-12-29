@@ -1,24 +1,24 @@
 /**
  * Codevalanche Desktop Notifications Client
  *
- * Renderer-side client for Electron main's notification authority. The
- * renderer supplies event identity and may play completion audio only when
+ * Renderer-side client for the native notification authority. The
+ * renderer supplies event identity and may play an effect only when
  * the trusted host authorizes it in the IPC result.
  *
  * Delivery is best-effort and must never interrupt or fail an agent run.
  */
 
 import type { CodevalancheNotificationEvent } from "./codevalancheDesktopNotifications.ts"
+import { desktopAppearanceUnavailable, readDesktopNotification } from "./codevalancheDesktopAppearanceContract.ts"
+import { queueDesktopSound } from "./notifications/desktopSounds.ts"
+import type { DesktopHostArgs } from "../generated/contracts/desktop-host/index.ts"
 
-type CodevalancheDesktopNotificationBridgeResult = {
-  ok?: boolean
-  playSound?: boolean
-}
+type NotificationRequest = DesktopHostArgs<"notifications_publish">["request"]
 
 type CodevalancheDesktopNotificationGlobalLike = {
   codevalancheDesktop?: {
     notifications?: {
-      publish?: (request: Record<string, string>) => Promise<CodevalancheDesktopNotificationBridgeResult>
+      publish?: (request: NotificationRequest) => Promise<unknown>
     }
   }
 }
@@ -61,7 +61,11 @@ export async function notifyCodevalancheDesktopEvent(input: {
   conversationId: string
   workspaceName?: string
   approvalId?: string
-}): Promise<void> {
+  /** Renderer-only metadata, never included in the bridge payload. */
+  soundRunId?: string
+  missionResult?: boolean
+  soundStillRelevant?: () => boolean
+}) {
   if (input.event === "finished" || input.event === "failure") {
     const completedRun = input.event === "finished" && input.workspaceId && input.conversationId
       && input.providerTaskId && !input.providerTaskId.startsWith("work-result:")
@@ -70,44 +74,19 @@ export async function notifyCodevalancheDesktopEvent(input: {
     signalCodevalancheConversationChange(completedRun ? { completedRun } : undefined)
   }
   const bridge = (globalThis as CodevalancheDesktopNotificationGlobalLike).codevalancheDesktop?.notifications?.publish
-  if (typeof bridge !== "function") return
-  const request: Record<string, string> = {
+  if (typeof bridge !== "function") return desktopAppearanceUnavailable
+  const request: NotificationRequest = {
     event: input.event,
     eventId: input.eventId,
     providerTaskId: input.providerTaskId,
     workspaceId: input.workspaceId,
     conversationId: input.conversationId,
     workspaceName: input.workspaceName || "",
+    ...(input.approvalId ? { approvalId: input.approvalId } : {}),
   }
-  if (input.approvalId) request.approvalId = input.approvalId
   // Native notification support is best-effort and must never break a run:
   // a refused or interrupted publish is an undelivered notification, with no sound.
-  const result = await Promise.resolve().then(() => bridge(request)).catch(() => null)
-  if (result?.ok === true && result.playSound === true) playCodevalancheDesktopNotificationSound()
-}
-
-function playCodevalancheDesktopNotificationSound(): void {
-  try {
-    const AudioContextCtor =
-      window.AudioContext ||
-      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!AudioContextCtor) return
-    const audioContext = new AudioContextCtor()
-    const oscillator = audioContext.createOscillator()
-    const gain = audioContext.createGain()
-    oscillator.type = "sine"
-    oscillator.frequency.value = 880
-    gain.gain.setValueAtTime(0.0001, audioContext.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.06, audioContext.currentTime + 0.02)
-    gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.35)
-    oscillator.connect(gain)
-    gain.connect(audioContext.destination)
-    oscillator.start()
-    oscillator.stop(audioContext.currentTime + 0.4)
-    oscillator.onended = () => {
-      void audioContext.close()
-    }
-  } catch {
-    // Audio is optional; ignore environments without Web Audio support.
-  }
+  const result = await Promise.resolve().then(() => bridge(request)).then(readDesktopNotification).catch(() => desktopAppearanceUnavailable)
+  if (result.ok && result.playSound) queueDesktopSound(input)
+  return result
 }

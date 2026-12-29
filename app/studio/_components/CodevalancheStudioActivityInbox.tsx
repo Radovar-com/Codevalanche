@@ -1,5 +1,7 @@
 "use client"
 
+import { readActivityInbox } from "./codevalancheStudioActivityReplies.ts"
+import { mayLeaveStudioConversation } from "./codevalancheStudioLeaveConversation.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { Component, createRef, useEffect, useState, type ReactNode, type RefObject } from "react"
 import { useRouter } from "next/navigation"
@@ -50,16 +52,9 @@ export function CodevalancheStudioActivityInbox(input: {
         const response = await requestCodevalancheRoute(`${codevalancheRoutePath("/api/codevalanche/activity-inbox")}?${search.toString()}`, {
           cache: "no-store", signal: controller.signal,
         })
-        const payload = await response.json().catch(() => null) as
-          | ({ ok?: boolean } & Partial<CodevalancheActivityInboxReport>)
-          | null
-        if (cancelled || !response.ok || payload?.ok !== true || !Array.isArray(payload.items)) return
-        setReport({
-          items: payload.items,
-          unreadCount: typeof payload.unreadCount === "number" ? payload.unreadCount : 0,
-          generatedAt: typeof payload.generatedAt === "string" ? payload.generatedAt : new Date().toISOString(),
-          truncated: payload.truncated === true,
-        })
+        const payload = readActivityInbox(await response.json().catch(() => null), input.currentWorkspaceId, input.currentConversationId)
+        if (cancelled || !response.ok || !payload) return
+        setReport(payload)
         setReportContext(context)
       } catch {
         // An attention-only list has no failure placeholder; keep its last report.
@@ -73,7 +68,7 @@ export function CodevalancheStudioActivityInbox(input: {
   // The conversation on screen marks itself as read, with the activity it shows. Waiting for that
   // here let a slow answer reopen this row over the one chosen after it.
   const openTask = (item: CodevalancheActivityInboxItem) => {
-    router.push(item.href)
+    if (mayLeaveStudioConversation()) router.push(item.href)
     input.onClose()
   }
 
@@ -96,6 +91,7 @@ export function CodevalancheStudioActivityInboxRows(input: {
         return <CodevalancheStudioActivityRow
           key={item.conversationId} data-inbox-conversation={item.conversationId} onClick={() => input.onOpen(item)}
           aria-label={`${item.conversationTitle} — ${reason}`}
+          className="[&_[data-slot=activity-label]]:line-clamp-4 [&_[data-slot=activity-label]]:[overflow-wrap:anywhere]"
           title={item.conversationTitle} icon={item.waitingFor === "input" ? <StatusPending /> : <ErrorNotice />} label={item.conversationTitle} wrapLabel
           value={<>
             <span className={item.waitingFor === "input"

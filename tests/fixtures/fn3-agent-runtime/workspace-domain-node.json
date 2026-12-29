@@ -2731,6 +2731,28 @@
         "sequence": 0,
         "rows": [
           {
+            "rowId": "pqr_fixture1",
+            "revision": 3,
+            "snapshotSha256": "9abbe8ea0e661f915180e45100d0385a0290e9cddd3b057786ad89a9dd5c3d2b",
+            "actor": "user-fixture",
+            "createdAt": "2026-10-29T00:00:00.000Z",
+            "updatedAt": "2026-10-29T00:00:00.000Z",
+            "idempotencyKey": "key-0",
+            "delivery": {
+              "state": "failed"
+            },
+            "payload": {
+              "id": "draft-1",
+              "conversationId": "default",
+              "body": "hello",
+              "createdAt": "2026-10-29T00:00:00.000Z",
+              "attachments": [],
+              "modelId": "opaque/model",
+              "reasoningEffort": null,
+              "mode": "write"
+            }
+          },
+          {
             "rowId": "pqr_fixture2",
             "revision": 1,
             "snapshotSha256": "64e0cf8d0cf537041e3e83939538f5b2a8a5f913f6aedec9b6623bb9920f201f",
@@ -2758,8 +2780,10 @@
         "migration": null,
         "pathMigration": null,
         "legacyConflict": null,
-        "updatedAt": "2026-10-29T00:00:00.000Z"
-      }
+        "updatedAt": "2026-10-29T00:00:00.000Z",
+        "dispatchPauseReason": "previous_failed"
+      },
+      "changed": "a message whose run failed stays in the queue as failed, to be retried or skipped, and the ones behind it wait and say why; it used to vanish"
     },
     {
       "before": {

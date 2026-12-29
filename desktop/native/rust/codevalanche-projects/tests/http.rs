@@ -21,15 +21,14 @@ fn every_mandatory_route_resolves_to_a_native_in_process_owner() {
         "/api/codevalanche/workspaces/[workspaceId]/files/status",
         "/api/codevalanche/workspaces/[workspaceId]/git",
         "/api/codevalanche/workspaces/[workspaceId]/search-replace",
-        "/api/codevalanche/workspaces/[workspaceId]/snapshots",
         "/api/codevalanche/workspaces/[workspaceId]/snapshots/[snapshotId]",
         "/api/codevalanche/workspaces/[workspaceId]/studio-files",
         "/api/codevalanche/workspaces/[workspaceId]/studio-panels",
         "/api/codevalanche/workspaces/[workspaceId]/studio-ui-state",
         "/api/readiness",
     ];
-    // The 23 mandatory FN-1 routes plus `claude-settings-trust` (FN-3 L1).
-    assert_eq!(http::ROUTES.len(), 24);
+    // The 22 mandatory FN-1 routes plus `claude-settings-trust` (FN-3 L1).
+    assert_eq!(http::ROUTES.len(), 23);
     assert!(http::route_for("/api/codevalanche/workspaces/cws_fixture/claude-settings-trust").is_some());
     for path in MANDATORY {
         let path = path

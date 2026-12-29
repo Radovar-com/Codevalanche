@@ -37,7 +37,7 @@ const ENTRY = `
   import { useCodevalancheTranscriptWindow } from "@/app/studio/_components/transcript/useCodevalancheTranscriptWindow.ts";
   import { deriveTranscriptRows, planTranscriptForkPresentation } from "@/app/studio/_components/transcript/timelineRowModel";
   import { buildCodevalancheStudioComposerFollowUpNotice } from "@/app/studio/_components/codevalancheStudioComposerFollowUpNoticeModel";
-  import { replayCodevalancheAgentRunState } from "@/lib/agent/codevalancheAgentRunStateReducer";
+  import { windowRunState as replayCodevalancheAgentRunState } from "@/tests/_helpers/windowRunStates";
   import { buildCodevalancheAgentStudioProjection } from "@/lib/agent/codevalancheAgentStudioProjection";
   import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization";
 
@@ -52,7 +52,7 @@ const ENTRY = `
   const entriesOf = (key) => [{ id: "message-" + key, kind: "user", title: "You", body: "Work in " + key, createdAt: AT, status: "neutral",
     changedPaths: [], changedFiles: [], changedFileDiffs: [], coordinationFileDiffs: [] }];
   const summaryOf = (key) => { const [workspaceId, id] = key.split("::");
-    return { id, workspaceId, title: "Chat " + id, archived: false, updatedAt: AT, lastActivityOrder: 1, lastRunId: null } };
+    return { id, workspaceId, title: "Chat " + id, archived: false, updatedAt: AT, lastActivityOrder: "1", lastRunId: null } };
 
   // account|workspace::conversation -> the run that waits there, as its own events tell it.
   const lab = window.lab = { runs: {}, posts: [], stops: 0, errors: [], refuse: null, hold: false, publish: noop };
@@ -107,8 +107,8 @@ const ENTRY = `
       const conversationId = url.searchParams.get("conversationId"), key = workspaceId + "::" + conversationId, entries = entriesOf(key);
       return json({ ok: true, revision: buildCodevalancheStudioConversationRevision(summaryOf(key)),
         page: { total: 1, returned: 1, olderRemaining: 0, limit: 120, revisionChanged: false },
-        slice: { selectedConversationId: conversationId, selectedConversationArchived: false,
-          conversationReport: { entries, entryTotal: 1, entriesTruncated: false }, agentLoopHistory: [], startProvenance: null } });
+        slice: { workspaceId, selectedConversationId: conversationId, selectedConversationArchived: false,
+          conversationReport: { workspaceId, entries, entryTotal: 1, entriesTruncated: false }, agentLoopHistory: [], startProvenance: null } });
     }
     return json({ ok: true, settings: {}, items: [], runs: [], requests: [], openActions: [] });
   };
@@ -125,6 +125,7 @@ const ENTRY = `
     const { translator } = useCodevalancheStudioLocalization();
     const { workspace, selectedConversationId: conversationId, conversationReport: { entries } } = selected;
     const scrollRef = React.useRef(null), spacerRef = React.useRef(null);
+    const chatInputRef = React.useRef(null);
     const turns = entries.map((entry) => ({ id: entry.id, role: "user", source: "server", serverEntry: entry, localEntry: null, body: entry.body }));
     const transcriptWindow = useCodevalancheTranscriptWindow({ conversationKey: conversationId, totalTurns: turns.length,
       turnMessageIds: turns.map((turn) => turn.id), hasUnreadHistory: false, onRevealUnreadHistory: noop });
@@ -145,7 +146,7 @@ const ENTRY = `
       desktopAgentProjection: projection, contextOccupancySnapshot: null, desktopAgentRunHistory: [], followUpCapability: null, followUpSteers: [],
       followUpHarnessLabel: null, desktopAgentRevertState: null, runningStatusLabel: "Working", runningMode: "write", runningElapsedMs: 0,
       latestReviewCompare: null, latestReviewRunId: null, runningReviewCompare: null, copiedChatMessageId: null, collapsedChangedFilesByMessageId: {},
-      showScrollToBottom: false, chatScrollRef: scrollRef, anchorSpacerRef: spacerRef, isRunningAgent: waiting, selectedChatModel: null,
+      showScrollToBottom: false, chatInputRef, chatScrollRef: scrollRef, anchorSpacerRef: spacerRef, isRunningAgent: waiting, selectedChatModel: null,
       selectedChatModelId: "", lifecycleAction: null, aiReviewDecisions: {}, aiReviewComments: {}, backgroundWorkRow: null,
       historyIncomplete: false, historyLoading: false, historyOlderRemaining: 0, onScroll: noop, onWheel: noop, onScrollToBottom: noop,
       onCancelDesktopAgentRun: async () => { lab.stops += 1; lab.withdraw(ownerOf(projection.runId)); }, onRecoverDesktopAgentRun: noop,

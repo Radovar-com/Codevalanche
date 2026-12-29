@@ -1,3 +1,4 @@
+import { uploadWorkspaceAttachment } from "../../../../lib/agent/codevalancheWorkspaceAttachments.ts"
 import { codevalancheRouteFetchWithin } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends
@@ -15,7 +16,6 @@ const requestRouteWithin = codevalancheRouteFetchWithin()
 
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { useRef, useState } from "react"
-import type { ApplicationErrorInfo } from "../../../../lib/errors/applicationError.ts"
 import type { Dispatch } from "react"
 
 import {
@@ -26,33 +26,14 @@ import {
   prepareStudioChatAttachment,
   resolveStudioChatAttachmentCapabilityNotice,
   resolveStudioChatAttachmentMimeType,
-  type PreparedStudioChatAttachment,
-  type StoredStudioChatAttachmentSummary,
   type StudioChatAttachmentCapabilityNoticeCode,
 } from "./studioChatAttachmentModel.ts"
 import { localizeStudioChatAttachmentError, resolveStudioChatAttachmentRejectionMessage } from "./studioChatAttachmentRejection.ts"
 import { isStudioContainerError, STUDIO_CONTAINER_ERROR_CODE, StudioContainerError } from "./studioContainerErrors.ts"
 import type {
-  CodevalancheWorkspaceChatAttachmentErrorCode,
-} from "@/lib/codevalanche/workspace/workspaceChatAttachments.ts"
-import type {
   StudioAction,
   StudioChatPendingAttachment,
 } from "@/app/studio/_state/studioReducer"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
-
-type CodevalancheChatAttachmentUploadResponse = {
-  ok?: boolean
-  attachment?: Pick<PreparedStudioChatAttachment, "fileName" | "mimeType" | "sizeBytes" | "kind"> & {
-    id: NonNullable<StoredStudioChatAttachmentSummary["id"]>
-    batchId: NonNullable<StoredStudioChatAttachmentSummary["batchId"]>
-  }
-  // The server's own classification, not a second one kept here. A refusal the
-  // boundary does not classify arrives without a code and is shown by message.
-  code?: CodevalancheWorkspaceChatAttachmentErrorCode
-  error?: string
-  errorInfo?: ApplicationErrorInfo
-}
 
 export type StudioChatAttachmentInputs = {
   pendingChatAttachments: StudioChatPendingAttachment[]
@@ -68,6 +49,8 @@ export type StudioChatAttachmentInputs = {
 }
 
 export type StudioChatAttachmentAddOptions = {
+  /** The editor holds the original chip until a new image has been accepted. */
+  replaceImage?: { localId: string; id: string; current(): boolean; complete(ok: boolean): void }
   /** Called for every file that never becomes a ready attachment, with the visible reason, and where its text goes if its box moved. */
   onRejected?: (file: File, message: string, recoverText?: (text: string) => string) => void
   /** Remove a failed optimistic chip instead of stranding it (the caller recovers the content). */
@@ -140,6 +123,39 @@ export function useStudioChatAttachments(input: {
     // RETIRED HERE (owner, 7 Oct 2026): the refusal while a run is going. A
     // file added now belongs to the message sent next -- queued with it, or
     // run with it once this turn ends -- exactly as when nothing is running.
+
+    if (options?.replaceImage) {
+      const replacement = options.replaceImage
+      const original = pendingChatAttachments.find(item => item.localId === replacement.localId && item.id === replacement.id)
+      const file = files[0]
+      if (!original || original.status !== "ready" || original.kind !== "image" || !file || file.type !== "image/png"
+        || files.length !== 1 || !replacement.current() || original.batchId !== input.getAttachmentInputs().attachmentBatchId) {
+        replacement.complete(false)
+        return
+      }
+      try {
+        const batch = original.batchId
+        const removals = removedInBatch(batch)
+        const copy = await uploadTransientChatAttachmentFile(file, batch, [...removals.attachmentIds, replacement.id])
+        if (!replacement.current() || copy.batchId !== batch || copy.kind !== "image" || copy.id === replacement.id
+          || removals.attachmentIds.has(replacement.id)) {
+          if (copy.previewUrl) URL.revokeObjectURL(copy.previewUrl)
+          if (copy.id !== replacement.id && copy.batchId === batch) removals.attachmentIds.add(copy.id)
+          replacement.complete(false)
+          return
+        }
+        const updated = { ...copy, localId: original.localId }
+        removals.attachmentIds.add(replacement.id)
+        input.updateActiveComposerDraftAttachments(items => items.map(item =>
+          item.localId === original.localId && item.id === original.id ? updated : item), batch, { batchId: batch, id: replacement.id })
+        input.dispatch({ type: "chat/updatePendingAttachment", localId: original.localId, patch: updated })
+        if (original.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(original.previewUrl)
+        replacement.complete(true)
+      } catch {
+        replacement.complete(false)
+      }
+      return
+    }
 
     const incomingFiles = Array.from(files)
     const unsupportedFiles = incomingFiles.filter((file) => resolveStudioChatAttachmentMimeType(file) === null)
@@ -305,22 +321,10 @@ export function useStudioChatAttachments(input: {
     }
 
     try {
-      const response = await requestRouteWithin(codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments", input.workspaceId), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          batchId: attachmentBatchId,
-          fileName: prepared.fileName,
-          mimeType: prepared.mimeType,
-          contentBase64: prepared.contentBase64,
-          removedAttachmentIds: [...new Set([...removedBefore ?? [], ...removedInBatch(attachmentBatchId).attachmentIds])],
-        }),
-      })
-      const payload = (await response.json()) as CodevalancheChatAttachmentUploadResponse
-      if (!response.ok || !payload.attachment) {
-        throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.attachmentUploadFailed, localizeStudioChatAttachmentError(payload.error || studioT("studio.attachment.uploadFailed"), payload.errorInfo))
+      const payload = await uploadWorkspaceAttachment(requestRouteWithin, input.workspaceId, attachmentBatchId, prepared,
+        [...new Set([...removedBefore ?? [], ...removedInBatch(attachmentBatchId).attachmentIds])])
+      if (!payload.ok) {
+        throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.attachmentUploadFailed, localizeStudioChatAttachmentError(payload.error || studioT("studio.attachment.uploadFailed"), payload.errorInfo, payload.code))
       }
       const home = homeOf(localId)
       const removals = removedInBatchRef.current.get(home.conversationKey)
@@ -407,35 +411,24 @@ export function useStudioChatAttachments(input: {
           ),
         )
       }
-      home.setError(message)
+      // A retained photo owns its failure in the draft. Removing it also clears the notice.
+      if (options?.removeFailedUpload || prepared.kind !== "image") home.setError(message)
       options?.onRejected?.(file, message, home.recoverText)
     } finally {
       homesRef.current.delete(localId)
     }
   }
 
-  async function uploadTransientChatAttachmentFile(file: File, batchId: string) {
+  async function uploadTransientChatAttachmentFile(file: File, batchId: string, removedAttachmentIds?: string[]) {
     const localId = `local_${typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
       : `${Date.now()}_${Math.random().toString(36).slice(2)}`}`
     const prepared = await prepareStudioChatAttachment(file)
 
     try {
-      const response = await requestRouteWithin(codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments", input.workspaceId), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          batchId,
-          fileName: prepared.fileName,
-          mimeType: prepared.mimeType,
-          contentBase64: prepared.contentBase64,
-        }),
-      })
-      const payload = (await response.json()) as CodevalancheChatAttachmentUploadResponse
-      if (!response.ok || !payload.attachment) {
-        throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.attachmentUploadFailed, localizeStudioChatAttachmentError(payload.error || studioT("studio.attachment.uploadFailed"), payload.errorInfo))
+      const payload = await uploadWorkspaceAttachment(requestRouteWithin, input.workspaceId, batchId, prepared, removedAttachmentIds)
+      if (!payload.ok) {
+        throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.attachmentUploadFailed, localizeStudioChatAttachmentError(payload.error || studioT("studio.attachment.uploadFailed"), payload.errorInfo, payload.code))
       }
 
       return {

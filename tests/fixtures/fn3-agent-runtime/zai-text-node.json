@@ -32608,7 +32608,7 @@
    "outcome": {
     "error": {
      "name": "Error",
-     "message": "zcode_subscription_not_ready:bundle_missing",
+     "message": "connection_provider_mismatch",
      "code": null,
      "status": null,
      "failureClass": null,
@@ -32616,7 +32616,8 @@
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The route checks the connection first: a Coding Plan model takes none."
   },
   {
    "name": "usage with cache buckets",
@@ -35446,15 +35447,16 @@
    "outcome": {
     "error": {
      "name": "ZaiTextModelRuntimeError",
-     "message": "zai_request_failed: Z.ai request failed.",
-     "code": "zai_request_failed",
+     "message": "zai_network_error: Z.ai transport exceeded a bounded remote phase.",
+     "code": "zai_network_error",
      "status": null,
-     "failureClass": "unknown",
+     "failureClass": "network_timeout",
      "retryable": false,
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The native transport has one code for a request that never reached the provider."
   },
   {
    "name": "fetch refused",
@@ -36036,15 +36038,16 @@
    "outcome": {
     "error": {
      "name": "ZaiTextModelRuntimeError",
-     "message": "zai_request_too_large: Z.ai request body exceeds Codevalanche's remote API limit.",
-     "code": "zai_request_too_large",
+     "message": "zai_request_failed: Z.ai transport was refused before completion.",
+     "code": "zai_request_failed",
      "status": null,
-     "failureClass": "schema_validation",
+     "failureClass": "unknown",
      "retryable": false,
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The native route measures the request before it is sent; the transport's own size refusal is about the answer."
   },
   {
    "name": "fetch response too large",
@@ -36154,15 +36157,16 @@
    "outcome": {
     "error": {
      "name": "ZaiTextModelRuntimeError",
-     "message": "zai_request_failed: Z.ai transport was refused before completion.",
-     "code": "zai_request_failed",
+     "message": "zai_network_error: Z.ai transport exceeded a bounded remote phase.",
+     "code": "zai_network_error",
      "status": null,
-     "failureClass": "unknown",
+     "failureClass": "network_timeout",
      "retryable": false,
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The native transport has one code for a request that never reached the provider."
   },
   {
    "name": "fetch abort error",

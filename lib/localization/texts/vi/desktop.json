@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Đang chờ bạn trả lời",
   "desktop.terminal.stale": "Đã cũ — không có tín hiệu gần đây",
   "desktop.terminal.stopping": "Đang dừng",
-  "desktop.terminal.unknown": "Không rõ trạng thái"
+  "desktop.terminal.unknown": "Không rõ trạng thái",
+  "desktop.tray.background": "Các tác nhân của bạn vẫn đang làm việc. Hãy mở Codevalanche từ khay hệ thống."
 }

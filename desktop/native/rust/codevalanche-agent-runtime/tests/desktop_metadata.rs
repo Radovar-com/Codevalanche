@@ -36,8 +36,14 @@ fn companion_projection_excludes_attachment_paths() {
 
 #[test]
 fn pinned_commands_preserve_delivery_limits() {
+    println!("CV_HARNESS_COMMANDS {}", codevalanche_agent_runtime::http::metadata::commands::command_reply_contracts());
     use codevalanche_agent_runtime::http::metadata::commands::codex_pinned_commands;
     let rows = codex_pinned_commands();
+    let frozen: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../tests/fixtures/codex-pinned-commands.json"
+    ))
+    .unwrap();
+    assert_eq!(serde_json::to_value(&rows).unwrap(), frozen);
     assert!(!rows.iter().any(|v| v["name"] == "goal"));
     assert_eq!(
         rows.iter().find(|v| v["name"] == "compact").unwrap()["delivery"],

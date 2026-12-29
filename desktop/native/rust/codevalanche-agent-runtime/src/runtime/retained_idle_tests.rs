@@ -49,6 +49,7 @@ fn idle_codex_releases_only_its_own_server_and_requires_confirmed_closure() {
                 std::thread::yield_now();
             }
             assert!(!inbox.stop_requested() && !inbox.retire_requested());
+            assert!(end.handle.cli_ending(), "it takes no message meanwhile");
             inbox.set_retained(false);
             *end.closed.lock().unwrap() = Some(Closed { confirmed, answered: true, failure: None });
             end.changed.notify_all();

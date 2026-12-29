@@ -5,6 +5,7 @@ import { EventLine, type EventLineTone } from "@/components/ui/event-line"
 import { Button } from "@/components/ui/button"
 import { useCodevalancheStudioCoordinator } from "./codevalancheStudioCoordinatorContext.tsx"
 import { requestCodevalancheStudioProjectsAction } from "./codevalancheStudioProjectsSettingsModel.ts"
+import { readCodevalancheProjectsErrorMessageKey } from "@/lib/projects/codevalancheProjectsErrors"
 import { codevalancheStudioIntentKey, runCodevalancheStudioIntent } from "./codevalancheStudioCoordinatorIntent.ts"
 import { useCodevalancheStudioLocalization } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { CodevalancheStudioProjectsAgentMention } from "./CodevalancheStudioProjectsAgentMention.tsx"
@@ -78,6 +79,7 @@ export function CodevalancheStudioCoordinatorEventRow(input: { event: Codevalanc
   const [before, ...rest] = sentence.split(SLOT)
   const pill = <CodevalancheStudioProjectsAgentMention mark={false} conversationId={event.agentConversationId}>{event.agentTitle}</CodevalancheStudioProjectsAgentMention>
   const line = <EventLine data-testid="coordinator-event" data-chat-row={event.key === "fileRestored" && event.file?.undo ? undefined : "line"} data-event={event.key} icon={look.icon} tone={look.tone}
+    className={event.key === "agentFailed" ? "[&_[data-slot=event-line-action]]:inline" : undefined}
     time={eventTime(input.createdAt, false)} timeLabel={eventTime(input.createdAt, true)}
     action={event.key === "agentFailed" ? <CodevalancheStudioRetryFailedAgent conversationId={event.agentConversationId} /> : null}>
     <bdi>{before}</bdi>{rest.length ? <>{pill}<bdi>{rest.join("")}</bdi></> : null}{reason ? <span data-testid="coordinator-event-reason">: <bdi>{reason}</bdi></span> : null}
@@ -137,7 +139,7 @@ function CodevalancheStudioFileRestoredUndo(input: { undo: string }) {
  */
 function CodevalancheStudioRetryFailedAgent(input: { conversationId: string }) {
   const surface = useCodevalancheStudioCoordinator(), { t } = useCodevalancheStudioLocalization()
-  const [retryPhase, setRetryPhase] = useState<"idle" | "reopening" | "failed">("idle")
+  const [retryPhase, setRetryPhase] = useState<"idle" | "reopening" | "failed" | "changed">("idle")
   const busy = retryPhase === "reopening"
   const task = surface?.overview?.tasks?.find(item => item.conversationId === input.conversationId)
   if (!surface || !task || task.nativeError?.outcome !== "failed") return null
@@ -151,10 +153,16 @@ function CodevalancheStudioRetryFailedAgent(input: { conversationId: string }) {
           expectedTaskRevision: task.assignmentRevision, requestId }))
       surface.refresh()
       setRetryPhase("idle")
-    } catch { setRetryPhase("failed") }
+    } catch (failure) {
+      setRetryPhase(readCodevalancheProjectsErrorMessageKey(failure) === "studio.projects.errors.changed" ? "changed" : "failed")
+    }
   }
-  return <Button type="button" variant="outline" size="xs" data-testid="coordinator-event-retry" aria-busy={busy || undefined} onClick={() => void retry()}>
-    {t(retryPhase === "failed" ? "studio.coordinator.band.failed" : "studio.core.tryAgain")}</Button>
+  return <>
+    <Button type="button" variant="outline" size="xs" data-testid="coordinator-event-retry" aria-busy={busy || undefined} onClick={() => void retry()}>
+      {t("studio.coordinator.band.reopen")}{busy ? "…" : null}
+    </Button>
+    {retryPhase === "failed" || retryPhase === "changed" ? <span role="alert" className="ms-2 text-[var(--cv-danger)]">{retryPhase === "changed" ? t("studio.projects.errors.changed") : t("studio.services.unknown")}</span> : null}
+  </>
 }
 
 /** "21:12" (the mockup's event lines); another day adds the date. The hover has the full date. */

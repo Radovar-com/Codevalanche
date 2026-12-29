@@ -431,7 +431,7 @@ impl ConnectionStore {
                 return Err("connection_request_conflict");
             }
             return Ok(
-                json!({"ok":true,"connection":self.connection(previous["connectionId"].as_str().ok_or("connection_store_invalid")?)?}),
+                crate::inventory_display::connection_write(self.connection(previous["connectionId"].as_str().ok_or("connection_store_invalid")?)?),
             );
         }
         let connection_id = id("cvconn");
@@ -442,7 +442,7 @@ impl ConnectionStore {
         self.document["createRequests"][request_id] =
             json!({"intent":request,"connectionId":connection_id});
         self.advance();
-        Ok(json!({"ok":true,"connection":self.connection(&connection_id)?}))
+        Ok(crate::inventory_display::connection_write(self.connection(&connection_id)?))
     }
     fn validate_reference(
         &self,
@@ -555,7 +555,13 @@ impl ConnectionStore {
         self.document["connections"][connection_id]["pending"] = pending;
         self.advance();
         Ok(
-            json!({"ok":true,"connectionId":connection_id,"mutationId":mutation_id,"baseRevision":base,"preparedRevision":base+1}),
+            crate::inventory_display::ConnectionPrepareDisplay {
+                ok: true,
+                connection_id: connection_id.to_owned(),
+                mutation_id,
+                base_revision: base,
+                prepared_revision: base + 1,
+            }.into_json(),
         )
     }
     pub fn activate(&mut self, request: &Value) -> Result<Value, &'static str> {
@@ -621,7 +627,7 @@ impl ConnectionStore {
         }
         if row["pending"].is_null() {
             if row["discardedMutationId"] == request["mutationId"] {
-                return Ok(json!({"ok":true,"connection":self.connection(connection_id)?}));
+                return Ok(crate::inventory_display::connection_write(self.connection(connection_id)?));
             }
             return Err("connection_mutation_mismatch");
         }
@@ -638,7 +644,7 @@ impl ConnectionStore {
         self.document["connections"][connection_id]["publicationPending"] = json!(true);
         self.remove_unreferenced_owned_version(&row["pending"]["credentialRef"]);
         self.advance();
-        Ok(json!({"ok":true,"connection":self.connection(connection_id)?}))
+        Ok(crate::inventory_display::connection_write(self.connection(connection_id)?))
     }
     pub fn mark_published(&mut self, connection_id: &str) {
         if self.document["connections"].get(connection_id).is_some_and(|row| row["publicationPending"] == true) {

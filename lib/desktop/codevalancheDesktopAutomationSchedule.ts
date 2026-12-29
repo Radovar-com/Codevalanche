@@ -162,11 +162,7 @@ export function describeSchedule(
     const t = display.translator.t
     if (trigger.type === "manual") return t("studio.remaining.manualRunOnDemand")
     if (trigger.preset === "hourly") return t("studio.remaining.hourly")
-    const wall = parseScheduleTime(trigger.time, DEFAULT_SCHEDULE_TIME)
-    // HH:mm is already a wall-clock schedule, not an instant in this UI's zone.
-    const time = formatCodevalancheTime(new Date(Date.UTC(2026, 0, 1, wall.hour, wall.minute)), {
-      ...display.presentation, timeZone: "UTC",
-    })
+    const time = formatCodevalancheScheduleTime(trigger.time, display.presentation)
     if (trigger.preset === "daily") return `${t("studio.remaining.daily")} · ${time}`
     if (trigger.preset === "weekdays") return `${t("studio.remaining.weekdays")} · ${time}`
     if (trigger.preset === "weekly") {
@@ -197,6 +193,22 @@ export function describeSchedule(
   }
 
   return "Invalid schedule"
+}
+
+/** HH:mm is already a wall-clock schedule, not an instant in this UI's zone. */
+export function formatCodevalancheScheduleTime(time: string | undefined, presentation: CodevalancheTimePresentation): string {
+  const wall = parseScheduleTime(time, DEFAULT_SCHEDULE_TIME)
+  return formatCodevalancheTime(new Date(Date.UTC(2026, 0, 1, wall.hour, wall.minute)), { ...presentation, timeZone: "UTC" })
+}
+
+/** Monday to Sunday: the days a schedule has a run. */
+export function listCodevalancheScheduleDays(trigger: CodevalancheDesktopAutomationTrigger): readonly boolean[] {
+  return Array.from({ length: 7 }, (_, index) => {
+    if (trigger.type === "manual") return false
+    if (trigger.preset === "weekdays") return index < 5
+    if (trigger.preset === "weekly") return index + 1 === normalizeIsoWeekday(trigger.weekday)
+    return true
+  })
 }
 
 /** Localized labels only; the ISO weekday values remain the wire contract. */

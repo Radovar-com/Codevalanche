@@ -26,6 +26,8 @@ const serverReasonKeys = new Map<string, CodevalancheStudioLocaleKey>([
 // Exact service codes from the proxy and native routes. Request handlers and
 // text-only readers must give the same remedy, without showing server details.
 const serverCodeKeys = new Map<string, CodevalancheStudioLocaleKey>([
+  ["invalid_task_suggestion", "studio.failure.taskSuggestion"],
+  ["window_close_failed", "studio.failure.windowClose"],
   ["conversation_not_found", "studio.failure.conversationGone"],
   // A project folder on the network (codevalanche-projects registry.rs).
   ["network_folder_unsupported", "studio.failure.networkFolder"],

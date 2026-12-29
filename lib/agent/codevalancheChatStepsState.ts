@@ -853,7 +853,7 @@ export function createCodevalancheChatStepsState(input: {
    *
    * The run owner records a restart under a run as the harness turn's
    * `tool.failed` with the interruption code, and the run state reads it as
-   * `interrupted` (`codevalancheAgentRunStateReducer.ts`): the run waits for the
+   * `interrupted` (`kernel.rs`): the run waits for the
    * person's choice and nothing runs. Only a run's end used to stop the open
    * rows, so every step open at the restart kept "Running…" with a growing
    * timer. The fold follows the run state: the interruption settles the turn,

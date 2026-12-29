@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import { describeCodevalancheRelativeTime } from "@/lib/localization/codevalancheTimeFormat"
 import { getCodevalancheTimePresentation } from "@/lib/localization/codevalancheLocalePresentationRef"
-import type { ProjectsAgentLinkFile, ProjectsAgentLinkPullRequest, ProjectsAgentLinksView } from "../../../lib/projects/codevalancheProjectsView.ts"
+import type { ProjectsAgentLinkFile, ProjectsAgentLinkPullRequest } from "../../../lib/projects/codevalancheProjectsView.ts"
 import { useCodevalancheStudioCoordinator } from "./codevalancheStudioCoordinatorContext.tsx"
 import { useCodevalancheStudioProjectsView } from "./useCodevalancheStudioProjectsView.ts"
 import { openCodevalancheStudioExternalUrl } from "./codevalancheStudioExternalLinkOpen.ts"
@@ -40,7 +40,7 @@ export function CodevalancheStudioProjectsAgentLinks(input: { workspaceId: strin
     && (surface.conversationId === conversationId || !!surface.overview?.threads.some(thread => thread.conversationId === conversationId))
   const query = useMemo(() => ({ conversationId: conversationId ?? "" }), [conversationId])
   const ignoreAuthorization = useCallback(() => {}, [])
-  const { data, reload } = useCodevalancheStudioProjectsView<ProjectsAgentLinksView>({ workspaceId: workspaceId ?? "", view: "links",
+  const { data, reload } = useCodevalancheStudioProjectsView({ workspaceId: workspaceId ?? "", view: "links",
     enabled: inProject, query, onAuthorizationFailure: ignoreAuthorization })
   // Read again when this conversation's task moves on or its run ends: that is when a file or a pull request appears.
   const thread = surface?.overview?.threads.find(row => row.conversationId === conversationId)

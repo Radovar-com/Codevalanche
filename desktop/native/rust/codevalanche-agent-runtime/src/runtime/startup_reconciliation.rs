@@ -95,6 +95,10 @@ pub(super) fn parse_ms(ts: &str) -> Option<i64> {
     chrono::DateTime::parse_from_rfc3339(ts).ok().map(|d| d.timestamp_millis())
 }
 
+fn session_work(executing: bool, foreground: bool, actor: Option<&crate::actors::ActorHandle>) -> bool {
+    executing || foreground || actor.is_some_and(|handle| handle.stop_unconfirmed() || handle.left_running()())
+}
+
 impl NativeRuntime {
     /// Both Studio reads share one journal scan per owner. An unresolved
     /// conversation stays eligible for the next request in this runtime.
@@ -227,6 +231,19 @@ impl NativeRuntime {
     /// The Studio has started and no agent of this process is working.
     pub fn quiet(&self) -> bool {
         self.studio_interactive() && self.owned.lock().is_ok_and(|runs| !runs.values().any(|run| run.executing))
+    }
+
+    /// Session renewal follows work, independently of Studio visibility or
+    /// event delivery. A retained actor reports what is still running now,
+    /// even if its foreground turn has already ended.
+    pub fn has_session_work(&self) -> bool {
+        self.owned.try_lock().map_or(true, |runs| {
+            runs.values().any(|run| session_work(
+                run.executing,
+                run.foreground.as_ref().is_some_and(|cycle| cycle.active()),
+                run.actor.as_ref(),
+            ))
+        })
     }
 
     /// Schedules a bounded startup reconciliation; safe to call on every
@@ -494,6 +511,33 @@ pub fn sweep_dead_worker_leases(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn session_activity_includes_silent_workers_but_not_an_idle_retained_cli() {
+        use super::session_work;
+        use crate::actors::controls::control_channel;
+        assert!(session_work(true, false, None));
+        assert!(session_work(false, true, None));
+        assert!(!session_work(false, false, None));
+        let (handle, inbox) = control_channel(1);
+        inbox.set_retained(true);
+        let busy = || session_work(false, false, Some(&handle));
+        assert!(busy(), "unknown child count is not evidence of inactivity");
+        inbox.set_turn_processes_left(Some(0));
+        assert!(!busy());
+        inbox.set_tasks_left(1);
+        assert!(busy());
+        inbox.set_tasks_left(0);
+        inbox.set_turn_processes_left(Some(1));
+        assert!(busy());
+        inbox.set_turn_processes_left(Some(0));
+        inbox.set_stop_open(true);
+        assert!(busy());
+        inbox.set_stop_open(false);
+        assert!(!busy());
+        inbox.set_cli_ended();
+        assert!(busy(), "the CLI ended but the background job is retained");
+    }
+
     #[test]
     fn lease_names_decode_like_decode_uri_component() {
         use super::decode_lease_run_id as d;

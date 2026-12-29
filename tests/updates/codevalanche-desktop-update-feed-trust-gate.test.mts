@@ -19,7 +19,7 @@ import { signCodevalancheDesktopUpdateFeedDocument } from "../../scripts/sign-co
 import { TEST_FEED_KEY, TEST_FEED_TRUSTED_KEYS } from "../_helpers/codevalancheDesktopUpdateFeedSigningFixture.mts"
 
 const MALFORMED_PEM = "-----BEGIN PUBLIC KEY-----\nnot-a-key\n-----END PUBLIC KEY-----\n"
-const RSA_PEM = crypto.generateKeyPairSync("rsa", { modulusLength: 1024 }).publicKey.export({ type: "spki", format: "pem" }).toString()
+const RSA_PEM = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 }).publicKey.export({ type: "spki", format: "pem" }).toString()
 const OTHER_KEY = crypto.generateKeyPairSync("ed25519")
 const feed = { appName: "Codevalanche", version: "0.2.9500", channel: "dev", rolloutStage: "general" }
 

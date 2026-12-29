@@ -12,61 +12,23 @@
  * of crashing.
  */
 
-import type {
-  CodevalancheDesktopLidCloseAction,
-  CodevalancheDesktopPowerSource,
-} from "./codevalancheDesktopWindowsPowerContract.ts"
-import type { CodevalancheDesktopPowerQualifyingKind } from "./codevalancheDesktopPowerActivity.ts"
-import type { CodevalancheDesktopActivityState } from "./codevalancheDesktopBackgroundActivityPolicy.ts"
+import {
+  desktopPowerPublicationReceipt, subscribeDesktopPower, desktopPowerStatus, readDesktopPowerSettings,
+  type DesktopPowerInterruption, type DesktopPowerPublication,
+} from "../generated/contracts/desktop-host/index.ts"
 
-type CodevalancheDesktopPowerStatusView = {
-  readonly held: boolean
-  readonly activeTaskCount: number
-  readonly lidCloseAction: CodevalancheDesktopLidCloseAction
-  readonly powerSource: CodevalancheDesktopPowerSource
-  readonly capabilities: {
-    readonly systemRequiredRequest: boolean
-    readonly lidPolicyRead: boolean
-  }
-}
+/** `activityState` is the machine's own state; polls that can wait plan their pace from it. */
+export type CodevalancheDesktopPowerStatusAnswer = ReturnType<typeof desktopPowerStatus>
 
-export type CodevalancheDesktopPowerStatusResult =
-  | {
-    readonly ok: true
-    readonly status: CodevalancheDesktopPowerStatusView
-    readonly authorityAvailable: boolean
-    readonly activeTaskCount: number
-    readonly holdReason: string
-    /**
-     * The machine's state, measured in Electron main (OS idle clock, lock
-     * screen, power source). Renderers plan NONCRITICAL poll intervals from it;
-     * nothing about it is a user preference.
-     */
-    readonly activityState: CodevalancheDesktopActivityState
-  }
-  | {
-    readonly ok: false
-    readonly error: string
-    readonly authorityAvailable: boolean
-    readonly activeTaskCount: number
-  }
-
-export type CodevalancheDesktopPowerSleepInterruption = {
-  readonly type: "sleepInterruption"
-  readonly suspendedAtMs: number
-  readonly resumedAtMs: number | null
-  readonly activeTaskCountAtSuspend: number
-  readonly executedWhileSuspended: false
-  readonly reconciled: boolean
-}
+export type CodevalancheDesktopPowerSleepInterruption = DesktopPowerInterruption
 
 type CodevalancheDesktopPowerBridge = {
-  getStatus: () => Promise<CodevalancheDesktopPowerStatusResult>
+  getStatus: () => Promise<unknown>
   publishActivity: (
-    claims: ReadonlyArray<{ kind: CodevalancheDesktopPowerQualifyingKind; workId: string }>,
-  ) => Promise<{ ok: boolean; activeTaskCount?: number; held?: boolean; holdReason?: string }>
-  openWindowsPowerSettings: () => Promise<{ ok: boolean; error?: string; mutatedPowerPlan?: boolean }>
-  onEvent: (callback: (frame: CodevalancheDesktopPowerSleepInterruption) => void) => () => void
+    claims: DesktopPowerPublication["claims"],
+  ) => Promise<unknown>
+  openWindowsPowerSettings: () => Promise<unknown>
+  onEvent: (callback: (frame: unknown) => void) => () => void
 }
 
 function bridge(): CodevalancheDesktopPowerBridge | null {
@@ -81,13 +43,13 @@ export function isCodevalancheDesktopPowerSurfaceAvailable(): boolean {
   return bridge() !== null
 }
 
-export async function readCodevalancheDesktopPowerStatus(): Promise<CodevalancheDesktopPowerStatusResult> {
+export async function readCodevalancheDesktopPowerStatus(): Promise<CodevalancheDesktopPowerStatusAnswer> {
   const power = bridge()
   if (!power) {
     return { ok: false, error: "unavailable", authorityAvailable: false, activeTaskCount: 0 }
   }
   try {
-    return await power.getStatus()
+    return desktopPowerStatus(await power.getStatus())
   } catch {
     return { ok: false, error: "unavailable", authorityAvailable: false, activeTaskCount: 0 }
   }
@@ -99,12 +61,12 @@ export async function readCodevalancheDesktopPowerStatus(): Promise<Codevalanche
  * remember to retract an individual task.
  */
 export async function publishCodevalancheDesktopPowerActivity(
-  claims: ReadonlyArray<{ kind: CodevalancheDesktopPowerQualifyingKind; workId: string }>,
+  claims: DesktopPowerPublication["claims"],
 ): Promise<{ ok: boolean; activeTaskCount?: number; held?: boolean }> {
   const power = bridge()
   if (!power) return { ok: false }
   try {
-    return await power.publishActivity(claims)
+    return desktopPowerPublicationReceipt(await power.publishActivity(claims))
   } catch {
     return { ok: false }
   }
@@ -117,7 +79,7 @@ export async function openCodevalancheDesktopWindowsPowerSettings(): Promise<{
   const power = bridge()
   if (!power) return { ok: false, error: "unavailable" }
   try {
-    return await power.openWindowsPowerSettings()
+    return readDesktopPowerSettings(await power.openWindowsPowerSettings()) ?? { ok: false, error: "open_failed" }
   } catch {
     return { ok: false, error: "open_failed" }
   }
@@ -129,7 +91,9 @@ export function subscribeCodevalancheDesktopPowerEvents(
   const power = bridge()
   if (!power) return () => {}
   try {
-    return power.onEvent(callback)
+    return subscribeDesktopPower(power, event => {
+      if (event.type === "sleepInterruption") callback(event)
+    })
   } catch {
     return () => {}
   }

@@ -26,6 +26,8 @@ test("the Activity panel opens the last conversation chosen, however slow the se
     import React from 'react'
     import {createRoot} from 'react-dom/client'
     import {CodevalancheStudioActivityInbox} from '@/app/studio/_components/CodevalancheStudioActivityInbox'
+    import {registerStudioMixProtection} from '@/app/studio/_components/codevalancheStudioMixProtection.ts'
+    registerStudioMixProtection(()=>window.unfinished?'Discard edits?':null,()=>true)
     const log=[],waiting=[]
     window.proof={log,release:status=>waiting.splice(0).forEach(answer=>answer(status))}
     window.answer=(url,init)=>{
@@ -59,5 +61,8 @@ test("the Activity panel opens the last conversation chosen, however slow the se
     assert.deepEqual(await read(), chosen, `a late ${status} opens nothing again`)
     assert.equal(await page.locator("[data-inbox-conversation]").count(), 2, "nothing is called read before it is seen")
   }
+  await page.evaluate(() => { Object.assign(window, { unfinished: true }); (window as unknown as { proof: { log: string[] } }).proof.log.length = 0 })
+  await page.locator('[data-inbox-conversation="A"]').click()
+  assert.deepEqual(await read(), ["close"], "unfinished work keeps its conversation, and the panel makes room for its question")
   assert.deepEqual(errors, [])
 })

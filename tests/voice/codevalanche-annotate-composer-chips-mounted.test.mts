@@ -4,12 +4,14 @@ import path from "node:path"
 import { createRequire } from "node:module"
 import test from "node:test"
 import ts from "typescript"
+import { buildSync } from "esbuild"
 import { chromium, type Locator, type Page } from "@playwright/test"
 
 import { buildCodevalanchePreviewInspectorOverlayScript, injectCodevalanchePreviewInspectorOverlay } from "../../lib/codevalanche/workspace/workspacePreviewInspector.ts"
 import { formatStudioChatPromptForDisplay } from "../../app/studio/_components/previewAnnotationDisplay.ts"
 // Lot E — E1 (R2 Phase 0): container slices found by name.
 import { sliceSourceFunction } from "../helpers/agentChatContainerSources.mts"
+import { scriptLiteral } from "../_helpers/scriptLiteral.mts"
 
 /**
  * Annotate works like Claude (owner decision 2026-09-25), mounted in headless
@@ -131,6 +133,10 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
     annotateShortcut: "app/studio/_components/codevalancheStudioBrowserAnnotateShortcut.ts",
     realCrop: "lib/codevalanche/workspace/workspacePreviewAnnotationRealCrop.ts",
   })) modules[id] = compile(await fs.readFile(path.join(root, file), "utf8"))
+  // The Files probe is read with the generated contract, which brings the real zod.
+  modules["../../../lib/generated/contracts/workspace-routes/file-snapshot-replies.ts"] = buildSync({
+    entryPoints: [path.join(root, "lib/generated/contracts/workspace-routes/file-snapshot-replies.ts")], bundle: true, format: "cjs", write: false,
+  }).outputFiles[0].text
   modules["./codevalancheStudioAnnotationChipDetails.ts"] = `module.exports=require("chipDetails");`
   // d2b9b0219: a chip opens the shared AnchoredPopover (Radix Popper, covered by its own library tests).
   // Here it is a plain double: the chip stays the child as rendered, a click that the chip did not
@@ -185,7 +191,7 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
   }
   // The envelope's fence id only reads; the page has no node:crypto.
   modules["node:crypto"] = `exports.randomBytes=(size)=>{const bytes=crypto.getRandomValues(new Uint8Array(size));return {toString:()=>Array.from(bytes,(byte)=>byte.toString(16).padStart(2,'0')).join('')}};`
-  for (const [id, target] of Object.entries(aliases)) modules[id] = `module.exports=require(${JSON.stringify(target)});`
+  for (const [id, target] of Object.entries(aliases)) modules[id] = `module.exports=require(${scriptLiteral(target)});`
   modules["@/components/ui/button"] = `const React=require('react');exports.Button=({variant,size,...props})=>React.createElement('button',props);`
   modules["@/components/ui/input"] = `const React=require('react');exports.Input=({variant,...props})=>React.createElement('input',props);`
   modules["@/components/ui/textarea"] = `const React=require('react');exports.Textarea=({variant,...props})=>React.createElement('textarea',props);`
@@ -208,7 +214,7 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
     const {submitAgentChatAnnotatedTurn}=require('turn');
     const {readStudioAnnotatedTurnForDisplay}=require('display');
     const slice=require('slice');
-    const options=${JSON.stringify(options)};
+    const options=${scriptLiteral(options)};
     globalThis.annotationScreenshots=options.screenshots??'always';
     const present=new Set(options.presentFiles??[]);
     const probes=[];
@@ -289,7 +295,7 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
     }
     createRoot(document.getElementById('root')).render(React.createElement(App));
   `)
-  const factories = Object.entries(modules).map(([id, source]) => `${JSON.stringify(id)}:function(module,exports,require,process){\n${source}\n}`).join(",")
+  const factories = Object.entries(modules).map(([id, source]) => `${scriptLiteral(id)}:function(module,exports,require,process){\n${source}\n}`).join(",")
   const pageFailure = page.waitForEvent("pageerror").then((error) => { throw error })
   const ready = page.addScriptTag({ content: `(()=>{const factories={${factories}},cache={};function require(id){if(cache[id])return cache[id].exports;const module={exports:{}};cache[id]=module;if(!factories[id])throw Error('missing '+id);factories[id](module,module.exports,require,{env:{NODE_ENV:'development'}});return module.exports;}require('entry');})();` })
     .then(() => page.waitForFunction(`Boolean(globalThis.harness)`))
@@ -325,7 +331,7 @@ function evidence(overrides: Record<string, unknown> = {}) {
 }
 async function pickNative(page: Page, overrides: Record<string, unknown> = {}, tabId = "tab-a") {
   const frame = { __codevalanchev2PreviewInspector: true, type: "element_selected", evidence: evidence(overrides) }
-  await page.evaluate(`globalThis.harness.emit(${JSON.stringify(tabId)},${JSON.stringify(frame)})`)
+  await page.evaluate(`globalThis.harness.emit(${scriptLiteral(tabId)},${scriptLiteral(frame)})`)
   await settle(page)
 }
 async function pickInPreview(page: Page, overrides: Record<string, unknown> = {}) {
@@ -342,7 +348,7 @@ async function pickInPreview(page: Page, overrides: Record<string, unknown> = {}
     await page.mouse.click(spot.x, spot.y)
   }
   const frame = { __codevalanchev2PreviewInspector: true, type: "element_selected", evidence: evidence({ previewKey: PREVIEW_KEY, pageRoute: "/", selector: "main > h1", tagName: "h1", text: "A little less on your mind.", ...overrides }) }
-  await page.evaluate(`document.getElementById('preview').contentWindow.emit(${JSON.stringify(frame)})`)
+  await page.evaluate(`document.getElementById('preview').contentWindow.emit(${scriptLiteral(frame)})`)
   await settle(page)
 }
 function lastMarkers(state: HarnessState, tabId = "tab-a") {
@@ -393,8 +399,8 @@ test("the chip gets its picture: the page is asked for one crop of that element,
     { requestId: string; pins: Array<{ id: string; selector: string; route?: string }> }
   const chipId = (await read(page)).chips[0]?.id
   assert.deepEqual(capture.pins, [{ id: chipId, selector: "main > button", route: "/pricing" }])
-  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${JSON.stringify(capture.requestId)},pinId:${JSON.stringify(chipId)},dataUrl:'${PNG_1X1}'})`)
-  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${JSON.stringify(capture.requestId)}})`)
+  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${scriptLiteral(capture.requestId)},pinId:${scriptLiteral(chipId)},dataUrl:'${PNG_1X1}'})`)
+  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${scriptLiteral(capture.requestId)}})`)
   await waitForChipPictures(page, 1)
   assert.equal((await read(page)).chips[0]?.image, true)
   const details = await openChipDetails(page)
@@ -408,8 +414,8 @@ test("two chips and the person's words go as ONE turn carrying both; the chips, 
   // Answer both crops, as the page would.
   await page.waitForFunction(`globalThis.harness.read().scripts.filter(entry=>entry.script.includes('"capture_pins"')).length===2`, undefined, { timeout: 5_000 })
   for (const capture of hostMessagesTo(await read(page), "tab-a").filter((message) => message.type === "capture_pins") as Array<{ requestId: string; pins: Array<{ id: string }> }>) {
-    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${JSON.stringify(capture.requestId)},pinId:${JSON.stringify(capture.pins[0].id)},dataUrl:'${PNG_1X1}'})`)
-    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${JSON.stringify(capture.requestId)}})`)
+    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${scriptLiteral(capture.requestId)},pinId:${scriptLiteral(capture.pins[0].id)},dataUrl:'${PNG_1X1}'})`)
+    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${scriptLiteral(capture.requestId)}})`)
   }
   await waitForChipPictures(page, 2)
   assert.deepEqual(lastMarkers(await read(page))?.map((marker) => marker.number), [1, 2])
@@ -474,8 +480,8 @@ async function answerCrop(page: Page) {
   await page.waitForFunction(`globalThis.harness.read().scripts.some(entry=>entry.script.includes('"capture_pins"'))`, undefined, { timeout: 5_000 })
   const capture = hostMessagesTo(await read(page), "tab-a").find((message) => message.type === "capture_pins") as
     { requestId: string; pins: Array<{ id: string }> }
-  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${JSON.stringify(capture.requestId)},pinId:${JSON.stringify(capture.pins[0]!.id)},dataUrl:'${PNG_1X1}'})`)
-  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${JSON.stringify(capture.requestId)}})`)
+  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${scriptLiteral(capture.requestId)},pinId:${scriptLiteral(capture.pins[0]!.id)},dataUrl:'${PNG_1X1}'})`)
+  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${scriptLiteral(capture.requestId)}})`)
   await waitForChipPictures(page, 1)
 }
 
@@ -541,8 +547,8 @@ test("the transcript shows the turn's chips compactly: number, picture, label - 
   await pickNative(page)
   await page.waitForFunction(`globalThis.harness.read().scripts.some(entry=>entry.script.includes('"capture_pins"'))`, undefined, { timeout: 5_000 })
   const capture = hostMessagesTo(await read(page), "tab-a").find((message) => message.type === "capture_pins") as { requestId: string; pins: Array<{ id: string }> }
-  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${JSON.stringify(capture.requestId)},pinId:${JSON.stringify(capture.pins[0].id)},dataUrl:'${PNG_1X1}'})`)
-  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${JSON.stringify(capture.requestId)}})`)
+  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${scriptLiteral(capture.requestId)},pinId:${scriptLiteral(capture.pins[0].id)},dataUrl:'${PNG_1X1}'})`)
+  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${scriptLiteral(capture.requestId)}})`)
   await waitForChipPictures(page, 1)
   await page.getByTestId("composer-input").fill("What font is this?")
   await page.getByTestId("composer-send").click()
@@ -678,7 +684,7 @@ test("the chat message renders a sent turn's chips through the same reader and c
   const container = await fs.readFile(path.join(root, "app/studio/_components/containers/AgentChatContainer.tsx"), "utf8")
   assert.match(container, /<StudioAnnotationChipsContext\.Provider value=\{annotationChips\.sink\}>/)
   const submitEntry = await fs.readFile(path.join(root, "app/studio/_components/containers/agentChatSubmitEntryActions.ts"), "utf8")
-  assert.match(submitEntry, /if \(annotationChips\.chips\.length > 0\) \{\s*return \(outcome = await submitAnnotatedComposerTurn\(/)
+  assert.match(submitEntry, /if \(!spoken && annotationChips\.chips\.length > 0\) \{\s*return \(outcome = await submitAnnotatedComposerTurn\(/)
   const owner = await fs.readFile(path.join(root, "app/studio/_components/containers/agentChatPreviewAnnotationActions.ts"), "utf8")
   assert.match(owner, /annotationChips\.clear\(conversationKey, outcome\.chipIds, outcome\.submission\.accepted \? outcome\.submission\.turnId : undefined, sentKey\)/)
 })
@@ -691,8 +697,8 @@ test("under 'ask' the composer asks in the app - an 'Include pictures' switch - 
     await pickNative(page, overrides)
     await page.waitForFunction(`globalThis.harness.read().scripts.filter(entry=>entry.script.includes('"capture_pins"')).length>${before}`, undefined, { timeout: 5_000 })
     const capture = hostMessagesTo(await read(page), "tab-a").filter((message) => message.type === "capture_pins").at(-1) as { requestId: string; pins: Array<{ id: string }> }
-    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${JSON.stringify(capture.requestId)},pinId:${JSON.stringify(capture.pins[0].id)},dataUrl:'${PNG_1X1}'})`)
-    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${JSON.stringify(capture.requestId)}})`)
+    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${scriptLiteral(capture.requestId)},pinId:${scriptLiteral(capture.pins[0].id)},dataUrl:'${PNG_1X1}'})`)
+    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${scriptLiteral(capture.requestId)}})`)
   }
   await pickWithPicture()
   const toggle = page.getByTestId("codevalanche-composer-annotation-include-pictures")
@@ -722,8 +728,8 @@ test("H-A8: an explicit New task forgets that draft's chips and its 'Include pic
     await pickNative(page, overrides)
     await page.waitForFunction(`globalThis.harness.read().scripts.filter(entry=>entry.script.includes('"capture_pins"')).length>${before}`, undefined, { timeout: 5_000 })
     const capture = hostMessagesTo(await read(page), "tab-a").filter((message) => message.type === "capture_pins").at(-1) as { requestId: string; pins: Array<{ id: string }> }
-    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${JSON.stringify(capture.requestId)},pinId:${JSON.stringify(capture.pins[0].id)},dataUrl:'${PNG_1X1}'})`)
-    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${JSON.stringify(capture.requestId)}})`)
+    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${scriptLiteral(capture.requestId)},pinId:${scriptLiteral(capture.pins[0].id)},dataUrl:'${PNG_1X1}'})`)
+    await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${scriptLiteral(capture.requestId)}})`)
   }
   await pickWithPicture()
   const toggle = page.getByTestId("codevalanche-composer-annotation-include-pictures")
@@ -783,8 +789,8 @@ test("a picture that arrives after a conversation switch lands on its own chip, 
   const capture = hostMessagesTo(await read(page), "tab-a").find((message) => message.type === "capture_pins") as { requestId: string; pins: Array<{ id: string }> }
   await page.evaluate(`globalThis.harness.set({conversation:'conv-b'})`)
   await settle(page)
-  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${JSON.stringify(capture.requestId)},pinId:${JSON.stringify(capture.pins[0].id)},dataUrl:'${PNG_1X1}'})`)
-  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${JSON.stringify(capture.requestId)}})`)
+  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshot',requestId:${scriptLiteral(capture.requestId)},pinId:${scriptLiteral(capture.pins[0].id)},dataUrl:'${PNG_1X1}'})`)
+  await page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'pin_screenshots_done',requestId:${scriptLiteral(capture.requestId)}})`)
   await settle(page)
   assert.deepEqual((await read(page)).chips, [], "the other conversation gets nothing")
   await page.evaluate(`globalThis.harness.set({conversation:'conv-a'})`)
@@ -1077,7 +1083,7 @@ test("only a person's press opens the note: a page that clicks, types and posts 
 test("in a browser tab a pick counts only with the shell's word that a person pressed", async (t) => {
   const page = await mount(t, { screenshots: "never" })
   const frame = { __codevalanchev2PreviewInspector: true, type: "element_selected", evidence: evidence({ pickId: "pick-1" }) }
-  await page.evaluate(`globalThis.harness.emit('tab-a',${JSON.stringify(frame)},false)`)
+  await page.evaluate(`globalThis.harness.emit('tab-a',${scriptLiteral(frame)},false)`)
   await settle(page)
   assert.deepEqual((await read(page)).chips, [])
   await pickNative(page, { pickId: "pick-1" })
@@ -1098,7 +1104,7 @@ test("wave 1 and 2 on a real page: the note sits by its element, Shift adds, the
   await noteField(page).waitFor()
   const mark = (await buy.boundingBox())!
   const card = (await page.getByTestId("codevalanche-annotation-note").boundingBox())!
-  assert.ok(Math.abs(card.y - (mark.y + mark.height + 8)) <= 2 && Math.abs(card.x - mark.x) <= 2, `beside the element: ${JSON.stringify([mark, card])}`)
+  assert.ok(Math.abs(card.y - (mark.y + mark.height + 8)) <= 2 && Math.abs(card.x - mark.x) <= 2, `beside the element: ${scriptLiteral([mark, card])}`)
   const tweak = (id: string) => page.getByTestId(`codevalanche-annotation-note-tweak-${id}`).click()
   await tweak("larger")
   await tweak("larger")

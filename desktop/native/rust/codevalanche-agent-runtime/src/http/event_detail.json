@@ -1,0 +1,160 @@
+{
+  "method": "GET",
+  "path": "/api/codevalanche-desktop/agent/runs/{runId}/events/detail",
+  "action": "agent.run",
+  "querySchema": {
+    "type": "object",
+    "properties": {
+      "pageVersion": {
+        "const": 1
+      },
+      "seq": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "journalLogId": {
+        "type": "string",
+        "maxLength": 512
+      }
+    },
+    "required": [
+      "pageVersion",
+      "seq",
+      "offset"
+    ]
+  },
+  "response": {
+    "type": "object",
+    "properties": {
+      "requestId": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "runId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "detail": {
+        "type": "object",
+        "properties": {
+          "v": {
+            "const": 1
+          },
+          "ref": {
+            "type": "object",
+            "properties": {
+              "journalLogId": {
+                "type": "string"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "seq": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "runId",
+              "seq"
+            ]
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          },
+          "totalBytes": {
+            "type": "integer"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "encoding": {
+            "const": "base64"
+          },
+          "chunk": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "v",
+          "ref",
+          "offset",
+          "nextOffset",
+          "totalBytes",
+          "complete",
+          "sha256",
+          "encoding",
+          "chunk"
+        ]
+      },
+      "error": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ok"
+    ]
+  },
+  "policy": {
+    "values": {
+      "successStatus": 200
+    },
+    "errors": [
+      "page_version_required",
+      "page_version_unsupported",
+      "detail_seq_invalid",
+      "detail_offset_invalid",
+      "detail_journal_log_id_invalid",
+      "run_not_found",
+      "invalid_codevalanche_agent_event_log",
+      "event_not_found",
+      "detail_identity_mismatch",
+      "detail_identity_too_long",
+      "run_id_invalid",
+      "codevalanche_agent_run_workspace_not_authorized"
+    ],
+    "limits": {
+      "id": {
+        "unit": "unicodeScalars",
+        "value": 512
+      },
+      "sequence": {
+        "unit": "sequence",
+        "value": 9007199254740991
+      },
+      "offset": {
+        "unit": "bytes",
+        "value": 9007199254740991
+      },
+      "chunk": {
+        "unit": "bytes",
+        "value": 262144
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": 35000,
+        "unit": "ms"
+      }
+    }
+  }
+}

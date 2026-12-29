@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use std::sync::OnceLock;
 #[path = "manifest_schema.rs"]
 mod compiled;
-fn schema() -> &'static Value {
+pub(crate) fn schema() -> &'static Value {
     static SCHEMA: OnceLock<Value> = OnceLock::new();
     SCHEMA.get_or_init(|| serde_json::from_str(compiled::SCHEMA).expect("captured manifest schema"))
 }
@@ -45,7 +45,5 @@ pub(crate) fn parse(raw: &Value) -> ProjectsResult<Value> {
         .map_err(|error| ProjectsError::new(500, "invalid_workspace_manifest", error.message))
 }
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-}
+#[path = "workspace_zod_baseline_tests.rs"]
+mod tests;

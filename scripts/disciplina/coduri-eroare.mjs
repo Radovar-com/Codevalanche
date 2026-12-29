@@ -25,6 +25,7 @@ import { randuriFaraTeste } from './texte-rust.mjs'
 
 const aici = path.dirname(fileURLToPath(import.meta.url))
 export const FISIER_LISTA = path.join(aici, 'coduri-eroare-lista.json')
+export const FISIER_AGENT = path.join(aici, 'coduri-eroare-agent.json')
 const REPO_LISTA = path.resolve(aici, '../..')
 const CALE_LISTA = 'scripts/disciplina/coduri-eroare-lista.json'
 // Inventarul a fost recalibrat când scanarea a început să continue după blocurile de test.
@@ -33,6 +34,7 @@ const limiteCoduri = coduri => numara(coduri.map(cod => JSON.stringify(cod)))
 
 const IN_RASPUNS = /"error"\s*:\s*"([a-z][a-z0-9_]{3,})"/g
 const IN_CONSTRUCTOR = /\b[1-5]\d\d,\s*"([a-z][a-z0-9_]{3,})",\s*"[A-Z]/g
+const DE_TEST_IN_INTERFATA = /\.test\.|(?:^|\/)__tests__\//
 const FISIER_DE_TEST = /(?:^|\/)(?:tests?|benches|examples|fixtures?)\/|_tests\/|_tests?\.rs$|(?:^|\/)tests?\.rs$/
 
 /** Codurile de eroare dintr-un fișier Rust; blocurile de test sunt sărite, ce e scris după ele se numără. */
@@ -61,6 +63,29 @@ export function inventar(fisiere) {
   return coduri
 }
 
+/** Codurile care pleacă numai spre agent. Un al treilea cere acordul maintainerului și o schimbare aici. */
+const NUMAI_PENTRU_AGENT = ['preview_tool_failed', 'wake_tool_unavailable']
+
+/**
+ * Lista codurilor numai pentru agent, verificată: exact cele două, fiecare cu motiv, necunoscute de
+ * interfață și scrise numai în fișierele numite. `fisiere`: [cale, text] din Rust de producție.
+ */
+export function problemeAgent(lista, fisiere, cunoscute) {
+  const probleme = []
+  const coduri = lista?.coduri ?? {}
+  for (const cod of new Set([...NUMAI_PENTRU_AGENT, ...Object.keys(coduri)])) {
+    const rand = coduri[cod]
+    if (!NUMAI_PENTRU_AGENT.includes(cod)) { probleme.push(`${cod} nu are voie pe lista codurilor numai pentru agent`); continue }
+    if (!rand?.motiv?.trim() || !rand.fisiere?.length) { probleme.push(`${cod} nu are motiv sau fișiere`); continue }
+    if (cunoscute.has(cod)) probleme.push(`${cod} a ajuns în interfață; nu mai e numai pentru agent`)
+    const literal = JSON.stringify(cod)
+    const unde = fisiere.filter(([, text]) => [...randuriFaraTeste(text)].some(linie => linie.includes(literal))).map(([cale]) => cale)
+    for (const cale of unde) if (!rand.fisiere.includes(cale)) probleme.push(`${cod} apare și în ${cale}, unde poate ajunge la om`)
+    for (const cale of rand.fisiere) if (!unde.includes(cale)) probleme.push(`${cod} nu mai apare în ${cale}; scoateți rândul`)
+  }
+  return probleme
+}
+
 /** Ce e nou față de listă (oprește) și ce a ieșit de pe ea (lista se poate scurta). */
 export function compara(necunoscute, lista) {
   const peLista = new Set(lista)
@@ -70,12 +95,12 @@ export function compara(necunoscute, lista) {
 
 function masoara(repo, rev) {
   const git = (argv, opts = {}) => execFileSync('git', argv, { cwd: repo, maxBuffer: 1 << 30, ...opts })
-  const cai = (rev ? git(['ls-tree', '-r', '--name-only', '-z', rev, '--', 'desktop']) : git(['ls-files', '-z', '--', 'desktop'])).toString('utf8').split('\0').filter(c => c.endsWith('.rs') && !FISIER_DE_TEST.test(c))
-  let fisiere
-  if (!rev) fisiere = cai.filter(c => existsSync(path.join(repo, c))).map(c => [c, readFileSync(path.join(repo, c), 'utf8')])
-  else {
+  /** [cale, text] pentru fișierele urmărite sub `radacini`, din arborele de lucru sau din `rev`. */
+  const citeste = (radacini, pastreaza) => {
+    const cai = (rev ? git(['ls-tree', '-r', '--name-only', '-z', rev, '--', ...radacini]) : git(['ls-files', '-z', '--', ...radacini])).toString('utf8').split('\0').filter(c => c && pastreaza(c))
+    if (!rev) return cai.filter(c => existsSync(path.join(repo, c))).map(c => [c, readFileSync(path.join(repo, c), 'utf8')])
     const out = git(['cat-file', '--batch'], { input: cai.map(c => `${rev}:${c}`).join('\n') + '\n' })
-    fisiere = []
+    const fisiere = []
     let pos = 0
     for (const cale of cai) {
       const capat = out.indexOf(10, pos)
@@ -83,17 +108,17 @@ function masoara(repo, rev) {
       fisiere.push([cale, out.subarray(capat + 1, capat + 1 + marime).toString('utf8')])
       pos = capat + 1 + marime + 1
     }
+    return fisiere
   }
-  const coduri = inventar(fisiere)
-  // Un singur git grep pentru toate codurile: care apar ca literal în interfață.
+  const rust = citeste(['desktop'], c => c.endsWith('.rs') && !FISIER_DE_TEST.test(c))
+  const coduri = inventar(rust)
+  // Fiecare cuvânt din interfață, o singură trecere: care coduri apar acolo.
   const cunoscute = new Set()
-  const toate = [...coduri.keys()]
-  for (let i = 0; i < toate.length; i += 400) {
-    const felie = toate.slice(i, i + 400)
-    const r = git(['grep', '-I', '-h', '-o', '-w', '-F', ...felie.flatMap(cod => ['-e', cod]), ...(rev ? [rev] : []), '--', 'app', 'components', 'lib', ':!**/*.test.*', ':!**/__tests__/**'], { stdio: ['pipe', 'pipe', 'ignore'] }).toString('utf8')
-    for (const cod of r.split('\n')) if (cod) cunoscute.add(cod)
+  for (const [, text] of citeste(['app', 'components', 'lib'], c => !DE_TEST_IN_INTERFATA.test(c))) {
+    if (text.includes('\0')) continue
+    for (const [cuvant] of text.matchAll(/\w+/g)) if (coduri.has(cuvant)) cunoscute.add(cuvant)
   }
-  return { coduri, cunoscute }
+  return { coduri, cunoscute, fisiere: rust }
 }
 
 function main(argv) {
@@ -112,12 +137,14 @@ function main(argv) {
   }
   let masurat
   try { masurat = masoara(repo, opt('rev')) } catch (cauza) {
-    // git grep iese cu 1 când nu găsește nimic; orice altă eroare înseamnă că măsurătoarea nu s-a făcut.
-    if (cauza.status !== 1) { console.error(`OPRIT: codurile nu au putut fi numărate: ${String(cauza.message).split('\n')[0]}`); return 1 }
-    throw cauza
+    console.error(`OPRIT: codurile nu au putut fi numărate: ${String(cauza.message).split('\n')[0]}`)
+    return 1
   }
-  const { coduri, cunoscute } = masurat
-  const necunoscute = [...coduri.keys()].filter(cod => !cunoscute.has(cod)).sort()
+  const { coduri, cunoscute, fisiere } = masurat
+  const probleme = problemeAgent(existsSync(FISIER_AGENT) ? JSON.parse(readFileSync(FISIER_AGENT, 'utf8')) : null, fisiere, cunoscute)
+  for (const problema of probleme) console.error(`OPRIT: ${problema}.`)
+  const necunoscute = [...coduri.keys()].filter(cod => !cunoscute.has(cod) && !NUMAI_PENTRU_AGENT.includes(cod)).sort()
+  const pentruAgent = [...coduri.keys()].filter(cod => !cunoscute.has(cod)).length - necunoscute.length
   const { noi, iesite } = compara(necunoscute, lista)
   if (argv.includes('--scrie-lista') && (!noi.length || (argv.includes('--porneste-din-nou') && pornireDinNouPermisa(REPO_LISTA, 'coduri-eroare')))) {
     // Trierea făcută de mână se păstrează: `pentruOm` rămâne submulțimea codurilor care mai sunt pe listă.
@@ -130,13 +157,13 @@ function main(argv) {
     return 0
   }
   const deArs = (document.pentruOm ?? []).filter(cod => necunoscute.includes(cod)).length
-  if (argv.includes('--json')) console.log(JSON.stringify({ total: coduri.size, cunoscute: coduri.size - necunoscute.length, necunoscute: necunoscute.length, pentruOm: deArs, noi, iesite }, null, 1))
+  if (argv.includes('--json')) console.log(JSON.stringify({ total: coduri.size, cunoscute: coduri.size - necunoscute.length - pentruAgent, pentruAgent, necunoscute: necunoscute.length, pentruOm: deArs, noi, iesite }, null, 1))
   else {
     for (const cod of noi) console.error(`OPRIT: cod de eroare nou pe care interfața nu îl cunoaște: ${cod} (${coduri.get(cod)[0]}). Alegeți-i o propoziție în fișierele de limbi, după cod.`)
     if (iesite.length) console.log(`NOTĂ: ${iesite.length} coduri de pe listă sunt acum cunoscute sau au dispărut; scurtați lista cu --scrie-lista.`)
-    console.log(`Coduri de eroare din Rust: ${coduri.size}; cunoscute de interfață: ${coduri.size - necunoscute.length}; necunoscute: ${necunoscute.length}, din care ${deArs} la care omul poate face ceva; noi: ${noi.length}.`)
+    console.log(`Coduri de eroare din Rust: ${coduri.size}; cunoscute de interfață: ${coduri.size - necunoscute.length - pentruAgent}; numai pentru agent: ${pentruAgent}; necunoscute: ${necunoscute.length}, din care ${deArs} la care omul poate face ceva; noi: ${noi.length}.`)
   }
-  return noi.length ? 1 : 0
+  return noi.length || probleme.length ? 1 : 0
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2))

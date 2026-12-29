@@ -1,5 +1,7 @@
 "use client"
 
+import { isRecord } from "../../lib/isRecord.ts"
+import { readWebDisplayOptions } from "../account/webDisplayOptions.ts"
 import { CodevalancheWelcomeView } from "./CodevalancheWelcomeView"
 import { CodevalancheAccountWorkNotice } from "@/app/studio/_components/CodevalancheAccountWorkNotice"
 import { CodevalancheStudioError } from "../studio/_components/codevalancheStudioErrors.ts"
@@ -23,32 +25,13 @@ import {
 import { setCodevalancheWelcomeScreenSettled, setCodevalancheWelcomeScreenShown } from "@/lib/codevalanche/session/codevalancheWelcomeScreenVisibility.ts"
 import { markCodevalancheStudioDocumentLeaving, reportCodevalancheStudioAwaitingChoice } from "@/app/studio/_components/codevalancheStudioPageHeartbeatModel.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
+import { readGuestAdmitted } from "../../lib/generated/contracts/session-display.ts"
 import { codevalancheRoutePath } from "../../lib/generated/contracts/workspace-routes/index.ts"
 
-type CodevalancheAccountAuthMode = "signin" | "signup" | "google" | "apple" | "github"
+import { isAccountState, type AccountState } from "../../lib/generated/contracts/account-state-view.ts"
+import type { EntryMode as CodevalancheAccountAuthMode } from "../../lib/generated/contracts/entry-modes.ts"
 type CodevalancheAccountBroker = "google" | "apple" | "github"
-type CodevalancheAccountCapabilities = {
-  accounts: "configured" | "disabled" | "misconfigured"
-  signup: boolean
-  google: boolean
-  apple?: boolean
-  github?: boolean
-  localFallback?: boolean
-}
-type CodevalancheAccountAuthState = {
-  phase:
-    | "idle"
-    | "restoring"
-    | "waiting_browser"
-    | "exchanging"
-    | "admitting"
-    | "success"
-    | "error"
-  mode?: string | null
-  errorCode?: string | null
-  capabilities?: CodevalancheAccountCapabilities
-}
-type CodevalancheAccountAuthResult = { ok?: boolean; state?: CodevalancheAccountAuthState; error?: string }
+type CodevalancheAccountAuthResult = { ok?: boolean; state?: AccountState; error?: string }
 type CodevalancheWebAccountCapabilities = {
   enabledBrokers: CodevalancheAccountBroker[]
   signup: boolean
@@ -60,7 +43,7 @@ type CodevalancheAccountAuthBridge = {
   cancel: () => Promise<CodevalancheAccountAuthResult>
   skip?: () => Promise<CodevalancheAccountAuthResult>
   getState: () => Promise<CodevalancheAccountAuthResult>
-  onState: (callback: (state: CodevalancheAccountAuthState) => void) => () => void
+  onState: (callback: (state: AccountState) => void) => () => void
 }
 type CodevalancheDesktopAccountBridge = { codevalancheDesktop?: { accountAuth?: CodevalancheAccountAuthBridge } }
 
@@ -71,12 +54,8 @@ type CodevalancheDesktopAccountBridge = { codevalancheDesktop?: { accountAuth?: 
  * chosen Guest — and the two have to name the same reason with the same words.
  */
 const CODEVALANCHE_ACCOUNT_CHOICE_KEY = "codevalanche-account-choice"
-const WEB_AUTH_ROUTES: Record<CodevalancheAccountAuthMode, string> = {
-  signin: `${codevalancheRoutePath("/api/codevalanche/auth/web/start")}?mode=signin`,
-  signup: `${codevalancheRoutePath("/api/codevalanche/auth/web/start")}?mode=signup`,
-  google: `${codevalancheRoutePath("/api/codevalanche/auth/web/start")}?mode=google`,
-  apple: `${codevalancheRoutePath("/api/codevalanche/auth/web/start")}?mode=apple`,
-  github: `${codevalancheRoutePath("/api/codevalanche/auth/web/start")}?mode=github`,
+function webAuthRoute(mode: CodevalancheAccountAuthMode): string {
+  return codevalancheRoutePath("/api/codevalanche/auth/web/start") + "?mode=" + mode
 }
 
 /**
@@ -95,14 +74,6 @@ function reloadStreakStorage(): Storage | null {
   }
 }
 
-function isCodevalancheAccountAuthState(value: unknown): value is CodevalancheAccountAuthState {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false
-  // `restoring` belongs here or the boot's own in-flight frame is read as an
-  // unrecognised state and turned into a generic error on the welcome screen.
-  return ["idle", "restoring", "waiting_browser", "exchanging", "admitting", "success", "error"]
-    .includes((value as { phase?: unknown }).phase as string)
-}
-
 /**
  * `overSession` (owner, 11 Oct 2026 — B2): the packaged shell re-mints the
  * local Guest session the moment an account signs out, so the Studio chrome
@@ -116,7 +87,7 @@ export function LoginModal({ overSession = false }: { readonly overSession?: boo
   const { t: studioT } = useCodevalancheStudioLocalization()
   const { session, isLoading, status: sessionStatus } = useCodevalancheSession()
   const searchParams = useSearchParams()
-  const [authState, setAuthState] = useState<CodevalancheAccountAuthState>({ phase: "idle" })
+  const [authState, setAuthState] = useState<AccountState>({ phase: "idle" })
   const [webCapabilities, setWebCapabilities] = useState<CodevalancheWebAccountCapabilities | null>(null)
   const [localError, setLocalError] = useState<CodevalancheStudioLocaleKey | null>(null)
   const [accountChoiceLoaded, setAccountChoiceLoaded] = useState(false)
@@ -159,7 +130,7 @@ export function LoginModal({ overSession = false }: { readonly overSession?: boo
   // Whether THIS document watched an auth flow progress (see `busy` below).
   const flowSeenRef = useRef(false)
   const applyAuthState = useCallback((state: unknown, snapshot = false): boolean => {
-    if (!isCodevalancheAccountAuthState(state)) {
+    if (!isAccountState(state)) {
       setLocalError(describeCodevalancheAccountAuthError(undefined))
       return false
     }
@@ -238,21 +209,20 @@ export function LoginModal({ overSession = false }: { readonly overSession?: boo
         // the body still carries `localFallback`, and that is the one offer
         // that works when no identity provider does. Refusing to read it was
         // what left this screen with nothing to click.
-        const payload = await response.json() as Partial<CodevalancheWebAccountCapabilities>
-        if (!response.ok && payload?.localFallback !== true) {
+        const payload: unknown = await response.json()
+        const localFallback = isRecord(payload) && payload.localFallback === true
+        if (!response.ok && !localFallback) {
           throw new CodevalancheStudioError("web_capabilities_unavailable")
         }
-        return payload
+        return { ...readWebDisplayOptions(payload), localFallback }
       })
       .then((capabilities) => {
-        const enabledBrokers = Array.isArray(capabilities.enabledBrokers)
-          ? capabilities.enabledBrokers.filter((broker): broker is CodevalancheAccountBroker =>
-              broker === "google" || broker === "apple" || broker === "github")
-          : []
+        const enabledBrokers = capabilities.enabledBrokers.filter((broker): broker is CodevalancheAccountBroker =>
+          broker === "google" || broker === "apple" || broker === "github")
         setWebCapabilities({
           enabledBrokers,
-          signup: capabilities.signup === true,
-          localFallback: capabilities.localFallback === true,
+          signup: capabilities.signup,
+          localFallback: capabilities.localFallback,
         })
       })
       .catch((error: unknown) => {
@@ -378,7 +348,7 @@ export function LoginModal({ overSession = false }: { readonly overSession?: boo
     const revision = ++authRevisionRef.current
     setLocalError(null)
     if (!nativeConfigured) {
-      window.location.assign(WEB_AUTH_ROUTES[mode])
+      window.location.assign(webAuthRoute(mode))
       return
     }
     try {
@@ -424,7 +394,7 @@ export function LoginModal({ overSession = false }: { readonly overSession?: boo
           credentials: "same-origin",
           cache: "no-store",
         })
-        if (!response.ok || (await response.json().catch(() => null))?.ok !== true) {
+        if (!response.ok || readGuestAdmitted(await response.json().catch(() => null))?.ok !== true) {
           setLocalError("studio.account.error.skipUnavailable")
           return
         }

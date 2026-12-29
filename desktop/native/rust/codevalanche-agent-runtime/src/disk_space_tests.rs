@@ -2,6 +2,7 @@
 //! sizes and deletes nothing; "Delete" on a row frees only what that row
 //! names, and never the live journal or its archive.
 use super::*;
+use serde_json::Value;
 use codevalanche_fs_journal::turn::TurnStore;
 
 fn write(path: &Path, bytes: &[u8]) {
@@ -63,7 +64,7 @@ fn n10_h2_07_measuring_deletes_nothing_and_each_row_frees_only_its_own() {
     write(&busy.join("f"), &[1; 300]);
     let checkouts = [Checkout { path: settled.clone(), settled: true }, Checkout { path: busy.clone(), settled: false }];
 
-    let measured = measure(&p.profile, &checkouts);
+    let measured = serde_json::to_value(measure(&p.profile, &checkouts)).unwrap();
     assert!(row(&measured, "undo")["bytes"].as_u64().unwrap() > 0);
     assert!(row(&measured, "undo")["reclaimableBytes"].as_u64().unwrap() >= 2 * 128 * 1024, "{measured}");
     let journals = row(&measured, "journals");
@@ -96,7 +97,7 @@ fn n10_h2_07_measuring_deletes_nothing_and_each_row_frees_only_its_own() {
     let left: Vec<_> = TurnStore::open(&p.work, &p.profile).unwrap().list().unwrap().into_iter().map(|t| t.id).collect();
     assert_eq!(left, vec!["t3"]);
     // Nothing more to free; the working copies go through Missions only.
-    let again = measure(&p.profile, &[]);
+    let again = serde_json::to_value(measure(&p.profile, &[])).unwrap();
     assert_eq!(row(&again, "undo")["reclaimableBytes"], 0);
     assert_eq!(row(&again, "journals")["reclaimableBytes"], 0);
     assert!(clear(&p.profile, "worktrees").is_none());

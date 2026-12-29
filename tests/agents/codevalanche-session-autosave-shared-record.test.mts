@@ -1,18 +1,16 @@
 /**
- * The autosave hook over the real snapshot store, with several windows (or a
+ * The autosave hook over the engine's rules for the saved record, with several windows (or a
  * window and its own previous page) sharing one durable record. Only React
  * scheduling and the HTTP hop are substituted.
  */
 import assert from "node:assert/strict"
-import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
 import test from "node:test"
 
 import { CODEVALANCHE_SESSION_AUTOSAVE_COALESCE_MS } from "../../lib/codevalanche/recovery/sessionAutosaveCoordinator.ts"
-import { createCodevalancheSessionSnapshotStore, type CodevalancheSessionSnapshotSave, type CodevalancheSessionTakeOver } from "../../lib/codevalanche/recovery/sessionSnapshotStore.ts"
+import type { CodevalancheSessionSnapshotSave, CodevalancheSessionTakeOver } from "../../lib/codevalanche/recovery/sessionSnapshotStore.ts"
 import { buildCodevalancheSessionSaveIndicatorView } from "../../lib/codevalanche/recovery/sessionRecoveryViewModel.ts"
 import type { CodevalancheSessionSnapshot } from "../../lib/codevalanche/recovery/sessionSnapshotContract.ts"
+import { sessionRecordAsTheEngineKeepsIt } from "../_helpers/sessionRecordAsTheEngineKeepsIt.mts"
 import { createHookHost, deferred, loadWholeModule } from "../_helpers/repair-r13/searchReplaceHookHarness.mts"
 
 type Put = { snapshot: CodevalancheSessionSnapshot; takeOver?: CodevalancheSessionTakeOver; keepalive: boolean }
@@ -22,9 +20,7 @@ type Route = (put: Put, save: () => Answer) => Answer | Response | Promise<Answe
 const settle = async () => { for (let turn = 0; turn < 5; turn += 1) await new Promise((resolve) => setImmediate(resolve)) }
 
 function sharedRecord(t: test.TestContext) {
-  const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), "codevalanche-shared-record-"))
-  const store = createCodevalancheSessionSnapshotStore({ rootDir })
-  t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }))
+  const store = sessionRecordAsTheEngineKeepsIt()
   const puts: Put[] = []
   const held = new Set<string>()
   const local = new Map<string,string>()

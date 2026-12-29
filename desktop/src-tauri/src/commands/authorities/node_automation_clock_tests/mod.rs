@@ -1,6 +1,4 @@
-//! The native automation clock and its Node handoff, moved here from the
-//! standalone `tests/rust/astra133-clock` harness once the demand sources it
-//! compiled (proxy, sidecar supervisor) needed the whole shell.
+//! The native automation clock and its Node handoff.
 mod contracts;
 mod handoff;
 mod measure;

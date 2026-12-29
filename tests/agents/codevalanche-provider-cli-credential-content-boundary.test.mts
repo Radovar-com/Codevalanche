@@ -28,7 +28,6 @@
  *      identity.
  */
 import assert from "node:assert/strict"
-import { createHash } from "node:crypto"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
@@ -42,7 +41,6 @@ const PRODUCT_ROOTS = [
   "lib", "app", "components", "hooks",
   "desktop/src-tauri/src", "desktop/src-tauri/crates", "desktop/bridge", "desktop/native",
 ]
-const RETAINED_CLAUDE_ROOT = "compat/motor-node/retained-claude/lib"
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs", ".rs"])
 const SKIPPED_DIRECTORIES = new Set(["node_modules", "target", ".next", "__tests__", "tests", "fixtures", "__fixtures__"])
 
@@ -91,9 +89,7 @@ function sourcesIn(roots: readonly string[]): Map<string, string> {
   return sources
 }
 
-const PRODUCT_SOURCES = sourcesIn(PRODUCT_ROOTS)
-const RETAINED_CLAUDE_SOURCES = sourcesIn([RETAINED_CLAUDE_ROOT])
-const SOURCES = new Map([...PRODUCT_SOURCES, ...RETAINED_CLAUDE_SOURCES])
+const SOURCES = sourcesIn(PRODUCT_ROOTS)
 
 // The Claude usage probe was retired with the Node routes; the detectors are proven on a synthetic file of its name.
 const CLAUDE_USAGE_PROBE = "lib/desktop/limits/codevalancheDesktopClaudeRateLimitsProbe.ts"
@@ -109,18 +105,11 @@ const FORBIDDEN: ReadonlyArray<{ readonly pattern: RegExp; readonly why: string 
 
 /** Product sources allowed to name an OAuth token field, and why. */
 const TOKEN_FIELD_LEDGER: Readonly<Record<string, string>> = {
-  "lib/agent/codevalancheAgentMcpContracts.ts": "redaction: names token fields only to strip them",
   "lib/desktop/diagnostics/codevalancheDiagnosticsRedaction.ts": "redaction: names token fields only to strip them",
   "lib/observability/logger.ts": "redaction: names token fields only to strip them",
   "desktop/src-tauri/src/logging_privacy.rs": "redaction: names token fields only to strip them",
   "lib/codevalanche/accounts/accountIdentityService.ts": "own account: Codevalanche's own sign-in",
   "desktop/src-tauri/src/commands/authorities/account_auth_backend.rs": "own account: Codevalanche's own sign-in",
-  "lib/desktop/codevalancheDesktopConnectorOAuth.ts": "MCP connector OAuth the user grants Codevalanche itself",
-  "lib/desktop/codevalancheDesktopConnectorService.ts": "MCP connector OAuth the user grants Codevalanche itself",
-  "lib/desktop/codevalancheDesktopCodexCliSanitizedAuth.ts":
-    "cli-credential (APP-16): validates Codex auth.json locally and writes an isolated copy for the official CLI; never sent",
-  "lib/desktop/codevalancheDesktopCodexCliSubscriptionRefresh.ts":
-    "cli-credential (APP-16): checks Codex auth.json can be renewed by the official CLI; never sent",
   // Reviewed 2026-11-07: the Rust owners that took these jobs over from Node
   // (FN-2 accounts, FN-7 auth, L9 routes). Each was read for where the token
   // goes; none calls a network API with a CLI's token.
@@ -161,50 +150,10 @@ const TOKEN_FIELD_LEDGER: Readonly<Record<string, string>> = {
 }
 
 const TOKEN_FIELD = /\b(access_token|refresh_token|id_token)\b/u
-const REVIEWED_CITATION_FILE = "lib/desktop/codevalancheDesktopConnectorCatalog.ts"
-// Reviewed immutable PR130 bytes: a later catalog edit requires a new review,
-// even if it tries to reuse a citation as an indirectly computed token key.
-const REVIEWED_CITATION_FILE_SHA256 = "028e5188a741e976d8855d30248a3f34447c2a6adc5eec77eb92195a60f6f7bc"
-const REVIEWED_CITATIONS: Readonly<Record<string, number>> = {
-  // Notion and Cloudflare discovery citations, respectively. Each is one
-  // literal occurrence, not a permission for the file or any evidence array.
-  "6b6915503f2e091a4129871b943c5f0dee3b123d62018d05e1e8e67c3a117e29": 1,
-  "d661c6e8df134121833c147c10e14c5eccbf3ad1f229b32fa1a85fd7ec78ea1f": 1,
-}
-const sha256 = (text: string) => createHash("sha256").update(text).digest("hex")
-
 function namesOAuthTokenField(text: string, file = "scan.ts"): boolean {
   // Ignore only the reviewed rejection predicate. Any other occurrence still fails.
   if (file === "app/studio/_components/useConnectedServiceConversation.ts") text = text.replace("/\\bBearer\\s+\\S|\\b(?:access_token|token|password|secret|api[_-]?key)\\s*[:=]\\s*\\S/iu.test(text)", "")
-  if (!TOKEN_FIELD.test(text)) return false
-  if (file !== REVIEWED_CITATION_FILE || sha256(text) !== REVIEWED_CITATION_FILE_SHA256) return true
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
-  const citations: Array<{ start: number; end: number }> = []
-  const used: Record<string, number> = {}
-  const visit = (node: ts.Node): void => {
-    // The exact reviewed literals alone are prose. Expressions, templates,
-    // other strings/files, changed context, and extra occurrences stay scanned.
-    if (ts.isStringLiteral(node) && /^https:\/\/\S+/u.test(node.text)
-      && ts.isArrayLiteralExpression(node.parent)
-      && ts.isPropertyAssignment(node.parent.parent)
-      && node.parent.parent.initializer === node.parent
-      && (ts.isIdentifier(node.parent.parent.name) || ts.isStringLiteral(node.parent.parent.name))
-      && node.parent.parent.name.text === "evidence") {
-      const digest = sha256(node.text)
-      if (digest in REVIEWED_CITATIONS) {
-        used[digest] = (used[digest] ?? 0) + 1
-        if (used[digest]! <= REVIEWED_CITATIONS[digest]!) citations.push({ start: node.getStart(source), end: node.end })
-      }
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(source)
-  assert.deepEqual(used, REVIEWED_CITATIONS, "reviewed discovery citations must retain their exact occurrence budgets")
-  let executableText = text
-  for (const { start, end } of citations.reverse()) {
-    executableText = executableText.slice(0, start) + " ".repeat(end - start) + executableText.slice(end)
-  }
-  return TOKEN_FIELD.test(executableText)
+  return TOKEN_FIELD.test(text)
 }
 
 test("connected service redaction can never hide another token field read", () => {
@@ -217,19 +166,8 @@ test("connected service redaction can never hide another token field read", () =
 })
 test("documentary evidence cannot conceal an OAuth token field read", () => {
   const evidence = 'const row = { evidence: ["https://provider.test/discovery: public client, refresh_token, revocation_endpoint"] }'
-  const catalog = SOURCES.get(REVIEWED_CITATION_FILE)!
-  assert.equal(sha256(catalog), REVIEWED_CITATION_FILE_SHA256, "reviewed catalog context must stay immutable")
-  assert.equal(namesOAuthTokenField(catalog, REVIEWED_CITATION_FILE), false, "only the two reviewed citations have a budget")
-  assert.equal(namesOAuthTokenField(catalog, "unreviewed.ts"), true, "copying reviewed text to a new file is not reviewed")
-  assert.equal(namesOAuthTokenField(evidence, REVIEWED_CITATION_FILE), true, "an arbitrary citation has no budget even in the reviewed file")
   const indirectRead = 'const row={evidence:["https://provider.test/refresh_token"]}; const token=credential[row.evidence[0].split("/").pop()]'
   assert.equal(namesOAuthTokenField(indirectRead), true, "unreviewed evidence must not supply an indirect credential key")
-  for (const mutation of [
-    `${catalog}\n${indirectRead}`,
-    `${catalog}\nconst token = credential[qualification.notion.evidence[0].split(", ").at(-2)]`,
-    `${catalog}\nconst extra = { evidence: ["https://mcp.notion.com/.well-known/oauth-authorization-server: registration_endpoint, S256, public client authentication, refresh_token, revocation_endpoint"] }`,
-    catalog.replace("public client authentication, refresh_token", "changed citation, refresh_token"),
-  ]) assert.equal(namesOAuthTokenField(mutation, REVIEWED_CITATION_FILE), true, "changed or extra evidence must be reviewed")
   for (const mutation of [
     `${evidence}; const token = credential.refresh_token`,
     `${evidence}; const token = credential["access_token"]`,
@@ -284,15 +222,7 @@ test("the credential scan excludes only actual inline Rust test modules", () => 
 })
 
 test("the product scan reaches the product (control)", () => {
-  assert.ok(PRODUCT_SOURCES.size > 500, `only ${PRODUCT_SOURCES.size} product sources were found`)
-  assert.ok(PRODUCT_SOURCES.has("lib/desktop/codevalancheDesktopConnectorCatalog.ts"), "connector catalog leaf is scanned")
-})
-
-test("the credential scan reaches both relocated Claude Auth modules (control)", () => {
-  for (const module of ["codevalancheDesktopClaudeCliAuth.ts", "codevalancheDesktopClaudeCliAuthVerification.ts"]) {
-    const file = `${RETAINED_CLAUDE_ROOT}/desktop/${module}`
-    assert.ok(RETAINED_CLAUDE_SOURCES.has(file) && SOURCES.has(file), `${module} is scanned in the retained tree`)
-  }
+  assert.ok(SOURCES.size > 500, `only ${SOURCES.size} product sources were found`)
 })
 
 function forbiddenProviderSources(sources: ReadonlyMap<string, string>): string[] {

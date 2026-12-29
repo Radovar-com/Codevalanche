@@ -277,8 +277,9 @@ pub(super) fn build_with_probe(
     });
     // A passing size check alone cannot certify that a model runs. Only
     // override the unverified first-run offer on a definite load refusal.
+    let starter_id = starter_model_id(&hw, &jobs);
     if records.is_empty() {
-        if let Some(starter) = native_catalog.iter().find(|m| m.model_id == STARTER_ID) {
+        if let Some(starter) = native_catalog.iter().find(|m| m.model_id == starter_id) {
             if let Some(Err(reason)) = load_check(starter.total_size_bytes()) {
                 judgements.insert(starter.model_id.clone(),
                     json!({"verdict":"insufficient","reason":reason}));
@@ -319,9 +320,9 @@ pub(super) fn build_with_probe(
         json!({"modelId":m.model_id,"modelMaximumContextTokens":max,"effectiveContextTokens":effective,"source":if effective.is_some(){"load_plan"}else{"unknown"},"agreesWithRequest":true})
     }).collect::<Vec<_>>();
     let claimed = claimed_with_receipts(ctx, native_catalog.iter().map(|m| m.id.clone()).collect(), &receipts);
-    let browse=storage::read_json(&ctx.user_data.join("codevalanche-local-ai-browse-installs.json")).ok().flatten().filter(|v|v["format"]=="codevalanche-local-ai-browse-installs/v1").and_then(|v|v["installs"].as_array().cloned()).unwrap_or_default().iter().map(|s|json!({"modelId":s["modelId"],"tag":s["tag"],"label":s["displayName"],"repoId":s["repoId"],"quant":s["quant"],"sizeBytes":s["sizeBytes"],"architecture":s["architecture"],"contextLength":s["contextLength"],"licenseId":s["licenseId"],"capabilities":s["capabilities"],"registeredAt":s["registeredAt"]})).collect::<Vec<_>>();
+    let browse=storage::read_json(&ctx.user_data.join("codevalanche-local-ai-browse-installs.json")).ok().flatten().filter(|v|v["format"]=="codevalanche-local-ai-browse-installs/v1").and_then(|v|v["installs"].as_array().cloned()).unwrap_or_default().iter().map(|s|json!({"modelId":s["modelId"],"tag":s["tag"],"label":super::browse::saved_label(s),"repoId":s["repoId"],"quant":s["quant"],"sizeBytes":s["sizeBytes"],"architecture":s["architecture"],"contextLength":s["contextLength"],"licenseId":s["licenseId"],"capabilities":s["capabilities"],"registeredAt":s["registeredAt"]})).collect::<Vec<_>>();
     let body = (
-        json!({"ok":true,"status":status,"jobs":jobs,"availabilityPending":true,"localArtifacts":local_artifacts,"orphanedModelDirectories":orphans::orphans_list(&store,&claimed).iter().map(|o|o.to_json()).collect::<Vec<_>>(),"modelIndex":model_index::load(ctx),"importedInstallations":registry.iter().map(|r|json!({"tag":r.tag,"modelId":r.model_id,"label":r.label,"sizeBytes":r.size_bytes,"architecture":r.architecture,"importedAt":r.provenance.imported_at,"source":r.provenance.source})).collect::<Vec<_>>(),"browseInstalls":browse,"runtimeSettings":runtime_settings,"modelRuntimeSettings":model_settings,"inferenceRuntime":inference(ctx),"registryWriter":{"available":true,"code":null,"message":null},"modelContexts":model_contexts,"hardware":hardware,"firstRun":first_run(&records,&jobs,&judgements),"runtime":runtime,"compatibility":records.iter().map(|r|compatibility(r["tag"].as_str().unwrap_or(""),&runtime,&fp,&json!(judgements))).collect::<Vec<_>>(),"installedLaunch":[],"error":null}),
+        json!({"ok":true,"status":status,"jobs":jobs,"availabilityPending":true,"localArtifacts":local_artifacts,"orphanedModelDirectories":orphans::orphans_list(&store,&claimed).iter().map(|o|o.to_json()).collect::<Vec<_>>(),"modelIndex":model_index::load(ctx),"importedInstallations":registry.iter().map(|r|json!({"tag":r.tag,"modelId":r.model_id,"label":r.label,"sizeBytes":r.size_bytes,"architecture":r.architecture,"importedAt":r.provenance.imported_at,"source":r.provenance.source})).collect::<Vec<_>>(),"browseInstalls":browse,"runtimeSettings":runtime_settings,"modelRuntimeSettings":model_settings,"inferenceRuntime":inference(ctx),"registryWriter":{"available":true,"code":null,"message":null},"modelContexts":model_contexts,"hardware":hardware,"firstRun":first_run(starter_id,&records,&jobs,&judgements),"runtime":runtime,"compatibility":records.iter().map(|r|compatibility(r["tag"].as_str().unwrap_or(""),&runtime,&fp,&json!(judgements))).collect::<Vec<_>>(),"installedLaunch":[],"error":null}),
     );
     let mut body = body.0;
     let Value::Object(usage) = super::store_usage::section(ctx, &store, &claimed) else {
@@ -331,13 +332,32 @@ pub(super) fn build_with_probe(
     Ok(body)
 }
 const STARTER_ID: &str = "creator-local:qwen3.8:27b";
+const SMALL_STARTER_ID: &str = "creator-local:qwen3.5:9b";
+
+/// The one model the first run offers. The large starter is guided at 64 GB of
+/// memory (a PC sold with 64 reports a little less) or a workstation card; any
+/// other computer, or one that could not be measured, is offered the small one.
+/// A starter already being downloaded stays the starter.
+fn starter_model_id(hw: &codevalanche_engine_control::hardware::HardwareProfile, jobs: &[Value]) -> &'static str {
+    let downloading = [STARTER_ID, SMALL_STARTER_ID].into_iter().find(|id| jobs.iter().any(|job| is_starter_download(job, id)));
+    downloading.unwrap_or(if hw.tier() == "workstation" || hw.total_ram_bytes.is_some_and(|ram| ram >= 58 << 30) {
+        STARTER_ID
+    } else {
+        SMALL_STARTER_ID
+    })
+}
+/// An unfinished download of this starter, named by its id or by its tag.
+fn is_starter_download(job: &Value, id: &str) -> bool {
+    job["modelId"].as_str().is_some_and(|model| model == id || Some(model) == id.strip_prefix("creator-local:"))
+        && job["status"].as_str().is_some_and(|s| ["queued", "running", "paused", "failed"].contains(&s))
+}
 
 pub(super) fn first_run(
+    id: &str,
     records: &[Value],
     jobs: &[Value],
     judgements: &BTreeMap<String, Value>,
 ) -> Value {
-    let id = STARTER_ID;
     let declarations = display_catalog();
     let starter = declarations["sections"]
         .as_array()
@@ -376,12 +396,7 @@ pub(super) fn first_run(
             Value::Null,
             Value::Null,
         )
-    } else if let Some(job) = jobs.iter().find(|j| {
-        (j["modelId"] == id || j["modelId"] == "qwen3.8:27b")
-            && j["status"]
-                .as_str()
-                .is_some_and(|s| ["queued", "running", "paused", "failed"].contains(&s))
-    }) {
+    } else if let Some(job) = jobs.iter().find(|job| is_starter_download(job, id)) {
         let completed = job["completedBytes"]
             .as_u64()
             .filter(|n| *n > 0)

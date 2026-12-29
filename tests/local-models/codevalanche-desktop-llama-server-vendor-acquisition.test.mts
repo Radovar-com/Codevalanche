@@ -22,7 +22,7 @@ import { gzipSync } from "node:zlib"
 import {
   CODEVALANCHE_LLAMA_SERVER_DISTRIBUTIONS,
   type CodevalancheLlamaServerDistributionDescriptor,
-} from "../../lib/desktop/codevalancheDesktopLlamaServerDistribution.ts"
+} from "../../tools/runtime-packs/codevalancheDesktopLlamaServerDistribution.ts"
 import {
   CODEVALANCHE_LLAMA_SERVER_VENDOR_ARCHIVE_ENV,
   CODEVALANCHE_LLAMA_SERVER_VENDOR_ZIP_ENV,

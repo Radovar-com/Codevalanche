@@ -1,4 +1,8 @@
 /** Client-safe, context-free workspace path classification. */
+import { normalizeCodevalancheWorkspaceRelativePath } from "./workspaceRelativePathContract.ts"
+
+export { normalizeCodevalancheWorkspaceRelativePath }
+
 const INTERNAL_SEGMENTS = new Set([".git", ".creator", ".codex-run"])
 const CREDENTIAL_DIRECTORY_SEGMENTS = new Set([
   "secrets", "credentials", ".ssh", ".aws", ".azure", ".gnupg",
@@ -21,14 +25,6 @@ const CREDENTIAL_PATH_SEQUENCES = [
   [".kube", "config"],
   [".terraform.d", "credentials.tfrc.json"],
 ] as const
-
-export function normalizeCodevalancheWorkspaceRelativePath(relativePath: string) {
-  // Whitespace is filename data. Trimming it can select a different existing
-  // file; unsupported spellings must be refused by validation, never repaired.
-  let normalized = relativePath.replace(/\\/g, "/").replace(/\/+/g, "/")
-  while (normalized.startsWith("./")) normalized = normalized.slice(2)
-  return normalized
-}
 
 export function isCodevalancheWorkspaceWritablePath(relativePath: string) {
   const normalized = normalizeCodevalancheWorkspaceRelativePath(relativePath)
@@ -59,23 +55,11 @@ export function isCodevalancheWorkspaceCredentialOrInternalPath(relativePath: st
       return !isLast || !ALLOWED_ENV_TEMPLATE_NAMES.has(segment)
     }
     if (CREDENTIAL_FILE_NAMES.has(segment)) return true
-    if (/^(?:secret|secrets|credentials)(?:\.[^/]+)+$/.test(segment)) return true
+    if (/^(?:secret|secrets|credentials)\.[^/]+$/.test(segment)) return true
     if (/^id_(?:rsa|ed25519|ecdsa|dsa)(?:_[^./]+)?$/.test(segment)) return true
     if (/\.tfstate(?:\.backup)?$/.test(segment)) return true
     return /\.(?:pem|key|p12|pfx|p8|jks|keystore)$/.test(segment)
   })
-}
-
-export function isCodevalancheWorkspaceAllowedEnvTemplatePath(relativePath: string) {
-  const filename = normalizeCodevalancheWorkspaceRelativePath(relativePath.trim())
-    .split("/").filter(Boolean).at(-1)?.toLowerCase()
-  return filename !== undefined && ALLOWED_ENV_TEMPLATE_NAMES.has(filename)
-}
-
-export function isCodevalancheWorkspaceInternalStatePath(relativePath: string) {
-  return normalizeCodevalancheWorkspaceRelativePath(relativePath.trim())
-    .split("/").filter(Boolean)
-    .some((segment) => INTERNAL_SEGMENTS.has(segment.toLowerCase()))
 }
 
 /** Conservative outside-run predicate for browser-rendered changed-path lists. */
@@ -93,7 +77,7 @@ function containsSequence(segments: string[], sequence: readonly string[]) {
 
 /** A segment that names the folder above, also as Windows reads it (dots and spaces at the end
  * of a name are dropped). Two dots inside a name, as in `app/[...slug]`, are only a name. */
-export function climbsCodevalancheWorkspacePath(path: string) {
+function climbsCodevalancheWorkspacePath(path: string) {
   return path.split(/[\\/]/u).some((segment) => /^[. ]{2,}$/u.test(segment))
 }
 

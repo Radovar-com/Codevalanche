@@ -1,5 +1,5 @@
 //! FN-3 Gemini route: the credential scope and the session record match the
-//! incumbent's own functions (`scripts/fn3/gemini-sessions-oracle.mts`), and a
+//! incumbent's own functions (the retired gemini-sessions oracle), and a
 //! Gemini CLI turn is planned, resumed and refused through `NativePlans`.
 //! Synthetic homes and a fixture executable only; no CLI or account is touched.
 use super::*;
@@ -144,6 +144,7 @@ fn sources(profile: &Path, home: &Path) -> ShellPlanSources {
         window: Default::default(),
         read_history: false,
         tools: Default::default(),
+        threads_read: Default::default(),
         plugins: None,
     }
 }

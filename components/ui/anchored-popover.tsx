@@ -33,6 +33,7 @@ export function AnchoredPopover({
   side = "top",
   align = "start",
   openOnHover = true,
+  openOnFocus = false,
   open: openProp,
   onOpenChange,
   className,
@@ -45,6 +46,8 @@ export function AnchoredPopover({
   side?: "top" | "bottom" | "left" | "right"
   align?: "start" | "center" | "end"
   openOnHover?: boolean
+  /** A keyboard preview. Down or Enter moves to the first action, Escape goes back. */
+  openOnFocus?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
   className?: string
@@ -53,6 +56,8 @@ export function AnchoredPopover({
   const [ownOpen, setOwnOpen] = React.useState(false)
   const open = openProp ?? ownOpen
   const pinned = React.useRef(false)
+  const focusBack = React.useRef(false)
+  const anchor = React.useRef<HTMLElement | null>(null)
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const panelId = React.useId()
   // The `cv-surface` motion shows the panel only once it is open and marked ready (as the menus and tooltips do).
@@ -85,6 +90,18 @@ export function AnchoredPopover({
           "aria-expanded": open,
           "aria-controls": open ? panelId : undefined,
           "aria-haspopup": "dialog",
+          onFocus: (event: React.FocusEvent<HTMLElement>) => {
+            trigger.onFocus?.(event)
+            if (!openOnFocus) return
+            anchor.current = event.currentTarget
+            if (!focusBack.current && event.currentTarget.matches(":focus-visible")) { clearTimer(); setOpen(true) }
+          },
+          onBlur: (event: React.FocusEvent<HTMLElement>) => {
+            trigger.onBlur?.(event)
+            if (openOnFocus && event.relatedTarget instanceof Node && !document.getElementById(panelId)?.contains(event.relatedTarget)) {
+              clearTimer(); setOpen(false)
+            }
+          },
           onPointerEnter: (event: React.PointerEvent<HTMLElement>) => { trigger.onPointerEnter?.(event); if (event.pointerType !== "touch") hoverIn() },
           onPointerLeave: (event: React.PointerEvent<HTMLElement>) => { trigger.onPointerLeave?.(event); if (event.pointerType !== "touch") hoverOut() },
           onClick: (event: React.MouseEvent<HTMLElement>) => {
@@ -98,6 +115,14 @@ export function AnchoredPopover({
           onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
             trigger.onKeyDown?.(event)
             if (event.defaultPrevented || event.target !== event.currentTarget) return
+            if (openOnFocus && open && (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ")) {
+              event.preventDefault()
+              clearTimer()
+              pinned.current = true
+              const panel = document.getElementById(panelId)
+              ;(panel?.querySelector<HTMLElement>("button:not(:disabled),a[href]") ?? panel)?.focus()
+              return
+            }
             if (event.key === "Escape" && open) { event.preventDefault(); setOpen(false); return }
             if (event.key !== "Enter" && event.key !== " ") return
             event.preventDefault()
@@ -110,19 +135,31 @@ export function AnchoredPopover({
         <Portal>
           <DismissableLayer
             asChild
-            onEscapeKeyDown={() => setOpen(false)}
+            onEscapeKeyDown={() => {
+              clearTimer()
+              setOpen(false)
+              if (openOnFocus && document.getElementById(panelId)?.contains(document.activeElement)) {
+                focusBack.current = true
+                anchor.current?.focus({ preventScroll: true })
+                focusBack.current = false
+              }
+            }}
             onPointerDownOutside={(event) => {
               const target = event.target
               // A press on the trigger itself is the trigger's click, not an outside one.
               if (target instanceof Element && target.closest(`[aria-controls="${panelId}"]`)) { event.preventDefault(); return }
               setOpen(false)
             }}
-            onFocusOutside={(event) => event.preventDefault()}
+            onFocusOutside={(event) => {
+              event.preventDefault()
+              if (openOnFocus && event.target !== anchor.current) setOpen(false)
+            }}
           >
             <PopperContent
               ref={motionRef}
               data-state="open"
               id={panelId}
+              tabIndex={openOnFocus ? -1 : undefined}
               role="dialog"
               aria-label={label}
               side={side}

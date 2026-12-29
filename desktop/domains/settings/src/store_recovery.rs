@@ -1,5 +1,6 @@
+use super::reply::{self, Field};
 use super::{
-    SettingsProjection, SettingsStore, Value, acquire, default_settings, io, json, now_ms,
+    SettingsProjection, SettingsStore, Value, acquire, default_settings, io, now_ms,
     check_document_size, export_settings, persist_document, sync_directory,
 };
 use std::path::{Path, PathBuf};
@@ -22,26 +23,26 @@ impl SettingsStore {
         self.post_lossless(&body, evidence).map(|v| v.to_string())
     }
     fn post_lossless(&self, body: &Value, evidence: &dyn SettingsProjection) -> io::Result<Value> {
-        if body["action"] != "restore_damaged_file" {
-            return Ok(json!({"ok":false,"error":"invalid_codevalanche_desktop_settings_action"}));
+        if body["action"] != reply::RESTORE {
+            return Ok(reply::invalid_action());
         }
         let Some(path) = self.writable_path() else {
             let mut r = self.read_result(evidence, false)?;
-            r["ok"] = json!(false);
-            r["statusCode"] = json!(400);
-            r["error"] = json!("codevalanche_desktop_settings_path_unavailable");
-            r["backupFileName"] = Value::Null;
-            return Ok(r);
+            r.ok = false;
+            r.status = 400;
+            r.error = Some("codevalanche_desktop_settings_path_unavailable".into());
+            r.backup = Some(None);
+            return Ok(r.write());
         };
         let _lock = acquire(&path)?;
         let before = self.load();
         if before.state != "invalid_file" {
             let mut r = self.read_result(evidence, false)?;
-            r["ok"] = json!(false);
-            r["statusCode"] = json!(409);
-            r["error"] = json!("settings_not_damaged");
-            r["backupFileName"] = Value::Null;
-            return Ok(r);
+            r.ok = false;
+            r.status = 409;
+            r.error = Some("settings_not_damaged".into());
+            r.backup = Some(None);
+            return Ok(r.write());
         }
         let defaults = default_settings();
         let backup = replace_damaged_file(&path, &defaults)?;
@@ -53,8 +54,8 @@ impl SettingsStore {
         );
         let mut r = self.read_result(evidence, false)?;
         let name = backup.file_name().ok_or_else(|| io::Error::other("settings_name_unavailable"))?;
-        r["backupFileName"] = json!(name.to_string_lossy());
-        Ok(r)
+        r.backup = Some(Some(name.to_string_lossy().into_owned()));
+        Ok(r.write())
     }
 }
 

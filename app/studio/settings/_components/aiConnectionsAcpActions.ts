@@ -1,6 +1,5 @@
 import type { CodevalancheConfiguredConnection } from "../../../../lib/ai/codevalancheConfiguredConnections.ts"
 import type { CodevalancheAcpManagementRequest } from "../../../../lib/desktop/codevalancheDesktopAcpManagement.ts"
-import { codevalancheAcpAllowedAuthenticationMethods } from "../../../../lib/desktop/codevalancheAcpAuthPolicy.ts"
 import type { AiConnectionsAction, AiConnectionsResult } from "./aiConnectionsUiContracts.ts"
 
 export function buildAiConnectionsAcpActions(entry: CodevalancheConfiguredConnection,
@@ -23,12 +22,8 @@ export function buildAiConnectionsAcpActions(entry: CodevalancheConfiguredConnec
     verificationEffects: ["network"], run: () => operate({ ...target, action: "probe" }),
   })
   if (entry.externalAgent?.canInitialize && entry.stateVector.install.state !== "preparing") {
-    const reported = new Set(entry.externalAgent.authenticationMethods ?? [])
-    const methods = entry.externalAgent.agentId === "dedicated:opencode"
-      ? codevalancheAcpAllowedAuthenticationMethods(entry.externalAgent.agentId, [...reported].map(id => ({ id })))
-      : codevalancheAcpAllowedAuthenticationMethods(entry.externalAgent.agentId)
-    for (const methodId of methods) {
-      if (!reported.has(methodId)) continue
+    // The engine lists only the sign-ins it accepts for this agent.
+    for (const methodId of new Set(entry.externalAgent.authenticationMethods)) {
       actions.push({ id: "authenticate", connectionId: entry.connectionId, applies: "now", input: "none", purpose: "verify",
         label: { key: "settings.aiConnections.signIn" }, run: () => operate({ ...target, action: "authenticate", methodId }) })
     }

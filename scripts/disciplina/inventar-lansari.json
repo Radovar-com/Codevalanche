@@ -39,11 +39,7 @@
   { "fisier": "desktop/src-tauri/src/commands/authorities/install_on_quit_liveness.rs", "apel": "spawn_outliving_owner", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/src-tauri/src/commands/authorities/install_on_quit_liveness.rs:217" },
   { "fisier": "desktop/src-tauri/src/commands/authorities/install_on_quit_liveness.rs", "apel": "spawn_deferred_launch", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/src-tauri/src/commands/authorities/install_on_quit_liveness.rs:203" },
   { "fisier": "desktop/src-tauri/src/window/reopen_after_close.rs", "apel": "spawn_deferred_launch", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/src-tauri/src/window/reopen_after_close.rs:36" },
-  { "fisier": "lib/codevalanche/workspace/git/codevalancheGithubBoundRemoteHelper.ts", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" },
-  { "fisier": "lib/codevalanche/workspace/git/codevalancheSterileGit.ts", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" },
   { "fisier": "lib/desktop/codevalancheDesktopAuthenticodeIdentity.cjs", "apel": "directa", "numar": 2, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" },
-  { "fisier": "lib/desktop/codevalancheDesktopUpdaterVerificationGate.cjs", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" },
-  { "fisier": "lib/desktop/deepseekHarnessExternalAgentProvider.ts", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" },
-  { "fisier": "lib/runtime/processStartIdentity.ts", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" }
+  { "fisier": "lib/desktop/codevalancheDesktopUpdaterVerificationGate.cjs", "apel": "directa", "numar": 1, "categorie": "job-sidecar-node", "dovada": "desktop/src-tauri/src/contained_process.rs:641" }
  ]
 }

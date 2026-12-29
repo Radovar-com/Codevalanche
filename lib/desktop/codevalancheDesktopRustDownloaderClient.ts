@@ -1,4 +1,5 @@
 import { getEnvironment } from '../config/environment.ts'
+import { isRecord } from "../isRecord.ts"
 import { codevalancheDesktopPlatform } from "./codevalancheDesktopPlatform.ts"
 /**
  * The product's client for the Rust downloader satellite.
@@ -43,6 +44,13 @@ import path from "node:path"
 import type { Readable, Writable } from "node:stream"
 
 import { CODEVALANCHE_DESKTOP_RUST_DOWNLOADER_EXE_ENV } from "./codevalancheDesktopSidecarLaunchEnvironment.ts"
+import {
+  downloadFatalCodes, downloadRefusalCodes, sha512InspectionStates, stagingDispositions, stagingSweepSkipReasons,
+  type DownloadClientMessage, type DownloadRequest, type DownloadSha512Request,
+  type Sha512InspectionState as CodevalancheRustSha512InspectionState,
+  type StagingDisposition as CodevalancheRustDownloadStaging,
+  type StagingSweepSkip as CodevalancheRustStagingSweepSkip, type UpdateStagingSweepRequest,
+} from "../generated/contracts/download-protocol.ts"
 import { DOWNLOAD_PROTOCOL_VERSION } from "../generated/contracts/wire-constants/wire-constants.ts"
 import { buildCodevalancheDesktopNativeChildEnv } from "./codevalancheDesktopNativeChildEnv.ts"
 import {
@@ -50,66 +58,29 @@ import {
   createCodevalancheNativeStdioStderrSink,
 } from "./codevalancheNativeStdioTransport.ts"
 
-type CodevalancheRustDownloadRequestCommon = {
-  readonly url: string
-  readonly expectedSizeBytes: number
-  readonly stagingDir: string
-  readonly destinationPath: string
-}
-
-/** Exactly the two requests the Rust binary accepts. Neither has a digest-free shape. */
-export type CodevalancheRustDownloadRequest = CodevalancheRustDownloadRequestCommon & (
-  | {
-      /** 64 lowercase hex. An empty string is a fatal on the Rust side, by design. */
-      readonly expectedSha256: string
-      readonly expectedSha512?: never
-    }
-  | {
-      /** Padded base64 SHA-512 from electron-builder's update manifest. */
-      readonly expectedSha512: string
-      /** Optional origin entity validator used only when resuming an update. */
-      readonly ifRange?: string
-      readonly expectedSha256?: never
-    }
-)
-
-export type CodevalancheRustSha512StagingRequest = Omit<
-  CodevalancheRustDownloadRequestCommon,
-  "url"
-> & {
-  readonly expectedSha512: string
-}
+/**
+ * Exactly the two transfers the Rust binary accepts, without the protocol version this client adds.
+ * Neither has a digest-free shape: SHA-256 is 64 lowercase hex and an empty string is a fatal on the
+ * Rust side; SHA-512 is the padded base64 of electron-builder's update manifest. `ifRange` is the
+ * optional origin entity validator used only when resuming an update.
+ */
+type CodevalancheRustDownloadRequest =
+  | (Omit<DownloadRequest, "protocolVersion"> & { readonly expectedSha512?: never })
+  | (Omit<DownloadSha512Request, "protocolVersion"> & { readonly expectedSha256?: never })
 
 /**
  * Directory-level eviction of `<userData>/updates`.
  *
- * The clear above addresses ONE job's two paths, so it can never reclaim the
+ * Clearing one job addresses only its two paths, so it can never reclaim the
  * version directory of a candidate the caller no longer holds — which is how
  * the reference profile came to hold 2.27 GB of dead installers for 15 superseded
  * versions (2026-09-10). The enumeration and the recursive removal are the Rust
  * authority's; this request only names the root and the one version to keep.
  */
-export type CodevalancheRustUpdateStagingSweepRequest = {
-  readonly stagingRoot: string
+type CodevalancheRustStagingSweepOptions = Pick<UpdateStagingSweepRequest, "stagingRoot"> & {
   /** Null or absent keeps NOTHING; an up-to-date check wants nothing staged. */
-  readonly keepVersion?: string | null
+  readonly keepVersion?: UpdateStagingSweepRequest["keepVersion"] | null
 }
-
-/** The closed vocabulary of "looked at it and did not remove it". */
-type CodevalancheRustStagingSweepSkipReason =
-  | "not_a_version_name"
-  | "reparse_point"
-  | "not_a_directory"
-  | "outside_staging_root"
-  | "unreadable"
-  | "remove_failed"
-export type CodevalancheRustStagingSweepSkip = {
-  readonly name: string
-  readonly reason: CodevalancheRustStagingSweepSkipReason
-}
-
-type CodevalancheRustDownloadStaging = "absent" | "retained" | "quarantined" | "removed"
-type CodevalancheRustSha512InspectionState = "absent" | "partial" | "published"
 
 /**
  * Exactly one terminal outcome per run, mirroring `DownloaderMessage`:
@@ -121,13 +92,13 @@ type CodevalancheRustSha512InspectionState = "absent" | "partial" | "published"
  *    because "the downloader refused" and "the downloader died" must not be
  *    reported to a user as the same sentence.
  */
-export type CodevalancheRustDownloadOutcome =
+type CodevalancheRustDownloadOutcome =
   | { readonly kind: "published"; readonly path: string; readonly sha256: string; readonly bytes: number; readonly resumed: boolean }
   | { readonly kind: "refused"; readonly code: string; readonly detail: string; readonly staging: CodevalancheRustDownloadStaging }
   | { readonly kind: "fatal"; readonly code: string; readonly detail: string }
   | { readonly kind: "crashed"; readonly exitCode: number | null; readonly detail: string }
 
-export type CodevalancheRustDownloaderOutcome = CodevalancheRustDownloadOutcome
+type CodevalancheRustDownloaderOutcome = CodevalancheRustDownloadOutcome
   | { readonly kind: "inspected"; readonly state: CodevalancheRustSha512InspectionState; readonly bytes: number }
   | { readonly kind: "cleared"; readonly staging: CodevalancheRustDownloadStaging }
   | {
@@ -137,61 +108,14 @@ export type CodevalancheRustDownloaderOutcome = CodevalancheRustDownloadOutcome
       readonly skippedEntries: readonly CodevalancheRustStagingSweepSkip[]
     }
 export type CodevalancheRustTransferOutcome = CodevalancheRustDownloadOutcome
-export type CodevalancheRustInspectOutcome = Exclude<
-  CodevalancheRustDownloaderOutcome,
-  { readonly kind: "published" } | { readonly kind: "cleared" } | { readonly kind: "swept" }
->
-export type CodevalancheRustClearOutcome = Exclude<
-  CodevalancheRustDownloaderOutcome,
-  { readonly kind: "published" } | { readonly kind: "inspected" } | { readonly kind: "swept" }
->
 export type CodevalancheRustSweepOutcome = Exclude<
   CodevalancheRustDownloaderOutcome,
   { readonly kind: "published" } | { readonly kind: "inspected" } | { readonly kind: "cleared" }
 >
 
-const CODEVALANCHE_RUST_DOWNLOAD_REFUSAL_CODES = new Set([
-  "truncated_transfer",
-  "digest_mismatch",
-  "oversize_body",
-  "size_declaration_mismatch",
-  "range_not_satisfied",
-  "content_range_invalid",
-  "staging_artifact_invalid",
-  "destination_occupied",
-  "unsupported_encoding",
-  "http_status_unexpected",
-  "transport_failed",
-  "publish_failed",
-  "storage_failed",
-])
-
-const CODEVALANCHE_RUST_DOWNLOAD_FATAL_CODES = new Set([
-  "protocol_version_unsupported",
-  "request_malformed",
-  "digest_missing",
-  "digest_malformed",
-  "expected_size_invalid",
-  "scheme_unsupported",
-  "frame_too_large",
-  "handshake_required",
-])
-
-const CODEVALANCHE_RUST_STAGING_SWEEP_SKIP_REASONS = new Set<string>([
-  "not_a_version_name",
-  "reparse_point",
-  "not_a_directory",
-  "outside_staging_root",
-  "unreadable",
-  "remove_failed",
-])
-
-const CODEVALANCHE_RUST_DOWNLOAD_STAGING = new Set<CodevalancheRustDownloadStaging>([
-  "absent",
-  "retained",
-  "quarantined",
-  "removed",
-])
+/** The code or word itself when the downloader's own list has it. */
+const listed = <Word extends string>(words: readonly Word[], value: unknown): Word | undefined =>
+  words.find(word => word === value)
 
 /**
  * Reads the Rust wire's terminal frame into the product outcome vocabulary.
@@ -220,43 +144,29 @@ export function readCodevalancheRustDownloadOutcome(value: unknown): Codevalanch
   }
 
   if (frame.type === "refused") {
-    if (!hasExactKeys(frame, ["type", "code", "detail", "staging"]) ||
-      typeof frame.code !== "string" || !CODEVALANCHE_RUST_DOWNLOAD_REFUSAL_CODES.has(frame.code) ||
-      typeof frame.detail !== "string" ||
-      typeof frame.staging !== "string" ||
-      !CODEVALANCHE_RUST_DOWNLOAD_STAGING.has(frame.staging as CodevalancheRustDownloadStaging)) return null
-    return {
-      kind: "refused",
-      code: frame.code,
-      detail: frame.detail,
-      staging: frame.staging as CodevalancheRustDownloadStaging,
-    }
+    const code = listed(downloadRefusalCodes, frame.code), staging = listed(stagingDispositions, frame.staging)
+    if (!hasExactKeys(frame, ["type", "code", "detail", "staging"]) || !code || !staging ||
+      typeof frame.detail !== "string") return null
+    return { kind: "refused", code, detail: frame.detail, staging }
   }
 
   if (frame.type === "fatal") {
-    if (!hasExactKeys(frame, ["type", "code", "detail"]) ||
-      typeof frame.code !== "string" || !CODEVALANCHE_RUST_DOWNLOAD_FATAL_CODES.has(frame.code) ||
-      typeof frame.detail !== "string") return null
-    return { kind: "fatal", code: frame.code, detail: frame.detail }
+    const code = listed(downloadFatalCodes, frame.code)
+    if (!hasExactKeys(frame, ["type", "code", "detail"]) || !code || typeof frame.detail !== "string") return null
+    return { kind: "fatal", code, detail: frame.detail }
   }
 
   if (frame.type === "inspected") {
-    if (!hasExactKeys(frame, ["type", "state", "bytes"]) ||
-      typeof frame.state !== "string" ||
-      !["absent", "partial", "published"].includes(frame.state) ||
+    const state = listed(sha512InspectionStates, frame.state)
+    if (!hasExactKeys(frame, ["type", "state", "bytes"]) || !state ||
       !Number.isSafeInteger(frame.bytes) || Number(frame.bytes) < 0) return null
-    return {
-      kind: "inspected",
-      state: frame.state as CodevalancheRustSha512InspectionState,
-      bytes: Number(frame.bytes),
-    }
+    return { kind: "inspected", state, bytes: Number(frame.bytes) }
   }
 
   if (frame.type === "cleared") {
-    if (!hasExactKeys(frame, ["type", "staging"]) ||
-      typeof frame.staging !== "string" ||
-      !CODEVALANCHE_RUST_DOWNLOAD_STAGING.has(frame.staging as CodevalancheRustDownloadStaging)) return null
-    return { kind: "cleared", staging: frame.staging as CodevalancheRustDownloadStaging }
+    const staging = listed(stagingDispositions, frame.staging)
+    if (!hasExactKeys(frame, ["type", "staging"]) || !staging) return null
+    return { kind: "cleared", staging }
   }
 
   if (frame.type === "swept") {
@@ -269,11 +179,9 @@ export function readCodevalancheRustDownloadOutcome(value: unknown): Codevalanch
     for (const entry of frame.skippedEntries) {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null
       const skip = entry as Record<string, unknown>
-      if (!hasExactKeys(skip, ["name", "reason"]) ||
-        typeof skip.name !== "string" ||
-        typeof skip.reason !== "string" ||
-        !CODEVALANCHE_RUST_STAGING_SWEEP_SKIP_REASONS.has(skip.reason)) return null
-      skippedEntries.push({ name: skip.name, reason: skip.reason as CodevalancheRustStagingSweepSkipReason })
+      const reason = listed(stagingSweepSkipReasons, skip.reason)
+      if (!hasExactKeys(skip, ["name", "reason"]) || typeof skip.name !== "string" || !reason) return null
+      skippedEntries.push({ name: skip.name, reason })
     }
     return {
       kind: "swept",
@@ -328,7 +236,7 @@ export type CodevalancheRustDownloaderSpawn = (
  */
 export const CODEVALANCHE_RUST_DOWNLOADER_MAX_FRAME_BYTES = 1024 * 1024
 
-export interface CodevalancheRustDownloadOptions {
+interface CodevalancheRustDownloadOptions {
   readonly onProgress?: (completed: number, total: number) => void
   /** Injected in tests. Production uses `child_process.spawn`. */
   readonly spawnImpl?: CodevalancheRustDownloaderSpawn
@@ -351,14 +259,6 @@ export interface CodevalancheRustDownloadOptions {
 
 /** `codevalanche_download_protocol::DOWNLOAD_PROTOCOL_VERSION` (generated). */
 export const CODEVALANCHE_RUST_DOWNLOADER_PROTOCOL_VERSION = DOWNLOAD_PROTOCOL_VERSION
-
-/** The private partial path the Rust host derives from the expected digest. */
-export function resolveCodevalancheRustDownloadStagingPath(request: CodevalancheRustDownloadRequest): string {
-  const key = typeof request.expectedSha512 === "string"
-    ? `sha512-${request.expectedSha512.replace(/=+$/u, "").replace(/\+/gu, "-").replace(/\//gu, "_")}`
-    : request.expectedSha256
-  return path.join(request.stagingDir, `${key}.part`)
-}
 
 /** The env override, and the only supported way to point at a binary elsewhere. */
 const CODEVALANCHE_RUST_DOWNLOADER_EXE_ENV = CODEVALANCHE_DESKTOP_RUST_DOWNLOADER_EXE_ENV
@@ -411,8 +311,8 @@ export async function runCodevalancheRustDownload(
   options: CodevalancheRustDownloadOptions = {},
 ): Promise<CodevalancheRustTransferOutcome> {
   const digestFrame = typeof request.expectedSha512 === "string"
-    ? { type: "download_sha512", expectedSha512: request.expectedSha512, ifRange: request.ifRange }
-    : { type: "download", expectedSha256: request.expectedSha256 }
+    ? { type: "download_sha512", expectedSha512: request.expectedSha512, ifRange: request.ifRange } as const
+    : { type: "download", expectedSha256: request.expectedSha256 } as const
   return await runCodevalancheRustDownloaderSession({
     ...digestFrame,
     protocolVersion: CODEVALANCHE_RUST_DOWNLOADER_PROTOCOL_VERSION,
@@ -421,34 +321,6 @@ export async function runCodevalancheRustDownload(
     stagingDir: request.stagingDir,
     destinationPath: request.destinationPath,
   }, options) as CodevalancheRustTransferOutcome
-}
-
-export async function inspectCodevalancheRustSha512Staging(
-  request: CodevalancheRustSha512StagingRequest,
-  options: CodevalancheRustDownloadOptions = {},
-): Promise<CodevalancheRustInspectOutcome> {
-  return await runCodevalancheRustDownloaderSession({
-    type: "inspect_sha512",
-    protocolVersion: CODEVALANCHE_RUST_DOWNLOADER_PROTOCOL_VERSION,
-    expectedSha512: request.expectedSha512,
-    expectedSizeBytes: request.expectedSizeBytes,
-    stagingDir: request.stagingDir,
-    destinationPath: request.destinationPath,
-  }, options) as CodevalancheRustInspectOutcome
-}
-
-export async function clearCodevalancheRustSha512Staging(
-  request: CodevalancheRustSha512StagingRequest,
-  options: CodevalancheRustDownloadOptions = {},
-): Promise<CodevalancheRustClearOutcome> {
-  return await runCodevalancheRustDownloaderSession({
-    type: "clear_sha512",
-    protocolVersion: CODEVALANCHE_RUST_DOWNLOADER_PROTOCOL_VERSION,
-    expectedSha512: request.expectedSha512,
-    expectedSizeBytes: request.expectedSizeBytes,
-    stagingDir: request.stagingDir,
-    destinationPath: request.destinationPath,
-  }, options) as CodevalancheRustClearOutcome
 }
 
 /**
@@ -462,7 +334,7 @@ export async function clearCodevalancheRustSha512Staging(
  * optional field to forget.
  */
 export async function sweepCodevalancheRustUpdateStaging(
-  request: CodevalancheRustUpdateStagingSweepRequest,
+  request: CodevalancheRustStagingSweepOptions,
   options: CodevalancheRustDownloadOptions = {},
 ): Promise<CodevalancheRustSweepOutcome> {
   return await runCodevalancheRustDownloaderSession({
@@ -474,7 +346,7 @@ export async function sweepCodevalancheRustUpdateStaging(
 }
 
 async function runCodevalancheRustDownloaderSession(
-  requestFrame: Readonly<Record<string, unknown>>,
+  requestFrame: DownloadClientMessage,
   options: CodevalancheRustDownloadOptions,
 ): Promise<CodevalancheRustDownloaderOutcome> {
   const executablePath = options.executablePath ?? resolveCodevalancheRustDownloaderExecutable(options.resolution ?? {})
@@ -547,11 +419,15 @@ async function runCodevalancheRustDownloaderSession(
       flushIncompleteOnEnd: true,
       onOverflow: (overflow) => { discardedBytes += overflow.discardedBytes },
       onLine: (line) => {
-        let frame: Record<string, unknown>
+        let frame: unknown
         try {
-          frame = JSON.parse(line) as Record<string, unknown>
+          frame = JSON.parse(line)
         } catch {
           unparseableLines += 1
+          return
+        }
+        if (!isRecord(frame)) {
+          refusedFrames += 1
           return
         }
         if (frame.type === "progress") {

@@ -1,6 +1,7 @@
 import { localizedFiles, localizedSource } from "../helpers/localizedTexts.mts"
 import { STUDIO_WORKSPACE_RESOURCE_READS } from "../helpers/readCodevalancheStudioResourceEffects.mts"
 import {recoverStudioRead,readStudioJson,StudioReadFailure} from '../../app/studio/_components/boot/codevalancheStudioReadRecovery.ts'
+import { readConversationSliceResponse } from "../../lib/generated/contracts/workspace-routes/conversation-report.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { createCodevalancheHeldAsks } from "../../lib/client-runtime/codevalancheHeldAsks.ts"
@@ -137,6 +138,8 @@ test("the active row leaves its already matching URL alone", () => {
 
 const flushReads = () => new Promise<void>(resolve => setImmediate(resolve))
 const sliceInput = { workspaceId: "w", conversationId: "c", key: "key", revision: "r" }
+const openSlice = { selectedConversationId: "c", selectedConversationArchived: false, agentLoopHistory: [], startProvenance: null,
+  conversationReport: { workspaceId: "w", entries: [], entryTotal: 0 } }
 function sliceScope(run: ReturnType<typeof createCodevalancheStudioBackgroundReads>["run"], fetcher: unknown, remember = () => {}) {
   return {
     codevalancheHeldAsks: createCodevalancheHeldAsks(),
@@ -146,6 +149,7 @@ function sliceScope(run: ReturnType<typeof createCodevalancheStudioBackgroundRea
     rememberStudioConversationSlice: remember, setPendingConversationSlice: () => {},
     setPendingConversationNavigation: () => {}, setClientConversationSwitch: () => {},
     router: { push: () => assert.fail("unexpected fallback") }, buildStudioConversationHref: () => "/conversation",
+    readConversationSliceResponse,
     buildStudioConversationSliceUrl: () => "/slice", runCodevalancheStudioBackgroundRead: run, fetch: fetcher, requestRouteWithin: fetcher,
   }
 }
@@ -157,7 +161,7 @@ test("foreground conversation bypasses the bulk budget while queued prefetch can
   await flushReads()
   let fetches = 0
   const request = shellCallback("const ticket = input.prefetch", sliceScope(budget.run, async () => {
-    fetches++; return { ok: true, json: async () => ({ ok: true, slice: {}, revision: "r" }) }
+    fetches++; return { ok: true, status: 200, json: async () => ({ ok: true, slice: openSlice, revision: "r" }) }
   }))
   const cancel = request({ ...sliceInput, prefetch: true })
   await flushReads()
@@ -183,7 +187,7 @@ test("cancelled prefetch retains its slot through body settlement and never warm
   let remembered = 0
   const request = shellCallback("const ticket = input.prefetch", sliceScope(budget.run, async (_url: string, init: {signal: AbortSignal}) => {
     signal = init.signal
-    return { ok: true, json: () => new Promise(resolve => { finishBody = resolve }) }
+    return { ok: true, status: 200, json: () => new Promise(resolve => { finishBody = resolve }) }
   }, () => { remembered++ }))
   const cancel = request({ ...sliceInput, prefetch: true })
   await flushReads()
@@ -192,7 +196,7 @@ test("cancelled prefetch retains its slot through body settlement and never warm
   const next = budget.run(async () => { started = true })
   await flushReads()
   const startedBeforeBody = started
-  finishBody({ ok: true, slice: {}, revision: "r" })
+  finishBody({ ok: true, slice: openSlice, revision: "r" })
   await next; await flushReads(); releaseBlocker(); await blocker
   assert.equal(signal?.aborted, true)
   assert.equal(startedBeforeBody, false)

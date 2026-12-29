@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { requestCodevalancheAgentRunCancel, requestCodevalancheAgentRunRecovery } from "../../lib/agent/codevalancheAgentProtocolClient.ts"
-import { createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import { registerRepositoryImportResolution } from "../_helpers/sessionTestHelpers.mts"
 
 registerRepositoryImportResolution()

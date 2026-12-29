@@ -30,17 +30,7 @@ export class AndroidDeviceError extends Error {
   }
 }
 export type AndroidImage = { id: string; api: number; abi: string }
-export type AndroidSdk = {
-  root: string
-  emulator: string
-  adb: string
-  avdManagerJar: string | null
-  images: AndroidImage[]
-}
-type AndroidBinding = { workspaceId: string; conversationId: string }
-type AndroidApprovalProof = { approvalId: string }
-export type AndroidActionApprover = (action: AndroidAction, signal?: AbortSignal) => Promise<AndroidApprovalProof>
-export type AndroidFrame = { width: number; height: number; dataBase64: string; sequence: number }
+export type { AndroidFrame } from "../generated/contracts/workspace-routes/preview-replies.ts"
 export type AndroidDeviceStatus = {
   phase: "idle" | "installing" | "starting" | "running" | "error"
   error?: AndroidErrorCode
@@ -67,7 +57,7 @@ const ANDROID_ACTIONS = [
   "launch",
   "logs",
 ] as const
-export type AndroidAction = {
+type AndroidAction = {
   action: (typeof ANDROID_ACTIONS)[number]
   x?: number
   y?: number

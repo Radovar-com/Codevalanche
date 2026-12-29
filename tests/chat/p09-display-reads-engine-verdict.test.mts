@@ -92,15 +92,7 @@ test("the plan header reads the engine's verdict", async () => {
   assert.equal(plan.canCancel, false)
 })
 
-test("the folder line, the spoken status and the context meter read the engine's verdict", async () => {
-  const { resolveCodevalancheResponseTimelineRunFolder } = await import("../../app/studio/_components/codevalancheResponseTimelineRunFolder.ts")
-  assert.equal(resolveCodevalancheResponseTimelineRunFolder(projection("running", "cancelled", { runFolder: "C:/work" }), false), null)
-  assert.ok(resolveCodevalancheResponseTimelineRunFolder(projection("running", "running", { runFolder: "C:/work" }), false))
-  // The app's own folder has an internal id for a name: the line is not drawn.
-  assert.equal(resolveCodevalancheResponseTimelineRunFolder(projection("running", "running", { runFolder: "/home/me/.creator-workspaces/local-dev/" + "cws_" + "f95d1970-df4d-43dd-8aca-3eac06bd6b1e" }), false), null)
-  // So has an agent's own copy.
-  assert.equal(resolveCodevalancheResponseTimelineRunFolder(projection("running", "running", { runFolder: "C:\\Users\\me\\.creator-desktop\\worktrees\\0123456789ab\\ba9876543210" }), false), null)
-
+test("the spoken status and the context meter read the engine's verdict", async () => {
   const { buildCodevalancheRunStatusAnnouncement } = await import("../../app/studio/_components/codevalancheStudioRunStatusAnnouncement.ts")
   const spoken = buildCodevalancheRunStatusAnnouncement({
     projection: projection("cancel_requested", "cancelled", { pendingApproval: null, pendingRemoteApproval: null, pendingUserQuestion: null }),

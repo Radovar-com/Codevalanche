@@ -15,6 +15,7 @@ import { getSharedClock } from "@/lib/ui/sharedClock"
 import {
   buildCodevalancheLimitsPanelModel,
   type CodevalancheLimitsProviderCard,
+  readCodevalancheLimitsUsageAnswer,
   type CodevalancheLimitsUsageAnswer,
   type CodevalancheLimitsWindowRow,
 } from "@/lib/desktop/limits/index.ts"
@@ -62,7 +63,8 @@ export function CodevalancheDesktopSettingsLimitsSection(props: {
       try {
         const response = await requestCodevalancheRoute(USAGE_ENDPOINT, { signal: controller.signal })
         if (!response.ok) throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.limitsUsageRequestFailed, String(response.status))
-        const answer = (await response.json()) as CodevalancheLimitsUsageAnswer
+        const answer = readCodevalancheLimitsUsageAnswer(await response.json())
+        if (!answer) throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.limitsUsageRequestFailed, String(response.status))
         setState({ kind: "ready", answer })
         setNowMs(Date.now())
       } catch {

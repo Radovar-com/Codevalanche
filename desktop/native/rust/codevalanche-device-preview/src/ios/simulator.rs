@@ -1,7 +1,7 @@
 //! `readIosSimulatorStatus` and the part of `iosSimulatorEngine.ts` it uses:
 //! whether Apple's simulator can be listed. Off macOS nothing is run; on macOS
 //! one probe is shared by every request for a minute.
-use crate::{js, ordered::Json};
+use crate::js;
 use serde_json::Value;
 use std::sync::Mutex;
 
@@ -21,18 +21,7 @@ pub struct Status {
 impl Status {
     /// `{ available, devices: [{ udid, name, state, isAvailable }] }` as `JSON.stringify` prints it.
     pub fn json(&self) -> String {
-        let devices = self
-            .devices
-            .iter()
-            .map(|device| {
-                Json::object()
-                    .with("udid", device.udid.as_str())
-                    .with("name", device.name.as_str())
-                    .with("state", device.state.as_str())
-                    .with("isAvailable", true)
-            })
-            .collect::<Vec<_>>();
-        Json::object().with("available", self.available).with("devices", Json::Array(devices)).render()
+        crate::preview_replies::devices(self).body
     }
 }
 

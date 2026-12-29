@@ -43,12 +43,12 @@
 
 | Platform | Package | |
 |---|---|---|
-| **Windows 11** (x64) | `Codevalanche-Setup-1.1.92.exe` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.92/Codevalanche-Setup-1.1.92.exe) |
-| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.92-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.92/codevalanche_1.1.92-1_amd64.deb) |
+| **Windows 11** (x64) | `Codevalanche-Setup-1.1.93.exe` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.93/Codevalanche-Setup-1.1.93.exe) |
+| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.93-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.93/codevalanche_1.1.93-1_amd64.deb) |
 
 - **Windows:** the installer is not signed with a certificate yet, so SmartScreen may warn you. Choose **More info**, then **Run anyway**. After that, the app updates itself.
-- **Linux:** run `sudo apt install ./codevalanche_1.1.92-1_amd64.deb` in the folder with the file. Install each new version the same way.
-- **Check your download** against [`SHA256SUMS.txt`](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.92/SHA256SUMS.txt). See also [all releases](https://github.com/Radovar-com/Codevalanche/releases) and the [release history](https://codevalanche.com/changelog).
+- **Linux:** run `sudo apt install ./codevalanche_1.1.93-1_amd64.deb` in the folder with the file. Install each new version the same way.
+- **Check your download** against [`SHA256SUMS.txt`](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.93/SHA256SUMS.txt). See also [all releases](https://github.com/Radovar-com/Codevalanche/releases) and the [release history](https://codevalanche.com/changelog).
 
 You do not need a Codevalanche account: choose **Continue as guest**. There is no macOS version yet.
 
@@ -142,8 +142,11 @@ Sign in to your agents, add your own keys, keep several accounts per provider an
 
 **And more:**
 
+- 🕹️ **Arcade.** 12 games that work offline, for the minutes while your agents work. Or create your own: an agent builds a small puzzle, and a solver checks that it can be won before you play it.
+- 🎬 **Video editor.** Cut a launch video inside your project: layers for video, pictures, sound, titles and effects, with captions and transitions. An agent's edits appear beside yours, and you take them one at a time. MP4 export on Windows.
+- 🧩 **Your own browser.** Claude Code, Codex and Gemini CLI can work in your Chrome, Edge or Brave through [an extension you connect](docs/CONNECTED_BROWSER.md). You approve the sites.
 - 🎙️ **Voice.** Talk with your agent hands-free, or dictate, with speech recognition and voices that run on your PC (Windows). On Linux, dictation works with your own Groq or OpenAI key.
-- 📄 **Pages.** Agents write living documents you can comment on, tweak and accept change by change, then export as Markdown.
+- 📄 **Pages.** The pages and videos of every project in one place. Agents write living documents you can comment on, tweak and accept change by change, then export as Markdown.
 - 🖱️ **Computer use** (beta, Windows). An agent can see and use the app windows you approve. It is off until you turn it on, and Esc stops it.
 - 🌐 **Built-in browser and terminal**, side by side with the conversation.
 - 🌍 **66 languages**, most of them machine translated, and a choice of themes, light and dark.
@@ -164,7 +167,7 @@ No. It goes from your computer to the AI provider you pick, or stays on your com
 Conversations with a downloaded local model do. Cloud agents, updates and downloads need the internet.
 
 **What does not work on Linux yet?**
-The built-in engine for local models, dictation on your computer, voice conversation, computer use and automatic updates. Agents, projects, approvals, changes and undo work. See the [Linux guide](https://codevalanche.com/guides/claude-code-linux-app/).
+The built-in engine for local models, dictation on your computer, voice conversation, computer use, recording a window and automatic updates. In the video editor, MP4 export and some effects may be missing there. Agents, projects, approvals, changes and undo work. See the [Linux guide](https://codevalanche.com/guides/claude-code-linux-app/).
 
 **How does it compare with other apps for coding agents?**
 We keep [side by side comparisons](https://codevalanche.com/compare/), including where the others are the better choice.
@@ -199,7 +202,6 @@ test services and credentials. See [network behavior](PRIVACY.md).
 | Folder | What it holds |
 |---|---|
 | `app/`, `components/`, `hooks/` | The Next.js interface (Studio, Settings, account pages) |
-| `compat/motor-node/` | Compatibility modules imported by the application and its regression tests |
 | `lib/` | Shared TypeScript logic: agent runtime, accounts, update channel, localization (66 languages) |
 | `desktop/src-tauri/` | The Tauri shell |
 | `desktop/native/rust/` | Native Rust hosts: engine host, process control, projects, phone bridge, Computer Use |

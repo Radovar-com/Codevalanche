@@ -16,7 +16,7 @@ import test from "node:test"
 
 import { OperationAbortedError } from "../lib/ai/abort.ts"
 import type { CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
-import { createEmptyCodevalancheAgentRunState } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import { buildCodevalancheAgentStudioProjection } from "../lib/agent/codevalancheAgentStudioProjection.ts"
 import {
   buildAgentChatDesktopProtocolFailureDecision,

@@ -151,7 +151,10 @@ impl Cache {
                         && entry.authority == authority(ctx, &entry.binary_paths)
                     {
                         let age = ctx.now_ms.saturating_sub(entry.stored);
-                        if entry.key == key && !entry.snapshot && (0..30_000).contains(&age) {
+                        // A list read without the app's own engine is shown, and read again behind.
+                        if entry.key == key && !entry.snapshot && entry.payload["revalidating"] != true
+                            && (0..30_000).contains(&age)
+                        {
                             return Ok(mark(entry, "memory"));
                         }
                         // A stale catalog can populate a screen, never validate a selection...
@@ -326,7 +329,21 @@ impl Cache {
         }
         let ordinal = self.world(ctx, &key, epoch);
         if current {
-            if let Some((payload, selection)) = payload.filter(|(value, _)| value["revalidating"] != true) {
+            let kept = payload.and_then(|(payload, selection)| {
+                if payload["revalidating"] != true {
+                    return Some((payload, selection));
+                }
+                // One engine that fails must not hold back the list of the others.
+                (selection.is_none() && super::lacks_only_own_local_engine(&payload)).then(|| {
+                    let mut payload = Arc::unwrap_or_clone(payload);
+                    if let Some(previous) = read_snapshot(ctx) {
+                        let own = evidence::Settings::load(ctx).config("creator-local");
+                        keep_own_engine(&previous["payload"], &mut payload, &own["hiddenModelIds"]);
+                    }
+                    (Arc::new(payload), None)
+                })
+            });
+            if let Some((payload, selection)) = kept {
                 let entry = Entry {
                     key: key.clone(),
                     epoch,
@@ -534,6 +551,41 @@ fn persist(ctx: &Context, entry: &Entry) {
     let document = json!({"schema":"codevalanche.desktop.models-route-snapshot@1","key":entry.key,"storedAtMs":entry.stored,"logins":logins(ctx),"payload":payload});
     if let Ok(bytes) = serde_json::to_vec(&document) {
         let _ = storage::write_bytes_atomic(&path, &bytes);
+    }
+}
+/// The app's own engine failed this read: its models last known stay listed, beside its error.
+fn keep_own_engine(previous: &Value, next: &mut Value, hidden: &Value) {
+    let own = |field: &str, key: &str| {
+        previous[field].as_array().into_iter().flatten()
+            .filter(|row| row[key].as_str().is_some_and(|id| id.split(':').next() == Some("creator-local")))
+            .cloned().collect::<Vec<_>>()
+    };
+    let mut known = own("models", "provider");
+    known.retain(|row| !hidden.as_array().is_some_and(|ids| ids.contains(&row["id"])));
+    if known.is_empty() {
+        return;
+    }
+    // The saved default is offered again only as the exact model it names.
+    let requested = next["defaultModelSubstitution"]["requestedModelId"].clone();
+    for row in &mut known {
+        row["isDefault"] = json!(row["id"] == requested);
+        if row["id"] == requested {
+            next["defaultModelId"] = requested.clone();
+            next["selectedModelChoice"] = row["modelChoice"].clone();
+            next["defaultModelSubstitution"] = Value::Null;
+        }
+    }
+    let mut windows = own("localEngineContextWindows", "selectedModelId");
+    windows.retain(|window| known.iter().any(|row| row["id"] == window["selectedModelId"]));
+    for (field, rows) in [("models", known), ("catalogModels", own("catalogModels", "provider")), ("localEngineContextWindows", windows)] {
+        if let Some(list) = next[field].as_array_mut() {
+            list.retain(|row| row["provider"] != "creator-local");
+            list.extend(rows);
+        }
+    }
+    if next["source"] == "fallback" {
+        next["source"] = json!("mixed");
+        next["fallbackReason"] = json!("live_discovery_failed");
     }
 }
 fn retain(previous: &Value, next: &mut Value) {

@@ -12,7 +12,7 @@ import type {
   CodevalancheRunActiveProjectionContext,
   CodevalancheRunEngineReading,
   CodevalancheRunCurrentViewModelProjection,
-  CodevalancheRunDroppedProjectionEvent,
+  CodevalancheRunDroppedEvent,
   CodevalancheRunProjectedApproval,
   CodevalancheRunProjectedError,
   CodevalancheRunProjectedMessage,
@@ -38,7 +38,7 @@ export function createCodevalancheChatRunOsState(
   let questions: CodevalancheRunProjectedQuestion[] = []
   let errors: CodevalancheRunProjectedError[] = []
   let messageParts: CodevalancheRunProjectedMessagePart[] = []
-  let droppedEvents: CodevalancheRunDroppedProjectionEvent[] = []
+  let droppedEvents: CodevalancheRunDroppedEvent[] = []
   // Placement only for the engine's lifecycle line: the run it belongs to and
   // the last event Run-OS read (its seq orders the line, its time dates it when
   // the engine has no finish time).
@@ -46,8 +46,19 @@ export function createCodevalancheChatRunOsState(
   let lastSeq = 0
   let lastTimestamp: string | null = null
 
+  const placeAfter = (seq: number, timestamp: string) => {
+    if (seq < lastSeq) return
+    lastSeq = seq
+    lastTimestamp = timestamp
+  }
+
   let borrowed = false
   return {
+    /** A journal event Run-OS has no reading for still moves the engine's line after it. */
+    passOver(event: { runId: string; seq: number; ts: string }) {
+      if (activeContext?.runId && event.runId !== String(activeContext.runId)) return
+      placeAfter(event.seq, event.ts)
+    },
     apply(rawEvent: CodevalancheRunEventEnvelope) {
     if (borrowed) {
       messages = [...messages]
@@ -72,10 +83,7 @@ export function createCodevalancheChatRunOsState(
     }
 
     lastRunId = String(event.runId)
-    if (event.seq >= lastSeq) {
-      lastSeq = event.seq
-      lastTimestamp = event.timestamp
-    }
+    placeAfter(event.seq, event.timestamp)
 
     const payload = event.payload
     const messagePart = projectCodevalancheRunMessagePart(event, payload)
@@ -263,9 +271,9 @@ function matchesActiveContext(
 
 function dropProjectionEvent(
   event: Pick<CodevalancheRunEventEnvelope, "runId" | "seq" | "kind">,
-  reason: CodevalancheRunDroppedProjectionEvent["reason"],
+  reason: CodevalancheRunDroppedEvent["reason"],
   detail: string,
-): CodevalancheRunDroppedProjectionEvent {
+): CodevalancheRunDroppedEvent {
   return {
     runId: String(event.runId),
     seq: event.seq,

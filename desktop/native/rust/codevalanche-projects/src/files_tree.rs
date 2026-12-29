@@ -476,37 +476,36 @@ fn walk(
             } else {
                 ignored.files.contains(&key(&path))
             };
-        let mut entry = json!({"path":path,"name":name,"kind":if is_dir{"directory"}else{"file"}});
-        if is_ignored {
-            entry["ignored"] = json!(true);
+        use super::reply::{Rows, TreeEntry, TreeKind};
+        if is_dir && !is_ignored {
+            pending.push((entries.len(), path.clone()));
         }
-        if is_dir {
-            entry["children"] = json!([]);
-            if !is_ignored {
-                pending.push((entries.len(), path));
-            }
-        } else if let Ok(metadata) = e.metadata() {
-            entry["size"] = json!(metadata.len());
-        }
+        let entry = TreeEntry {
+            path, name, kind: if is_dir { TreeKind::Directory } else { TreeKind::File },
+            ignored: is_ignored.then_some(true),
+            children: is_dir.then(|| Rows(Value::Array(Vec::new()))),
+            size: if is_dir { None } else { e.metadata().ok().map(|m| m.len()) },
+            truncated: None,
+        };
         entries.push(entry);
     }
     for (i, path) in pending {
         if depth + 1 >= 12 || *budget == 0 {
-            entries[i]["truncated"] = json!(true);
+            entries[i].truncated = Some(true);
         } else {
             let child = walk(root, &path, depth + 1, budget, ignored, false);
             let Some(mut child) = crate::read_scope::unless_unreadable_in(root, child)? else {
-                entries[i]["truncated"] = json!(true);
+                entries[i].truncated = Some(true);
                 continue;
             };
-            entries[i]["children"] = child["entries"].take();
+            entries[i].children = Some(super::reply::Rows(child["entries"].take()));
             if child["truncated"] == true {
-                entries[i]["truncated"] = json!(true);
+                entries[i].truncated = Some(true);
             }
         }
     }
     let mut tree = json!({"entries":null,"truncated":truncated || unknown});
-    tree["entries"] = Value::Array(entries);
+    tree["entries"] = super::reply::Field::emit(entries);
     Ok(tree)
 }
 

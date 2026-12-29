@@ -6,7 +6,16 @@ pub(super) fn open(
     input: HttpRequest,
     cancel: Cancellation,
 ) -> Result<HttpStreamResponse, TransportError> {
-    let (total, idle, request_max, response_max) = limits(input.purpose)?;
+    let budget = limits(input.purpose)?;
+    open_within(tls, input, cancel, budget)
+}
+
+pub(super) fn open_within(
+    tls: &native_tls::TlsConnector,
+    input: HttpRequest,
+    cancel: Cancellation,
+    (total, idle, request_max, response_max): (u64, u64, usize, u64),
+) -> Result<HttpStreamResponse, TransportError> {
     let started = Instant::now();
     let timeout = Duration::from_millis(input.timeout_ms.min(total));
     if timeout.is_zero() {

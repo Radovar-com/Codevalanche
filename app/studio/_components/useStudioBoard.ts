@@ -1,25 +1,28 @@
 "use client"
+import { readBoardSaveReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import {useEffect,useRef,useState} from "react"
 import {newPageRequestId} from "@/lib/desktop/codevalanchePageRequestId.ts"
 import { postStudioPage, readStudioPage } from "./codevalancheStudioPageRequests.ts"
-import {boardIndex,readBoards,type StudioBoard} from "./studioBoard.ts"
+import {boardIndex,readBoardDetail,readBoards,type StudioBoard} from "./studioBoard.ts"
 import {mergeBoard} from "./studioBoardMerge.ts"
 
 type Extra={duplicatePageId?:string;createPage?:{title:string;source:string};restoreVersion?:number}
 export async function saveBoard(workspace:string,board:StudioBoard,extra:Extra={},requestId=newPageRequestId()){
   const response=await postStudioPage({action:"saveBoard",expectedWorkspaceId:workspace,
     board:boardIndex(board),requestId,...extra})
-  const result=await pageResult(response),saved=readBoards([result.board])[0]
-  if(result.workspaceId!==workspace||!saved||(board.boardId&&board.boardId!==saved.boardId))throw Error()
+  const receipt = readBoardSaveReceipt(await pageResult(response), workspace, board.boardId, board.version, response.status)
+  const saved = readBoards([receipt])[0]
+  if (!saved || saved.frames.some(frame => !Number.isSafeInteger(frame.version) || frame.version < 1 || typeof frame.locked !== "boolean")
+    || saved.notes.some(note => typeof note.id !== "string" || !note.id || !["note", "heading"].includes(note.kind))) throw Error()
   return saved
 }
 
 async function readBoard(workspace:string,id:string,signal?:AbortSignal){
   const response=await readStudioPage(workspace,new URLSearchParams({expectedWorkspaceId:workspace,boardId:id}),signal)
-  const data=await pageResult(response),board=readBoards([data.board])[0]
-  if(data.workspaceId!==workspace||board?.boardId!==id)throw Error()
-  return {board,versions:Array.isArray(data.versions)?data.versions.filter(Number.isSafeInteger) as number[]:[]}
+  const detail = readBoardDetail(await pageResult(response), workspace, id, response.status)
+  if (!detail) throw Error()
+  return detail
 }
 const conflicted=(cause:unknown)=>pageFailureKey(cause,"studio.artifacts.saveFailure")==="studio.artifacts.boardConflict"
 

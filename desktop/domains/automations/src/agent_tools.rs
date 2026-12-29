@@ -1,6 +1,6 @@
 //! The automation half of the agent's tool surface.
 //!
-//! Node's `workspaceAgentToolAutomationTools.ts`: an agent may list and read
+//! An agent may list and read
 //! automations and their run history freely, and may perform exactly one
 //! mutation, enabling or disabling one, which is refused without a replayable
 //! authority grant. Creating an automation, rewriting its instructions or
@@ -11,7 +11,7 @@
 //! two ledgers the routes read (`automations.json`, `runs.json`), through the
 //! projections an agent sees. `savedApprovals` and the native permission are
 //! never echoed. The vectors are Node's own answers
-//! (`scripts/fn7/automation-tools-oracle.mts`).
+//! (the retired automation-tools oracle).
 //!
 //! Divergence: a refused input answers `invalid_tool_input` (400); Node throws
 //! the schema library's own text.

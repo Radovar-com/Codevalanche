@@ -1,7 +1,7 @@
 "use client"
 
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { CodevalancheStudioError } from "../codevalancheStudioErrors.ts"
 import { findCodevalancheHarness } from "../../../../lib/ai/codevalancheHarnessRegistry.ts"
 import { isCodevalancheDesktopLocalAiProvider } from "../../../../lib/desktop/codevalancheDesktopProviderCatalog.ts"
@@ -98,4 +98,23 @@ export function useCodevalancheOnboardingFirstTaskBinding(input: {
     select: (selected: string) => setValue((previous) => ({ ...previous, selected })),
     retry: () => setRevision((previous) => previous + 1),
   }
+}
+
+/** One handover of the first task at a time. Moving on or choosing another model cancels it. */
+export function useCodevalancheOnboardingFirstTaskRequest() {
+  const request = useRef<symbol | null>(null)
+  const [shown, setShown] = useState<symbol | null>(null)
+  const cancel = useCallback(() => {
+    request.current = null
+    setShown(null)
+  }, [])
+  // Null while another handover is still open.
+  const begin = useCallback(() => {
+    if (request.current) return null
+    const own = Symbol()
+    request.current = own
+    setShown(own)
+    return () => request.current === own
+  }, [])
+  return { busy: shown !== null, begin, cancel }
 }

@@ -202,6 +202,7 @@ fn legacy_alias(provider: &str) -> Option<&'static str> {
         "zai" => "7848482257896e5030dca73391e7fa03",
         "moonshot" => "876862b94d0b15f381243a8b901634b3",
         "meta" => "e902e4459047e8b2a4a7ab9d69623836",
+        "openrouter" => "68bbc36f591efc194ce31d8b77942e52",
         _ => return None,
     })
 }

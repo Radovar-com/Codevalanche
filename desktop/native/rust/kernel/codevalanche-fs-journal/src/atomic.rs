@@ -59,7 +59,7 @@ pub use publish::{
     create_new_file, create_new_handle, link_new, copy_file_atomic, open_scratch_file,
     write_scratch_file, open_existing_for_write, open_with_options, create_new_with_mode,
     create_new_private_handle, open_append_existing, copy_file_streaming, copy_to_staging,
-    replace_entry, move_entry_no_replace, write_workspace_file,
+    replace_entry, move_entry_no_replace, publish_staged_no_replace, write_workspace_file,
 };
 
 /// The temp-file prefix the product uses.

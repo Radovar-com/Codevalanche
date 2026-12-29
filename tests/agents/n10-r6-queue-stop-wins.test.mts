@@ -22,7 +22,7 @@ function snapshot(sequence: number, reason?: "stopped" | "previous_failed"): Que
     rows: [{
       rowId: "pqr_held", revision: 1, snapshotSha256: "a".repeat(64), actor: "user",
       createdAt: "2026-11-17T19:00:00.000Z", updatedAt: "2026-11-17T19:00:00.000Z", idempotencyKey: "k_held",
-      payload: { id: "held", body: "held" } as unknown as StudioChatPromptDraft,
+      payload: { id: "held", body: "held", createdAt: "2026-11-17T19:00:00.000Z", attachments: [], modelId: "fixture", mode: "write", reasoningEffort: null } as unknown as StudioChatPromptDraft,
     }],
     claims: [], migration: null, capabilities: { liveInterjection: true },
   } as QueueAuthoritySnapshot

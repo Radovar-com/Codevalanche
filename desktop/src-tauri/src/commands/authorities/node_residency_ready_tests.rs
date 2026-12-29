@@ -1,4 +1,4 @@
-//! Moved from tests/rust/astra129-demand/tests/readiness.rs.
+//! When the Node process counts as ready.
 use super::{ready_probe, BackendBootstrapConfig};
 use crate::proxy::cookies::{now_ms, SessionAuthority, SessionCookieJar};
 use crate::sidecar_supervisor::demand::{DemandConfig, NodeDemand};

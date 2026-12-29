@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { resolveCodevalancheDesktopWhatsNewPresentation } from '../../lib/desktop/codevalancheDesktopWhatsNew.ts'
+import { CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES as notes } from '../../lib/desktop/codevalancheDesktopWhatsNewNotes.ts'
 import { compareCodevalancheDesktopReleaseVersions, parseCodevalancheDesktopReleaseHistory } from '../../lib/desktop/updates/codevalancheDesktopReleaseHistory.ts'
 import { compareCodevalancheDesktopVersions } from '../../lib/desktop/updates/codevalancheDesktopUpdateStatus.ts'
 
@@ -45,11 +46,11 @@ test("What's new appears once after an update from one test build to the next, w
   ].join('\n'))
   // 1.1.90.2 itself remembered only 1.1.90.
   for (const lastSeenVersion of ['1.1.90+2', '1.1.90.2', '1.1.90']) {
-    const state = resolveCodevalancheDesktopWhatsNewPresentation({ entries, currentVersion: '1.1.90.4', lastSeenVersion })
+    const state = resolveCodevalancheDesktopWhatsNewPresentation({ entries, currentVersion: '1.1.90.4', lastSeenVersion, notes })
     assert.equal(state.kind, 'show', lastSeenVersion)
     if (state.kind !== 'show') continue
     assert.equal(state.currentEntry.version, '1.1.90.4')
-    assert.deepEqual(resolveCodevalancheDesktopWhatsNewPresentation({ entries, currentVersion: '1.1.90.4', lastSeenVersion: state.nextLastSeenVersion }), { kind: 'noop' })
+    assert.deepEqual(resolveCodevalancheDesktopWhatsNewPresentation({ entries, currentVersion: '1.1.90.4', lastSeenVersion: state.nextLastSeenVersion, notes }), { kind: 'noop' })
   }
   const gate = readFileSync(new URL('../../app/studio/settings/_components/CodevalancheDesktopWhatsNewGate.tsx', import.meta.url), 'utf8')
   assert.match(gate, /const currentVersion = body\.displayVersion \|\| body\.currentVersion/u, 'the window asks for the test build, not for its release')

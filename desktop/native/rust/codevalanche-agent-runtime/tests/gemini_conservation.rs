@@ -1,3 +1,6 @@
+#[path = "../../../../../tests/support/frozen.rs"]
+mod frozen;
+
 use codevalanche_agent_runtime::actors::gemini::{
     build_args, project_wire_line, read_usage, Collector,
 };
@@ -51,4 +54,36 @@ fn diagnostics_never_restore_owner_known_secrets_including_json_escapes() {
             assert!(output.ends_with('\n') && output.matches('\n').count() == 1);
         }
     }
+}
+
+/// Gemini's own lines, read and passed on as the removed TypeScript did.
+#[test]
+fn gemini_is_read_as_recorded() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../tests/fixtures/fn3-agent-runtime/gemini-node.json")).unwrap();
+    let mut out = frozen::Frozen::default();
+    let cases = |area: &str| fixture[area].as_array().unwrap().clone();
+    for case in cases("cases") {
+        let mut collector = Collector::new(case["input"]["diagnosticOnly"] == true);
+        for chunk in chunks(&case["input"]) {
+            collector.push(&chunk);
+        }
+        collector.end();
+        let mut snapshot = collector.snapshot();
+        let answer = snapshot.as_object_mut().unwrap().remove("assistantMessage").unwrap();
+        let answer = answer.as_str().unwrap();
+        snapshot["assistantMessageSha256"] = json!(hash(answer));
+        snapshot["assistantMessageUtf16Length"] = json!(answer.encode_utf16().count());
+        out.row(case["input"]["name"].as_str().unwrap(), &json!([case["snapshot"], case["deltasSha256"]]), &json!([snapshot, hash(&collector.take_deltas().concat())]));
+    }
+    for (at, case) in cases("args").iter().enumerate() {
+        out.row(&format!("arguments {at}"), &case["output"], &json!(build_args(&case["input"]).unwrap()));
+    }
+    for (at, case) in cases("wires").iter().enumerate() {
+        let passed: String = case["chunks"].as_array().unwrap().iter().map(|line| project_wire_line(line.as_str().unwrap(), &[])).collect();
+        out.row(&format!("line {at}"), &case["output"], &json!(passed));
+    }
+    for (at, case) in cases("usages").iter().enumerate() {
+        out.row(&format!("usage {at}"), &case["output"], &read_usage(&case["input"]));
+    }
+    out.same();
 }

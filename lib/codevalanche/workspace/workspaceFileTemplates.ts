@@ -1,5 +1,5 @@
 import type {
-  CodevalancheWorkspaceFileTemplateId,
+  CodevalancheWorkspaceNewFileChoice,
   CodevalancheWorkspaceFileTemplateOption,
 } from "./workspaceSchemas.ts"
 
@@ -32,7 +32,7 @@ export function listCodevalancheWorkspaceFileTemplates() {
  * The templates are TypeScript, and two of them are JSX: a note, a style sheet
  * or a script in another language starts empty instead of holding a page.
  */
-function templateFitsPath(path: string, templateId: CodevalancheWorkspaceFileTemplateId): boolean {
+function templateFitsPath(path: string, templateId: CodevalancheWorkspaceNewFileChoice): boolean {
   const extension = /\.([^./\\]+)$/u.exec(path)?.[1]?.toLowerCase() ?? ""
   if (extension === "tsx") return true
   if (["ts", "mts", "cts"].includes(extension)) return templateId === "contract"
@@ -41,7 +41,7 @@ function templateFitsPath(path: string, templateId: CodevalancheWorkspaceFileTem
 
 export function buildCodevalancheWorkspaceFileTemplate(input: {
   path: string
-  templateId: CodevalancheWorkspaceFileTemplateId
+  templateId: CodevalancheWorkspaceNewFileChoice
   title?: string
   workspaceName: string
 }) {
@@ -148,7 +148,7 @@ function titleFromPath(filePath: string) {
   return toTitleCase(filename)
 }
 
-function buildSymbolName(filePath: string, templateId: CodevalancheWorkspaceFileTemplateId) {
+function buildSymbolName(filePath: string, templateId: CodevalancheWorkspaceNewFileChoice) {
   const filename = filePath
     .split(/[\\/]+/)
     .filter(Boolean)

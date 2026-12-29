@@ -280,121 +280,22 @@ pub fn timestamp(now: i64) -> String {
         .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
+#[path = "display.rs"]
+mod display;
+pub(crate) mod maintenance_receipts;
+pub use maintenance_receipts::{UpdateAcquired, UpdateReleased};
+
 const ROOT: &str = "/api/codevalanche-desktop/providers/qualification";
 fn only(value: &Value, keys: &[&str]) -> bool {
     value
         .as_object()
         .is_some_and(|map| map.keys().all(|key| keys.contains(&key.as_str())))
 }
-fn token(value: &str, min: usize, max: usize, extra: &[u8]) -> bool {
-    value.len() >= min
-        && value.len() <= max
-        && value
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || extra.contains(&b))
-}
-fn version(v: &Value) -> bool {
-    v.as_str().is_some_and(|s| {
-        !s.is_empty()
-            && s.len() <= 128
-            && s.bytes().next().is_some_and(|b| b.is_ascii_digit())
-            && token(s, 1, 128, b".+_-")
-    })
-}
+#[path = "auto_update_report.rs"]
+mod auto_update_report;
+
 pub fn read_auto_update_report(v: &Value) -> Option<usize> {
-    if !only(v, &["outcome", "decisions"])
-        || !v["outcome"].as_str().is_some_and(|s| {
-            [
-                "ran",
-                "disabled",
-                "settings_unavailable",
-                "inventory_unavailable",
-            ]
-            .contains(&s)
-        })
-    {
-        return None;
-    }
-    let rows = v["decisions"].as_array()?;
-    if rows.len() > 8 {
-        return None;
-    }
-    for row in rows {
-        if !only(
-            row,
-            &[
-                "cliId",
-                "decision",
-                "target",
-                "reason",
-                "detail",
-                "result",
-                "code",
-                "retryInMs",
-            ],
-        ) || !row["cliId"].as_str().is_some_and(|s| {
-            s.as_bytes().first().is_some_and(u8::is_ascii_lowercase) && token(s, 1, 32, b"-")
-        }) {
-            return None;
-        }
-        if row.get("target").is_none() || !row["target"].is_null() && !version(&row["target"]) {
-            return None;
-        }
-        let skipped = row["decision"] == "skipped";
-        let attempted = row["decision"] == "attempted";
-        if !skipped && !attempted
-            || skipped != row.get("reason").is_some()
-            || attempted != row.get("result").is_some()
-        {
-            return None;
-        }
-        if let Some(reason) = row.get("reason") {
-            if !reason.as_str().is_some_and(|s| {
-                [
-                    "manual_only",
-                    "route_unavailable",
-                    "not_qualified",
-                    "up_to_date",
-                    "already_applied",
-                    "backoff",
-                    "busy_wait",
-                    "in_use",
-                    "active_state_unknown",
-                    "disabled",
-                ]
-                .contains(&s)
-            }) {
-                return None;
-            }
-        }
-        if let Some(result) = row.get("result") {
-            if !result
-                .as_str()
-                .is_some_and(|s| ["updated", "staged", "busy", "failed"].contains(&s))
-            {
-                return None;
-            }
-        }
-        for key in ["detail", "code"] {
-            if row.get(key).is_some_and(|v| {
-                !v.as_str().is_some_and(|s| {
-                    s.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
-                        && s.len() <= 80
-                        && s.bytes()
-                            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-                })
-            }) {
-                return None;
-            }
-        }
-        if row
-            .get("retryInMs")
-            .is_some_and(|n| !n.as_u64().is_some_and(|n| n <= 86400000))
-        {
-            return None;
-        }
-    }
-    Some(rows.len().max(1))
+    auto_update_report::lines(v)
 }
 struct UnknownActivity;
 impl CliActivity for UnknownActivity {
@@ -461,11 +362,8 @@ impl CliQualificationOperations {
             return Some(Response::error(405, "method_not_allowed"));
         }
         let path = route.path;
-        if path == ROOT && ["GET", "POST"].contains(&req.method.as_str()) {
-            return Some(match report(ctx) {
-                Ok(report) => Response::json(200, json!({"ok":true,"report":report})),
-                Err(e) => Response::json(500, json!({"ok":false,"report":null,"error":e})),
-            });
+        if path == ROOT && matches!(req.method.as_str(), "GET" | "POST") {
+            return Some(display::reply(report(ctx)));
         }
         if path == format!("{ROOT}/sign-in") && req.method == "POST" {
             return Some(self.sign_in(ctx, req, sign_in));
@@ -529,15 +427,19 @@ impl CliQualificationOperations {
             "GET" => self
                 .activity
                 .in_use_for_update(ctx, cli_id)
-                .map(|in_use| json!({"ok":true,"cliId":cli_id,"inUse":in_use})),
+                .map(|in_use| json!(maintenance_receipts::ActiveState {
+                    ok: true, cli_id: cli_id.into(), in_use,
+                })),
             "POST" => self
                 .activity
                 .in_use(ctx, cli_id)
                 .and_then(|active| gate.acquire(ctx, cli_id, active))
-                .map(|lease| json!({"ok":true,"cliId":cli_id,"inUse":false,"leaseId":lease})),
+                .map(|lease_id| json!(UpdateAcquired {
+                    ok: true, cli_id: cli_id.into(), in_use: false, lease_id,
+                })),
             _ => gate
                 .release(ctx, cli_id, req.body["leaseId"].as_str().unwrap_or(""))
-                .map(|_| json!({"ok":true,"cliId":cli_id})),
+                .map(|_| json!(UpdateReleased { ok: true, cli_id: cli_id.into() })),
         };
         Some(match result {
             Ok(v) => Response::json(200, v),

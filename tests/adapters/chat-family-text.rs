@@ -64,3 +64,14 @@ fn no_family_row_retries_and_the_rows_have_no_fallback() {
         assert!(error.message().starts_with(&format!("{provider}_service_unavailable: ")), "{}", error.message());
     }
 }
+
+#[test]
+fn every_frozen_exchange_is_answered_the_same() {
+    let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
+    text_replay::replay(&text_replay::with_changes(FIXTURE, "chat-family-text-node.json"), |row| {
+        let provider = row["provider"].as_str().unwrap();
+        let text = |name: &str| fixture["ids"][provider][name].as_str().unwrap().to_owned();
+        let variable = ["DEEPSEEK_API_KEY", "MOONSHOT_API_KEY", "META_API_KEY"].into_iter().find(|name| *name == text("env")).unwrap();
+        (variable, text("ambient"), text("key"))
+    });
+}

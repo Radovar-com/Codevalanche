@@ -42,7 +42,11 @@ function send(workspaceId: string, next: { state: CodevalancheProjectsNotificati
   for (const item of next.send) {
     announced.add(item.eventId)
     if (announced.size > announcedLimit) announced.delete(announced.values().next().value!)
-    void notifyCodevalancheDesktopEvent({ ...item, workspaceId, providerTaskId: item.eventId })
+    void notifyCodevalancheDesktopEvent({
+      ...item, workspaceId, providerTaskId: item.eventId,
+      soundStillRelevant: () => !!listed?.get(workspaceId)?.has(item.eventId) ||
+        [...projects].some(([key, ids]) => key.startsWith("[" + JSON.stringify(workspaceId) + ",") && ids?.has(item.eventId)),
+    })
   }
   return next.state.seen
 }

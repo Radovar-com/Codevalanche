@@ -5,7 +5,7 @@ import { useEffect, useState, type RefObject } from "react"
 import type { CodevalancheDesktopUserBrowserBridge } from "@/lib/codevalanche/browser/codevalancheUserBrowserContracts.ts"
 import {
   CODEVALANCHE_USER_BROWSER_FLOATING_COVER_IDLE,
-  createCodevalancheUserBrowserCutoutSender,
+  createCodevalancheTabCutoutSender,
   createCodevalancheUserBrowserFloatingCover,
   observeCodevalancheUserBrowserFloatingLayers,
   readCodevalancheUserBrowserScreenshotFrame,
@@ -69,8 +69,8 @@ export function useCodevalancheUserBrowserFloatingCover(input: {
     // Openings in the page's window; without them (an older shell, a refusal) the page freezes instead.
     const cuts = typeof bridge.setTabCutouts === "function"
     let canCut = cuts
-    const sender = createCodevalancheUserBrowserCutoutSender({
-      send: (cutouts) => bridge.setTabCutouts!(tabId, cutouts),
+    const sender = createCodevalancheTabCutoutSender({
+      tabId, bridge,
       onRefused: () => { canCut = false },
     })
     let open = false

@@ -47,7 +47,7 @@ import { createCodevalancheOutboundFetch } from "../runtime/codevalancheOutbound
 /** One relayed upstream response the satellite can account byte-exactly. */
 const RELAY_PASSTHROUGH_STATUS = new Set([200, 206])
 
-export type CodevalancheRustDownloadRelayDependencies = {
+type CodevalancheRustDownloadRelayDependencies = {
   /**
    * The outbound fetch. Defaults to the broker's `artifact_download` class —
    * the same class, with the same SSRF/redirect/DNS enforcement, that the

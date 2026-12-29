@@ -1,8 +1,12 @@
 use crate::*;
+use crate::request as input;
+use crate::reply::{Flag, Object, Reply, StoredText};
 use codevalanche_automation_delivery::{
     next_occurrence, read_clock_deadlines, AutomationDeliveryResultV1, SchedulePresetV1,
 };
 use serde_json::{json, Value};
+
+const AUTOMATION_OWNERSHIP_PROJECTS: usize = 64;
 
 pub const AUTOMATION_ROUTES: &[(&str, &str)] = &[
     ("/api/codevalanche-desktop/automations", "GET, POST"),
@@ -40,12 +44,6 @@ pub struct RouteResponse {
     pub body: Value,
     pub allow: Option<String>,
 }
-fn query<'a>(r: &'a RouteRequest, k: &str) -> Option<&'a str> {
-    r.query
-        .iter()
-        .find(|(key, _)| key == k)
-        .map(|(_, v)| v.as_str())
-}
 fn nonempty<'a>(v: Option<&'a str>, error: &str) -> Result<&'a str> {
     v.map(str::trim)
         .filter(|s| !s.is_empty())
@@ -65,31 +63,16 @@ fn workspace_id_of(value: Option<&Value>, error: &str) -> Result<Option<String>>
 }
 fn named_workspace(r: &RouteRequest, is_body: bool, error: &str) -> Result<Option<String>> {
     if is_body {
-        workspace_id_of(r.body.get("workspaceId"), error)
+        workspace_id_of(input::PROJECT.value(&r.body), error)
     } else {
-        workspace_id_of(query(r, "workspaceId").map(|id| Value::String(id.into())).as_ref(), error)
+        workspace_id_of(input::PROJECT.first(&r.query).map(|id| Value::String(id.into())).as_ref(), error)
     }
 }
 impl AutomationDomain {
     pub fn handle(&self, r: RouteRequest) -> RouteResponse {
-        match self.dispatch(&r) {
-            Ok(v) => RouteResponse {
-                status: 200,
-                body: v,
-                allow: None,
-            },
-            Err(e) => RouteResponse {
-                status: e.status,
-                body: json!({"ok":false,"error":e.wire_error()}),
-                allow: if e.status == 405 {
-                    route_allow(&r.path).map(str::to_owned)
-                } else {
-                    None
-                },
-            },
-        }
+        reply::send(&r.path, self.dispatch(&r))
     }
-    fn dispatch(&self, r: &RouteRequest) -> Result<Value> {
+    fn dispatch(&self, r: &RouteRequest) -> Result<Reply> {
         if r.context.tenant_id.is_empty() || r.context.session_id.is_empty() {
             return Err(DomainError::new(401, "desktop_session_required"));
         }
@@ -107,15 +90,17 @@ impl AutomationDomain {
         }
         if suffix == "/tick" {
             return if r.method == "POST" {
-                self.run_beat(&r.context, r.now_ms)
+                self.beat_reply(&r.context, r.now_ms).map(Reply::Tick)
             } else {
-                Ok(
-                    json!({"ok":true,"health":self.scheduler_health()?,"backgroundScheduler":self.beat.background_health()}),
-                )
+                Ok(Reply::Health(reply::Heartbeat {
+                    ok: Flag,
+                    health: Object(self.scheduler_health()?),
+                    background: Object(self.beat.background_health()),
+                }))
             };
         }
-        if suffix == "/runs" && query(r, "view") == Some("ownership") {
-            return self.ownership(r);
+        if suffix == "/runs" && input::VIEW.first(&r.query) == Some(input::OWNERSHIP) {
+            return self.ownership(r).map(|rows| Reply::Runs(reply::Runs::Ownership(rows)));
         }
         let is_body = ["POST", "PATCH"].contains(&r.method.as_str());
         if is_body {
@@ -127,9 +112,9 @@ impl AutomationDomain {
             }
         }
         let root = if is_body {
-            r.body["workspaceRoot"].as_str()
+            input::ROOT.text(&r.body)
         } else {
-            query(r, "workspaceRoot")
+            input::ROOT.first(&r.query)
         };
         let error = if suffix.is_empty() && r.method == "POST" {
             "missing_name_instructions_trigger_exact_binding_or_workspace_root"
@@ -148,7 +133,7 @@ impl AutomationDomain {
         let w = self.projects.resolve_named(&r.context, root, named.as_deref())?;
         if suffix.is_empty() {
             return match r.method.as_str() {
-                "GET" => self.list(&w, r.now_ms),
+                "GET" => self.list(&w, r.now_ms).map(Reply::List),
                 "POST" => {
                     let store = self.store(&w)?;
                     let g = store.lock()?;
@@ -163,13 +148,13 @@ impl AutomationDomain {
                     }
                     rows.push(a.clone());
                     g.write_definitions(&rows)?;
-                    Ok(json!({"ok":true,"automation":a.public_view()}))
+                    Ok(Reply::Create(reply::Saved { ok: Flag, automation: (&a).into() }))
                 }
                 _ => unreachable!(),
             };
         }
         if suffix == "/runs" {
-            let limit = if let Some(s) = query(r, "limit") {
+            let limit = if let Some(s) = input::LIMIT.first(&r.query) {
                 let digits = s.strip_prefix('-').unwrap_or(s);
                 if digits.is_empty()
                     || digits.len() > 9
@@ -181,7 +166,7 @@ impl AutomationDomain {
             } else {
                 50
             };
-            let filter = query(r, "automationId").unwrap_or_default().trim();
+            let filter = input::FILTER.first(&r.query).unwrap_or_default().trim();
             if filter.len() > 512 {
                 return Err(DomainError::new(400, "missing_workspace_root"));
             }
@@ -195,11 +180,13 @@ impl AutomationDomain {
                 .cloned()
                 .collect();
             let notes = self.occurrences(&g, &runs, filter, limit);
-            let mut out = json!({"ok":true,"runs":visible,"occurrences":notes.as_ref().cloned().unwrap_or_default()});
-            if notes.is_err() {
-                out["occurrencesError"] = json!("automation_occurrences_unreadable")
-            }
-            return Ok(out);
+            let error = notes.is_err().then(|| "automation_occurrences_unreadable".to_owned());
+            return Ok(Reply::Runs(reply::Runs::History(reply::History {
+                ok: Flag,
+                runs: visible.into_iter().map(Object).collect(),
+                occurrences: notes.unwrap_or_default().into_iter().map(Object).collect(),
+                error,
+            })));
         }
         let parts: Vec<_> = suffix.trim_start_matches('/').split('/').collect();
         let id = nonempty(parts.first().copied(), error)?;
@@ -236,7 +223,7 @@ impl AutomationDomain {
                     *rows.iter_mut().find(|a| a.id == id)
                         .ok_or_else(|| DomainError::new(404, "automation_not_found"))? = edited.clone();
                     g.write_definitions(&rows)?;
-                    Ok(json!({"ok":true,"automation":edited.public_view()}))
+                    Ok(Reply::Edit(reply::Saved { ok: Flag, automation: (&edited).into() }))
                 }
                 "DELETE" => {
                     let store = self.store(&w)?;
@@ -280,44 +267,43 @@ impl AutomationDomain {
                             })?;
                         }
                     }
-                    Ok(json!({"ok":true}))
+                    Ok(Reply::Delete(reply::Deleted { ok: Flag }))
                 }
                 _ => unreachable!(),
             };
         }
         match parts.get(1).copied() {
             Some("run") => {
-                if let Some(decision) = r.body.get("changeDecision") {
-                    return self.decide_change(&r.context, &w, id, decision, r.now_ms);
+                if let Some(decision) = input::DECISION.get(&r.body) {
+                    return self.decide_change(&r.context, &w, id, decision, r.now_ms).map(Reply::Run);
                 }
-                let mut result = self.manual(&r.context, &w, id, None, false, r.now_ms)?;
-                result.as_object_mut().map(|o| o.remove("attempt"));
-                Ok(result)
+                let result = self.manual(&r.context, &w, id, None, false, r.now_ms)?;
+                Ok(Reply::Run(result.without_attempt()))
             }
             Some("retry") => {
-                let run = nonempty(r.body["runId"].as_str(), error)?;
+                let run = nonempty(input::RUN.text(&r.body), error)?;
                 self.manual(
                     &r.context,
                     &w,
                     id,
                     Some(run),
-                    r.body["useLatestDefinition"] == true,
+                    input::LATEST.enabled(&r.body),
                     r.now_ms,
-                )
+                ).map(Reply::Retry)
             }
             Some("cancel") => {
-                let run = nonempty(r.body["runId"].as_str(), error)?;
-                self.cancel(&r.context, &w, id, run, r.now_ms)
+                let run = nonempty(input::RUN.text(&r.body), error)?;
+                self.cancel(&r.context, &w, id, run, r.now_ms).map(Reply::Cancel)
             }
             _ => Err(DomainError::new(404, "route_not_found")),
         }
     }
-    fn ownership(&self, r: &RouteRequest) -> Result<Value> {
+    fn ownership(&self, r: &RouteRequest) -> Result<reply::Ownership> {
         // The n-th `workspaceId`, when the caller sends one per root, names the
         // project of the n-th `workspaceRoot` (ui-1141): a folder several
         // projects share is then read once per project, each from its own ledger.
-        let raw_roots: Vec<&str> = r.query.iter().filter(|(k, _)| k == "workspaceRoot").map(|(_, v)| v.trim()).collect();
-        let raw_ids: Vec<&str> = r.query.iter().filter(|(k, _)| k == "workspaceId").map(|(_, v)| v.trim()).collect();
+        let raw_roots: Vec<&str> = input::ROOT.all(&r.query);
+        let raw_ids: Vec<&str> = input::PROJECT.all(&r.query);
         if !raw_ids.is_empty()
             && (raw_ids.len() != raw_roots.len() || raw_ids.iter().any(|id| id.is_empty() || id.chars().count() > 512))
         {
@@ -333,12 +319,12 @@ impl AutomationDomain {
         if roots.is_empty() {
             return Err(DomainError::new(400, "missing_workspace_root"));
         }
-        if roots.len() > 64 {
+        if roots.len() > AUTOMATION_OWNERSHIP_PROJECTS {
             return Err(DomainError::new(400, "too_many_workspace_roots"));
         }
         let mut workspaces = vec![];
         for (root, named) in roots {
-            let item: Result<Value> = (|| {
+            let item: Result<reply::Owner> = (|| {
                 let w = self.projects.resolve_named(&r.context, root, named)?;
                 let store = self.store(&w)?;
                 let g = store.lock()?;
@@ -346,26 +332,26 @@ impl AutomationDomain {
                     .runs()?
                     .into_iter()
                     .take(50)
-                    .map(|r| {
-                        let mut v = json!({"automationId":r["automationId"]});
-                        if let Some(id) = r.get("conversationId") {
-                            v["conversationId"] = id.clone()
-                        }
-                        if let Some(kind) = r["definition"].get("kind") {
-                            v["kind"] = kind.clone()
-                        }
-                        v
+                    .map(|r| reply::Entry {
+                        automation: StoredText(r["automationId"].clone()),
+                        conversation: r.get("conversationId").cloned().map(StoredText),
+                        kind: r["definition"].get("kind").cloned().map(StoredText),
                     })
                     .collect();
-                let mut answer = json!({"workspaceRoot":root,"ok":true,"runs":runs});
-                if let Some(id) = named {
-                    answer["workspaceId"] = json!(id);
-                }
-                Ok(answer)
+                Ok(reply::Owner {
+                    root: root.into(), ok: Flag, runs, id: named.map(str::to_owned),
+                })
             })();
-            workspaces.push(match item{Ok(v)=>v,Err(e)=>{let mut refused=json!({"workspaceRoot":root,"ok":false,"error":if e.status==403{e.code}else{"automation_runs_unreadable".into()}});if let Some(id)=named{refused["workspaceId"]=json!(id);}refused}});
+            workspaces.push(match item {
+                Ok(row) => reply::WorkspaceRow::Read(row),
+                Err(e) => reply::WorkspaceRow::Failed(reply::Unreadable {
+                    root: root.into(), ok: Flag,
+                    error: if e.status == 403 { e.code } else { "automation_runs_unreadable".into() },
+                    id: named.map(str::to_owned),
+                }),
+            });
         }
-        Ok(json!({"ok":true,"workspaces":workspaces}))
+        Ok(reply::Ownership { ok: Flag, workspaces })
     }
     fn occurrences(
         &self,
@@ -399,7 +385,7 @@ impl AutomationDomain {
         out.truncate(limit);
         Ok(out)
     }
-    fn list(&self, w: &Workspace, now: i64) -> Result<Value> {
+    fn list(&self, w: &Workspace, now: i64) -> Result<reply::Page> {
         let store = self.store(w)?;
         let g = store.lock()?;
         let definitions = g.definitions()?;
@@ -433,14 +419,22 @@ impl AutomationDomain {
                     .min_by_key(|s| (s.due_at_ms, s.next_attempt));
                 if let Some(source) = source {
                     let due = source.due_at_ms.max(cooldown.unwrap_or(0));
-                    Some(json!({"runId":source.source_run_id,"attempt":source.next_attempt,"at":iso(due)?}))
+                    Some(reply::Pending {
+                        run_id: StoredText(json!(source.source_run_id)),
+                        attempt: u64::from(source.next_attempt),
+                        at: StoredText(json!(iso(due)?)),
+                    })
                 } else {
                     None
                 }
             } else {
                 own.iter().find(|r| {
                     r.get("retryScheduledFor").is_some() && r["retryAttemptsExhausted"] != true
-                }).map(|r| json!({"runId":r["runId"],"attempt":r["attempt"].as_u64().unwrap_or(1)+1,"at":r["retryScheduledFor"]}))
+                }).map(|r| reply::Pending {
+                    run_id: StoredText(r["runId"].clone()),
+                    attempt: r["attempt"].as_u64().unwrap_or(1) + 1,
+                    at: StoredText(r["retryScheduledFor"].clone()),
+                })
             };
             let err = health["automationErrors"]
                 .as_array()
@@ -449,8 +443,25 @@ impl AutomationDomain {
                         .find(|e| e["automationId"] == a.id && e["workspaceRoot"] == w.root)
                 })
                 .cloned();
-            let evidence_errors=evidence_error.as_ref().map(|e|vec![json!({"workspaceRoot":w.root,"automationId":a.id,"operation":"read","code":if e.code=="automation_ledger_invalid"{"success_evidence_corrupt"}else{"success_evidence_io"},"runId":null,"at":iso(now).unwrap_or_default()})]).unwrap_or_default();
-            let mut item = json!({"automation":a.public_view(),"scheduleLabel":schedule_label(&a.trigger)?,"nextRunAt":next_run(&a,w,now)?.map(iso).transpose()?,"running":active.is_some(),"runningRunId":active.map(|l|&l.run_id),"cancelRequested":running_row.is_some_and(|r|r.get("cancelRequestedAt").is_some()),"lastRun":own.iter().find(|r|r["outcome"]!="running"),"currentAttempt":latest.and_then(|r|r["attempt"].as_u64()).unwrap_or(1),"pendingRetry":pending,"retryAttemptsExhausted":pending.is_none() && latest.is_some_and(|r|r["retryAttemptsExhausted"]==true),"cooldownUntil":cooldown.map(iso).transpose()?,"schedulerError":err,"evidenceErrors":evidence_errors});
+            let evidence_errors = evidence_error.into_iter().map(|e| reply::Evidence {
+                workspace_root: w.root.clone(), automation_id: a.id.clone(),
+                operation: "read".into(),
+                code: if e.code == "automation_ledger_invalid" {
+                    "success_evidence_corrupt"
+                } else { "success_evidence_io" }.into(),
+                run_id: None, at: iso(now).unwrap_or_default(),
+            }).collect();
+            let mut item = reply::Item {
+                automation: (&a).into(), schedule_label: schedule_label(&a.trigger)?,
+                next_run_at: next_run(&a, w, now)?.map(iso).transpose()?,
+                running: active.is_some(), running_run_id: active.map(|l| l.run_id.clone()),
+                cancel_requested: running_row.is_some_and(|r| r.get("cancelRequestedAt").is_some()),
+                last_run: own.iter().copied().find(|r| r["outcome"] != "running").cloned().map(Object),
+                current_attempt: latest.and_then(|r| r["attempt"].as_u64()).unwrap_or(1),
+                exhausted: pending.is_none() && latest.is_some_and(|r| r["retryAttemptsExhausted"] == true),
+                pending_retry: pending, cooldown_until: cooldown.map(iso).transpose()?,
+                scheduler_error: err.map(Object), evidence_errors, recovery: None, admission: None,
+            };
             let queued = running_row.is_some_and(|r| r["admissionState"] == "pending");
             if active.is_some_and(|lease| match &evidence {
                 Err(_) => true,
@@ -460,15 +471,15 @@ impl AutomationDomain {
                     Ok(Some(_)) => false,
                 },
             }) {
-                item["recoveryUnconfirmed"] = json!(true);
+                item.recovery = Some(Flag);
             } else if queued {
-                item["admissionPending"] = json!(true);
+                item.admission = Some(Flag);
             }
             items.push(item);
         }
-        Ok(
-            json!({"ok":true,"workspaceRoot":w.root,"timeZone":w.time_zone,"items":items,"health":health}),
-        )
+        Ok(reply::Page {
+            ok: Flag, root: w.root.clone(), zone: w.time_zone.clone(), items, health: Object(health),
+        })
     }
     /// Full read-only deadline inventory. All retry roots are retained; schedule
     /// deadlines keep their original slot while only retries wait for cooldown.
@@ -529,7 +540,7 @@ impl AutomationDomain {
         Ok(json!({"deadlines":deadlines,"blocked":blocked}))
     }
 }
-fn route_allow(path: &str) -> Option<&'static str> {
+pub(crate) fn route_allow(path: &str) -> Option<&'static str> {
     let suffix = path.strip_prefix("/api/codevalanche-desktop/automations")?;
     match suffix {
         "" => Some("GET, POST"),

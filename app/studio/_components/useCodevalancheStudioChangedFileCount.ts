@@ -4,18 +4,15 @@ import { useBrowserRemoteSurface } from "../../../lib/browser-remote/BrowserRemo
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { useEffect, useRef, useState } from "react"
 
-import type { CodevalancheStudioGitChangesSnapshot } from "./codevalancheStudioGitChangesModel.ts"
+import { countChangedPaths, readGitChangedCount } from "../../../lib/codevalanche/workspace/git/readGitStatus.ts"
+import { gitReadMethod, gitViews } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import { subscribeCodevalancheStudioWorkspaceFilesChanged } from "./codevalancheStudioWorkspaceFilesEvent.ts"
 import { readCodevalancheStudioAgentCopyConversation, useCodevalancheStudioAgentCopyConversation } from "./codevalancheStudioAgentCopyScope.ts"
 import { requestCodevalancheWorkspaceBranchRead } from "./codevalancheStudioWorkspaceBranchEvent.ts"
 import { requestCodevalancheWorkspace } from "./codevalancheStudioWorkspaceRequest.ts"
 
 /** The files a snapshot lists as changed, each counted once (a file staged and edited again is one file). */
-export function countCodevalancheStudioChangedFiles(
-  snapshot: Pick<CodevalancheStudioGitChangesSnapshot, "staged" | "unstaged" | "untracked">,
-): number {
-  return new Set([...snapshot.staged, ...snapshot.unstaged, ...snapshot.untracked].map((change) => change.path)).size
-}
+export const countCodevalancheStudioChangedFiles = countChangedPaths
 
 /** Asks the badge to read the repository again (a run ended). */
 const CODEVALANCHE_STUDIO_CHANGED_FILES_READ_EVENT = "codevalanche:studio-changed-files-read"
@@ -74,13 +71,12 @@ export function useCodevalancheStudioChangedFileCount(input: {
       if (readCodevalancheStudioAgentCopyConversation(workspaceId) !== conversation) return
       const current = ++sequence.current
       try {
-        const response = await requestCodevalancheWorkspace(workspaceId, remote ? "/git?view=changes" : "/git?view=changes-count", {
-          method: "GET", cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, signal,
+        const response = await requestCodevalancheWorkspace(workspaceId, `/git?view=${remote ? gitViews.changes : gitViews.count}`, {
+          method: gitReadMethod, cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, signal,
         })
-        const body = await response.json() as { ok?: boolean; changedFileCount?: number; changes?: CodevalancheStudioGitChangesSnapshot } | null
+        const count = response.ok ? readGitChangedCount(await response.json(), remote) : null
         if (signal.aborted || current !== sequence.current) return
-        const count = remote && body?.changes ? countCodevalancheStudioChangedFiles(body.changes) : body?.changedFileCount
-        setState(response.ok && body?.ok === true && typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? { key, count } : null)
+        setState(count !== null ? { key, count } : null)
       } catch {
         if (!signal.aborted && current === sequence.current) setState(null)
       }

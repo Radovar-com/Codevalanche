@@ -2,7 +2,7 @@
 use super::{
     BTreeSet, Path, ProjectsError, ProjectsResult, Value, branches, error, exclude_state,
     executable_filters, failed, json, activity_state, StatusEntries, prefixed,
-    remote_activity, run, status_entries, switching, texts, validation, writes,
+    remote_activity, run, status_entries, step, switching, texts, validation, wire::TransferPhase as Phase, writes,
 };
 
 /// The Activity panel's Git line, read every 5 s while the panel is open.
@@ -68,29 +68,50 @@ pub(super) fn read(root: &Path) -> ProjectsResult<(StatusEntries, Value, Vec<Str
     Ok((s, models, remotes, default))
 }
 
+pub(super) fn branch_list(models: &Value) -> ProjectsResult<Vec<super::wire::ActivityBranch>> {
+    let invalid = || error("git_inspection_failed", super::texts::BRANCH_READ_FAILED);
+    let mut list = Vec::new();
+    for b in models["branches"].as_array().ok_or_else(invalid)? {
+        list.push(super::wire::ActivityBranch {
+            name: b["shortName"].as_str().ok_or_else(invalid)?.to_string(),
+            kind: super::wire::BranchOrigin::Local,
+            current: b["isHead"].as_bool().ok_or_else(invalid)?,
+            upstream: b["upstream"].as_str().map(str::to_owned),
+            worktree_path: b["checkedOutInWorktree"].as_str().map(|p| {
+                if cfg!(windows) { p.replace('/', "\\") } else { p.to_string() }
+            }),
+        });
+    }
+    for b in models["remoteBranches"].as_array().ok_or_else(invalid)? {
+        let name = b["shortName"].as_str().ok_or_else(invalid)?;
+        if !name.ends_with("/HEAD") {
+            list.push(super::wire::ActivityBranch {
+                name: name.to_string(),
+                kind: super::wire::BranchOrigin::Remote,
+                current: false,
+                upstream: None,
+                worktree_path: None,
+            });
+        }
+    }
+    Ok(list)
+}
+
 pub(super) fn project(
     repository: String,
     s: StatusEntries,
     remotes: Vec<String>,
     mut default: Option<String>,
-    mut branch_list: Vec<Value>,
+    mut branch_list: Vec<super::wire::ActivityBranch>,
 ) -> ProjectsResult<Value> {
     branch_list.sort_by(|a, b| {
-        b["current"]
-            .as_bool()
-            .cmp(&a["current"].as_bool())
-            .then_with(|| {
-                crate::recovery::locale_compare(
-                    a["name"].as_str().unwrap_or(""),
-                    b["name"].as_str().unwrap_or(""),
-                )
-            })
+        b.current.cmp(&a.current).then_with(|| crate::recovery::locale_compare(&a.name, &b.name))
     });
     if default.is_none() {
         for name in ["main", "master"] {
             if branch_list
                 .iter()
-                .any(|b| b["name"] == name && b["kind"] == "local")
+                .any(|b| b.name == name && b.kind == super::wire::BranchOrigin::Local)
             {
                 default = Some(name.into());
                 break;
@@ -104,17 +125,28 @@ pub(super) fn project(
         .staged
         .iter()
         .filter(|v| {
-            v["indexStatus"].as_str().is_some_and(|s| s == "U")
-                || v["worktreeStatus"] == "U"
-                || v["indexStatus"] == v["worktreeStatus"]
-                    && v["indexStatus"]
-                        .as_str()
-                        .is_some_and(|s| ["A", "D"].contains(&s))
+            v.index_status == "U" || v.worktree_status == "U"
+                || v.index_status == v.worktree_status && matches!(v.index_status.as_str(), "A" | "D")
         })
         .count();
-    Ok(
-        json!({"initialized":true,"repositoryRoot":repository,"headSha":s.head,"currentBranch":s.branch,"detached":s.detached,"upstream":s.upstream,"ahead":s.ahead.unwrap_or(0),"behind":s.behind.unwrap_or(0),"staged":staged,"unstaged":unstaged,"untracked":untracked,"conflicted":conflicted,"dirty":staged+unstaged+untracked+conflicted>0,"defaultBranch":default,"remotes":remotes,"branches":branch_list}),
-    )
+    Ok(json!(super::wire::RepositoryOverview {
+        initialized: true,
+        repository_root: Some(repository),
+        head_sha: s.head,
+        current_branch: s.branch,
+        detached: s.detached,
+        upstream: s.upstream,
+        ahead: s.ahead.unwrap_or(0),
+        behind: s.behind.unwrap_or(0),
+        staged,
+        unstaged,
+        untracked,
+        conflicted,
+        dirty: staged + unstaged + untracked + conflicted > 0,
+        default_branch: default,
+        remotes,
+        branches: branch_list,
+    }))
 }
 pub(super) fn named(s: &str) -> bool {
     !s.trim().is_empty() && !s.starts_with('-') && !s.contains(['\0', '\r', '\n'])
@@ -128,13 +160,12 @@ pub(super) fn mutate_activity(
     let mut state = activity_state(root)?;
     validation::check_reviewed_branch(&state, body)?;
     let mut progress = vec![
-        json!({"phase":"validating","message":super::texts::VALIDATING}),
+        step(Phase::Validating, Some(super::texts::VALIDATING)),
     ];
     let mut created = Value::Null;
     let mut receipt = Value::Null;
     let fail = |code: &str, message: String, state: &Value, progress: &Vec<Value>| {
-        let result = json!({"ok":false,"code":code,"message":message,"state":state,"progress":progress,"detail":null,"failure":null,"push":null,"createdBranch":null});
-        json!({"ok":false,"result":result})
+        failed(code, message, state, progress, Value::Null, Value::Null, &Value::Null)
     };
     if action == "init" {
         if state["initialized"] == true {
@@ -154,7 +185,7 @@ pub(super) fn mutate_activity(
                 &progress,
             ));
         }
-        progress.push(json!({"phase":"initializing","message":format!("Initializing {branch}.")}));
+        progress.push(step(Phase::Initializing, Some(format!("Initializing {branch}."))));
         run(root, &["init", "--initial-branch", branch])?;
         exclude_state(root)?;
     } else {
@@ -201,7 +232,7 @@ pub(super) fn mutate_activity(
                     ));
                 }
                 progress.push(
-                    json!({"phase":"creating_branch","message":format!("Creating {branch}.")}),
+                    step(Phase::CreatingBranch, Some(format!("Creating {branch}."))),
                 );
                 if executable_filters(root) {
                     return Ok(fail(
@@ -260,10 +291,29 @@ pub(super) fn mutate_activity(
             }
         }
     }
-    progress.push(json!({"phase":"refreshing","message":"Refreshing repository state."}));
+    progress.push(step(Phase::Refreshing, Some("Refreshing repository state.")));
     state = activity_state(root)?;
-    progress.push(json!({"phase":"complete","message":"Git action completed."}));
+    progress.push(step(Phase::Complete, Some("Git action completed.")));
     Ok(
-        json!({"ok":true,"result":{"ok":true,"code":"complete","message":"Git action completed.","state":state,"progress":progress,"detail":null,"failure":null,"push":receipt,"createdBranch":created}}),
+        json!(super::wire::ActivityReply { ok: true, result: super::wire::ActivityResult {
+            ok: true, code: "complete", message: "Git action completed.".into(), state, progress: json!(progress),
+            detail: Value::Null, failure: Value::Null, push: receipt, created_branch: created,
+        }}),
     )
+}
+
+#[test]
+fn activity_branch_contract_keeps_local_and_remote_refs_and_refuses_incomplete_sources() {
+    let source = json!({
+        "branches": [{"shortName": "main", "isHead": true, "upstream": "origin/main", "checkedOutInWorktree": "tree"}],
+        "remoteBranches": [{"shortName": "origin/HEAD"}, {"shortName": "origin/main"}]
+    });
+    let rows = branch_list(&source).expect("well formed branch models");
+    assert_eq!(json!(rows), json!([
+        {"name":"main","kind":"local","current":true,"upstream":"origin/main","worktreePath":"tree"},
+        {"name":"origin/main","kind":"remote","current":false,"upstream":null,"worktreePath":null}
+    ]));
+    assert!(branch_list(&json!({"branches": []})).is_err());
+    assert!(branch_list(&json!({"branches": [{}], "remoteBranches": []})).is_err());
+    assert_eq!(json!(super::wire::RepositoryOverview::default())["initialized"], false);
 }

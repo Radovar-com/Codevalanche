@@ -1,4 +1,4 @@
-//! Tauri command adapters for the six software-update methods.
+//! Tauri command adapters for the five software-update methods.
 //!
 //! Contract: `lib/desktop/host-contract/codevalancheDesktopHostUpdateSchemas.ts`.
 //! Injected authority: `staged-install.cjs` and `software-update.cjs`, which own
@@ -25,7 +25,6 @@ pub const PATHS: &[&str] = &[
     "updates.installAndRestart",
     "updates.installOnQuit",
     "updates.observeRestart",
-    "updates.onEvent",
     "updates.openStagedInstaller",
 ];
 
@@ -402,7 +401,7 @@ fn validate_acknowledgement(
 
 pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
     match path {
-        "updates.getState" | "updates.onEvent" => {
+        "updates.getState" => {
             empty_request(request, REQUEST_INVALID)
         }
         "updates.openStagedInstaller" => {
@@ -557,9 +556,9 @@ mod tests {
     }
 
     #[test]
-    fn the_adapter_covers_all_six_update_methods() {
+    fn the_adapter_covers_all_five_update_methods() {
         // Owner, 11 Oct 2026: no rollbackInfo, no rollbackInstall.
-        assert_eq!(PATHS.len(), 6);
+        assert_eq!(PATHS.len(), 5);
     }
 
     // Owner, 10 Oct 2026: the quit gate arms the install for when the app has

@@ -9,16 +9,6 @@ pub fn required_path(name: &str) -> PathBuf {
     assert!(path.is_absolute(), "{name} must be an absolute test path");
     path
 }
-pub fn node() -> PathBuf {
-    // The shared test Node (CODEVALANCHE_TEST_NODE) serves when the lot variable is unset.
-    let name = if std::env::var_os("FN4_NODE_EXECUTABLE").is_some() { "FN4_NODE_EXECUTABLE" } else { "CODEVALANCHE_TEST_NODE" };
-    let path = required_path(name);
-    assert!(
-        path.is_file(),
-        "FN4_NODE_EXECUTABLE must name the prepared Node24.24.0 runtime"
-    );
-    path
-}
 pub fn target_dir() -> PathBuf {
     required_path("CARGO_TARGET_DIR")
 }

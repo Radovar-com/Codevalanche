@@ -155,3 +155,43 @@ fn a_legacy_row_without_a_permission_mode_runs_on_the_clis_own_mode() {
         std::fs::remove_dir_all(p).unwrap();
     }
 }
+
+/// The rows are the ones an older version wrote for its retention automations.
+#[test]
+fn a_retention_run_saved_by_an_older_version_does_not_refuse_the_history() {
+    let recorded: serde_json::Value =
+        serde_json::from_str(include_str!("../../../../tests/fixtures/fn7-automations/thread-retention-node.json")).unwrap();
+    fn rows(value: &serde_json::Value, found: &mut Vec<serde_json::Value>) {
+        if value["mode"] == "propose" && value["runId"].is_string() {
+            found.push(value.clone());
+        }
+        match value {
+            serde_json::Value::Array(items) => items.iter().for_each(|item| rows(item, found)),
+            serde_json::Value::Object(items) => items.values().for_each(|item| rows(item, found)),
+            _ => {}
+        }
+    }
+    let mut old = Vec::new();
+    rows(&recorded, &mut old);
+    assert!(!old.is_empty());
+    let p = temp();
+    let store = WorkspaceStore::open(&w(p.clone())).unwrap();
+    let recent = json!({"runId":"recent","automationId":"a","triggerFired":"manual","startedAt":"2026-12-01T00:00:00.000Z",
+        "outcome":"success","mode":"worktree","findings":[],"changedPaths":[]});
+    for (index, row) in old.iter_mut().enumerate() {
+        row["runId"] = json!(format!("old-{index}"));
+    }
+    old.push(recent.clone());
+    std::fs::write(p.join("automations/runs.json"), serde_json::to_vec(&old).unwrap()).unwrap();
+    let guard = store.lock().unwrap();
+    let read = guard.runs().unwrap();
+    assert_eq!(read.len(), old.len());
+    assert_eq!(read[0], recent);
+    assert!(read[1..].iter().all(|row| row["mode"] == "local"));
+    // A mode that no version wrote is still damage.
+    old[0]["mode"] = json!("cloud");
+    std::fs::write(p.join("automations/runs.json"), serde_json::to_vec(&old).unwrap()).unwrap();
+    assert!(guard.runs().is_err());
+    drop(guard);
+    std::fs::remove_dir_all(p).unwrap();
+}

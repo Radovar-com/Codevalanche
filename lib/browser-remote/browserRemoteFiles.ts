@@ -1,6 +1,7 @@
+import { completeAttachment, mirrorAttachment, workspaceUpload } from "../agent/codevalancheWorkspaceAttachments.ts"
 import type { BrowserRemoteTransport } from "./browserRemoteTransportContracts.ts"
 
-const REQUEST_MAX_BYTES = 14 * 1024 * 1024
+const REQUEST_MAX_BYTES = workspaceUpload.maxBodyBytes
 const RESPONSE_MAX_BYTES = 16 * 1024 * 1024
 const READ_REQUEST_MAX_BYTES = 16 * 1024
 const ID = /^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,159}$/u
@@ -49,11 +50,11 @@ export function createBrowserRemoteFilesFetch(options: {
       for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
       let payload: unknown
       try { payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) } catch { return fail(400, "browser_remote_file_body_invalid") }
-      if (!payload || typeof payload !== "object" || Array.isArray(payload) || Object.keys(payload).some(key => !["batchId", "fileName", "mimeType", "contentBase64", "removedAttachmentIds"].includes(key))) return fail(400, "browser_remote_file_body_invalid")
-      body = { operationId: "attachments.upload", params: { workspaceId }, payload }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload) || Object.keys(payload).some(key => !workspaceUpload.fields.some(field => field === key))) return fail(400, "browser_remote_file_body_invalid")
+      body = { operationId: workspaceUpload.operationId, params: { workspaceId }, payload }
       // The existing wire limit applies to the COMPLETE dispatch envelope.
       if (new TextEncoder().encode(JSON.stringify(body)).byteLength > REQUEST_MAX_BYTES) return fail(413, "browser_remote_file_too_large")
-      bridgePath = "/companion/browser/attachments/upload"; method = "POST"
+      bridgePath = workspaceUpload.dispatchPath; method = workspaceUpload.method
     } else if (request.method === "GET") {
       const expected = match[2] ? "path" : "attachmentId"
       if ([...url.searchParams.keys()].some(key => key !== expected) || url.searchParams.getAll(expected).length !== 1) return fail(400, "browser_remote_file_params_invalid")
@@ -65,7 +66,8 @@ export function createBrowserRemoteFilesFetch(options: {
         bridgePath = "/companion/browser/attachments/read"; method = "POST"
       } else {
         if (!identifier(value)) return fail(400, "browser_remote_file_params_invalid")
-        bridgePath = `/mirror/attachments/${encodeURIComponent(workspaceId)}/${encodeURIComponent(value)}`; method = "GET"
+        const target = mirrorAttachment(workspaceId, value)
+        bridgePath = target.path; method = target.method
       }
       responseMode = "bytes"
     } else return fail(405, "browser_remote_file_method_unsupported")
@@ -78,6 +80,7 @@ export function createBrowserRemoteFilesFetch(options: {
     if (responseMode && reply.status >= 200 && reply.status < 300) {
       if (!(reply.body instanceof Uint8Array)) return fail(502, "browser_remote_file_bytes_invalid")
       if (reply.body.byteLength > RESPONSE_MAX_BYTES) return fail(413, "browser_remote_file_too_large")
+      if (!match[2] && !completeAttachment(reply.status, headers, reply.body)) return fail(502, "browser_remote_file_bytes_invalid")
       if (!assetMimeTypes.has((headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase())) return fail(502, "browser_remote_file_type_invalid")
       headers.set("X-Content-Type-Options", "nosniff")
       if (!headers.has("Content-Security-Policy")) headers.set("Content-Security-Policy", "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'")

@@ -208,10 +208,10 @@ impl SmallTools {
             &self.inputs.shell_environment,
         );
         let body = frame["bodyJson"].as_str().ok_or("rust_domain_frame")?;
-        if frame["status"] != 200 || frame["noStore"] != true {
+        if frame["status"] != terminal_shells::STATUS || frame["noStore"] != true {
             return Err("rust_domain_frame");
         }
-        Ok(answer(200, &[("content-type", JSON), ("cache-control", "no-store")], body.into()))
+        Ok(answer(terminal_shells::STATUS, &[("content-type", JSON), ("cache-control", "no-store")], body.into()))
     }
 
     /// `tryReadNativeBootTimeline`.
@@ -224,9 +224,24 @@ impl SmallTools {
         let raw = desktop_boot_timeline::handle(&read);
         let dedicated = normalize_dates(&raw["dedicated"])?;
         let events = if dedicated.is_empty() { normalize_dates(&raw["recovered"])? } else { dedicated };
-        let result = desktop_boot_timeline::handle(&json!({"operation": "summarize", "events": events}));
-        let body = node_json(&result).ok_or("rust_domain_frame")?;
-        Ok(answer(200, &[("content-type", JSON)], body.into_bytes()))
+        timeline_response(&events)
+    }
+}
+
+fn timeline_response(events: &[Value]) -> Result<ExtensionResponse, &'static str> {
+    let (status, result) = desktop_boot_timeline::timeline(events);
+    let body = node_json(&result).ok_or("rust_domain_frame")?;
+    Ok(answer(status, &[("content-type", JSON)], body.into_bytes()))
+}
+
+#[test]
+fn information_boot_read_route() {
+    for events in [vec![], vec![json!({"event":"main.start","elapsedMs":0.0})]] {
+        let reply = timeline_response(&events).unwrap();
+        assert_eq!(reply.status, 200);
+        assert_eq!(reply.headers, vec![("content-type".to_owned(), JSON.to_owned())]);
+        let frame = desktop_boot_timeline::handle(&json!({"operation":"summarize","events":events}));
+        assert_eq!(reply.body, node_json(&frame).unwrap().as_bytes());
     }
 }
 

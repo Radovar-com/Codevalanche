@@ -85,3 +85,25 @@ pub fn read_codex_windows(update: &Value, now_ms: i64) -> Value {
     }
     json!(windows)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A whole `account/rateLimits/updated` of the pinned Codex: every field of
+    /// its schema (tests/_fixtures/codex-wire-0.179.0) is present.
+    #[test]
+    fn credits_and_spend_figures_never_become_quota_windows() {
+        let update = json!({"rateLimits": {
+            "credits": {"balance": "1", "hasCredits": true, "unlimited": false},
+            "individualLimit": {"limit": "1", "remainingPercent": 1, "resetsAt": 1, "unit": "credits", "used": "1"},
+            "limitId": "codex", "limitName": "fixture", "normalModelSlug": "fixture", "planType": "plus",
+            "primary": {"resetsAt": 1, "usedPercent": 42, "windowDurationMins": 300},
+            "rateLimitReachedType": "rate_limit_reached",
+            "secondary": {"resetsAt": 1, "usedPercent": 12, "windowDurationMins": 10080},
+            "spendControlReached": true
+        }});
+        let window = |name: &str, minutes: u64, used: u64| json!({"windowName": name, "windowMinutes": minutes, "resetsAt": 1, "usedPercent": used, "observedAt": 7});
+        assert_eq!(read_codex_windows(&update, 7), json!([window("primary", 300, 42), window("secondary", 10080, 12)]));
+    }
+}

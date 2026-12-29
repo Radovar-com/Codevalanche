@@ -7,9 +7,22 @@
 //! every part is byte-exact, so each stat field is read as libuv reports it.
 use codevalanche_agent_runtime::{runtime::plan_stores::codex_threads as store, AgentError, AgentResult};
 use sha2::{Digest, Sha256};
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 const MAX_AUTH_JSON_BYTES: u64 = 1024 * 1024;
+
+/// FN-2's trusted Codex runtime version for this profile, read per plan from
+/// the live AI connections owner (never cached across a runtime update).
+pub fn trusted_codex_version(values: &BTreeMap<String, String>) -> Arc<dyn Fn() -> Option<String> + Send + Sync> {
+    let values = values.clone();
+    Arc::new(move || {
+        let map = values.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        let owner = crate::native_route_extensions::ai_connections::prepare(&map)?;
+        codevalanche_ai_connections::qualification::resolve_trusted_codex(&owner.snapshot().context)
+            .ok()
+            .map(|trusted| trusted.version)
+    })
+}
 
 /// `Date.now()`.
 pub fn now_ms() -> i64 {

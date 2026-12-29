@@ -1,3 +1,6 @@
+import { deviceNameUnits, type ListedDevice, type DevicesListed, type DeviceRenamed, type DevicesRemoved, type DeviceRemoved, type DeviceAlreadyRemoved, type DeviceApproved } from "../generated/contracts/desktop-host/device-receipts.ts"
+import { isRecord } from "../isRecord.ts"
+import { pairingResult, type stateScope, type AccessChanged, type MobileState, type AccessActivation } from "../generated/contracts/desktop-host/bridge-display.ts"
 /**
  * The phone-pairing bridge the desktop shell exposes, and the one place that
  * decides whether it is usable.
@@ -10,43 +13,12 @@
  * about whether a phone is connected.
  */
 
-export type CodevalancheMobileBridgeState = {
-  ok?: boolean
-  /**
-   * The TRANSPORT's state, never the owner's decision — read `accessEnabled`
-   * for that. `disabled` is inert by choice; `blocked` is a transport that
-   * could not come up under a decision that still stands.
-   */
-  status?: string
-  /** Whether remote access is switched on at all. The card's top-level state. */
-  accessEnabled?: boolean
-  /**
-   * Whether the standing decision is a TRIAL, and when the authority will expire
-   * it. `enable` with no paired device is a trial — "let me try", not "keep this
-   * open" — and the authority owns its whole lifetime: it turns the access back
-   * off and persists OFF when the pairing window closes with nothing paired, and
-   * makes it durable when a phone arrives first.
-   *
-   * The renderer only REFLECTS this. It used to own it (`temporaryActivationRef`
-   * plus a pairing-expiry effect in the settings section), so closing Settings
-   * left the activation and the listener on with nobody watching the clock.
-   */
-  accessActivation?: { temporary?: boolean; expiresAt?: number | null }
-  /**
-   * Which account this bridge may act for. `unavailable` means the shell handed
-   * it no delegated identity — the Accounts branch — and the sidecar's
-   * session-gated routes will refuse it, so the card says so instead of
-   * promising a usable connection.
-   */
+// An older shell or a failed read may omit fields. The transport status
+// describes reachability. Only accessEnabled reflects the owner's choice.
+export type CodevalancheMobileBridgeState = Partial<Omit<MobileState, "accessActivation" | "delegation" | "transport" | "pairing">> & {
+  accessActivation?: Partial<AccessActivation>
   delegation?: "local-owner" | "unavailable"
-  endpoints?: string[]
-  deviceCount?: number
-  lastAuditAt?: number | null
-  /** `lan`, or `lan_relay` while the encrypted companion relay is connected. */
   transport?: "lan" | "lan_relay"
-  /** The address actually bound. Loopback means no phone can reach it. */
-  boundHost?: string
-  /** LAN transport only: whether a pairing window can be opened at all. */
   pairing?: "available" | "requires_tls"
   error?: string
   errorDetail?: string
@@ -63,71 +35,49 @@ export type CodevalancheMobilePairingResult = {
   error?: string
 }
 
-export type CodevalancheMobileBridgeDevice = {
-  deviceId: string
-  name: string
-  createdAt: number
-  lastSeenAt: number
-  /**
-   * The phone's real platform, when the bridge learned it (owner, 12 Oct 2026):
-   * from the phone's HTTP client at pairing or on a signed LAN request, or from
-   * its push-token registration. Absent: not known, never guessed.
-   */
-  platform?: "android" | "ios"
-  /** What the record says the device is; absent for an unclassified old record.
-   * `pc`: another Codevalanche desktop (several PCs, 18 Dec 2026). */
-  deviceKind?: "phone" | "browser" | "pc"
-  /** A PC that waits for the owner's "Allow" on this PC. */
-  approval?: "pending"
-  /** The 4 digits the waiting PC shows too; present exactly while waiting. */
-  matchNumber?: string
+/** An answer whose fields cannot be read opens nothing: the screen shows its own failure sentence. */
+export function readCodevalancheMobilePairingResult(value: unknown): CodevalancheMobilePairingResult {
+  const answer: Partial<Record<typeof pairingResult[keyof typeof pairingResult][number], unknown>> = isRecord(value) ? value : {}
+  const { code, expiresAt, endpoints, qrPayload, pairingKey, error } = answer
+  if (answer.ok !== true) return { ok: false, ...(typeof error === "string" ? { error } : {}) }
+  if (typeof code !== "string" || typeof expiresAt !== "number" || typeof qrPayload !== "string"
+    || !Array.isArray(endpoints) || !endpoints.every(endpoint => typeof endpoint === "string")) return { ok: false }
+  return { ok: true, code, expiresAt, endpoints, qrPayload, ...(typeof pairingKey === "string" ? { pairingKey } : {}) }
 }
+
+/** The public registry projection omits platform and kind on unclassified records. */
+export type CodevalancheMobileBridgeDevice = ListedDevice
 
 /** Is this device a PC still waiting for the owner's approval? */
 export function isCodevalancheMobileDeviceAwaitingApproval(device: CodevalancheMobileBridgeDevice): boolean {
   return device.approval === "pending" && typeof device.matchNumber === "string"
 }
 
-export type CodevalancheMobileDeviceListResult = {
-  ok?: boolean
-  devices?: CodevalancheMobileBridgeDevice[]
-  error?: string
-}
+export type CodevalancheMobileDeviceListResult = BridgeReply<DevicesListed<CodevalancheMobileBridgeDevice>>
 
-type CodevalancheMobileBridgeActionResult = {
-  ok?: boolean
-  error?: string
+type CodevalancheMobileBridgeActionResult = BridgeReply<DeviceRemoved | DeviceAlreadyRemoved> & {
   accessRevoked?: boolean
 }
 
-type CodevalancheMobileRenameResult = {
-  ok?: boolean
-  name?: string
-  error?: string
-}
+// Older shells can omit successful result fields. Keep their wire names and
+// types in step with the owner while preserving the explicit refusal case.
+type BridgeReply<T extends { readonly ok: boolean }> = Partial<Omit<T, "ok">> & { ok?: boolean; error?: string }
 
-type CodevalancheMobileRevokeAllResult = {
-  ok?: boolean
-  deviceCount?: number
-  revokedCount?: number
-  error?: string
-}
+type CodevalancheMobileRenameResult = BridgeReply<DeviceRenamed>
 
-type CodevalancheMobileAccessResult = {
-  ok?: boolean
-  accessEnabled?: boolean
-  error?: string
-}
+type CodevalancheMobileRevokeAllResult = BridgeReply<DevicesRemoved>
+
+type CodevalancheMobileAccessReply = Partial<Record<keyof AccessChanged, boolean>> & { error?: string }
 
 export type CodevalancheMobileBridgeApi = {
-  getState(request?: { scope: "local_pc" }): Promise<CodevalancheMobileBridgeState>
-  openPairing(): Promise<CodevalancheMobilePairingResult>
+  getState(request?: { scope: typeof stateScope }): Promise<CodevalancheMobileBridgeState>
+  openPairing(): Promise<unknown>
   listDevices?(): Promise<CodevalancheMobileDeviceListResult>
   revokeDevice?(deviceId: string): Promise<CodevalancheMobileBridgeActionResult>
   /** Devices screen. Optional: an older shell cannot rename, and then offers no rename. */
   renameDevice?(deviceId: string, name: string): Promise<CodevalancheMobileRenameResult>
   /** "Allow" on a PC waiting for approval. Optional: an older shell has no PCs. */
-  approveDevice?(deviceId: string): Promise<CodevalancheMobileBridgeActionResult>
+  approveDevice?(deviceId: string): Promise<BridgeReply<DeviceApproved>>
   /** "Revoke all others": every paired device, i.e. every device other than this PC. */
   revokeAllDevices?(): Promise<CodevalancheMobileRevokeAllResult>
   /**
@@ -135,8 +85,8 @@ export type CodevalancheMobileBridgeApi = {
    * existence. Optional because an older shell does not have it — and a build
    * without it is a build where the card must not offer to connect a phone.
    */
-  enable?(): Promise<CodevalancheMobileAccessResult>
-  disable?(): Promise<CodevalancheMobileAccessResult>
+  enable?(): Promise<CodevalancheMobileAccessReply>
+  disable?(): Promise<CodevalancheMobileAccessReply>
 }
 
 /** The bridge, or null when this host cannot actually serve one. */
@@ -278,7 +228,7 @@ export function formatCodevalancheMobileDeviceLastSeen(relativeTime: string): st
  */
 export function normalizeCodevalancheMobileDeviceRename(value: string): string | null {
   const name = value.trim()
-  if (!name || name.length > 64 || !name.isWellFormed()) return null
+  if (!name || name.length > deviceNameUnits || !name.isWellFormed()) return null
   if (/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(name)) return null
   return name
 }
@@ -346,6 +296,8 @@ export const CODEVALANCHE_MOBILE_BRIDGE_ERROR_REMEDY_KEYS: Readonly<Record<strin
   lan_pairing_envelope_invalid: "settings.connections.error.lanPairingEnvelopeInvalid",
   device_not_found: "settings.connections.error.deviceNotFound",
   device_name_invalid: "settings.connections.error.deviceNameInvalid",
+  push_token_revoke_failed: "settings.connections.error.tokenCleanupFailed",
+  push_token_store_unavailable: "settings.connections.error.bridgeRequestFailed",
 }
 
 /**

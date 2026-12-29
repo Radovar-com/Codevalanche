@@ -14,6 +14,40 @@ pub fn enable_task_tools(environment: &mut std::collections::BTreeMap<String, St
     }
 }
 
+/// Approvals and questions reach Claude Code as MCP calls, which it ends after
+/// `MCP_TOOL_TIMEOUT` milliseconds. They wait for a person, so a day is given;
+/// a value the person exported or wrote in Claude Code's own settings wins.
+pub const MCP_CALL_WAIT: (&str, &str) = ("MCP_TOOL_TIMEOUT", "86400000");
+pub fn wait_for_the_person(environment: &mut std::collections::BTreeMap<String, String>, workspace: &std::path::Path) {
+    let (name, day) = MCP_CALL_WAIT;
+    if environment.keys().any(|k| k.eq_ignore_ascii_case(name)) {
+        return;
+    }
+    let folder = |key: &str| environment.get(key).map(|v| v.trim()).filter(|v| !v.is_empty()).map(std::path::PathBuf::from);
+    let home = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    let own = folder("CLAUDE_CONFIG_DIR").or_else(|| folder(home).map(|home| home.join(".claude")));
+    let project = workspace.join(".claude");
+    let files = own.map(|own| own.join("settings.json")).into_iter()
+        .chain([project.join("settings.json"), project.join("settings.local.json")]);
+    if !files.into_iter().any(|file| settings_set(&file, name)) {
+        environment.insert(name.into(), day.into());
+    }
+}
+/// Whether a Claude Code settings file sets `name` in its `env`. One that
+/// cannot be read sets nothing: Claude Code reports it itself.
+fn settings_set(file: &std::path::Path, name: &str) -> bool {
+    use std::io::Read;
+    const MAX_BYTES: u64 = 1024 * 1024;
+    let mut bytes = Vec::new();
+    let read = std::fs::File::open(file).and_then(|f| f.take(MAX_BYTES + 1).read_to_end(&mut bytes));
+    if read.is_err() || bytes.len() as u64 > MAX_BYTES {
+        return false;
+    }
+    let settings: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    let value = &settings["env"][name];
+    value.is_number() || value.as_str().is_some_and(|v| !v.trim().is_empty())
+}
+
 /// Builds the official CLI's argv. This does not select credentials or launch a shell.
 /// Capability validation belongs to the caller; custom model and effort ids stay opaque.
 pub fn build_args(input: &Value) -> Result<Vec<String>, String> {

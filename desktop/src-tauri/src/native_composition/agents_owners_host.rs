@@ -348,6 +348,7 @@ impl NativeAdmissionOwner for Fn4RunAdmission {
         ).map_err(|e| AgentError::new(e.status, e.code, e.message))?;
         self.contexts.record(&request.admission_request_id, &ctx.projects)?;
         Ok(Arc::new(SessionRunGrant {
+            browser: Arc::default(),
             ctx: ctx.projects.clone(),
             scope: scope.clone(),
             state: Arc::new((Mutex::new(GrantState::default()), Condvar::new())),
@@ -371,6 +372,7 @@ struct GrantState {
 /// workspace authorization it was admitted under, rechecked on every use,
 /// with Stop withdrawing foreground rights and revocation ending them.
 pub struct SessionRunGrant {
+    browser: Arc<std::sync::OnceLock<super::agents_tools::real_browser::Grant>>,
     ctx: ProjectsContext,
     scope: RunScope,
     state: Arc<(Mutex<GrantState>, Condvar)>,
@@ -394,6 +396,11 @@ impl SessionRunGrant {
     }
 }
 impl NativeRunGrant for SessionRunGrant {
+    fn on_reserved(&self, request: &AdmissionRequest, run_id: &str) {
+        if let Some(grant) = super::agents_tools::real_browser::admit(request, run_id) {
+            let _ = self.browser.set(grant);
+        }
+    }
     fn initial_policy(&self) -> AgentResult<Value> {
         Ok(json!({"permissionMode":"ask","permissionSnapshot":[],"fullAccessAuthority":null}))
     }
@@ -425,6 +432,7 @@ impl NativeRunGrant for SessionRunGrant {
     fn stop(&self, _: bool) -> AgentResult<()> {
         self.state.0.lock().map_err(|_| refused(409, "fn3_grant_unavailable"))?.stopped = true;
         self.state.1.notify_all();
+        if let Some(browser) = self.browser.get() { browser.stop(); }
         Ok(())
     }
     fn revoke(&self) -> AgentResult<()> {
@@ -432,6 +440,8 @@ impl NativeRunGrant for SessionRunGrant {
         state.revoked = true;
         state.stopped = true;
         self.state.1.notify_all();
+        drop(state);
+        if let Some(browser) = self.browser.get() { browser.stop(); }
         Ok(())
     }
     fn reserve_mutation(
@@ -459,6 +469,7 @@ impl NativeRunGrant for SessionRunGrant {
         NativeRunGrant::assert_current(self).map_err(project)?;
         Ok(Box::new(GrantMutation {
             grant: SessionRunGrant {
+                browser: self.browser.clone(),
                 ctx: self.ctx.clone(),
                 scope: self.scope.clone(),
                 state: self.state.clone(),

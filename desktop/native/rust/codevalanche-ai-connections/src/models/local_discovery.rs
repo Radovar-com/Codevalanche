@@ -254,3 +254,38 @@ fn external_vision_follows_verified_model_metadata() {
     assert_eq!(parse_models("ollama", &tags)[0]["seesImages"], true);
     assert_ne!(parse_models("creator-local", &tags)[0]["seesImages"], true);
 }
+
+#[cfg(test)]
+#[test]
+fn a_dropped_connection_and_a_deadline_are_the_same_honest_failure() {
+    use crate::{HttpResponse, HttpTransport, SecretCustody, TransportError};
+    use std::sync::{Arc, Mutex};
+    struct NoSecrets;
+    impl SecretCustody for NoSecrets {
+        fn available(&self) -> bool { false }
+        fn encrypt(&self, _: &str) -> Result<Vec<u8>, String> { unreachable!() }
+        fn decrypt(&self, _: &[u8]) -> Result<String, String> { unreachable!() }
+    }
+    struct Fails(TransportError, Mutex<Vec<u64>>);
+    impl HttpTransport for Fails {
+        fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+            self.1.lock().unwrap().push(request.timeout_ms);
+            Err(self.0)
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    // A peer that hangs up is not told as "timed out", and neither failure is
+    // told as a server that answered with no models.
+    for error in [TransportError::Upstream, TransportError::Timeout] {
+        let transport = Arc::new(Fails(error, Mutex::default()));
+        let ctx = Context::new(root.clone(), BTreeMap::new(), 1, transport.clone(), Arc::new(NoSecrets)).unwrap();
+        let answer = super::evidence::discover_local(
+            &ctx,
+            &json!({"id":"openai-compatible-local","modelDiscovery":"openai_models"}),
+            &json!({"baseUrlOverride":"http://127.0.0.1:1234/v1"}),
+        );
+        assert_eq!(answer.unwrap_err(), "local_discovery_failed");
+        assert_eq!(*transport.1.lock().unwrap(), [3_000]);
+    }
+}

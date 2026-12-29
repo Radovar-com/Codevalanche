@@ -1,4 +1,6 @@
 "use client"
+
+import { vercelActionReply } from "../../../../lib/generated/contracts/vercel-action-view.ts"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { CODEVALANCHE_SETTINGS_ERROR_CODE, CodevalancheSettingsError, isCodevalancheSettingsError } from "./codevalancheSettingsErrors.ts"
 import { Button } from "@/components/ui/button"
@@ -121,7 +123,7 @@ function VercelSettings({workspaceId,fetchImpl=fetchVercel,reconnect}:Props) {
       // Only an unbound setup can use the original identity-only write.
       const payload=expected ? {action:"reconnect",workspaceId,revision:expected.revision,token:body.token} : body
       const response=await fetchImpl(codevalancheRoutePath("/api/codevalanche-desktop/vercel"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload),signal:controller.signal})
-      const result=await response.json() as {ok?:boolean;error?:unknown}|null
+      const {data:result}=vercelActionReply.safeParse(await response.json())
       if(!response.ok || result?.ok!==true){
         // Secure storage refusing the token (`secret_custody_unavailable`) has its own sentence; any other refusal stays general.
         // A body that is not JSON rejects here and reaches the catch below, which says the general sentence.

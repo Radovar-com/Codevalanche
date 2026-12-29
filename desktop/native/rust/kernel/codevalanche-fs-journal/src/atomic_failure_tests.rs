@@ -301,3 +301,17 @@ fn atomic_copy_never_publishes_two_generations_of_the_same_length() {
     }
     assert!(scratch.staging_leftovers().is_empty());
 }
+
+#[test]
+fn a_published_stage_leaves_one_name_and_a_taken_name_is_refused() {
+    let scratch = Scratch::new("publish-staged");
+    let (staged, target) = (scratch.join("turns.tmp"), scratch.join("turns.jsonl"));
+    fs::write(&staged, b"first").unwrap();
+    publish_staged_no_replace(&staged, &target).unwrap();
+    assert!(!staged.exists(), "the staged name must not stay beside the published one");
+    fs::write(&staged, b"second").unwrap();
+    let refused = publish_staged_no_replace(&staged, &target).unwrap_err();
+    assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
+    assert_eq!(fs::read(&target).unwrap(), b"first");
+    assert_eq!(fs::read(&staged).unwrap(), b"second");
+}

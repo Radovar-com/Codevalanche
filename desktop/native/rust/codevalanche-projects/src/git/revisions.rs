@@ -92,29 +92,45 @@ pub(super) fn branches(root: &Path) -> ProjectsResult<Value> {
     bound(root)?;
     let raw = run(root, &["worktree", "list", "--porcelain", "-z"])?;
     let mut worktrees = vec![];
-    let mut current = Value::Null;
+    let mut current: Option<super::wire::Worktree<'_>> = None;
     for record in raw.split('\0') {
-        if let Some(p) = record.strip_prefix("worktree ") {
-            if !current.is_null() {
-                worktrees.push(current)
+        if let Some(path) = record.strip_prefix("worktree ") {
+            if let Some(row) = current.take() {
+                worktrees.push(json!(row));
             }
-            current = json!({"path":p,"headOid":null,"branch":null,"detached":false,"bare":false,"locked":null,"prunable":null});
-        } else if let Some(oid) = record.strip_prefix("HEAD ") {
-            current["headOid"] = json!(oid)
-        } else if let Some(branch) = record.strip_prefix("branch ") {
-            current["branch"] = json!(branch)
-        } else if record == "detached" {
-            current["detached"] = json!(true)
-        } else if record == "bare" {
-            current["bare"] = json!(true)
-        } else if record.starts_with("locked") {
-            current["locked"] = json!({"locked":true,"reason":record.strip_prefix("locked ")})
-        } else if record.starts_with("prunable") {
-            current["prunable"] = json!({"prunable":true,"reason":record.strip_prefix("prunable ")})
+            current = Some(super::wire::Worktree {
+                path,
+                head_oid: None,
+                branch: None,
+                detached: false,
+                bare: false,
+                locked: None,
+                prunable: None,
+            });
+        } else if let Some(row) = current.as_mut() {
+            if let Some(oid) = record.strip_prefix("HEAD ") {
+                row.head_oid = Some(oid);
+            } else if let Some(branch) = record.strip_prefix("branch ") {
+                row.branch = Some(branch);
+            } else if record == "detached" {
+                row.detached = true;
+            } else if record == "bare" {
+                row.bare = true;
+            } else if record.starts_with("locked") {
+                row.locked = Some(super::wire::WorktreeHold {
+                    locked: true,
+                    reason: record.strip_prefix("locked "),
+                });
+            } else if record.starts_with("prunable") {
+                row.prunable = Some(super::wire::WorktreePrune {
+                    prunable: true,
+                    reason: record.strip_prefix("prunable "),
+                });
+            }
         }
     }
-    if !current.is_null() {
-        worktrees.push(current)
+    if let Some(row) = current {
+        worktrees.push(json!(row));
     }
     let raw=run(root,&["for-each-ref","--format=%(refname)%09%(objectname)%09%(objecttype)%09%(upstream:short)%09%(HEAD)%09%(committerdate:iso-strict)%09%(subject)","refs/heads","refs/remotes","refs/tags"])?;
     let mut locals = vec![];
@@ -137,7 +153,17 @@ pub(super) fn branches(root: &Path) -> ProjectsResult<Value> {
         } else {
             ("other", f[0])
         };
-        let mut value = json!({"refName":f[0],"shortName":short,"scope":scope,"objectName":f[1],"objectType":f[2],"upstream":if f[3].is_empty(){None}else{Some(f[3])},"isHead":f[4].trim()=="*","committerDateIso":if f[5].is_empty(){None}else{Some(f[5])},"subject":f[6]});
+        let mut value = json!(super::wire::ListedReference {
+            ref_name: f[0],
+            short_name: short,
+            scope,
+            object_name: f[1],
+            object_type: f[2],
+            upstream: (!f[3].is_empty()).then_some(f[3]),
+            is_head: f[4].trim() == "*",
+            committer_date_iso: (!f[5].is_empty()).then_some(f[5]),
+            subject: f[6],
+        });
         match scope {
             "local" => {
                 value["checkedOutInWorktree"] = worktrees

@@ -26,6 +26,21 @@ fn path_for(chat: &str) -> String {
     format!("file-scopes/{}.json", tree::hash(chat.as_bytes()))
 }
 
+/// In the same order as the requested conversations, including absent files.
+/// Completion can publish a file witness after the final message is visible.
+pub fn file_scope_revisions(ctx: &ProjectsContext, workspace: &str, chats: &[String]) -> ProjectsResult<Vec<Option<String>>> {
+    let Some(root) = open_store(ctx, workspace)? else {
+        return Ok(Vec::new());
+    };
+    revisions_at(&root, chats)
+}
+
+pub(super) fn revisions_at(root: &Path, chats: &[String]) -> ProjectsResult<Vec<Option<String>>> {
+    chats.iter().map(|chat| {
+        fs::verified_file_revision(&fs::checked_path(root, &path_for(chat), false)?)
+    }).collect()
+}
+
 /// Whether the results panel can show this file.
 pub fn is_result_file(path: &str) -> bool {
     path.rsplit_once('.').is_some_and(|(_, ext)| KINDS.contains(&ext.to_ascii_lowercase().as_str()))
@@ -48,16 +63,20 @@ pub fn files_left(ctx: &ProjectsContext, workspace: &str, chats: &[String]) -> P
     let Some(root) = open_store(ctx, workspace)? else {
         return Ok(Vec::new());
     };
+    left_at(&root, chats)
+}
+
+pub(super) fn left_at(root: &Path, chats: &[String]) -> ProjectsResult<Vec<(String, String, Value)>> {
     let mut out = Vec::new();
     for chat in chats {
-        match load(&root, chat) {
+        match load(root, chat) {
             Ok(files) => out.extend(files.into_iter().filter(|(_, w)| w["deleted"] != true).map(|(path, w)| (chat.clone(), path, w))),
             Err(e) => eprintln!("[codevalanche] The results of one conversation could not be read: {}", e.message),
         }
     }
     Ok(out)
 }
-fn load(root: &Path, chat: &str) -> ProjectsResult<BTreeMap<String, Value>> {
+pub(super) fn load(root: &Path, chat: &str) -> ProjectsResult<BTreeMap<String, Value>> {
     let path = fs::checked_path(root, &path_for(chat), false)?;
     match fs::read_json(&path) {
         Ok(doc) => Ok(serde_json::from_value(doc)?),
@@ -215,6 +234,13 @@ pub struct ConversationFiles {
 }
 impl ConversationFiles {
     pub fn load(ctx: &ProjectsContext, manifest: &Value, workspace: &str, chat: &str) -> ProjectsResult<Self> {
+        Self::with_witnesses(ctx, manifest, chat, || file_scopes(ctx, workspace, chat))
+    }
+
+    pub(super) fn with_witnesses(
+        ctx: &ProjectsContext, manifest: &Value, chat: &str,
+        witnesses: impl FnOnce() -> ProjectsResult<BTreeMap<String, Value>>,
+    ) -> ProjectsResult<Self> {
         let scoped = git::scope_to_agent_copy(ctx, manifest.clone(), Some(chat));
         let identity = if git::scoped_to_agent_copy(&scoped) {
             registry::capture_folder_identity(&ctx.root(&scoped)?)
@@ -226,7 +252,7 @@ impl ConversationFiles {
             project_root: ctx.root(manifest)?,
             scoped,
             identity,
-            witnesses: file_scopes(ctx, workspace, chat)?,
+            witnesses: witnesses()?,
         })
     }
 

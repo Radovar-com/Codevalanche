@@ -1,5 +1,6 @@
 "use client"
 import { readMediaVolume, setMediaVolume } from "./codevalancheVoiceMediaFocus.ts"
+import { VideoAnnotationAction } from "./VideoAnnotation"
 import { MenuSurface } from "@/components/ui/dropdown-menu"
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
@@ -118,6 +119,7 @@ export function CodevalancheStudioAssistantVideoFilePlayer(input: {
   const [rate, setRate] = useState(1)
   const [aspect, setAspect] = useState<number | null>(null)
   const [{ fullscreen, pictureInPicture }, setPresentation] = useState({ fullscreen: false, pictureInPicture: false })
+  const switchingPresentation = useRef(false)
   // Read after mount: the server draws the card without them, and so does the first client render.
   const [supports, setSupports] = useState({ fullscreen: false, pictureInPicture: false })
   const [controls, setControls] = useState<VideoControls>(visibleControls)
@@ -245,17 +247,29 @@ export function CodevalancheStudioAssistantVideoFilePlayer(input: {
     setMenuOpen(false)
     settingsRef.current?.focus()
   }
-  const togglePictureInPicture = () => {
+  const togglePresentation = async (target: "pip" | "fullscreen") => {
     const video = videoRef.current
-    if (!video) return
-    // The browser refuses before the picture exists (nothing loaded yet): then there is nothing to show.
-    const request = document.pictureInPictureElement === video ? document.exitPictureInPicture() : video.requestPictureInPicture()
-    void Promise.resolve(request).catch(() => undefined)
-  }
-  const toggleFullscreen = () => {
     const wrapper = wrapperRef.current
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
-    else if (wrapper) void wrapper.requestFullscreen().catch(() => undefined)
+    if (!video || !wrapper || switchingPresentation.current) return
+    switchingPresentation.current = true
+    try {
+      // The fullscreen element is the wrapper. Its video can otherwise remain in PiP.
+      if (document.pictureInPictureElement === video) {
+        await document.exitPictureInPicture()
+        if (target === "pip") return
+      } else if (document.fullscreenElement === wrapper) {
+        await document.exitFullscreen()
+        if (target === "fullscreen") return
+      }
+      if (videoRef.current !== video || wrapperRef.current !== wrapper) return
+      if (target === "pip") await video.requestPictureInPicture()
+      else await wrapper.requestFullscreen()
+    } catch {
+      // The browser may refuse, e.g. before the first frame: the buttons stay in view for another try.
+      wake()
+    } finally {
+      switchingPresentation.current = false
+    }
   }
   const onWrapperKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     wake()
@@ -432,6 +446,7 @@ export function CodevalancheStudioAssistantVideoFilePlayer(input: {
               </span>
               <span
                 data-testid="studio-assistant-video-time"
+                dir="ltr"
                 aria-hidden="true"
                 className="ms-1 whitespace-nowrap text-platform-caption tabular-nums"
               >
@@ -460,7 +475,7 @@ export function CodevalancheStudioAssistantVideoFilePlayer(input: {
                     data-testid="studio-assistant-video-pip"
                     aria-label={studioT("studio.message.player.pip")}
                     aria-pressed={pictureInPicture}
-                    onClick={togglePictureInPicture}
+                    onClick={() => void togglePresentation("pip")}
                     className={iconButton}
                   >
                     <PictureInPicture2 className="size-[var(--cv-icon)]" aria-hidden="true" />
@@ -473,7 +488,7 @@ export function CodevalancheStudioAssistantVideoFilePlayer(input: {
                     type="button"
                     data-testid="studio-assistant-video-fullscreen"
                     aria-label={studioT(fullscreen ? "studio.message.player.exitFullscreen" : "studio.message.player.fullscreen")}
-                    onClick={toggleFullscreen}
+                    onClick={() => void togglePresentation("fullscreen")}
                     className={iconButton}
                   >
                     {fullscreen ? <Minimize className="size-[var(--cv-icon)]" aria-hidden="true" /> : <Maximize className="size-[var(--cv-icon)]" aria-hidden="true" />}
@@ -526,6 +541,7 @@ export function CodevalancheStudioAssistantVideoFilePlayer(input: {
         </span>
       </span>
       <span className="flex flex-wrap items-center gap-1 border-t border-[var(--cv-border-subtle)] px-2 py-2">
+        {!docked && !playing && !failed && !waiting && <VideoAnnotationAction videoRef={videoRef} file={file} />}
         {dock && !docked && <Button variant="ghost" size="xs" type="button" data-testid="studio-video-dock" aria-label={labels.dock} title={labels.dock} onClick={() => {
           videoRef.current?.pause()
           dock.open(dockItem)
@@ -576,6 +592,7 @@ function VideoProgress(input: {
     <span
       ref={trackRef}
       role="slider"
+      dir="ltr"
       tabIndex={0}
       data-testid="studio-assistant-video-progress"
       aria-label={studioT("studio.message.player.seek")}

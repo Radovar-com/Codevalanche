@@ -19,7 +19,8 @@ const { buildCodevalancheStudioComposerFollowUpNotice, describeCodevalancheStudi
   await import("../app/studio/_components/codevalancheStudioComposerFollowUpNoticeModel.ts")
 const { noteAgentChatPersonStop } = await import("../app/studio/_components/containers/agentChatReturnedFollowUp.ts")
 const stopKey = createAgentChatSubmitFixture().entryPorts.activeConversationKey
-const { SteerReceiptSchema, steerBodyHash, steerIntentKey } = await import("../lib/agent/codevalancheSteerDeliveryContracts.ts")
+const { SteerReceiptSchema } = await import("../lib/agent/codevalancheSteerWire.ts")
+const { steerBodyHash, steerIntentKey } = await import("./_helpers/steerReceiptHash.mts")
 const { createAgentChatHarnessTelemetry, recordAgentChatHarnessSteerDelivery } = await import("../lib/agent/codevalancheChatLiveState.ts")
 const { presentCodevalancheStudioMidRunSteer } = await import("../app/studio/_components/codevalancheStudioMidRunMessageModel.ts")
 
@@ -409,7 +410,7 @@ function fetchFixture(answer: (call: Call) => Promise<unknown>) {
     const call = { ...body, runId: decodeURIComponent(url.split("/runs/")[1]!.split("/")[0]!), signal: init.signal }
     calls.push(call)
     const json = await answer(call)
-    return { json: async () => json }
+    return Response.json(json)
   }) as unknown as typeof fetch
   return { calls, fetchImpl }
 }

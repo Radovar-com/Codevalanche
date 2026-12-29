@@ -35,8 +35,8 @@ const wantJson = process.argv.includes("--json")
 const wantWrite = process.argv.includes("--write")
 
 /**
- * Only Codevalanche's OWN namespaces are censused. `/api/chat`, `/api/tags`,
- * `/api/pull`, `/api/runtime` and `/api/anthropic` belong to local inference
+ * Only Codevalanche's OWN namespaces are censused. `/api/tags`, `/api/runtime` and
+ * `/api/anthropic` belong to local inference
  * engines and provider hosts — they are not served by this app and must never
  * be reported as dangling.
  */

@@ -1,4 +1,6 @@
 "use client"
+import { mayLeaveStudioConversation } from "./codevalancheStudioLeaveConversation.ts"
+import { readStudioMixProtection } from "./codevalancheStudioMixProtection.ts"
 import { requestCodevalancheStudioSideChatOpen } from "./codevalancheStudioSideChatOpenRequest.ts"
 import type { CodevalancheStudioConversationLabel } from "./codevalancheStudioSidebarOrganizerModel.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization";
@@ -103,7 +105,7 @@ export function ConversationRow(input: {
   // row and drops focus. Take it back in the same commit, so a second
   // Ctrl+Shift+P pressed right away still reaches this row and not the page.
   useLayoutEffect(() => {
-    if (pinFocusClaim !== input.conversation.id) return
+    if (input.boardCard || pinFocusClaim !== input.conversation.id) return
     const active = document.activeElement
     if (active && active !== document.body) return
     document.querySelector<HTMLAnchorElement>(`[data-codevalanche-sidebar-row="${CSS.escape(input.conversation.id)}"]`)?.focus()
@@ -113,7 +115,7 @@ export function ConversationRow(input: {
   // stop, which is why twenty conversations cost forty Tab presses and not
   // twenty. Giving the button the row's own value leaves the whole list with
   // two stops - the roved row, then its menu - instead of one per row.
-  const rowTabIndex = input.rovingTabIndex ?? (input.isActive ? 0 : -1)
+  const rowTabIndex = input.boardCard ? -1 : input.rovingTabIndex ?? (input.isActive ? 0 : -1)
   const readAt = optimisticReadAt !== undefined ? optimisticReadAt : input.conversation.readAt
   const durableUnread = isWorkspaceConversationUnread(input.conversation)
   const isUnread = isWorkspaceConversationUnread(input.conversation, readAt)
@@ -243,6 +245,8 @@ export function ConversationRow(input: {
   }
 
   function handleConversationPointerDown(event: ReactPointerEvent<HTMLAnchorElement>) {
+    // Defer optimistic navigation until click if it could discard a recording.
+    if (!input.isRouteActive && readStudioMixProtection()?.text) return
     if (canHandlePrimaryNavigation(event)) startOptimisticConversationNavigation()
   }
 
@@ -256,6 +260,7 @@ export function ConversationRow(input: {
     if (!canHandlePrimaryNavigation(event)
       || (input.isActive && `${window.location.pathname}${window.location.search}` === conversationHref)) return
     event.preventDefault()
+    if (input.isRouteActive === false && !mayLeaveStudioConversation()) return
     startOptimisticConversationNavigation()
     // The shell answers true when it switched to this conversation from its
     // own memory and put the URL in place itself; a server navigation on top
@@ -273,6 +278,10 @@ export function ConversationRow(input: {
     requestAnimationFrame(() => {
       if (!source) return
       if (document.activeElement !== source && (source.isConnected || document.activeElement !== document.body)) return
+      if (input.boardCard) {
+        source.closest("[data-board-card]")?.querySelector<HTMLAnchorElement>("a.cv-tb")?.focus()
+        return
+      }
       document.querySelector<HTMLAnchorElement>(`[data-codevalanche-sidebar-row="${CSS.escape(conversation.id)}"]`)?.focus()
     })
   }
@@ -300,12 +309,12 @@ export function ConversationRow(input: {
           if (!conversation.archived && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "p") {
             event.preventDefault()
             event.stopPropagation()
-            pinFocusClaim = conversation.id
+            if (!input.boardCard) pinFocusClaim = conversation.id
             void requestPin(!pin.pinned, event.currentTarget)
           }
         },
       }),
-      renderLink: input.remoteReadOnlyPresentation ? undefined : link => <CodevalancheConversationHoverCard conversation={conversation} workspace={input.workspace} branch={branch} modelDriverId={agentDriverId} agentId={agent.agentId}
+      renderLink: input.remoteReadOnlyPresentation || input.boardCard ? undefined : link => <CodevalancheConversationHoverCard conversation={conversation} workspace={input.workspace} branch={branch} modelDriverId={agentDriverId} agentId={agent.agentId}
         updatedLabel={formatConversationUpdatedAt(conversation.updatedAt)} updatedTitle={formatConversationUpdatedAtTitle(conversation.updatedAt)}>{link}</CodevalancheConversationHoverCard>,
       actions: input.remoteReadOnlyPresentation ? null : <div data-testid="conversation-row-menu" className="cv-sbc-acts">
             <Button variant="native" size="unstyled" type="button"
@@ -336,7 +345,7 @@ export function ConversationRow(input: {
               stillWorking={stillWorking}
               project={projectMenu}
               favoriteMode={input.favoriteMode}
-              onPinRequest={pinned => requestPin(pinned, document.querySelector<HTMLAnchorElement>(`[data-codevalanche-sidebar-row="${CSS.escape(conversation.id)}"]`))}
+              onPinRequest={pinned => requestPin(pinned, document.querySelector<HTMLAnchorElement>(`${input.boardCard ? "[data-board-card] " : ""}[data-codevalanche-sidebar-row="${CSS.escape(conversation.id)}"]`))}
               onReadAtChange={setOptimisticReadAt}
             />
           </div>,
@@ -354,7 +363,7 @@ export function ConversationRow(input: {
         stillWorking={stillWorking}
         project={projectMenu}
         favoriteMode={input.favoriteMode}
-        onPinRequest={pinned => requestPin(pinned, document.querySelector<HTMLAnchorElement>(`[data-codevalanche-sidebar-row="${CSS.escape(conversation.id)}"]`))}
+        onPinRequest={pinned => requestPin(pinned, document.querySelector<HTMLAnchorElement>(`${input.boardCard ? "[data-board-card] " : ""}[data-codevalanche-sidebar-row="${CSS.escape(conversation.id)}"]`))}
         onReadAtChange={setOptimisticReadAt}
       />
     </ContextMenu.Root>

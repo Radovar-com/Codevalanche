@@ -1,15 +1,14 @@
 "use client"
+import { readCreatedProject } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 
 import { requestCodevalancheStudioBrowserAnnotate } from "./codevalancheStudioBrowserAnnotateShortcut.ts"
 import { useCodevalancheStudioKeyboard } from "./useCodevalancheStudioKeyboard"
+import { useStudioHistoryButtons } from "./useStudioHistoryButtons.ts"
 import { requestCodevalancheStudioNextWaitingConversation } from "./codevalancheStudioNextWaitingConversation.ts"
 import { useCodevalancheStudioSidebarCollapseIntent } from "./useCodevalancheStudioSidebarCollapseIntent"
-import { clearStudioComposerDraftState } from "./containers/studioComposerDraftContinuityActions.ts"
-import { readStoredComposerDraftState } from "./containers/studioComposerDraftStorage.ts"
 import { dispatchCodevalancheStudioQuickAskComposer } from "./containers/useAgentChatQuickAskEvent.ts"
 import { useCodevalancheDesktopShellInbox } from "./useCodevalancheDesktopShellInbox.ts"
 import type { CodevalancheDesktopShellInboxMessage } from "@/lib/desktop/codevalancheDesktopQuickAsk"
-import { followCodevalancheStudioRequestLink } from "./codevalancheStudioRequestAnchor"
 
 import { useAppIconBadgeCurrentConversation } from "./CodevalancheAppIconBadge"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
@@ -60,7 +59,6 @@ import { sendCodevalancheDesktopUpdateCommand } from "@/lib/desktop/codevalanche
 import {
   DRAFT_WORKSPACE_CONVERSATION_ID,
 } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
-import { dispatchCodevalancheStudioNewChatRequested } from "@/app/studio/_components/codevalancheStudioNewChatEvent"
 import { useCodevalancheStudioPanes } from "./useCodevalancheStudioPanes"
 import { useCodevalancheStudioResponsiveSidebar } from "./useCodevalancheStudioResponsiveSidebar"
 import { useCodevalancheStudioConversationBrowserScope } from "./useCodevalancheStudioConversationBrowserScope"
@@ -75,7 +73,6 @@ import type {
   CodevalancheStudioShellProps,
   CodevalancheStudioResolvedWorkspaceFiles,
   CodevalancheStudioResolvedWorkspacePanels,
-  CodevalancheStudioCreatedWorkspaceResponse,
   CodevalancheStudioDesktopMenuWindowBridge,
 } from "./codevalancheStudioShellProps"
 import { useCodevalancheStudioAutomationPowerActivity } from "./useCodevalancheStudioAutomationPowerActivity"
@@ -356,8 +353,8 @@ export function CodevalancheStudioShell({
         brief: "",
       }),
     })
-    const payload = (await response.json().catch(() => ({}))) as CodevalancheStudioCreatedWorkspaceResponse
-    if (!response.ok || !payload.workspace?.id) {
+    const payload = await readCreatedProject(response)
+    if (!payload.ok) {
       throw createCodevalancheStudioRequestError(payload, studioT("studio.shell.createWorkspaceFailed"))
     }
     return payload.workspace.id
@@ -436,7 +433,7 @@ export function CodevalancheStudioShell({
     studioStateRef, setPendingWorkspaceNavigation, setPendingConversationNavigation,
     router, selectedWorkspace, selectedConversation, isSavingConversationTitle,
     conversationTitleDraft, setConversationTitleDraft, setIsEditingConversationTitle,
-    setIsSavingConversationTitle,
+    setIsSavingConversationTitle, composerDraftStorageSubject,
   })
   async function handleOpenFolderFromMenu() {
     return shellActions.handleOpenFolderFromMenu()
@@ -459,21 +456,11 @@ export function CodevalancheStudioShell({
   )
 
   function handleCodevalancheDesktopMenuAction(action: CodevalancheStudioDesktopMenuAction | string) {
-    const currentWorkspace = studioStateRef.current.selectedWorkspace
     // Terminal, Files, Browser and side-panel commands; they first close a board that would hide the pane.
     if (runCodevalancheStudioPaneMenuAction(action, panes, !!homeBoard, closeCodevalancheStudioHomeBoard)) return
     switch (action) {
       case "new-chat":
-        if (currentWorkspace) {
-          closeCodevalancheStudioHomeBoard()
-          clearStudioComposerDraftState(
-            composerDraftStorageSubject,
-            currentWorkspace.id,
-            DRAFT_WORKSPACE_CONVERSATION_ID,
-          )
-          dispatchCodevalancheStudioNewChatRequested(currentWorkspace.id)
-          router.push(`/studio?workspaceId=${encodeURIComponent(currentWorkspace.id)}&conversationId=${encodeURIComponent(DRAFT_WORKSPACE_CONVERSATION_ID)}`)
-        }
+        shellActions.startNewConversation()
         break
       case "open-folder":
         void handleOpenFolderFromMenu()
@@ -509,10 +496,10 @@ export function CodevalancheStudioShell({
         navigateConversation("next")
         break
       case "back":
-        router.back()
+        shellActions.moveThroughHistory("back")
         break
       case "forward":
-        router.forward()
+        shellActions.moveThroughHistory("forward")
         break
     }
   }
@@ -576,9 +563,7 @@ export function CodevalancheStudioShell({
       return
     }
     if (message.kind === "open") {
-      router.push(message.href)
-      // The link shows its question also when its conversation is already on screen (no new page, no hash event).
-      followCodevalancheStudioRequestLink(message.href)
+      shellActions.openDesktopLink(message.href)
       return
     }
     if (message.kind === "new-conversation") {
@@ -598,19 +583,13 @@ export function CodevalancheStudioShell({
       })
       if (outcome) return
     }
-    const waiting = readStoredComposerDraftState(
-      composerDraftStorageSubject,
-      currentWorkspace.id,
-      DRAFT_WORKSPACE_CONVERSATION_ID,
-      "",
-    )?.body ?? ""
-    const keepsUnsentWords = waiting.trim().length > 0
     const seeded = seedCodevalancheStudioFirstRunComposerDraft({
       subject: composerDraftStorageSubject,
       workspaceId: currentWorkspace.id,
       conversationId: DRAFT_WORKSPACE_CONVERSATION_ID,
-      prompt: keepsUnsentWords ? `${waiting.trimEnd()}\n\n${message.text}` : message.text,
-      sendOnOpen: !keepsUnsentWords,
+      prompt: message.text,
+      quickAsk: true,
+      sendOnOpen: true,
     })
     if (!seeded.ok) {
       setError(createCodevalancheStudioMessage("studio.start.draftNotKept"))
@@ -628,6 +607,7 @@ export function CodevalancheStudioShell({
     desktopShellInboxRef.current = handleCodevalancheDesktopShellInboxMessage
   })
   useCodevalancheDesktopShellInbox(desktopShellInboxRef)
+  useStudioHistoryButtons()
   // Where no native menu is built (Windows), the "Desktop app" shortcut rows
   // are answered here, through the same handler the native menu reaches.
   useCodevalancheDesktopMenuKeyboard({

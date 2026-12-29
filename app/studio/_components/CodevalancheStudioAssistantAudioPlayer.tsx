@@ -136,6 +136,7 @@ export function CodevalancheStudioAssistantAudioPlayer(input: {
           </span>
           <span
             role="slider"
+            dir="ltr"
             tabIndex={0}
             aria-label={labels.seekAudio}
             aria-valuemin={0}

@@ -14,7 +14,14 @@ impl TurnStore {
     }
     /// Re-adds baseline paths the new capture no longer sees (ignore rules
     /// changed); a path that is busy right now is excluded instead.
-    pub(super) fn keep_baseline(&self, before: &Tree, after: &mut Tree, volatile: &mut Volatile) -> FsResult<()> {
+    pub(super) fn keep_baseline(
+        &self, before: &Tree, ignored: &Volatile, after: &mut Tree, still_ignored: &Volatile, volatile: &mut Volatile,
+    ) -> FsResult<()> {
+        // Becoming visible is not evidence that the agent created a file.
+        if !ignored.is_empty() {
+            volatile.extend(capture::differing(before, after)
+                .filter(|path| !before.contains_key(*path) && ignored.covers(path)).cloned());
+        }
         let mut new_names = None;
         let mut listings = Listings::new();
         for path in before.keys() {
@@ -40,6 +47,19 @@ impl TurnStore {
                 }
                 Err(error) => return Err(error),
             }
+        }
+        // Moving a folder can reveal a child we never read. Keep that name
+        // elsewhere unless the snapshot already accounts for it as a move.
+        let mut missing = Volatile::new();
+        missing.extend(ignored.iter()
+            .filter(|path| !still_ignored.covers(path) && !after.contains_key(*path))
+            .filter_map(|path| path.file_name().map(PathBuf::from)));
+        if !missing.is_empty() {
+            let uncertain = diff(before, after, volatile).into_iter()
+                .filter(|change| change.kind == "created")
+                .filter(|change| change.path.file_name().is_some_and(|name| missing.covers(Path::new(name))))
+                .map(|change| change.path);
+            volatile.extend(uncertain);
         }
         Ok(())
     }

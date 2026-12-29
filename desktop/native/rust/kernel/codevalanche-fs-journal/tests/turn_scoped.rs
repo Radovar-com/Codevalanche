@@ -118,6 +118,27 @@ fn n10_g2b_k04_restore_one_path() {
 }
 
 #[test]
+fn restoring_just_the_new_name_of_a_moved_document_keeps_the_only_copy() {
+    let (root, state) = fixture();
+    let s = TurnStore::open(&root, &state).unwrap();
+    let old = Path::new("docs/guide.md");
+    let new = Path::new("docs/ghid nou.md");
+    s.begin_scoped("move", 1, PID, &zone(&["docs"])).unwrap();
+    fs::rename(root.join(old), root.join(new)).unwrap();
+    let turn = s.finish("move", 2).unwrap();
+    assert!(turn.changes.iter().any(|c| c.path == new && c.from_path.as_deref() == Some(old)));
+
+    let answer = s.restore_path("move", "restore", new, 3).unwrap();
+    assert_eq!(fs::read_to_string(root.join(new)).ok().as_deref(), Some("guide v1\n"));
+    assert_eq!(answer, PathRestore::NoSnapshot);
+    assert!(s.record("restore").unwrap().is_none());
+    s.undo("move", 4).unwrap();
+    assert_eq!(fs::read_to_string(root.join(old)).unwrap(), "guide v1\n");
+    assert!(!root.join(new).exists());
+    cleanup(s, &root);
+}
+
+#[test]
 fn n10_g2b_k05_restore_without_snapshot() {
     let (root, state) = fixture();
     let s = TurnStore::open(&root, &state).unwrap();

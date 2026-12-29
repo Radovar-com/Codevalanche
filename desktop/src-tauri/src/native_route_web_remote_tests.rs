@@ -1,4 +1,4 @@
-//! Replays tests/fixtures/fn7-l7d/web-remote-node.json (scripts/fn7/web-remote-oracle.mjs):
+//! Replays tests/fixtures/fn7-l7d/web-remote-node.json (the retired web-remote oracle):
 //! Node's real route, parser and runtime answered every request below; the
 //! native owner must answer the same status and bytes, and leave the same files.
 use super::*;

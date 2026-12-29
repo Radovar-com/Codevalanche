@@ -196,6 +196,37 @@ fn catalog_recommendations_respect_saved_limits_even_with_plenty_of_memory() {
     }
 }
 
+/// An ordinary laptop is offered the model that fits it, with one download the
+/// card, the button and the size all name.
+#[test]
+fn first_run_offers_the_small_starter_where_the_large_one_does_not_fit() {
+    let (_dir, ctx) = fixture();
+    let gpu = |gib: u64| codevalanche_engine_control::hardware::GpuAdapter {
+        name: "Fixture GPU".into(), driver_version: None, vram_bytes: gib << 30, integrated: false,
+    };
+    for (ram, card, expected, size) in [
+        (Some(16), None, "creator-local:qwen3.5:9b", "5.7 GB"),
+        (Some(32), None, "creator-local:qwen3.5:9b", "5.7 GB"),
+        (Some(32), Some(8), "creator-local:qwen3.5:9b", "5.7 GB"),
+        (None, None, "creator-local:qwen3.5:9b", "5.7 GB"),
+        (Some(64), None, "creator-local:qwen3.8:27b", "16 GB"),
+        (Some(32), Some(24), "creator-local:qwen3.8:27b", "16 GB"),
+    ] {
+        let response = status::build_with_probe(&ctx, Value::Null, vec![], &json!({}), || {
+            let ram = ram.map(|gib: u64| gib << 30);
+            codevalanche_engine_control::hardware::HardwareProfile {
+                total_ram_bytes: ram, available_ram_bytes: ram, logical_cpu_count: 8,
+                physical_cpu_count: 4, gpus: card.map(gpu).into_iter().collect(),
+                primary_gpu_index: card.map(|_| 0), gpu_probe_status: "observed", gpu_vram_source: None,
+            }
+        }).unwrap();
+        let step = &response["firstRun"];
+        assert_eq!(step["primaryAction"]["modelId"], expected, "{ram:?} {card:?}");
+        assert_eq!(step["starterLaunch"]["modelId"], expected);
+        assert!(step["primaryAction"]["label"].as_str().unwrap().contains(size), "{step}");
+    }
+}
+
 #[test]
 fn catalog_fit_reaches_settings() {
     let (_dir, ctx) = fixture();

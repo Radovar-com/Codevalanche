@@ -1,0 +1,1028 @@
+[
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://127.1:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "{\"text\":\"  \u0218tiin\u021b\u0103 \u0219i \u00eencredere.  \",\"language\":\"romanian\",\"language_probabilities\":{\"ro\":0.9,\"en\":0.9}}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "\u0218tiin\u021b\u0103 \u0219i \u00eencredere.",
+    "detectedLanguage": "ro",
+    "detectedLanguageConfidence": 0.9,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-083553255794",
+   "body": "------formdata-undici-083553255794\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-083553255794\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-083553255794\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-083553255794\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-083553255794\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-083553255794\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-083553255794\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-083553255794\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-083553255794--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://127.1:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 401,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "unauthorized",
+    "status": 401,
+    "message": "Fixture rejected the credential. Check the API key in Settings."
+   },
+   "boundary": "----formdata-undici-072035151567",
+   "body": "------formdata-undici-072035151567\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-072035151567\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-072035151567\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-072035151567\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-072035151567\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-072035151567\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-072035151567\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-072035151567\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-072035151567--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://127.1:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 429,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "rate-limited",
+    "status": 429,
+    "message": "Fixture is rate limited. Try again in a moment."
+   },
+   "boundary": "----formdata-undici-032873407240",
+   "body": "------formdata-undici-032873407240\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-032873407240\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-032873407240\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-032873407240\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-032873407240\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-032873407240\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-032873407240\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-032873407240\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-032873407240--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://127.1:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 503,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "unavailable",
+    "status": 503,
+    "message": "Fixture is unavailable right now."
+   },
+   "boundary": "----formdata-undici-040713857448",
+   "body": "------formdata-undici-040713857448\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-040713857448\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-040713857448\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-040713857448\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-040713857448\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-040713857448\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-040713857448\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-040713857448\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-040713857448--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://127.1:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 400,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "rejected",
+    "status": 400,
+    "message": "Fixture refused that recording."
+   },
+   "boundary": "----formdata-undici-087659546783",
+   "body": "------formdata-undici-087659546783\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-087659546783\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-087659546783\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-087659546783\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-087659546783\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-087659546783\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-087659546783\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-087659546783\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-087659546783--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://127.1:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "broken json"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "empty",
+    "status": null,
+    "message": "No speech was recognised in that recording."
+   },
+   "boundary": "----formdata-undici-052186621309",
+   "body": "------formdata-undici-052186621309\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-052186621309\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-052186621309\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-052186621309\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-052186621309\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-052186621309\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-052186621309\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-052186621309\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-052186621309--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://127.1:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "{\"text\":\"Keep valid text\",\"language\":\"ro\",\"language_probabilities\":{\"en\":1e999,\"ro\":0.8}}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "Keep valid text",
+    "detectedLanguage": "ro",
+    "detectedLanguageConfidence": 0.8,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-014377127931",
+   "body": "------formdata-undici-014377127931\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-014377127931\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-014377127931\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-014377127931\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-014377127931\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-014377127931\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-014377127931\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-014377127931\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-014377127931--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://127.1:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "\ufeff{\"text\":\"BOM text\",\"language\":\"en\"}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "BOM text",
+    "detectedLanguage": "en",
+    "detectedLanguageConfidence": null,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-011469906750",
+   "body": "------formdata-undici-011469906750\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-011469906750\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-011469906750\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-011469906750\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-011469906750\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-011469906750\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-011469906750\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-011469906750\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-011469906750--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://[0:0:0:0:0:0:0:1]:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "{\"text\":\"  \u0218tiin\u021b\u0103 \u0219i \u00eencredere.  \",\"language\":\"romanian\",\"language_probabilities\":{\"ro\":0.9,\"en\":0.9}}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "\u0218tiin\u021b\u0103 \u0219i \u00eencredere.",
+    "detectedLanguage": "ro",
+    "detectedLanguageConfidence": 0.9,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-049684002785",
+   "body": "------formdata-undici-049684002785\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-049684002785\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-049684002785\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-049684002785\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-049684002785\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-049684002785\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-049684002785\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-049684002785\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-049684002785--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://[0:0:0:0:0:0:0:1]:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 401,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "unauthorized",
+    "status": 401,
+    "message": "Fixture rejected the credential. Check the API key in Settings."
+   },
+   "boundary": "----formdata-undici-050799116476",
+   "body": "------formdata-undici-050799116476\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-050799116476\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-050799116476\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-050799116476\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-050799116476\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-050799116476\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-050799116476\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-050799116476\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-050799116476--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://[0:0:0:0:0:0:0:1]:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 429,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "rate-limited",
+    "status": 429,
+    "message": "Fixture is rate limited. Try again in a moment."
+   },
+   "boundary": "----formdata-undici-007283259811",
+   "body": "------formdata-undici-007283259811\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-007283259811\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-007283259811\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-007283259811\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-007283259811\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-007283259811\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-007283259811\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-007283259811\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-007283259811--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://[0:0:0:0:0:0:0:1]:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 503,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "unavailable",
+    "status": 503,
+    "message": "Fixture is unavailable right now."
+   },
+   "boundary": "----formdata-undici-062155728337",
+   "body": "------formdata-undici-062155728337\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-062155728337\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-062155728337\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-062155728337\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-062155728337\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-062155728337\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-062155728337\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-062155728337\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-062155728337--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://[0:0:0:0:0:0:0:1]:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 400,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "rejected",
+    "status": 400,
+    "message": "Fixture refused that recording."
+   },
+   "boundary": "----formdata-undici-064899645746",
+   "body": "------formdata-undici-064899645746\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-064899645746\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-064899645746\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-064899645746\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-064899645746\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-064899645746\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-064899645746\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-064899645746\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-064899645746--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://[0:0:0:0:0:0:0:1]:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "broken json"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "empty",
+    "status": null,
+    "message": "No speech was recognised in that recording."
+   },
+   "boundary": "----formdata-undici-090520945434",
+   "body": "------formdata-undici-090520945434\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-090520945434\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-090520945434\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-090520945434\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-090520945434\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-090520945434\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-090520945434\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-090520945434\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-090520945434--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://[0:0:0:0:0:0:0:1]:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "{\"text\":\"Keep valid text\",\"language\":\"ro\",\"language_probabilities\":{\"en\":1e999,\"ro\":0.8}}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "Keep valid text",
+    "detectedLanguage": "ro",
+    "detectedLanguageConfidence": 0.8,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-098951356908",
+   "body": "------formdata-undici-098951356908\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-098951356908\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-098951356908\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-098951356908\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-098951356908\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-098951356908\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-098951356908\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-098951356908\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-098951356908--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://[0:0:0:0:0:0:0:1]:12345/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "\ufeff{\"text\":\"BOM text\",\"language\":\"en\"}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "BOM text",
+    "detectedLanguage": "en",
+    "detectedLanguageConfidence": null,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-005958257861",
+   "body": "------formdata-undici-005958257861\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-005958257861\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-005958257861\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\nverbose_json\r\n------formdata-undici-005958257861\r\nContent-Disposition: form-data; name=\"audio_ctx\"\r\n\r\n400\r\n------formdata-undici-005958257861\r\nContent-Disposition: form-data; name=\"temperature\"\r\n\r\n0\r\n------formdata-undici-005958257861\r\nContent-Disposition: form-data; name=\"temperature_inc\"\r\n\r\n1e-7\r\n------formdata-undici-005958257861\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-005958257861\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-005958257861--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "https://speech.example.test/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "{\"text\":\"  \u0218tiin\u021b\u0103 \u0219i \u00eencredere.  \",\"language\":\"romanian\",\"language_probabilities\":{\"ro\":0.9,\"en\":0.9}}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "\u0218tiin\u021b\u0103 \u0219i \u00eencredere.",
+    "detectedLanguage": "romanian",
+    "detectedLanguageConfidence": null,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-088559310914",
+   "body": "------formdata-undici-088559310914\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-088559310914\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-088559310914\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-088559310914\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-088559310914--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "https://speech.example.test/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 401,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "unauthorized",
+    "status": 401,
+    "message": "Fixture rejected the credential. Check the API key in Settings."
+   },
+   "boundary": "----formdata-undici-029845218912",
+   "body": "------formdata-undici-029845218912\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-029845218912\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-029845218912\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-029845218912\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-029845218912--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "https://speech.example.test/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 429,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "rate-limited",
+    "status": 429,
+    "message": "Fixture is rate limited. Try again in a moment."
+   },
+   "boundary": "----formdata-undici-074003385796",
+   "body": "------formdata-undici-074003385796\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-074003385796\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-074003385796\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-074003385796\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-074003385796--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "https://speech.example.test/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 503,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "unavailable",
+    "status": 503,
+    "message": "Fixture is unavailable right now."
+   },
+   "boundary": "----formdata-undici-069939101572",
+   "body": "------formdata-undici-069939101572\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-069939101572\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-069939101572\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-069939101572\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-069939101572--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "https://speech.example.test/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 400,
+   "responseBody": "{}"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "rejected",
+    "status": 400,
+    "message": "Fixture refused that recording."
+   },
+   "boundary": "----formdata-undici-096428608390",
+   "body": "------formdata-undici-096428608390\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-096428608390\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-096428608390\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-096428608390\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-096428608390--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "https://speech.example.test/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "broken json"
+  },
+  "response": {
+   "ok": false,
+   "error": {
+    "kind": "empty",
+    "status": null,
+    "message": "No speech was recognised in that recording."
+   },
+   "boundary": "----formdata-undici-014001847909",
+   "body": "------formdata-undici-014001847909\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-014001847909\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-014001847909\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-014001847909\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-014001847909--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "https://speech.example.test/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "{\"text\":\"Keep valid text\",\"language\":\"ro\",\"language_probabilities\":{\"en\":1e999,\"ro\":0.8}}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "Keep valid text",
+    "detectedLanguage": "ro",
+    "detectedLanguageConfidence": null,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-026261733922",
+   "body": "------formdata-undici-026261733922\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-026261733922\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-026261733922\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-026261733922\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-026261733922--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "https://speech.example.test/v1",
+    "model": "whisper-test",
+    "apiKey": "fixture-key",
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": "\u0218tefan\nline2\rline3\r\nline4",
+    "decoding": {
+     "responseFormat": "verbose_json",
+     "audioCtx": 400.0,
+     "temperatureIncrement": 1e-7
+    }
+   },
+   "status": 200,
+   "responseBody": "\ufeff{\"text\":\"BOM text\",\"language\":\"en\"}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "BOM text",
+    "detectedLanguage": "en",
+    "detectedLanguageConfidence": null,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-011765477649",
+   "body": "------formdata-undici-011765477649\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-011765477649\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-011765477649\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-011765477649\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\u0218tefan\r\nline2\r\nline3\r\nline4\r\n------formdata-undici-011765477649--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://localhost:12345/v1",
+    "model": "whisper-test",
+    "apiKey": null,
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": null,
+    "decoding": null
+   },
+   "status": 200,
+   "responseBody": "{\"text\":\"Keep valid text\",\"language\":\"en\",\"metadata\":\"\\udc00\"}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "Keep valid text",
+    "detectedLanguage": "en",
+    "detectedLanguageConfidence": null,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-078444544200",
+   "body": "------formdata-undici-078444544200\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-078444544200\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-078444544200\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-078444544200\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-078444544200--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://localhost:12345/v1",
+    "model": "whisper-test",
+    "apiKey": null,
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": null,
+    "decoding": null
+   },
+   "status": 200,
+   "responseBody": "{\"text\":\"Keep valid text\",\"language\":\"en\",\"metadata\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "Keep valid text",
+    "detectedLanguage": "en",
+    "detectedLanguageConfidence": null,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-099057293584",
+   "body": "------formdata-undici-099057293584\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-099057293584\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-099057293584\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-099057293584\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-099057293584--\r\n"
+  }
+ },
+ {
+  "request": {
+   "target": {
+    "baseUrl": "http://localhost:12345/v1",
+    "model": "whisper-test",
+    "apiKey": null,
+    "label": "Fixture",
+    "timeoutMs": null
+   },
+   "input": {
+    "wav": [
+     82,
+     73,
+     70,
+     70
+    ],
+    "languageTag": null,
+    "vocabularyHint": null,
+    "decoding": null
+   },
+   "status": 200,
+   "responseBody": "{\"text\":\"Keep valid text\",\"language\":\"en\",\"metadata\":\"\\ud800\"}"
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "text": "Keep valid text",
+    "detectedLanguage": "en",
+    "detectedLanguageConfidence": null,
+    "engine": "Fixture"
+   },
+   "boundary": "----formdata-undici-028637424430",
+   "body": "------formdata-undici-028637424430\r\nContent-Disposition: form-data; name=\"file\"; filename=\"codevalanche-voice.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n------formdata-undici-028637424430\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-test\r\n------formdata-undici-028637424430\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\njson\r\n------formdata-undici-028637424430\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\nauto\r\n------formdata-undici-028637424430--\r\n"
+  }
+ }
+]

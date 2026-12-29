@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -50,6 +50,7 @@ export type CodevalancheStudioDiffProps = {
   truncated?: boolean
   copyText?: string | null
   viewportTestId?: string
+  readingPlace?: { key: string; positions: Map<string, { patch: string; view: string; top: number; left: number }> }
   onEditHunk?: (fragment: DiffEditableFragment) => void
   onAddLineComment?: (input: CodevalancheStudioDiffLineCommentInput) => Promise<boolean>
   viewMode?: { value: CodevalancheStudioDiffMode; onChange: (mode: CodevalancheStudioDiffMode) => void }
@@ -134,6 +135,7 @@ export function CodevalancheStudioDiff(input: CodevalancheStudioDiffProps) {
   const mode = input.viewMode?.value ?? view.mode
   const changesOnly = !input.truncated && view.only
   function changeView(next: CodevalancheStudioDiffMode, only: boolean) {
+    if (next === mode && only === view.only) return
     if (input.viewMode && next !== mode) input.viewMode.onChange(next)
     setView({ mode: next, only })
     if (!input.viewMode) {
@@ -162,6 +164,7 @@ export function CodevalancheStudioDiff(input: CodevalancheStudioDiffProps) {
   // One row of the grid, in whole pixels: 20 units of the text size (studio-presentation.css puts that on the
   // viewport as its line height). 20 px at the default size, and wherever the height cannot be read.
   const [rowHeight, setRowHeight] = useState(ROW_HEIGHT)
+  const copyRequest = useRef(0)
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">(
     "idle"
   )
@@ -248,13 +251,26 @@ export function CodevalancheStudioDiff(input: CodevalancheStudioDiffProps) {
     rowHeight,
   })
 
-  useEffect(() => {
+  const positions = input.readingPlace?.positions
+  const placeKey = input.readingPlace?.key
+  const placeView = positions ? JSON.stringify([mode, changesOnly]) : null
+  useLayoutEffect(() => {
     navigationRef.current = null
     setExpanded(new Set())
+    const saved = placeKey ? positions?.get(placeKey) : undefined
+    const match = saved && saved.patch === input.patch && saved.view === placeView ? saved : undefined
+    if (!match && placeKey) positions?.delete(placeKey)
+    const viewport = viewportRef.current
+    if (viewport) {
+      viewport.scrollTop = match?.top ?? 0
+      viewport.scrollLeft = match?.left ?? 0
+    }
+    setScrollTop(viewport?.scrollTop ?? 0)
+  }, [source, input.patch, positions, placeKey, placeView])
+  useLayoutEffect(() => {
+    copyRequest.current++
     setCopyState("idle")
-    setScrollTop(0)
-    if (viewportRef.current) viewportRef.current.scrollTop = 0
-  }, [source])
+  }, [source, copyText])
   useEffect(() => {
     const viewport = viewportRef.current
     if (!viewport) return
@@ -416,11 +432,12 @@ export function CodevalancheStudioDiff(input: CodevalancheStudioDiffProps) {
           type="button"
           disabled={copyText === null}
           onClick={async () => {
+            const request = ++copyRequest.current
             try {
               await navigator.clipboard.writeText(copyText!)
-              setCopyState("copied")
+              if (request === copyRequest.current) setCopyState("copied")
             } catch {
-              setCopyState("error")
+              if (request === copyRequest.current) setCopyState("error")
             }
           }}
         >
@@ -445,6 +462,16 @@ export function CodevalancheStudioDiff(input: CodevalancheStudioDiffProps) {
         aria-keyshortcuts="n p"
         onScroll={(event) => {
           const top = event.currentTarget.scrollTop
+          if (positions && placeKey && placeView && input.patch) {
+            // Keep only recent views in this mounted panel. Never persist patches or
+            // apply offsets to a new revision or a differently expanded layout.
+            const left = event.currentTarget.scrollLeft
+            positions.delete(placeKey)
+            if ((top || left) && !expanded.size && input.patch.length <= 256 * 1024) {
+              positions.set(placeKey, { patch: input.patch, view: placeView, top, left })
+              if (positions.size > 8) positions.delete(positions.keys().next().value!)
+            }
+          }
           if (
             navigationRef.current &&
             Math.abs(navigationRef.current.top - top) > 1

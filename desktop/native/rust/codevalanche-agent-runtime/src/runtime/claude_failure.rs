@@ -10,7 +10,7 @@
 //! that could not be started, the lost session of a resumed turn (N1-02), the
 //! #152 cold start ("Claude was still starting"), and the CLI's own words
 //! (F3/F4 `claude_cli_error_result`) whenever it explained the failure.
-//! Replayed against `claude-failure-node.json` (`scripts/fn3/claude-failure-oracle.mts`).
+//! Replayed against `claude-failure-node.json` (the retired claude-failure oracle).
 use codevalanche_agent_process::redaction;
 use regex::Regex;
 use std::sync::{Mutex, OnceLock};

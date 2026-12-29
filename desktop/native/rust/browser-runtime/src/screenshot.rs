@@ -4,6 +4,10 @@ use codevalanche_browser_cdp::{Browser, LaunchOptions};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+const SCREENSHOT_WIDTH: u32 = 1440;
+const SCREENSHOT_HEIGHT: u32 = 960;
+const SCREENSHOT_TYPE: &str = "image/png";
+
 pub(crate) fn normalize_local_url(value: &str) -> Option<url::Url> {
     let mut url = url::Url::parse(value).ok()?;
     if url.scheme() != "http"
@@ -253,8 +257,8 @@ impl BrowserAuthority {
                 json!({"error":"The preview launch changed while the screenshot was captured; refusing stale evidence.","refusal":{"code":"stale_launch"}}),
             );
         }
-        let width = dimension_raw(input.fields.get("width").map(Box::as_ref), 1440);
-        let height = dimension_raw(input.fields.get("height").map(Box::as_ref), 960);
+        let width = dimension_raw(input.fields.get("width").map(Box::as_ref), SCREENSHOT_WIDTH);
+        let height = dimension_raw(input.fields.get("height").map(Box::as_ref), SCREENSHOT_HEIGHT);
         let Some(executable) = self.executable(true) else {
             return BrowserAnswer::json(500, json!({"error":"Local browser screenshot failed."}));
         };
@@ -344,7 +348,7 @@ impl BrowserAuthority {
         let mut headers = vec![
             ("Cache-Control".into(), "no-store".into()),
             ("Content-Length".into(), png.len().to_string()),
-            ("Content-Type".into(), "image/png".into()),
+            ("Content-Type".into(), SCREENSHOT_TYPE.into()),
         ];
         if bind {
             let after = self.read_launch(&request.subject, workspace);

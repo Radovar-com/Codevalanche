@@ -92,7 +92,11 @@ pub fn start(values: &BTreeMap<String, String>) {
 
 /// Called with the composed runtime: the compaction timer and the beat's
 /// state (the beat itself starts once the shell's wake exists).
-pub fn start_journal(values: &BTreeMap<String, String>, composed: &super::agents::ComposedRuntime) {
+pub fn start_journal(
+    values: &BTreeMap<String, String>,
+    composed: &super::agents::ComposedRuntime,
+    jar: Option<&Arc<crate::proxy::cookies::SessionCookieJar>>,
+) {
     start_journal_compaction(&composed.runtime.store);
     let env: HashMap<&str, &str> = values.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
     let base = crate::native_route_extensions::agents::base_context(&env).map(|mut base| {
@@ -104,6 +108,7 @@ pub fn start_journal(values: &BTreeMap<String, String>, composed: &super::agents
     }
     let _ = BEAT.set(Beat {
         runtime: composed.runtime.clone(),
+        session: jar.map(|jar| super::shared::LiveSession::new(jar.clone(), values)),
         base,
         enabled: values.get("CODEVALANCHE_DESKTOP_BACKGROUND_SCHEDULER").map(|v| v.trim()) != Some("0"),
         tenants: scheduler_identity(values),
@@ -252,6 +257,7 @@ pub const BEAT_INTERVAL: Duration = Duration::from_millis(60_000);
 
 struct Beat {
     runtime: Arc<NativeRuntime>,
+    session: Option<super::shared::LiveSession>,
     base: Option<codevalanche_projects::ProjectsContext>,
     enabled: bool,
     tenants: bool,
@@ -269,6 +275,26 @@ pub fn scheduler_identity(values: &BTreeMap<String, String>) -> bool {
             .is_some_and(|v| v.trim().eq_ignore_ascii_case("local-owner"))
 }
 
+/// Only suppress the timer's wake on proof of emptiness. A missing owner,
+/// unreadable ledger or ambiguous row needs the normal authenticated route.
+/// A process-local work index alone cannot prove emptiness after a restart.
+fn queue_needs_wake(
+    base: Option<&codevalanche_projects::ProjectsContext>,
+    owner: Option<(String, String)>,
+) -> bool {
+    use codevalanche_agent_runtime::workspace::queue_ledger_files as files;
+    let (Some(base), Some((tenant_id, owner_id))) = (base, owner) else { return true };
+    if tenant_id.is_empty() || owner_id.is_empty() {
+        return true;
+    }
+    let ctx = codevalanche_projects::ProjectsContext { tenant_id, owner_id, ..base.clone() };
+    codevalanche_projects::registry::prompt_queue_may_need_wake(&ctx, |directory| {
+        files::work_hint(directory, None).map_or(true, |hint| {
+            hint.is_some_and(|h| h.unattributed || h.conversations.iter().any(|(_, may_hold)| *may_hold))
+        })
+    }).unwrap_or(true)
+}
+
 /// One beat: the prompt-queue wake with the shell's current session, then,
 /// as the scheduler identity, the resume sweep of every local tenant.
 /// Returns the tenants swept.
@@ -276,9 +302,12 @@ pub fn beat_once(
     runtime: &Arc<NativeRuntime>,
     base: Option<&codevalanche_projects::ProjectsContext>,
     tenants: bool,
+    owner: Option<(String, String)>,
     wake: &dyn Fn(),
 ) -> Vec<String> {
-    wake();
+    if queue_needs_wake(base, owner) {
+        wake();
+    }
     match base {
         Some(base) if tenants => runtime
             .sweep_scheduler_tenants(base)
@@ -354,7 +383,8 @@ pub fn start_beat(wake: Arc<dyn Fn() + Send + Sync>) -> bool {
             std::thread::sleep(BEAT_INITIAL_DELAY);
             loop {
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    beat_once(&beat.runtime, beat.base.as_ref(), beat.tenants, &*wake)
+                    let owner = beat.session.as_ref().and_then(super::shared::LiveSession::local_owner);
+                    beat_once(&beat.runtime, beat.base.as_ref(), beat.tenants, owner, &*wake)
                 }));
                 // "Reia singură": background work the restart stopped is
                 // picked up by its agent, once, without the owner writing.

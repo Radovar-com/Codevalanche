@@ -6,7 +6,7 @@
 //! Preparation describes the captured request only; it grants no identity,
 //! claim, policy or spawn permit. Which harness a driver may be executed by is
 //! the Node registry's answer, captured into `harness_selection.json` by
-//! scripts/fn3/queue-dispatch-oracle.mts.
+//! the retired queue-dispatch oracle.
 use super::{ledger, queue};
 use serde_json::{json, Map, Value};
 use sha2::Digest;

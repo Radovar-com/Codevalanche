@@ -363,6 +363,13 @@ impl codevalanche_agent_process::HelperRunner for CodexQuotaPeer {
             let mut output = format!("{}\n", json!({"id":id,"result":result}));
             if let ("turn/start", Some(sent)) = (method, &self.0) {
                 sent.lock().unwrap().push(frame["params"]["input"][0]["text"].clone());
+                // Codex asks its client for the time; the app answers by itself and the turn goes on.
+                output.push_str(&format!("{}\n", json!({"id":"time","method":"currentTime/read","params":{}})));
+                write_frame(&mut socket, 1, std::mem::take(&mut output).as_bytes()).map_err(|_| ProbeError::Io)?;
+                let (_, reply) = read_frame(&mut socket).map_err(|_| ProbeError::Io)?;
+                let reply: Value = serde_json::from_slice(&reply).unwrap();
+                assert_eq!(reply["id"], "time");
+                assert!(reply["result"]["currentTimeAt"].as_i64().is_some_and(|at| (1_700_000_000..10_000_000_000).contains(&at)), "seconds: {reply}");
                 for notification in [
                     json!({"method":"item/completed","params":{"threadId":"quota-thread","turnId":"quota-turn","item":{"id":"answer","type":"agentMessage","text":"Done","phase":"final_answer"}}}),
                     json!({"method":"turn/completed","params":{"threadId":"quota-thread","turn":{"id":"quota-turn","status":"completed","items":[]}}}),
@@ -824,4 +831,54 @@ fn claude_profile_requires_consistent_signed_in_identity() {
     let mut signed_out = claude_profile(ORIGINAL);
     signed_out["signedIn"] = json!(false);
     claude_profile_restart("signed_out", claude_profile(ORIGINAL), signed_out, 0);
+}
+
+/// The account's stored reading comes with the reservation, as `Fn2AiPort` hands it over.
+struct KnownUsageAi(std::path::PathBuf, i64);
+impl NativeAiPort for KnownUsageAi {
+    fn metadata(&self, _: &AgentContext, _: &MetadataQuery) -> AgentResult<ModelFacts> {
+        panic!("metadata not used")
+    }
+    fn acquire(&self, _: &AgentContext, request: &AcquireModel) -> AgentResult<ModelAdmission> {
+        Ok(ModelAdmission::Ready(Arc::new(FixtureCliModel(ModelFacts {
+            choice: request.choice.clone(), account: Value::Null, model: Value::Null,
+            bound_usage: BoundUsage::Observed(json!({"rateLimitWindows":[
+                {"windowName":"primary","windowMinutes":300,"resetsAt":self.1,"usedPercent":100,"observedAt":1}]})),
+            connection: json!({"connectionId":"cvconn_default","driverId":"codex"}),
+            credential_generation: "fixture".into(),
+        }, self.0.clone()))))
+    }
+}
+
+fn codex_was_started(runtime: &NativeRuntime, run: &str) -> bool {
+    runtime.store.read_run(run).unwrap().iter().any(|event| event["kind"] == "evidence.added")
+}
+
+#[test]
+fn a_codex_account_known_to_be_used_up_waits_without_starting_codex_and_then_answers_once() {
+    let (temp, runtime, ctx, run, observed) = parked_codex_with("run_codex_known", codex_profile::BEFORE,
+        |root| (codex_profile::explicit("cvconn_default"), Arc::new(KnownUsageAi(root.into(), 1_793_280_000))));
+    assert!(!codex_was_started(&runtime, &run), "Codex must not be started on a used-up account");
+    let checkpoint = observed.quota_pause.expect("the turn waits for the reset");
+    assert_eq!(checkpoint["status"], "paused_quota");
+    assert_eq!(checkpoint["resetAt"], "2026-10-29T13:20:00.000Z");
+    assert_eq!(checkpoint["resumePolicy"], "redispatch_same_request");
+    drop(runtime);
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let mut opened = restart_quota(temp.path(), "cvconn_default", sent.clone());
+    // A window still marked full does not stop the turn its account has released.
+    Arc::get_mut(&mut opened).unwrap().services.ai = Arc::new(KnownUsageAi(temp.path().into(), i64::from(i32::MAX)));
+    for _ in 0..2 {
+        opened.sweep_resumable_runs(&ctx);
+        wait_settled(&opened, &ctx, &run);
+    }
+    assert_eq!(opened.state(&ctx, &run).unwrap().try_value().unwrap()["status"], "finished");
+    assert_eq!(sent.lock().unwrap().as_slice(), &[json!("Fix the bug")]);
+}
+
+#[test]
+fn a_codex_window_that_has_already_reset_does_not_hold_the_turn() {
+    let (_temp, runtime, _ctx, run, _) = parked_codex_with("run_codex_reset", codex_profile::BEFORE,
+        |root| (codex_profile::explicit("cvconn_default"), Arc::new(KnownUsageAi(root.into(), 1_793_270_000))));
+    assert!(codex_was_started(&runtime, &run));
 }

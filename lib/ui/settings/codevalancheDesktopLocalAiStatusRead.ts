@@ -1,5 +1,5 @@
 import { studioRequest, type StudioRequestFetch } from "../../client-runtime/studioRequest.ts"
-import type { CodevalancheDesktopLocalAiClientResponse } from "./codevalancheDesktopLocalAiSectionContracts.ts"
+import { readLocalStatusDisplay } from "../../generated/contracts/workspace-routes/local-ai-status-display.ts"
 import { codevalancheDesktopLocalAiRequests } from "../../generated/contracts/workspace-routes/index.ts"
 
 /**
@@ -11,18 +11,17 @@ import { codevalancheDesktopLocalAiRequests } from "../../generated/contracts/wo
  *
  * No answer at all rejects, as fetch always did, so the panel keeps its last
  * known facts with the error beside them. An HTTP failure still carries
- * whatever fields the server managed to send; the panel applies them and
+ * the recognized public status fields alongside its reason; the panel applies them and
  * shows the error beside them, so the transport verdict is folded into `ok`.
  */
 export async function readCodevalancheDesktopLocalAiStatus(
   fetchImpl?: StudioRequestFetch,
-): Promise<CodevalancheDesktopLocalAiClientResponse> {
-  const result = await studioRequest<CodevalancheDesktopLocalAiClientResponse>(codevalancheDesktopLocalAiRequests.GET().path, {
+) {
+  const result = await studioRequest<unknown>(codevalancheDesktopLocalAiRequests.GET().path, {
     cache: "no-store",
     ...(fetchImpl ? { fetchImpl } : {}),
   })
   if (!result.ok && result.failure === "timeout") throw new DOMException("The operation timed out.", "TimeoutError")
   if (!result.ok && (result.failure === "network" || result.failure === "aborted")) throw new TypeError("Failed to fetch")
-  const payload = (result.body && typeof result.body === "object" ? result.body : {}) as CodevalancheDesktopLocalAiClientResponse
-  return { ...payload, ok: result.ok && payload.ok === true }
+  return readLocalStatusDisplay(result.ok, result.status, result.body)
 }

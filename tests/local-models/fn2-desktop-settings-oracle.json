@@ -24,6 +24,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -205,6 +212,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -235,6 +246,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -416,6 +434,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -447,6 +469,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -628,6 +657,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -658,6 +691,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -839,6 +879,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -869,6 +913,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -1050,6 +1101,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -1081,6 +1136,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -1266,6 +1328,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -1296,6 +1362,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -1477,6 +1550,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -1510,6 +1587,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -1691,6 +1775,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -1796,6 +1884,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -1824,6 +1916,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -2008,6 +2107,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -2037,6 +2140,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -2232,6 +2342,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -2257,6 +2371,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -2441,6 +2562,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -2467,6 +2592,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -2599,6 +2731,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -2780,6 +2919,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -2823,6 +2966,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -3004,6 +3154,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -3048,6 +3202,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -3229,6 +3390,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -3273,6 +3438,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -3454,6 +3626,10 @@
           },
           {
             "providerId": "meta",
+            "enabled": false
+          },
+          {
+            "providerId": "openrouter",
             "enabled": false
           },
           {
@@ -3557,6 +3733,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -3582,6 +3762,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -3767,6 +3954,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -3793,6 +3984,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -3989,6 +4187,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -4014,6 +4216,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -4198,6 +4407,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -4224,6 +4437,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -4420,6 +4640,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -4445,6 +4669,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -4629,6 +4860,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -4655,6 +4890,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -4851,6 +5093,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -4876,6 +5122,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -5060,6 +5313,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -5086,6 +5343,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -5290,6 +5554,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -5321,6 +5589,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -5505,6 +5780,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -5537,6 +5816,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -5734,6 +6020,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -5759,6 +6049,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {
@@ -5944,6 +6241,10 @@
             "enabled": false
           },
           {
+            "providerId": "openrouter",
+            "enabled": false
+          },
+          {
             "providerId": "zai-plan",
             "activation": "auto",
             "enabled": true
@@ -5970,6 +6271,13 @@
           "phoneNotifications": true,
           "phoneNotificationsDefaultMigration": "20261011-on",
           "sound": false,
+          "soundWatchedOnly": true,
+          "soundFinished": true,
+          "soundDecision": true,
+          "soundBlocked": true,
+          "soundMission": false,
+          "soundLaunch": false,
+          "soundVolume": 60,
           "hideSensitiveDetails": true
         },
         "profile": {

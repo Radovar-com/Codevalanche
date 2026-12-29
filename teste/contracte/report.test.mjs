@@ -95,7 +95,7 @@ test('Romanian summary escapes page content and never includes raw errors or cre
   const html = renderRomanianReport(report)
   assert.match(html, /0 din 1 trecute/u)
   assert.match(html, /&lt;script&gt;/u)
-  assert.doesNotMatch(html, /<script>alert|raw_internal_error_471/u)
+  assert.doesNotMatch(html, /<script|raw_internal_error_471/iu)
   assert.match(html, /playwright\/index\.html/u)
 })
 

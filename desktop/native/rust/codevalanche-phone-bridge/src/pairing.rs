@@ -25,7 +25,7 @@ pub use code::{
 pub use endpoints::{is_virtual_adapter, lan_address_rank, resolve_lan_endpoints, InterfaceAddress};
 pub use envelope::{
     build_lan_pairing_envelope, computer_host_name, derive_bridge_id, normalize_pairing_host_name, parse_pairing_envelope, spki_sha256_of_certificate,
-    with_relay_qr_descriptor, EnvelopeError, ParsedEnvelope, RelayQrDescriptor, LAN_PAIRING_ENVELOPE_VERSION,
+    EnvelopeError, ParsedEnvelope, RelayQrDescriptor, LAN_PAIRING_ENVELOPE_VERSION,
     PAIRING_HOST_NAME_MAX,
 };
 pub use pair::{LegacyBrowserGate, PairEnvironment, PairRequest, PairResponse, QrRelay, RelayPublic, MAX_PAIR_BODY_BYTES};

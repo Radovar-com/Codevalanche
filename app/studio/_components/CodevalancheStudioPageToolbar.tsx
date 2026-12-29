@@ -1,5 +1,6 @@
 // All actions on exported HTML originate in Studio and refer to the version on screen.
 "use client"
+import { readPageActionReceipt, readPageRestoreReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import { useEffect, useRef, useState, type ReactNode } from "react"
@@ -69,7 +70,7 @@ export function CodevalancheStudioPageToolbar({ document: doc, mode, setMode, di
       expectedWorkspaceId: workspaceId, pageId: doc.pageId, action,
       ...(action === "openPage" ? { version: doc.version, themes: readCodevalanchePageThemes() } : {}),
     })
-    await pageResult(res)
+    if (!readPageActionReceipt(await pageResult(res), workspaceId, doc.pageId, res.status)) throw Error()
   }
   async function act(fn: () => void | Promise<void>) {
     setAction("idle")
@@ -97,7 +98,7 @@ export function CodevalancheStudioPageToolbar({ document: doc, mode, setMode, di
     const res = await postStudioPage({
       action: "restorePageVersion", expectedWorkspaceId: workspaceId, pageId: doc.pageId, version, baseVersion: latest, requestId: restoring.current.id,
     })
-    await pageResult(res)
+    if (!readPageRestoreReceipt(await pageResult(res), workspaceId, doc.pageId, latest, res.status)) throw Error()
     setComparisonVersion(null)
     setPageVersion(null)
     state?.refresh()

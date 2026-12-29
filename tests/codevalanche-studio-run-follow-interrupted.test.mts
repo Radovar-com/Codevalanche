@@ -26,12 +26,8 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import { isAbortError } from "../lib/ai/abort.ts"
-import type { CodevalancheAgentEvent, CodevalancheAgentProviderResult } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
-import {
-  createCodevalancheAgentRunOwner,
-  createInMemoryCodevalancheAgentEventStore,
-} from "../lib/agent/codevalancheAgentRunOwner.ts"
-import { replayCodevalancheAgentRun } from "../lib/agent/codevalancheAgentRunReplay.ts"
+import type { CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { recordedRunJournal, recordedRunState } from "./_helpers/recordedRunStates.mts"
 import { startCodevalancheAgentStudioExternalRun } from "../lib/agent/codevalancheAgentStudioClient.ts"
 import type { CodevalancheAgentStudioProjection } from "../lib/agent/codevalancheAgentStudioProjection.ts"
 import { runAgentChatDesktopProtocolLifecycle } from "../app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts"
@@ -64,35 +60,15 @@ type Afterwards =
   | { kind: "unreachable" }
 
 /**
- * The service over a real run owner (in memory): the drive starts the harness
+ * The service over a recorded run: the drive starts the harness
  * turn, the stream sends what the log holds and ends early, and the run then
  * changes on the server as `afterwards` says.
  */
 function service(afterwards: Afterwards) {
-  const store = createInMemoryCodevalancheAgentEventStore()
-  let tick = 0
-  let finishHarness!: (result: CodevalancheAgentProviderResult) => void
-  const deps = (runtimeInstanceId: string) => ({
-    store,
-    providers: {
-      "external-agent": {
-        id: "external-agent",
-        transport: "in_process" as const,
-        execute: () => new Promise<CodevalancheAgentProviderResult>((resolve) => { finishHarness = resolve }),
-      },
-    },
-    now: () => new Date(Date.parse("2026-09-26T06:00:00.000Z") + (tick++) * 1000).toISOString(),
-    newId: (prefix: string) => (prefix === "run" ? RUN_ID : `${prefix}_${tick}`),
-    runtimeIdentity: { ownerId: "codevalanche-agent-run-owner", runtimeInstanceId },
-  })
-  // The process that drove the run, and the one that finds it after a restart.
-  const first = createCodevalancheAgentRunOwner(deps("33333333-3333-4333-8333-333333333333"))
-  const afterRestart = () => {
-    const owner = createCodevalancheAgentRunOwner(deps("44444444-4444-4444-8444-444444444444"))
-    owner.resumeRun(RUN_ID)
-    return owner
-  }
-  const status = () => replayCodevalancheAgentRun(store.list(RUN_ID)).status
+  const continued = recordedRunJournal("a run interrupted by a restart, then continued in a new one")
+  const stopped = recordedRunJournal("a run stopped while it works")
+  let journal = stopped.slice(0, 3)
+  const status = () => recordedRunState(journal).status
   const later = (ms: number, fn: () => void) => { setTimeout(fn, ms) }
   let streamEnded = false
   let eventReads = 0
@@ -101,19 +77,13 @@ function service(afterwards: Afterwards) {
     if (afterwards.kind === "still_running" || afterwards.kind === "unreachable") {
       // Nothing happens to the run: its harness never answers, and the stream stays gone.
     } else if (afterwards.kind === "interrupted_then_continued") {
-      later(afterwards.interruptAt, () => afterRestart().reconcileInterruptedExternalAgentRun({ workerActive: false }))
-      later(afterwards.continueAt, () => afterRestart().recoverInterruptedRun({ decision: "continue", handoffRunId: NEXT_RUN_ID }))
+      later(afterwards.interruptAt, () => { journal = continued.slice(0, 4) })
+      later(afterwards.continueAt, () => { journal = continued })
     } else if (afterwards.kind === "continued_between_polls") {
-      later(afterwards.at, () => {
-        afterRestart().reconcileInterruptedExternalAgentRun({ workerActive: false })
-        afterRestart().recoverInterruptedRun({ decision: "continue", handoffRunId: NEXT_RUN_ID })
-      })
+      later(afterwards.at, () => { journal = continued })
     } else {
       // The Running panel's Stop: the cancel, then the harness ends on it.
-      later(afterwards.at, () => {
-        first.requestCancel({ autoCancelIfSafe: true, reason: "user" })
-        finishHarness({ ok: false, error: { code: "codex_cli_turn_cancelled", message: "The turn was cancelled." } })
-      })
+      later(afterwards.at, () => { journal = stopped })
     }
   }
   const json = (value: unknown) => new Response(JSON.stringify(value), { status: 200, headers: { "content-type": "application/json" } })
@@ -123,23 +93,10 @@ function service(afterwards: Afterwards) {
   const fetchImpl = async (url: string | URL | Request, init?: Parameters<typeof studioSendReceipt>[0]) => {
     const path = String(url instanceof Request ? url.url : url)
     if (path === studioRunsPath) {
-      first.startRun({
-        actor: { id: "local-user", kind: "local_user" },
-        workspace: { id: "workspace_1", rootRef: "local:C:/repo", conversationId: "cwc_follow" },
-        engine: { selectedModelId: "codex:gpt-5", source: "manual" },
-        permissionMode: "ask",
-        permissionSnapshot: [{ scope: "fs.read", grant: "auto", boundary: "run" }],
-      })
-      first.requestTool({
-        capabilityId: "external_agent.run", providerId: "external-agent", toolCallId: `external_${RUN_ID}`,
-        toolInput: { workspaceRoot: "C:/repo", prompt: "Migrate the database.", selectedModelId: "codex:gpt-5" },
-      })
-      void first.runNextActions().catch(() => undefined)
-      await new Promise((resolve) => setImmediate(resolve))
       const encoder = new TextEncoder()
-      const events = store.list(RUN_ID)
+      const events = journal
       const frames = [
-        studioSendFrame("send_receipt", studioSendReceipt(init, RUN_ID, replayCodevalancheAgentRun(events))),
+        studioSendFrame("send_receipt", studioSendReceipt(init, RUN_ID, recordedRunState(events))),
         ...events.map((event: CodevalancheAgentEvent) => studioSendFrame("agent_event", event)),
       ]
       const body = new ReadableStream<Uint8Array>({
@@ -155,8 +112,8 @@ function service(afterwards: Afterwards) {
     if (path.includes("/events")) {
       if (streamEnded) eventReads += 1
       if (afterwards.kind === "unreachable" && streamEnded) throw new Error("ECONNREFUSED")
-      const events = store.list(RUN_ID)
-      return json({ requestId: "events", ok: true, runId: RUN_ID, state: replayCodevalancheAgentRun(events), events })
+      const events = journal
+      return json({ requestId: "events", ok: true, runId: RUN_ID, state: recordedRunState(events), events })
     }
     throw new Error(`unexpected request: ${path}`)
   }

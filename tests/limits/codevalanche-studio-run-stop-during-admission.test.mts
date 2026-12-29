@@ -23,11 +23,7 @@ import { studioRunsPath, studioSendFrame, studioSendReceipt, studioSendResponse 
 
 import { isAbortError } from "../../lib/ai/abort.ts"
 import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
-import {
-  createCodevalancheAgentRunOwner,
-  createInMemoryCodevalancheAgentEventStore,
-} from "../../lib/agent/codevalancheAgentRunOwner.ts"
-import { replayCodevalancheAgentRun } from "../../lib/agent/codevalancheAgentRunReplay.ts"
+import { recordedRunJournal, recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { startCodevalancheAgentStudioExternalRun } from "../../lib/agent/codevalancheAgentStudioClient.ts"
 import { runAgentChatDesktopProtocolLifecycle } from "../../app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts"
 import { applyAgentChatDesktopProtocolStreamEvent } from "../../app/studio/_components/containers/agentChatRunEventHandlers.ts"
@@ -47,23 +43,13 @@ const STOP_TOAST = "Stopped before completion. Composer is ready for the next pr
 type StopMoment = "before_the_run_id" | "while_the_turn_is_handed_over"
 
 /**
- * The background service over a real run owner (in memory): each request
- * resumes the run as the API does, so a cancel of a run that is already over
- * is refused exactly as the server refuses it.
+ * The background service over a recorded run: the Send admits it, and one Stop
+ * ends it. A cancel of a run that is already over is refused by the server, so
+ * a second one fails the test here.
  */
 function service() {
-  const store = createInMemoryCodevalancheAgentEventStore()
-  let tick = 0
-  const deps = {
-    store,
-    providers: {
-      "external-agent": { id: "external-agent", transport: "in_process" as const, execute: () => new Promise<never>(() => {}) },
-    },
-    now: () => `2026-09-26T04:00:${String(tick++).padStart(2, "0")}.000Z`,
-    newId: (prefix: string) => (prefix === "run" ? RUN_ID : `${prefix}_${tick}`),
-    runtimeIdentity: { ownerId: "codevalanche-agent-run-owner", runtimeInstanceId: "22222222-2222-4222-8222-222222222222" },
-  }
-  const owner = () => createCodevalancheAgentRunOwner(deps)
+  const stopped = recordedRunJournal("a run stopped before its turn started")
+  let journal: CodevalancheAgentEvent[] = []
   const answer = (value: unknown) => new Response(JSON.stringify(value), { status: 200, headers: { "content-type": "application/json" } })
   const cancels: string[] = []
 
@@ -71,21 +57,9 @@ function service() {
     const path = String(url instanceof Request ? url.url : url)
     const body = typeof init?.body === "string" ? JSON.parse(init.body) as Record<string, unknown> : {}
     if (path === studioRunsPath && init?.method === "POST") {
-      const run = owner()
-      run.startRun({
-        actor: { id: "local-user", kind: "local_user" },
-        workspace: { id: "workspace_1", rootRef: "local:C:/repo", conversationId: "cwc_stop" },
-        engine: { selectedModelId: "codex:gpt-5", source: "manual" },
-        permissionMode: "ask",
-        permissionSnapshot: [{ scope: "fs.read", grant: "auto", boundary: "run" }],
-      })
-
-      const state = run.requestTool({
-        capabilityId: "external_agent.run", providerId: "external-agent", toolCallId: `external_${RUN_ID}`,
-        toolInput: { workspaceRoot: "C:/repo", prompt: "Refactor the parser.", selectedModelId: "codex:gpt-5" },
-      })
+      journal = stopped.slice(0, 2)
       const receipt = studioSendFrame("send_receipt", studioSendReceipt(
-        init as Parameters<typeof studioSendReceipt>[0], RUN_ID, state,
+        init as Parameters<typeof studioSendReceipt>[0], RUN_ID, recordedRunState(journal),
       ))
       const signal = init.signal
       let abortStream: () => void
@@ -100,24 +74,18 @@ function service() {
     }
     if (path.endsWith("/cancel")) {
       cancels.push(String(body.reason))
-
-      try {
-        const run = owner()
-        run.resumeRun(RUN_ID)
-        const state = run.requestCancel({ autoCancelIfSafe: body.autoCancelIfSafe === true, reason: String(body.reason) })
-        return answer({ requestId: "cancel", ok: true, runId: RUN_ID, state })
-      } catch (error) {
-        return answer({ requestId: "cancel", ok: false, runId: RUN_ID, error: error instanceof Error ? error.message : String(error) })
-      }
+      assert.equal(recordedRunState(journal).status, "running", "one Stop reaches the server; it refuses the cancel of a run that is over")
+      assert.equal(body.autoCancelIfSafe, true)
+      journal = stopped
+      return answer({ requestId: "cancel", ok: true, runId: RUN_ID, state: recordedRunState(journal) })
     }
     if (path.includes("/events")) {
-      const events: CodevalancheAgentEvent[] = store.list(RUN_ID)
-      return answer({ requestId: "events", ok: true, runId: RUN_ID, state: replayCodevalancheAgentRun(events), events })
+      return answer({ requestId: "events", ok: true, runId: RUN_ID, state: recordedRunState(journal), events: journal })
     }
     if (path.endsWith("/run/stream") || path.endsWith("/run")) throw new Error(`a stopped start is never driven: ${path}`)
     throw new Error(`unexpected request: ${path}`)
   }
-  return { fetchImpl, cancels, status: () => replayCodevalancheAgentRun(store.list(RUN_ID)).status }
+  return { fetchImpl, cancels, status: () => recordedRunState(journal).status }
 }
 
 /** One turn through the Studio's lifecycle, with the person's Stop pressed at `moment`, as the container carries it. */

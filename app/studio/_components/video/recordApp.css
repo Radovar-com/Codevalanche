@@ -1,0 +1,85 @@
+.cvcut-record {
+  display:flex;align-items:center;gap:var(--cv-space-2,8px);flex-wrap:wrap;
+  margin-top:var(--cv-space-4,16px);padding:12px;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--card);
+}
+.cvcut-record small { flex:1 1 265px;min-width:0;text-align:start;overflow-wrap:anywhere }
+.cvcut-mic-state {
+  display:flex;align-items:center;width:32px;height:18px;border-radius:12px;
+  padding:2px;background:var(--muted);flex:none;
+}
+.cvcut-mic-state span {
+  display:grid;place-items:center;width:14px;height:14px;border-radius:50%;
+  color:var(--lav);background:var(--panel);
+}
+.cvcut-mic-state svg {width:12px;height:12px}
+[aria-pressed=true] .cvcut-mic-state {justify-content:flex-end;background:var(--lav)}
+[aria-pressed=true] .cvcut-mic-state span {background:var(--accent-ink)}
+@media(forced-colors:active){
+  .cvcut-mic-state{border:1px solid ButtonText}
+  .cvcut-mic-state span{border:1px solid ButtonText}
+}
+.cvcut-record [role=alert] { color:var(--cv-danger,var(--ink)) }
+.cvcut-record time { font-variant-numeric:tabular-nums }
+.cvcut-record .cvcut-camera-on {
+  display:inline-flex;align-items:center;gap:6px;flex:none;
+  padding:4px 8px;border:1px solid var(--cv-danger,#fa5964);
+  border-radius:var(--cv-radius-control,8px);color:var(--ink);font-weight:600;
+}
+.cvcut-record .cvcut-camera-on::before {
+  content:"";width:8px;height:8px;border-radius:50%;background:var(--cv-danger,#fa5964);
+}
+.cvcut-record .cvcut-camera-on svg { width:16px;height:16px }
+.cvcut-record button.cvcut-camera-choice[aria-pressed=true] {
+  outline:2px solid var(--cv-accent,var(--lav));outline-offset:1px;
+}
+.cvcut-record[data-state=recording] {
+  border-color:var(--cv-danger,#fa5964);
+  background:color-mix(in srgb,var(--cv-danger,#fa5964) 6%,var(--panel));
+}
+.cvcut-record[data-state=recording] strong::before {
+  content:"";display:inline-block;width:10px;height:10px;margin-inline-end:8px;
+  background:var(--cv-danger,#fa5964);border-radius:50%;
+}
+.cvcut-record[data-state=recording] button.primary {
+  background:var(--ink);color:var(--panel);border-color:var(--ink);
+}
+.cvcut-record[data-state=recording] button.primary:hover:not(:disabled) {
+  background:var(--muted);color:var(--surface);
+}
+.cvcut-caption-fields summary { cursor:pointer;font-weight:500;line-height:24px;color:var(--lav) }
+.cvcut-fields { display:flex;flex-direction:column;gap:8px;margin-top:8px }
+.cvcut .cvcut-start:has(.cvcut-record[data-state=recording]) {
+  display:grid;place-content:center;min-height:calc(100% - 60px);text-align:center;
+}
+.cvcut-record[data-state=recording] {
+  max-width:620px;justify-content:center;gap:16px;padding:24px;
+}
+.cvcut-record[data-state=recording] small { width:100%;max-width:none }
+.cvcut-record[data-state=recording] time {font-size:18px;font-weight:600}
+.cvcut-record[data-state=recording] button {min-height:40px}
+.cvcut-record[data-state=recording] strong {display:flex;align-items:center}
+.cvcut-record[data-state=recording] button.primary {padding:8px 16px}
+.cvcut :focus-visible.cvcut-desk {outline:none}
+.cvcut .cvcut-start:has(.cvcut-record) {padding-top:clamp(16px,3.8vh,40px);padding-bottom:16px}
+.cvcut .cvcut-start:has(.cvcut-record) .cvcut-presets {margin-top:16px}
+.cvcut .cvcut-start:has(.cvcut-record) .cvcut-art {height:clamp(145px,26vh,250px)}
+.cvcut .cvcut-start:has(.cvcut-record) .cvcut-demos {margin-top:16px}
+.cvcut .cvcut-transcript { display:grid;gap:8px }
+.cvcut .cvcut-sentence {display:flex;align-items:stretch;gap:4px}
+.cvcut .cvcut-sentence button:first-child {text-align:left;justify-content:flex-start;flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.45;padding:8px}
+.cvcut .cvcut-sentence button:last-child {width:32px;padding:4px}
+.cvcut .cvcut-sentence button small {font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-height:760px) {
+  .cvcut .cvcut-start:has(.cvcut-record) {padding-top:16px}
+  .cvcut .cvcut-start:has(.cvcut-record) .cvcut-art {height:22vh}
+  .cvcut .cvcut-paths button {padding:12px}
+  .cvcut .cvcut-desk {min-height:610px}
+}
+@media(max-width:850px) {
+  .cvcut-record small {flex-basis:100%}
+  .cvcut .cvcut-start:has(.cvcut-record) .cvcut-art { height:clamp(92px,28vw,170px) }
+}
+.cvcut-record progress{width:48px;margin-inline-end:8px}
+.cvcut-question{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;line-height:1.5}
+.cvcut-question p{flex:1 1 220px;margin:0}

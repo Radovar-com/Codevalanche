@@ -129,6 +129,37 @@ fn produced_long_paths_pdf_bytes_and_protected_paths_are_enforced() {
         404
     );
 }
+/// What an agent wrote is shown under its own type; what leaves the project,
+/// is not a plain file, has no preview or is too large is not.
+#[test]
+fn only_a_plain_previewable_file_of_the_project_is_shown() {
+    let (_temp, ctx, wid) = fixture();
+    let root = ctx.projects.root(&ctx.workspace(&wid, "workspace.read").unwrap()).unwrap();
+    fs::create_dir_all(root.join("reports")).unwrap();
+    fs::write(root.join("reports/summary.md"), "# produced\n").unwrap();
+    fs::write(root.join("reports/my chart.PNG"), b"\x89PNG").unwrap();
+    fs::write(root.join("src.ts"), "export {}\n").unwrap();
+    // A sparse file: one byte over what one answer may carry.
+    fs::File::create(root.join("reports/huge.pdf")).unwrap().set_len(16 * 1024 * 1024 + 1).unwrap();
+    let status = |path: &str| attachments::read_produced(&ctx, &wid, path, None).err().map_or(200, |error| error.status);
+    for hostile in ["../outside.png", "..\\outside.png", "reports/../../outside.png", "C:\\Windows\\hosts.png", "/etc/passwd.png", "./relative.png", "   "] {
+        assert_eq!(status(hostile), 400, "{hostile}");
+    }
+    assert_eq!(status("reports/my chart.PNG"), 200);
+    assert_eq!(status("src.ts"), 415);
+    assert_eq!(status("reports/huge.pdf"), 413);
+    let long = format!("{}{}.pdf", "deeply_nested_module/".repeat(7), "r".repeat(246));
+    fs::create_dir_all(root.join(&long).parent().unwrap()).unwrap();
+    fs::write(root.join(&long), b"%PDF-1.7").unwrap();
+    assert_eq!(status("reports/summary.md"), 200);
+    assert_eq!(status(&long), 200);
+    assert_eq!(status("reports/missing.pdf"), 404);
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(root.join("reports/summary.md"), root.join("reports/link.md")).unwrap();
+        assert_eq!(status("reports/link.md"), 400);
+    }
+}
 #[cfg(windows)]
 #[test]
 fn produced_intermediate_junction_is_refused() {

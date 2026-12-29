@@ -21,7 +21,7 @@ async function mount(t: test.TestContext) {
       import { cancelCodevalancheDesktopAgentRun } from '@/app/studio/_components/containers/agentChatDesktopRunCancel';
       import { cancelCodevalancheAgentStudioRun } from '@/lib/agent/codevalancheAgentStudioClient';
       import { buildCodevalancheAgentStudioProjection } from '@/lib/agent/codevalancheAgentStudioProjection';
-      import { createEmptyCodevalancheAgentRunState } from '@/lib/agent/codevalancheAgentRunStateReducer';
+      import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from '@/lib/agent/codevalancheAgentRunStateHelpers';
 
       const workspaceId = 'project-fixture', conversationId = 'same-worker', coordinator = 'coordinator';
       const workspace = { id: workspaceId, coordinatorSummary: { coordinatorConversationId: coordinator } };
@@ -64,7 +64,7 @@ async function mount(t: test.TestContext) {
           viewReads.push({ ...task, scope: new Headers(init.headers).get('X-Codevalanche-Projects-View'),
             conversationId: url.searchParams.get('conversationId') });
           return Response.json({ ok: true, view: { coordinatorConversationId: coordinator, lifecycle: 'active', threads: [], tasks: [{
-            assignmentId: 'assignment-work', assignmentRevision: task.revision, taskRevision: task.revision, conversationId,
+            assignmentId: 'assignment-work', threadId: 'assignment-work', assignmentRevision: task.revision, taskRevision: task.revision, conversationId,
             state: task.state, nativeWorking: task.state === 'working', updatedAt: task.updatedAt, title: 'Worker in the same conversation',
           }] } });
         }

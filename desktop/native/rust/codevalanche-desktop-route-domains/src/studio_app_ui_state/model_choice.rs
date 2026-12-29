@@ -401,8 +401,8 @@ mod tests;
 #[cfg(test)]
 mod registry_ids {
     /// The lists this file declared by hand until 1.1.36.
-    const DRIVERS_1_1_36: [&str; 19] = [
-        "openai", "codex", "anthropic", "anthropic-cli", "gemini", "deepseek", "grok", "zai", "zai-plan", "moonshot", "meta", "creator-local",
+    const DRIVERS_1_1_36: [&str; 20] = [
+        "openai", "codex", "anthropic", "anthropic-cli", "gemini", "deepseek", "grok", "zai", "zai-plan", "moonshot", "meta", "openrouter", "creator-local",
         "lmstudio", "openai-compatible-local", "openai-compatible-cloud", "acp", "opencode", "pi", "muse",
     ];
     const HARNESSES_1_1_36: [&str; 10] = ["claude-code", "codex", "deepseek-harness", "gemini-cli", "zcode", "grok", "acp", "opencode", "pi", "muse"];

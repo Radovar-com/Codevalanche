@@ -236,6 +236,7 @@ const ENTRY = `
     // React may run the switch's effects before or after that frame (it yields
     // to the browser first). The fixture delivers that event before them, every
     // time: the order in which the arriving thread's position was lost.
+    const chatInputRef = React.useRef(null);
     const scrollTopRef = React.useRef(0);
     React.useEffect(() => {
       const scroller = scroll.chatScrollRef.current;
@@ -258,7 +259,7 @@ const ENTRY = `
       runningStatusLabel: "Working", runningMode: "write", runningElapsedMs: 0,
       latestReviewCompare: null, latestReviewRunId: null, runningReviewCompare: null,
       copiedChatMessageId: null, collapsedChangedFilesByMessageId: {},
-      showScrollToBottom, chatScrollRef: scroll.chatScrollRef, anchorSpacerRef: scroll.anchorSpacerRef,
+      showScrollToBottom, chatInputRef, chatScrollRef: scroll.chatScrollRef, anchorSpacerRef: scroll.anchorSpacerRef,
       isRunningAgent: Boolean(prompt), selectedChatModel: null, selectedChatModelId: "claude-code:claude-opus-5-5",
       lifecycleAction: null, aiReviewDecisions: {}, aiReviewComments: {},
       backgroundWorkRow: null, historyIncomplete: false, historyLoading: resource.conversationHistoryLoad.status === "loading",
@@ -680,7 +681,7 @@ test("project search fetches the absent assistant page on click and holds the ma
     if (receivedTarget) await targetPageGate
     await route.fulfill({ json: { ok: true, revision: "fixture-" + conversation,
       slice: { selectedConversationId: conversation, selectedConversationArchived: false,
-        conversationReport: { entries, entryTotal: rows.length }, agentLoopHistory: [], sourceDecisionDiagnostics: [], startProvenance: null },
+        conversationReport: { workspaceId: "workspace-switch", entries, entryTotal: rows.length }, agentLoopHistory: [], sourceDecisionDiagnostics: [], startProvenance: null },
     } })
   })
 

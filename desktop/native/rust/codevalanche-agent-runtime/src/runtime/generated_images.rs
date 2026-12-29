@@ -5,7 +5,7 @@
 //! carries the reference instead of the base64 (`storeCodevalancheGeneratedImageSync`,
 //! `workspaceProducedAttachments.ts`). Only PNG, JPEG and WebP, known by their
 //! first bytes; at most 16 MiB. A picture that cannot be kept is a reason,
-//! never a panic. Replayed against scripts/fn3/generated-image-store-oracle.mts.
+//! never a panic. Replayed against frozen answers of the removed TypeScript store.
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};

@@ -12,6 +12,35 @@ pub struct RunWindow {
     pub terminal: bool,
     pub(crate) send_decisions: Option<Value>,
 }
+/// The runs in memory are folded on a few threads, each holding one run's copy at a time:
+/// the first history list waits for all of them, and the store waits with it.
+pub(super) fn fold_loaded<T: Send>(
+    loaded: &[(&String, &Vec<Value>)],
+    shadows: &std::sync::Arc<crate::projection_legacy_strings::ShadowStrings>,
+    fold: &(impl Fn(&str, Vec<kernel::WireEvent>) -> T + Sync),
+) -> Vec<(String, T)> {
+    let fold_all = |part: &[(&String, &Vec<Value>)]| -> Vec<(String, T)> {
+        part.iter()
+            .map(|(id, events)| {
+                let events = events.iter().map(|e| kernel::WireEvent::new(e.clone(), shadows.clone())).collect();
+                ((*id).clone(), fold(id, events))
+            })
+            .collect()
+    };
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(4)).min(loaded.len().div_ceil(16));
+    if threads < 2 {
+        return fold_all(loaded);
+    }
+    std::thread::scope(|scope| {
+        let parts: Vec<_> = loaded
+            .chunks(loaded.len().div_ceil(threads))
+            .map(|part| scope.spawn(|| fold_all(part)))
+            .collect();
+        parts.into_iter()
+            .flat_map(|part| part.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+            .collect()
+    })
+}
 impl RuntimeStore {
     /// Select the requested committed window. A checkpoint carries the head;
     /// historical payloads are loaded explicitly only when this window needs them.

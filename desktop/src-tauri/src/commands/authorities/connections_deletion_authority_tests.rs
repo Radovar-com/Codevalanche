@@ -37,7 +37,7 @@ fn active(a: &SecurityStateAuthorityImpl, label: &str) -> Value {
     let row = create(a);
     let p = a.invoke("secrets.connectionPrepare", &json!({"connectionId":row["connectionId"],"expectedRevision":0,"expectedActivationId":null,"patch":{"label":label},"secret":{"operation":"set","value":format!("delete-synthetic-{label}")}}));
     let answer = a.invoke("secrets.connectionActivate", &json!({"connectionId":row["connectionId"],"expectedRevision":0,"expectedActivationId":null,"mutationId":p["mutationId"]}));
-    assert_eq!(answer["runtimeState"], "ready", "{answer}"); answer["connection"].clone()
+    assert_eq!(answer["runtimeState"], "ready"); answer["connection"].clone()
 }
 fn request(row: &Value) -> Value { json!({"requestId":uuid::Uuid::new_v4().to_string(),"connectionId":row["connectionId"],"expectedRevision":row["configRevision"],"expectedActivationId":row["activation"].get("activationId").cloned().unwrap_or(Value::Null)}) }
 
@@ -63,7 +63,7 @@ fn native_explicit_delete_discards_unactivated_owned_staged_key_after_lost_prepa
     let staged = before.document["connections"][draft["connectionId"].as_str().unwrap()]["pending"]["credentialRef"].clone();
     let deletion = request(&draft);
     let response = native.invoke("secrets.connectionDelete", &deletion);
-    assert_eq!(response["runtimeState"], "ready", "{response}");
+    assert_eq!(response["runtimeState"], "ready");
     let saved = ConnectionStore::load(temp.path()).unwrap();
     assert_eq!(saved.connection(b["connectionId"].as_str().unwrap()).unwrap(), b);
     assert!(saved.document["credentialVersions"].get(staged["version"].as_str().unwrap()).is_none());
@@ -96,7 +96,7 @@ fn staged_delete_refuses_an_in_progress_first_activation_before_writing_intent()
     assert!(!frames.lock().unwrap().iter().any(|frame| frame["operation"] == "fence"));
     blocked.store(false, Ordering::SeqCst);
     let resumed = native.invoke("secrets.connectionActivate", &json!({"connectionId":draft["connectionId"],"expectedRevision":0,"expectedActivationId":null,"mutationId":prepared["mutationId"]}));
-    assert_eq!(resumed["runtimeState"], "ready", "{resumed}");
+    assert_eq!(resumed["runtimeState"], "ready");
     assert_eq!(ConnectionStore::load(temp.path()).unwrap().connection(b["connectionId"].as_str().unwrap()).unwrap(), b);
 }
 
@@ -133,7 +133,7 @@ fn staged_delete_losing_a_late_activation_fence_aborts_only_its_unfenced_intent(
     assert_eq!(saved.connection(b["connectionId"].as_str().unwrap()).unwrap(), b);
     race.store(false, Ordering::SeqCst);
     let resumed = native.invoke("secrets.connectionActivate", &json!({"connectionId":draft["connectionId"],"expectedRevision":0,"expectedActivationId":null,"mutationId":prepared["mutationId"]}));
-    assert_eq!(resumed["runtimeState"], "ready", "{resumed}");
+    assert_eq!(resumed["runtimeState"], "ready");
     assert_eq!(native.invoke("secrets.connectionDelete", &deletion)["error"], "connection_revision_conflict");
 }
 
@@ -148,7 +148,7 @@ fn native_delete_commits_only_a_and_retries_after_lost_remove_delivery_and_resta
     let request = request(&a);
     frames.lock().unwrap().clear();
     let answer = native.invoke("secrets.connectionDelete", &request);
-    assert_eq!(answer["ok"], true, "{answer}"); assert_eq!(answer["runtimeState"], "mutation_pending");
+    assert_eq!(answer["ok"], true); assert_eq!(answer["runtimeState"], "mutation_pending");
     assert!(crate::commands::security_state::validate_response("secrets.connectionDelete", &request, &answer).is_ok());
     let saved = ConnectionStore::load(temp.path()).unwrap();
     assert_eq!(saved.connection(a["connectionId"].as_str().unwrap()).unwrap_err(), "connection_deleted");
@@ -160,7 +160,7 @@ fn native_delete_commits_only_a_and_retries_after_lost_remove_delivery_and_resta
     drop_remove.store(false, Ordering::SeqCst);
     let restarted = ready_deletion_authority(temp.path(), transport(frames.clone(), drop_remove, Arc::new(AtomicBool::new(false))));
     let ready = restarted.invoke("secrets.connectionDelete", &request);
-    assert_eq!(ready["runtimeState"], "ready", "{ready}");
+    assert_eq!(ready["runtimeState"], "ready");
     let saved = ConnectionStore::load(temp.path()).unwrap();
     assert_eq!(saved.document["deletionRequests"][request["requestId"].as_str().unwrap()]["mutationId"], mutation);
     let custody = super::super::super::secrets_custody::OsCryptCustody::open(temp.path()).unwrap();
@@ -194,7 +194,7 @@ fn native_delete_of_unsigned_draft_does_not_mint_custody_and_is_exactly_idempote
     let native = authority(temp.path(), transport(frames.clone(), Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false))));
     let row = create(&native); let request = request(&row);
     let answer = native.invoke("secrets.connectionDelete", &request);
-    assert_eq!(answer["runtimeState"], "ready", "{answer}");
+    assert_eq!(answer["runtimeState"], "ready");
     assert!(!temp.path().join("Local State").exists());
     assert_eq!(native.invoke("secrets.connectionDelete", &request), answer);
     assert_eq!(native.invoke("secrets.connectionsList", &Value::Null)["connections"], json!([]));
@@ -308,7 +308,7 @@ fn corrections_a4_deleting_legacy_default_reloads_clear_and_retry_repeats_failed
     let deletion = request(&store.connection(id).unwrap());
     fail.store(true, Ordering::SeqCst);
     let result = native.invoke("secrets.connectionDelete", &deletion);
-    assert_eq!(result["ok"], true, "{result}");
+    assert_eq!(result["ok"], true);
     assert_eq!(result["runtimeState"], "mutation_pending");
     fail.store(false, Ordering::SeqCst);
     assert_eq!(native.invoke("secrets.connectionDelete", &deletion)["runtimeState"], "ready");
@@ -351,18 +351,18 @@ fn corrections_a2_native_peer_save_delete_and_bad_default_replace_ignore_undecry
     let (origin, server) = super::super::tests::serve_once(openai_response);
     native.config.reload_secrets = super::super::tests::reloader_for(&origin, temp.path());
     let result = native.invoke("secrets.set", &json!({"providerId":"openai","value":"healthy-peer-rotated"}));
-    assert_eq!(result["runtimeState"], "ready", "{result}");
+    assert_eq!(result["runtimeState"], "ready");
     assert!(server.join().unwrap().contains("\"value\":\"healthy-peer-rotated\""));
     let saved = ConnectionStore::load(temp.path()).unwrap();
     let (origin, server) = super::super::tests::serve_once(openai_response);
     native.config.reload_secrets = super::super::tests::reloader_for(&origin, temp.path());
     let result = native.invoke("secrets.connectionDelete", &request(&saved.connection(&peer_id).unwrap()));
-    assert_eq!(result["runtimeState"], "ready", "{result}");
+    assert_eq!(result["runtimeState"], "ready");
     assert!(server.join().unwrap().contains("\"value\":\"\""));
     let (origin, server) = super::super::tests::serve_once("HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 37\r\n\r\n{\"ok\":true,\"providerId\":\"anthropic\"}");
     native.config.reload_secrets = super::super::tests::reloader_for(&origin, temp.path());
     let result = native.invoke("secrets.set", &json!({"providerId":"anthropic","value":"bad-key-replaced"}));
-    assert_eq!(result["runtimeState"], "ready", "{result}");
+    assert_eq!(result["runtimeState"], "ready");
     assert!(server.join().unwrap().contains("\"value\":\"bad-key-replaced\""));
     let saved = ConnectionStore::load(temp.path()).unwrap();
     let custody = OsCryptCustody::open(temp.path()).unwrap();

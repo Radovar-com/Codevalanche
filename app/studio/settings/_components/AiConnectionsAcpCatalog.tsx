@@ -3,21 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { CODEVALANCHE_SETTINGS_ERROR_CODE, CodevalancheSettingsError } from "./codevalancheSettingsErrors.ts"
 import { ExternalLink, RefreshCw, Terminal } from "@/components/ui/icons"
-import { z } from "zod"
+import { readAcpCatalogReply, type AcpAgentDirectory } from "../../../../lib/desktop/codevalancheAcpCatalogReply.ts"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { SETTINGS_CARD_CLASS } from "@/lib/ui/settings-layout-styles"
 import { translateCodevalancheSettings as t, translateCodevalancheSettingsMessage as message, formatCodevalancheSettingsRelativeTime } from "@/lib/localization/codevalancheSettingsLocalization"
-import { CODEVALANCHE_ACP_REGISTRY_URL, parseCodevalancheAcpRegistry, type CodevalancheAcpRegistryEntry } from "@/lib/desktop/codevalancheAcpRegistry"
+import { CODEVALANCHE_ACP_REGISTRY_URL } from "@/lib/desktop/codevalancheAcpRegistry"
 import type { CodevalancheConfiguredConnection } from "@/lib/ai/codevalancheConfiguredConnections"
 import { buildAiConnectionsAcpCatalogRows } from "./aiConnectionsAcpOffers"
 import type { AiConnectionsOffer, AiConnectionsResult, AiConnectionsConnectValues } from "./aiConnectionsUiContracts"
 import { AI_CONNECTION_CONTROL_CLASS, AI_CONNECTION_COPY_CLASS } from "./aiConnectionsPresentation"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
-
-const metadata = z.object({ state: z.enum(["live", "cached", "unavailable"]), fetchedAt: z.number().nonnegative().nullable() })
-const runtimeSchema = z.object({ platform: z.string(), arch: z.string(), npx: z.boolean(), uvx: z.boolean() })
-type Catalog = z.infer<typeof metadata> & { agents: CodevalancheAcpRegistryEntry[]; runtime: z.infer<typeof runtimeSchema> }
 
 /** The official agent registry is setup metadata; execution choices still come only from /models. */
 export function AiConnectionsAcpCatalog(input: {
@@ -26,18 +22,16 @@ export function AiConnectionsAcpCatalog(input: {
   connect: (agentId: string, label: string, requestId?: string) => Promise<AiConnectionsResult>;
   connectManual?: (values: Extract<AiConnectionsConnectValues, { method: "acp" }>) => Promise<AiConnectionsResult>;
 }) {
-  const [catalog, setCatalog] = useState<Catalog | null>(null), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false)
+  const [catalog, setCatalog] = useState<AcpAgentDirectory | null>(null), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false)
   const generation = useRef(0)
   const read = useCallback(async (refresh: boolean) => {
     const ticket = ++generation.current
     setBusy(true); setFailed(false)
     try {
       const response = await input.fetchImpl(codevalancheRoutePath("/api/codevalanche-desktop/providers/acp/registry"), { method: refresh ? "POST" : "GET", cache: "no-store" })
-      const payload = await response.json()
-      if (!response.ok || payload?.ok !== true) throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.acpRegistryRequestFailed, "")
-      const observed = metadata.parse(payload.registry), runtime = runtimeSchema.parse(payload.runtime)
-      const agents = parseCodevalancheAcpRegistry({ version: "1.0.0", agents: payload.registry.entries }).agents
-      if (generation.current === ticket) setCatalog({ ...observed, runtime, agents })
+      const result = await readAcpCatalogReply(response)
+      if (result.kind !== "catalog") throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.acpRegistryRequestFailed, "")
+      if (generation.current === ticket) setCatalog(result.catalog)
     } catch { if (generation.current === ticket) setFailed(true) }
     finally { if (generation.current === ticket) setBusy(false) }
   }, [input.fetchImpl])

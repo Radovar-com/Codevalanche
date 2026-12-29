@@ -8,17 +8,17 @@ import { buildCompanionNativeApprovalBody } from "../policy.mjs"
 // anything, so they prove the bridge sends SOMETHING — not that the desktop
 // can read it. That gap is exactly how a 404 gets quietly replaced by a 400.
 //
-// The real door is app/api/codevalanche-desktop/agent/runs/[runId]/approve. It
-// parses with `parseCodevalancheDesktopNativeApprovalDecisionInput` and answers
+// The real door is POST /api/codevalanche-desktop/agent/runs/<runId>/approve. It
+// parses with `ApproveRequest` (agent-runtime src/http/runs/approve.rs) and answers
 // 400 `native_approval_input_invalid` unless the body carries `approvalId`, a
 // `scope` from a closed set, and a `grant`.
 //
-// The scope is not decoration. `resolveCodevalancheDesktopNativeApproval` refuses
-// unless `request.scope === input.scope`, so the scope is half of the
+// The scope is not decoration. The desktop refuses unless the answer names the
+// request's own scope, so the scope is half of the
 // approval's identity — the half that stops a decision for one prompt
 // settling a different one.
 
-/** Mirrors lib/desktop/codevalancheDesktopNativeApprovalBridge.ts. Pinned below. */
+/** Mirrors the engine's generated approval contract. Pinned below. */
 const DESKTOP_APPROVAL_SCOPES = ["fs.write", "remote.execute", "terminal.exec", "network", "plugin.execute"]
 
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/u
@@ -83,11 +83,6 @@ test("a body's grant never counts: the session answer comes only from its own pa
 test("the bridge's scope vocabulary matches the desktop's, character for character", () => {
   // A contract-parity pin. If the desktop adds or renames a scope, this goes
   // red HERE rather than as a 400 on someone's phone.
-  const source = readFileSync(
-    new URL("../../../lib/desktop/codevalancheDesktopNativeApprovalBridge.ts", import.meta.url),
-    "utf8",
-  )
-  assert.match(source, /!isApprovalScope\(scope\)/, "the desktop no longer checks the scope with the generated contract")
   // The desktop's closed set lives in the generated contract, in this one list.
   const contract = readFileSync(
     new URL("../../../lib/generated/contracts/agent-actions/index.ts", import.meta.url),

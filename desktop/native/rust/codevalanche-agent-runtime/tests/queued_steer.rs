@@ -1,4 +1,4 @@
-// POST /agent/queued-steer: the edge (Node oracle scripts/fn3/restart-steer-edge-oracle.mts)
+// POST /agent/queued-steer: the edge (the retired restart-steer-edge oracle)
 // and the reserve / deliver / settle operation of `_queuedSteerAuthority.ts`
 // over the native prompt queue ledger.
 include!("support/run_runtime.rs");

@@ -13,6 +13,7 @@
  *     allows resuming cleanly from that step without repeating completed steps.
  */
 
+import { isRecord } from "../../../lib/isRecord.ts"
 import {
   buildShortPullRequestFormDefaults,
   buildFallbackCommitMessage,
@@ -132,9 +133,10 @@ export function buildConversationPrCreateBranchBody(branchName: string) {
 
 /** The Activity Git surface answers `{ ok, result: { ok, message } }`; older routes answered `{ ok, error }`. */
 export function conversationPrCreateBranchFailure(body: unknown): string | null {
-  const answer = (body ?? {}) as { ok?: boolean; error?: string; result?: { ok?: boolean; message?: string } }
-  if (answer.ok === true && answer.result?.ok !== false) return null
-  return answer.result?.message || answer.error || ""
+  const answer = isRecord(body) ? body : {}
+  const result = isRecord(answer.result) ? answer.result : {}
+  if (answer.ok === true && result.ok !== false) return null
+  return [result.message, answer.error].find((text): text is string => typeof text === "string" && text !== "") ?? ""
 }
 
 export function projectConversationPullRequestBar(input: {

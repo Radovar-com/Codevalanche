@@ -29,13 +29,37 @@ test("a summary of five threads opens those five, with what had happened and how
       // "10 minutes ago" follows the language kept in the settings; without them it is the browser's.
       window.fetch=async()=>Response.json({ok:false,error:'settings_unavailable'},{status:503});window.__opened=[];
       const value={workspaceId:'w1',conversationId:'coord',overview:{tasks:${JSON.stringify(tasks)},answerSources:${JSON.stringify(answerSources)}},openThread:(id,ref)=>window.__opened.push([id,ref??null])};
-      createRoot(document.getElementById('root')).render(<Context.Provider value={value}>{['run_1','run_2','run_3','run_other'].map(id=><div key={id} data-testid={id}><Sources runId={id}/></div>)}</Context.Provider>);window.__ready=true;
+      createRoot(document.getElementById('root')).render(<Context.Provider value={value}><button data-testid="outside" style={{position:"fixed",right:1,bottom:1,zIndex:999999}}>Outside</button>{['run_1','run_2','run_3','run_other'].map(id=><div key={id} data-testid={id}><Sources runId={id}/></div>)}</Context.Provider>);window.__ready=true;
     `,
   }), { viewport: { width: 600, height: 700 } })
   page.setDefaultTimeout(8_000)
+  await page.clock.install()
   assert.equal(await page.getByTestId("answer-sources").count(), 3, "an answer nobody was told anything for has no button")
   const button = page.getByTestId("run_1").getByTestId("answer-sources")
   assert.equal(await button.innerText(), "5 threads")
+  const popup = page.getByTestId("answer-sources-list")
+  await button.hover()
+  await popup.waitFor({ timeout: 1600 })
+  await popup.hover()
+  await page.clock.runFor(230)
+  assert.ok(await popup.isVisible())
+  await button.click()
+  await page.mouse.move(580, 675)
+  await page.clock.runFor(240)
+  assert.ok(await popup.isVisible(), "click pins a hovered list")
+  await page.keyboard.press("Escape")
+  await popup.waitFor({ state: "hidden" })
+  await page.keyboard.press("Tab")
+  await button.focus()
+  await popup.waitFor({ timeout: 1600 })
+  await button.press("ArrowDown")
+  await page.waitForFunction(()=>document.activeElement?.closest('[data-testid="answer-sources-list"]'))
+  await page.keyboard.press("Escape")
+  await popup.waitFor({ state: "hidden" })
+  assert.equal(await button.evaluate(el => el === document.activeElement), true)
+  await button.click()
+  await page.getByTestId("outside").click()
+  await popup.waitFor({ state:"hidden" })
   await button.click()
   const list = page.getByTestId("answer-sources-list").locator("li")
   const words = await list.allInnerTexts()

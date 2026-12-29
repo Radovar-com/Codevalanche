@@ -171,7 +171,7 @@ impl PairingRegistry for RegistryAdapter {
         let device_id = device_id.to_owned();
         Box::pin(async move {
             match tokio::task::spawn_blocking(move || devices.approve_device(&device_id)).await {
-                Ok(Ok(ApproveOutcome::Approved)) => json!({ "ok": true }),
+                Ok(Ok(ApproveOutcome::Approved)) => json!(crate::registry::host::DeviceApproved { ok: true }),
                 Ok(Ok(ApproveOutcome::NotFound)) => json!({ "ok": false, "error": "device_not_found" }),
                 _ => json!({ "ok": false, "error": "device_registry_approve_failed" }),
             }

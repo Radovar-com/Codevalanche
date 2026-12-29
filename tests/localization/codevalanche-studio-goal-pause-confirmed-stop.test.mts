@@ -4,7 +4,7 @@ import test from "node:test"
 
 import { createCodevalancheTranslator } from "../../lib/localization/codevalancheLocaleMessages.ts"
 import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
-import { createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateReducer.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
 
 import {
   createAgentChatGoalControl,

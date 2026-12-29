@@ -4,11 +4,14 @@ use std::collections::BTreeSet;
 
 /// The runtime's error enumeration: every literal code the runtime raises
 /// (`fail("…")`, `refusal("…")`, `AgentError::new(_, "…"`, `failure: Some("…"`,
-/// `Err("…"`), read from its own sources. Test files are not read.
+/// `Err("…"`), read from its own sources. Test code is not read: neither the
+/// items behind `#[cfg(test)]`, nor the files of modules declared behind it.
 fn runtime_error_codes() -> BTreeSet<String> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut files = vec![root];
     let mut codes = BTreeSet::new();
+    let mut sources = Vec::new();
+    let mut test_modules = BTreeSet::new();
     while let Some(path) = files.pop() {
         let Ok(entries) = std::fs::read_dir(&path) else { continue };
         for entry in entries.flatten() {
@@ -22,8 +25,20 @@ fn runtime_error_codes() -> BTreeSet<String> {
                 continue;
             }
             let Ok(source) = std::fs::read_to_string(&path) else { continue };
-            // Code after a `#[cfg(test)]` module is test code.
-            let source = source.split("#[cfg(test)]\nmod ").next().unwrap_or("");
+            let (shipped, modules) = without_test_items(&source.replace('\r', ""));
+            let children = match name {
+                "mod.rs" | "lib.rs" | "main.rs" => path.with_file_name(""),
+                _ => path.with_extension(""),
+            };
+            for module in modules {
+                test_modules.insert(children.join(format!("{module}.rs")));
+                test_modules.insert(children.join(module).join("mod.rs"));
+            }
+            sources.push((path, shipped));
+        }
+    }
+    for (path, source) in sources {
+        if !test_modules.contains(&path) {
             for opener in ["fail(\"", "refusal(\"", "failure: Some(\"", "Err(\""] {
                 for (at, _) in source.match_indices(opener) {
                     push_code(&source[at + opener.len()..], &mut codes);
@@ -38,6 +53,31 @@ fn runtime_error_codes() -> BTreeSet<String> {
         }
     }
     codes
+}
+
+/// The source without its top-level `#[cfg(test)]` items, and the names of the
+/// modules declared by them (`mod name;`), whose files hold only test code.
+fn without_test_items(source: &str) -> (String, Vec<String>) {
+    let mut shipped = String::new();
+    let mut modules = Vec::new();
+    let mut lines = source.lines();
+    while let Some(line) = lines.next() {
+        if line != "#[cfg(test)]" {
+            shipped.push_str(line);
+            shipped.push('\n');
+            continue;
+        }
+        // The item is one whole line, or runs to its closing bracket at column 0.
+        let Some(first) = lines.find(|line| !line.starts_with("#[") && !line.starts_with("//")) else { break };
+        if let Some((_, name)) = first.strip_suffix(';').and_then(|line| line.split_once("mod ")) {
+            modules.push(name.to_owned());
+        }
+        let count = |brackets: &[char]| first.matches(brackets).count();
+        if count(&['{', '(', '[']) != count(&['}', ')', ']']) {
+            lines.find(|line| line.starts_with(['}', ')', ']']) && !line.ends_with('{'));
+        }
+    }
+    (shipped, modules)
 }
 
 fn push_code(rest: &str, codes: &mut BTreeSet<String>) {
@@ -57,6 +97,22 @@ fn n10_a2_02_every_runtime_error_code_has_one_class_in_the_table() {
     assert!(codes.len() > 100, "the enumeration reads the runtime's errors ({} found)", codes.len());
     let missing: Vec<_> = codes.iter().filter(|code| class_of(code).is_none()).collect();
     assert!(missing.is_empty(), "{} codes have no class: {missing:?}", missing.len());
+}
+
+/// A code the runtime ships stays read wherever test code stands around it.
+#[test]
+fn n10_a2_02_only_test_code_is_left_out_of_the_enumeration() {
+    let source = concat!(
+        "fn a() { fail(\"one\") }\n#[cfg(test)]\nmod samples;\n",
+        "#[cfg(test)]\npub(super) fn seam(\n    a: u8,\n) -> u8 {\n    fail(\"seam\")\n}\n",
+        "fn b() {\n    #[cfg(test)]\n    seam();\n    fail(\"two\")\n}\n",
+        "#[cfg(test)]\nuse x::{y, z};\nfn c() { fail(\"three\") }\n",
+        "#[cfg(test)]\n#[path = \"c_tests.rs\"]\nmod tests;\nfn d() { fail(\"four\") }\n",
+    );
+    let (shipped, modules) = without_test_items(source);
+    assert_eq!(modules, ["samples", "tests"]);
+    assert!(["one", "two", "three", "four"].iter().all(|code| shipped.contains(&format!("\"{code}\""))), "{shipped}");
+    assert!(!shipped.contains("\"seam\""), "{shipped}");
 }
 
 #[test]

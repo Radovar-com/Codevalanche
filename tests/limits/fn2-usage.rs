@@ -301,3 +301,211 @@ fn antigravity_limits_are_served_but_only_the_card_asks_for_them() {
     assert_eq!(answer["providers"]["antigravity"]["rateLimitWindows"][0]["windowName"], "five_hour_gemini", "{answer}");
     assert!(!super::store_path(&ctx).with_file_name("antigravity-probe.json").exists(), "no reading was attempted");
 }
+
+fn files(ctx: &Context, provider: &str, row: Value) {
+    assert!(super::write_provider_usage(ctx, provider, &row, super::WriteOptions { merge_rate_limit_windows: true, ..Default::default() }));
+}
+/// A turn that says nothing about the limit keeps the last one, dated by the
+/// turn that saw it: a new date would show a six-hour-old warning as current.
+#[test]
+fn a_turn_without_a_limit_keeps_the_last_one_with_its_own_date() {
+    let (_root, mut ctx) = context();
+    let seen = ctx.now_ms;
+    files(&ctx, "anthropic-cli", json!({"fiveHourStatus":"allowed_warning","rateLimitType":"weekly","rateLimitObservedAt":seen,"lastTurnInputTokens":10,"lastTurnOutputTokens":146}));
+    ctx.now_ms = seen + 6 * 60 * 60 * 1000;
+    files(&ctx, "anthropic-cli", json!({"lastTurnInputTokens":3,"lastTurnOutputTokens":5}));
+    let row = super::read_snapshot(&ctx)["anthropic-cli"].clone();
+    assert_eq!((&row["lastTurnInputTokens"], &row["lastTurnOutputTokens"]), (&json!(3), &json!(5)));
+    assert_eq!((&row["fiveHourStatus"], &row["rateLimitType"], &row["rateLimitObservedAt"]), (&json!("allowed_warning"), &json!("weekly"), &json!(seen)));
+    assert!(row["fiveHourResetsAt"].is_null(), "no reset moment is made up");
+    assert_ne!(row["updatedAt"], json!("1970-01-01T00:00:00.000Z"));
+    files(&ctx, "codex", json!({"lastTurnInputTokens":1}));
+    let both = super::read_snapshot(&ctx);
+    assert_eq!(both["anthropic-cli"], row);
+    assert!(both["codex"]["rateLimitType"].is_null() && both["codex"]["rateLimitObservedAt"].is_null());
+}
+/// What Codex did not measure stays unknown on disk, never 0; what it did
+/// measure survives a later turn that reports tokens only.
+#[test]
+fn unmeasured_windows_stay_unknown_and_measured_ones_outlive_a_token_only_turn() {
+    let (_root, ctx) = context();
+    let bare = super::read_codex_windows(&json!({"rateLimits":{"primary":{"limitName":"five_hour"}}}), ctx.now_ms);
+    assert_eq!(bare, json!([{"windowName":"five_hour","windowMinutes":null,"resetsAt":null,"usedPercent":null,"observedAt":ctx.now_ms}]));
+    files(&ctx, "codex", json!({"rateLimitWindows":bare}));
+    let row = super::read_snapshot(&ctx)["codex"].clone();
+    assert_eq!(row["rateLimitWindows"], bare);
+    assert!(row["lastTurnInputTokens"].is_null() && row["planTier"].is_null());
+    for nothing in [json!({"turn":{"id":"t"}}), Value::Null] {
+        assert_eq!(super::read_codex_windows(&nothing, 1), json!([]));
+    }
+    let measured = super::read_codex_windows(&json!({"rateLimits":{"primary":{"limitName":"five_hour","usedPercent":42.5,"resetsAt":1_784_067_600},"secondary":{"limitName":"weekly","usedPercent":7,"resetsInSeconds":3_600}}}), ctx.now_ms);
+    assert_eq!(measured[1]["resetsAt"].as_i64(), Some(ctx.now_ms as i64 / 1000 + 3_600), "a relative reset is dated by the moment it was read");
+    files(&ctx, "codex", json!({"rateLimitWindows":measured,"planTier":"pro"}));
+    files(&ctx, "codex", json!({"lastTurnOutputTokens":33}));
+    let row = super::read_snapshot(&ctx)["codex"].clone();
+    assert_eq!((&row["rateLimitWindows"], &row["planTier"], &row["lastTurnOutputTokens"]), (&measured, &json!("pro"), &json!(33)));
+}
+/// The page shows the signed-in account's row and drops another account's; a
+/// row from before rows named their account proves nothing and stays.
+#[test]
+fn the_page_drops_only_a_row_proven_to_be_another_accounts() {
+    let (_root, ctx, _id) = claude_default_slot();
+    files(&ctx, "anthropic-cli", json!({"fiveHourStatus":"rejected","credentialFingerprint":"the-previous-account"}));
+    assert_eq!(super::read_snapshot(&ctx)["anthropic-cli"]["fiveHourStatus"], "rejected");
+    assert!(super::read_bound_snapshot(&ctx).get("anthropic-cli").is_none());
+    let current = super::current_fingerprints(&ctx)["anthropic-cli"].clone().unwrap();
+    files(&ctx, "anthropic-cli", json!({"lastTurnInputTokens":2,"credentialFingerprint":current}));
+    let row = super::read_bound_snapshot(&ctx)["anthropic-cli"].clone();
+    assert_eq!(row["lastTurnInputTokens"], 2);
+    assert!(row["fiveHourStatus"].is_null(), "the other account's limit is not carried over");
+    std::fs::write(super::store_path(&ctx), br#"{"anthropic-cli":{"fiveHourStatus":"allowed"}}"#).unwrap();
+    assert_eq!(super::read_bound_snapshot(&ctx)["anthropic-cli"]["fiveHourStatus"], "allowed");
+}
+/// The name of a credential in the store cannot be turned back into it.
+#[test]
+fn a_credentials_stored_name_shows_nothing_of_it() {
+    let secret = concat!("sk-ant-", "oat01-THIS-IS-THE-WHOLE-SECRET-abcdef0123456789");
+    let name = super::credential_fingerprint(secret).unwrap();
+    assert!(name.len() == 32 && name.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)), "{name}");
+    for part in secret.as_bytes().windows(6) {
+        assert!(!name.contains(std::str::from_utf8(part).unwrap()));
+    }
+    // SHA-256 of the secret alone, cut to the same length: the name is not that.
+    assert_ne!(name, "1cc433f2e7f5ed6fefa57ff24b629158");
+    assert_ne!(super::credential_fingerprint("a"), super::credential_fingerprint("b"));
+    assert_eq!(super::credential_fingerprint("a"), super::credential_fingerprint("a"));
+    assert_eq!(super::credential_fingerprint("   "), None);
+}
+/// A rejection and a reading of the windows are dated each by its own moment:
+/// the composer's banner compares the two (the same rows as in
+/// tests/limits/codevalanche-desktop-codex-quota-authority-regression.test.mts).
+#[test]
+fn a_rejection_and_the_windows_beside_it_keep_their_own_dates() {
+    const RESET: i64 = 1_790_960_400;
+    let now = 1_790_942_400_000i64;
+    let rejected = |at: i64| json!({"fiveHourStatus":"rejected","fiveHourResetsAt":RESET,"rateLimitType":"five_hour","rateLimitObservedAt":at,
+        "rateLimitWindows":[{"windowName":"primary","windowMinutes":300,"resetsAt":RESET,"usedPercent":100,"observedAt":at}]});
+    let measured = |used: i64, at: i64| json!({"rateLimitObservedAt":at,
+        "rateLimitWindows":[{"windowName":"primary","windowMinutes":300,"resetsAt":RESET,"usedPercent":used,"observedAt":at}]});
+    let write = |ctx: &Context, row: &Value| assert!(super::write_provider_usage(ctx, "codex", row, super::WriteOptions::default()));
+    let (_root, ctx) = context();
+    write(&ctx, &rejected(now - 600_000));
+    write(&ctx, &measured(20, now - 5_000));
+    let row = super::read_snapshot(&ctx)["codex"].clone();
+    assert_eq!((&row["fiveHourStatus"], row["limitStatusObservedAt"].as_f64()), (&json!("rejected"), Some((now - 600_000) as f64)), "the newer reading does not re-date the rejection");
+    assert_eq!((&row["rateLimitObservedAt"], &row["fiveHourResetsAt"]), (&json!(now - 5_000), &json!(RESET)));
+    assert_eq!(row["rateLimitWindows"], measured(20, now - 5_000)["rateLimitWindows"]);
+    write(&ctx, &rejected(now));
+    let row = super::read_snapshot(&ctx)["codex"].clone();
+    assert_eq!(row["limitStatusObservedAt"].as_f64(), Some(now as f64));
+    assert_eq!(row["rateLimitWindows"], rejected(now)["rateLimitWindows"]);
+    // A reading taken before the last one changes nothing.
+    write(&ctx, &measured(20, now - 1));
+    assert_eq!(super::read_snapshot(&ctx)["codex"]["rateLimitWindows"], row["rateLimitWindows"]);
+}
+/// What a turn read from and wrote to the cache is kept apart, stays when a
+/// later turn does not say it, and never passes to another account.
+#[test]
+fn a_turns_cache_counts_are_kept_apart_and_unknown_is_never_zero() {
+    let cache = |ctx: &Context| {
+        let row = super::read_snapshot(ctx)["anthropic-cli"].clone();
+        (row["lastTurnCacheReadInputTokens"].clone(), row["lastTurnCacheCreationInputTokens"].clone(), row["lastTurnInputTokens"].clone())
+    };
+    let (_root, ctx) = context();
+    files(&ctx, "anthropic-cli", json!({"lastTurnInputTokens":10}));
+    assert_eq!(cache(&ctx), (Value::Null, Value::Null, json!(10)));
+    files(&ctx, "anthropic-cli", json!({"credentialFingerprint":"account-a","lastTurnInputTokens":500,"lastTurnCacheReadInputTokens":200_000,"lastTurnCacheCreationInputTokens":4_096}));
+    assert_eq!(cache(&ctx), (json!(200_000), json!(4_096), json!(500)));
+    let disk: Value = serde_json::from_slice(&std::fs::read(super::store_path(&ctx)).unwrap()).unwrap();
+    assert_eq!(disk["anthropic-cli"]["lastTurnCacheReadInputTokens"], 200_000);
+    assert_eq!(disk["anthropic-cli"]["lastTurnCacheCreationInputTokens"], 4_096);
+    for patch in [json!({"lastTurnInputTokens":5}), json!({"credentialFingerprint":"account-a","lastTurnInputTokens":5})] {
+        files(&ctx, "anthropic-cli", patch);
+        assert_eq!(cache(&ctx), (json!(200_000), json!(4_096), json!(5)));
+    }
+    files(&ctx, "anthropic-cli", json!({"credentialFingerprint":"account-b","lastTurnInputTokens":6}));
+    assert_eq!(cache(&ctx), (Value::Null, Value::Null, json!(6)));
+    files(&ctx, "anthropic-cli", json!({"lastTurnCacheReadInputTokens":"200000"}));
+    assert_eq!(cache(&ctx).0, Value::Null, "a string is not a count");
+}
+/// Two writers at once keep both rows; each named account has its own beside.
+#[test]
+fn writers_at_the_same_moment_keep_each_others_rows() {
+    let (_root, ctx) = context();
+    files(&ctx, "baseline", json!({"lastTurnInputTokens":7}));
+    let start = std::sync::Barrier::new(2);
+    std::thread::scope(|scope| {
+        for (provider, tokens) in [("a", 11), ("b", 22)] {
+            let (ctx, start) = (&ctx, &start);
+            scope.spawn(move || {
+                start.wait();
+                files(ctx, provider, json!({"lastTurnInputTokens":tokens,"connectionId":format!("connection-{provider}"),"credentialFingerprint":format!("fingerprint-{provider}")}));
+            });
+        }
+    });
+    let rows = super::read_snapshot(&ctx);
+    assert_eq!((&rows["a"]["lastTurnInputTokens"], &rows["b"]["lastTurnInputTokens"], &rows["baseline"]["lastTurnInputTokens"]), (&json!(11), &json!(22), &json!(7)));
+    assert_eq!(rows["a@connection-a"]["credentialFingerprint"], "fingerprint-a");
+    assert_eq!(rows["b@connection-b"]["credentialFingerprint"], "fingerprint-b");
+}
+/// A file it cannot read or does not know, and a lock of any owner, however
+/// old, stop the write quickly and stay byte for byte.
+#[test]
+fn an_unknown_file_or_a_held_lock_is_left_exactly_as_it_was() {
+    let (_root, ctx) = context();
+    let path = super::store_path(&ctx);
+    let refused = || {
+        let began = std::time::Instant::now();
+        assert!(!super::write_provider_usage(&ctx, "codex", &json!({"lastTurnInputTokens":10}), super::WriteOptions::default()));
+        assert!(began.elapsed() < std::time::Duration::from_secs(1), "a turn never waits long for this");
+    };
+    for raw in ["{broken", "null", "[]", r#"{"format":"future-store/2","rows":[]}"#, r#"{"codex":{"futurePolicy":true}}"#, r#"{"codex":{"lastTurnInputTokens":"invalid"}}"#] {
+        std::fs::write(&path, raw).unwrap();
+        refused();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), raw);
+    }
+    let kept = r#"{"baseline":{"providerId":"baseline","lastTurnInputTokens":7}}"#;
+    std::fs::write(&path, kept).unwrap();
+    let lock = std::path::PathBuf::from(format!("{}.lock", path.display()));
+    // An owner that is gone, one that runs (this process) and one nobody knows.
+    for owner in ["99999999:1:dead-owner".to_owned(), format!("{}:1:live-owner", std::process::id()), "unrecognized-owner".into()] {
+        std::fs::write(&lock, &owner).unwrap();
+        std::fs::File::options().write(true).open(&lock).unwrap().set_modified(std::time::UNIX_EPOCH).unwrap();
+        refused();
+        assert_eq!(std::fs::read_to_string(&lock).unwrap(), owner);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), kept);
+    }
+    std::fs::remove_file(&lock).unwrap();
+    files(&ctx, "recovered", json!({"lastTurnInputTokens":33}));
+    let rows = super::read_snapshot(&ctx);
+    assert_eq!((&rows["baseline"]["lastTurnInputTokens"], &rows["recovered"]["lastTurnInputTokens"]), (&json!(7), &json!(33)));
+    // A file that cannot be read is not an empty one.
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    refused();
+    assert!(path.is_dir());
+}
+/// The local provider's older name is read as the current one, the current
+/// name wins, and a run on another account leaves the active account's row.
+#[test]
+fn an_older_provider_name_and_the_active_accounts_row_survive_another_accounts_write() {
+    let (_root, ctx) = context();
+    let path = super::store_path(&ctx);
+    std::fs::write(&path, json!({
+        "codevalanche-local": {"providerId":"codevalanche-local","fiveHourStatus":"allowed"},
+        "codevalanche-local@connection_legacy": {"providerId":"codevalanche-local","connectionId":"connection_legacy","fiveHourStatus":"available"},
+        "codex": {"providerId":"codex","connectionId":"active","credentialFingerprint":"active-fp","fiveHourStatus":"allowed"},
+    }).to_string()).unwrap();
+    assert!(super::write_provider_usage(&ctx, "codex", &json!({"connectionId":"other","credentialFingerprint":"other-fp","fiveHourStatus":"rejected"}),
+        super::WriteOptions { connection_row_only: true, ..Default::default() }));
+    let rows = super::read_snapshot(&ctx);
+    assert!(rows.get("codevalanche-local").is_none());
+    assert_eq!((&rows["creator-local"]["providerId"], &rows["creator-local"]["fiveHourStatus"]), (&json!("creator-local"), &json!("allowed")));
+    assert_eq!((&rows["creator-local@connection_legacy"]["providerId"], &rows["creator-local@connection_legacy"]["connectionId"]), (&json!("creator-local"), &json!("connection_legacy")));
+    assert_eq!((&rows["codex"]["credentialFingerprint"], &rows["codex"]["fiveHourStatus"]), (&json!("active-fp"), &json!("allowed")));
+    assert_eq!((&rows["codex@other"]["credentialFingerprint"], &rows["codex@other"]["fiveHourStatus"]), (&json!("other-fp"), &json!("rejected")));
+    for (first, second) in [("creator-local", "codevalanche-local"), ("codevalanche-local", "creator-local")] {
+        std::fs::write(&path, format!(r#"{{"{first}":{{"fiveHourStatus":"{first}"}},"{second}":{{"fiveHourStatus":"{second}"}}}}"#)).unwrap();
+        assert_eq!(super::read_snapshot(&ctx)["creator-local"]["fiveHourStatus"], "creator-local");
+    }
+}

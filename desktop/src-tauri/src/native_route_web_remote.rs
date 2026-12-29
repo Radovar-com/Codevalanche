@@ -31,6 +31,8 @@ use crate::proxy::http_ingress::{
 use codevalanche_device_preview::js::without_lone_surrogates;
 use http::Method;
 use serde_json::Value;
+#[path = "native_route_web_remote_view.rs"]
+mod owner_view;
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -67,6 +69,8 @@ pub trait Host: Send + Sync {
 /// bridge's `web_remote::OwnerService` has this exact shape; the integrator
 /// forwards one to the other. Calls may block briefly (the relay connects).
 pub trait WebRemoteService: Send + Sync {
+    /// Purely local scheduling hint. A provider without an answer is busy.
+    fn session_busy(&self) -> bool { true }
     /// Starts Web remote: its state, or Node's error code.
     fn enable(&self) -> Result<Value, String>;
     fn disable(&self);
@@ -81,6 +85,10 @@ pub trait WebRemoteService: Send + Sync {
 }
 
 static SERVICE: OnceLock<Arc<dyn WebRemoteService>> = OnceLock::new();
+
+pub(crate) fn session_busy() -> bool {
+    SERVICE.get().is_some_and(|service| service.session_busy())
+}
 
 /// Installs the process's Web remote service, before the route is built.
 /// The first installation wins.
@@ -262,20 +270,12 @@ fn owner_error(code: &str) -> (u16, String) {
     let known = ["web_remote_unavailable", "web_remote_account_required", "web_remote_rate_limited", "web_remote_pairing_expired", "web_remote_offline"];
     let code = if known.contains(&code) { code } else { "web_remote_unavailable" };
     let status = if code == "web_remote_rate_limited" { 429 } else { 409 };
-    (status, format!(r#"{{"ok":false,"error":"{code}"}}"#))
+    (status, owner_view::failure(code))
 }
 
-/// The service's state with `available`, in the "off" state's key order.
+/// Use the same public projection where an existing answer embeds just the state.
 fn service_state(available: bool, state: &Value) -> String {
-    let field = |key: &str, fallback: &str| state.get(key).map(Value::to_string).unwrap_or_else(|| fallback.into());
-    format!(
-        r#"{{"available":{available},"enabled":{},"relay":{},"pending":{},"matching":{},"browsers":{}}}"#,
-        field("enabled", "false"),
-        field("relay", r#""off""#),
-        field("pending", "[]"),
-        field("matching", "[]"),
-        field("browsers", "[]"),
-    )
+    owner_view::state(available, state)
 }
 
 /// `boundedJson` then `JSON.parse`, or nothing for any of Node's refusals.
@@ -294,10 +294,6 @@ fn bounded_json(content_type: Option<&str>, body: Option<&[u8]>) -> Option<Value
 /// `isWebRemoteOwnerOriginAllowed`.
 pub fn origin_allowed(origin: Option<&str>, url_origin: &str, sec_fetch_site: Option<&str>) -> bool {
     origin == Some(url_origin) && sec_fetch_site.is_none_or(|site| site.is_empty() || site == "same-origin")
-}
-
-fn off(available: bool) -> String {
-    format!(r#"{{"available":{available},"enabled":false,"relay":"off","pending":[],"matching":[],"browsers":[]}}"#)
 }
 
 /// What the route answers.
@@ -355,11 +351,11 @@ impl WebRemote {
         let json = |status: u16, body: String| Answer { status, body };
         if *request.method == Method::GET {
             let available = self.available(session);
-            let state = match &self.service {
-                Some(service) => service_state(available, &service.state()),
-                None => off(available),
+            let body = match &self.service {
+                Some(service) => owner_view::reply(available, &service.state()),
+                None => owner_view::reply(available, &Value::Null),
             };
-            return json(200, format!(r#"{{"ok":true,"state":{state}}}"#));
+            return json(200, body);
         }
         if !origin_allowed(request.origin, request.url_origin, request.sec_fetch_site) {
             return json(403, INVALID.into());
@@ -381,10 +377,10 @@ impl WebRemote {
                 Command::Enable => match self.create() {
                     Ok(()) | Err(()) => json(409, UNAVAILABLE.into()),
                 },
-                Command::Other => json(200, format!(r#"{{"ok":true,"state":{}}}"#, off(true))),
+                Command::Other => json(200, owner_view::reply(true, &Value::Null)),
             };
         };
-        let ok = |state: &Value| json(200, format!(r#"{{"ok":true,"state":{}}}"#, service_state(true, state)));
+        let ok = |state: &Value| json(200, owner_view::reply(true, state));
         let failed = |code: &str| {
             let (status, body) = owner_error(code);
             json(status, body)

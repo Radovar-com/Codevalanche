@@ -1,3 +1,7 @@
+import type { z } from "zod"
+import { ConnectorSignInStart, ConnectorSignInState } from "../generated/contracts/connector-sign-in-view.ts"
+import type { ConnectorAction } from "../generated/contracts/workspace-routes/plugin-operations.ts"
+
 /** The desktop keeps a connector session for ten minutes and long-polls for
  * 25 s. A fast "pending" must not produce a busy loop, and a stalled bridge
  * may not honour an AbortSignal until after it has already answered. */
@@ -11,8 +15,13 @@ export type ConnectorReply = {
   retryAfter?: string | null
   payload: Record<string, unknown>
 }
-type Post = (body: Record<string, unknown>, signal: AbortSignal) => Promise<ConnectorReply>
+type Post = (body: ConnectorAction, signal: AbortSignal) => Promise<ConnectorReply>
 type Outcome = { state: "connected" | "cancelled" | "expired" | "browserFailed" | "failed"; error?: string }
+
+/** A refusal carries only its error; an answer of another kind says nothing. */
+function readState(reply: ConnectorReply): Partial<z.infer<typeof ConnectorSignInState>> {
+  return ConnectorSignInState.partial().safeParse(reply.payload).data ?? {}
+}
 
 async function bounded<T>(ms: number, caller: AbortSignal | undefined, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
   caller?.throwIfAborted()
@@ -68,16 +77,14 @@ export async function connectDesktopService(input: {
   let end = Date.now() + LIFETIME_MS
   let steadyEnd = elapsedClock() + LIFETIME_MS
   const remaining = () => Math.min(end - Date.now(), steadyEnd - elapsedClock())
-  let pendingId: string | undefined
+  let cancelId: string | undefined
   try {
     // Registration and cancellation have effects. Neither is ever replayed.
     const start = await bounded(60_000, signal, s => post({ action: "connect", connectorId: input.connectorId }, s))
-    const { authorizationUrl, expiresAt, error } = start.payload
-    if (!start.ok || typeof start.payload.pendingId !== "string" || !start.payload.pendingId) {
-      return { state: "failed", error: typeof error === "string" ? error : undefined }
-    }
-    pendingId = start.payload.pendingId
-    const expiry = typeof expiresAt === "string" ? Date.parse(expiresAt) : NaN
+    const { pendingId, authorizationUrl, expiresAt } = ConnectorSignInStart.partial().safeParse(start.payload).data ?? {}
+    if (!start.ok || !pendingId) return { state: "failed", error: readState(start).error ?? undefined }
+    cancelId = pendingId
+    const expiry = expiresAt ? Date.parse(expiresAt) : NaN
     if (Number.isFinite(expiry)) {
       end = Math.min(end, expiry)
       steadyEnd = Math.min(steadyEnd, elapsedClock() + (end - Date.now()))
@@ -85,7 +92,7 @@ export async function connectDesktopService(input: {
     if (remaining() <= 0) return { state: "expired" }
     signal?.throwIfAborted()
     input.onPending(pendingId)
-    if (typeof authorizationUrl !== "string" || !authorizationUrl ||
+    if (!authorizationUrl ||
       !await bounded(Math.min(remaining(), 30_000), signal, () => input.open(authorizationUrl))) {
       return { state: "browserFailed" }
     }
@@ -108,13 +115,13 @@ export async function connectDesktopService(input: {
         if (++failures >= 3) return { state: "failed" }
         delay = 500 * 2 ** (failures - 1)
       } else {
-        const { state, error } = reply.payload
+        const { state, error } = readState(reply)
         if (state !== "pending") {
-          if (state === "connected" || state === "unknown" || state === "failed") pendingId = undefined
+          if (state === "connected" || state === "unknown" || state === "failed") cancelId = undefined
           if (state === "connected") return { state }
           if (state === "unknown" || error === "timeout") return { state: "expired" }
           if (error === "cancelled") return { state: "cancelled" }
-          return { state: "failed", error: typeof error === "string" ? error : undefined }
+          return { state: "failed", error: error ?? undefined }
         }
         failures = 0
         // Normal long polls can be renewed immediately.
@@ -129,6 +136,7 @@ export async function connectDesktopService(input: {
   } catch {
     return { state: signal?.aborted ? "cancelled" : remaining() <= 0 ? "expired" : "failed" }
   } finally {
+    const pendingId = cancelId
     if (pendingId) {
       void bounded(5000, undefined, s => post({ action: "cancel", pendingId }, s)).catch(() => undefined)
     }

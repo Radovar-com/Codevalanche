@@ -8,12 +8,12 @@ import test from "node:test"
 
 import { parseCodevalancheDesktopReleaseHistory } from "../../lib/desktop/updates/codevalancheDesktopReleaseHistory.ts"
 import {
-  CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES,
   resolveCodevalancheDesktopWhatsNewPresentation,
   selectCodevalancheDesktopWhatsNewCopy,
   shouldRenderCodevalancheDesktopWhatsNewCard,
   type CodevalancheDesktopWhatsNewNotes,
 } from "../../lib/desktop/codevalancheDesktopWhatsNew.ts"
+import { CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES } from "../../lib/desktop/codevalancheDesktopWhatsNewNotes.ts"
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
 
@@ -139,6 +139,14 @@ test("the gate shows the card from the notes and keeps the window's ways out ack
   const card = readFileSync(path.join(ROOT, "app/studio/settings/_components/CodevalancheDesktopWhatsNewCard.tsx"), "utf8")
   assert.match(card, /onOpenChange=\{\(open\) => \{ if \(!open\) input\.onAcknowledge\(\) \}\}/u)
   assert.match(card, /fixed bottom-4 start-4/u, "the card sits in the bottom-left corner (bottom-right in right-to-left languages)")
+})
+
+test("the start of the Studio does not carry the notes: only an update loads them", () => {
+  const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8")
+  assert.doesNotMatch(read("lib/desktop/codevalancheDesktopWhatsNew.ts"), /^import .*(?:whats-new\/v|WhatsNewNotes)/mu)
+  const gate = read("app/studio/settings/_components/CodevalancheDesktopWhatsNewGate.tsx")
+  assert.doesNotMatch(gate, /from "[^"]*WhatsNewNotes/u)
+  assert.match(gate, /await import\("@\/lib\/desktop\/codevalancheDesktopWhatsNewNotes\.ts"\)/u)
 })
 
 test("with the sidebar collapsed the corner card does not render at all (bug 1, 1.1.36)", () => {

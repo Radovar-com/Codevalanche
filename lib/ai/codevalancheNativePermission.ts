@@ -1,3 +1,4 @@
+import type { PermissionProfile } from "../generated/contracts/agent-message/run-notices.ts"
 import { listSelectableCodevalancheHarnessesForDriver } from "./codevalancheHarnessRegistry.ts"
 import { classifyCodevalancheModelSelection } from "./codevalancheProviderContracts.ts"
 import { CODEVALANCHE_ZCODE_NATIVE_MODES } from "./providers/zcodeNativeModeContract.ts"
@@ -70,11 +71,8 @@ export type CodevalancheNativePermission =
     native: { permissionMode: string }
   }
 
-export type CodevalancheNativePermissionProfile = {
-  id: string
-  description: string | null
-  allowed: boolean
-}
+/** One mode as the engine lists it. */
+export type CodevalancheNativePermissionProfile = PermissionProfile
 
 export type CodevalancheNativePermissionCatalog = {
   harnessId: string

@@ -11,7 +11,7 @@
  *
  * The same fall-back is live in this repository today. With
  * CODEVALANCHE_DESKTOP_USER_DATA_DIR unset, resolveCodevalancheManagedLocalEnginePaths()
- * in lib/desktop/local-models/codevalancheDesktopManagedLocalEngineConfig.ts resolves to
+ * in tools/runtime-packs/codevalancheDesktopManagedLocalEngineConfig.ts resolves to
  * %APPDATA%\Codevalanche Desktop — which on this machine holds codevalanche-session-secret,
  * creator-desktop-secret-authority.json, the provider auth store and a real
  * downloaded GGUF model.

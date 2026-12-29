@@ -169,11 +169,6 @@ type CodevalancheDesktopClaudeCliDeclaredAlias = {
   readonly displayName: string | null
 }
 
-/** Claude Code's alias vocabulary: a family word, optionally with a context variant (`opus[1m]`). */
-export function isCodevalancheClaudeCliModelAlias(value: string | null | undefined): boolean {
-  return typeof value === "string" && /^(?:default|best|opus|sonnet|haiku|fable|opusplan)(?:\[[a-z0-9]{1,16}\])?$/u.test(value)
-}
-
 /**
  * What the CLI declared for this model. A connection that has been observed
  * answers for itself; otherwise (no id, or not yet observed) the most recent

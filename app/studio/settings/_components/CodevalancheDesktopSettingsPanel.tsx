@@ -27,6 +27,7 @@ import {
   isCodevalancheDesktopDeferredSettingsSection,
   isCodevalanchePhoneCompanionSettingsSection,
   rememberCodevalancheDesktopSettingsSection,
+  resolveCodevalancheDesktopSettingsNavItemId,
 } from "./codevalancheDesktopSettingsNavigation"
 import remoteDefaults from "@/lib/desktop/codevalancheFeatureFlagDefaults.json"
 import { useCodevalanchePhoneCompanionEnabled } from "@/app/studio/_components/useCodevalanchePhoneCompanionFeature"
@@ -77,6 +78,7 @@ import {
   codevalancheProfilePayloadMatchesSubject,
   type CodevalancheProfileApiPayload,
 } from "@/lib/ai-usage/codevalancheProfileApi"
+import { readProfileDisplay } from "@/lib/generated/contracts/workspace-routes/profile-display.ts"
 import { X } from "@/components/ui/icons"
 import type { CodevalancheSession } from "@/lib/codevalanche/session/useCodevalancheSession.ts"
 import { useCodevalancheSettingsPanelSession } from "@/lib/browser-remote/browserRemoteSettingsSession"
@@ -120,12 +122,11 @@ import {
 } from "@/lib/desktop/updates/codevalancheDesktopUpdateAutoDownload"
 import { CodevalancheDesktopSettingsRestoreDefaultsSection } from "./CodevalancheDesktopSettingsRestoreDefaultsSection"
 import type { CodevalancheDesktopReleaseHistoryView } from "./CodevalancheDesktopAboutReleaseHistory"
-import type { CodevalancheDesktopReleaseHistoryApiResult } from "@/lib/desktop/codevalancheDesktopReleaseHistoryApiContract.ts"
+import { fetchReleaseInformation } from "@/lib/desktop/codevalancheDesktopInformation.ts"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization";
 import { localizeCodevalancheDesktopSettingsFailure, readCodevalancheFailureTechnicalText } from "./codevalancheDesktopSettingsFailure.ts"
 import { SETTINGS_WINDOW_HEADER_CLASS } from "@/lib/ui/settings-layout-styles"
 import { codevalancheSettingsPreferenceScope, isBrowserRemoteSettingsPolicy, isCodevalancheSettingsSectionAllowed, resolveCodevalancheSettingsSection } from "@/lib/browser-remote/browserRemoteSettingsPolicy"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts";
 
 export type { CodevalancheDesktopCodexAuthAction, CodevalancheDesktopSettingsSection }
 
@@ -171,7 +172,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   const [profileResource, setProfileResource] = useState<
     | { readonly state: "idle" | "loading" }
     | { readonly state: "ready"; readonly payload: CodevalancheProfileApiPayload }
-    | { readonly state: "error"; readonly message: string }
+    | { readonly state: "error"; readonly message: string; readonly cause?: "refused" | "invalid" | "unavailable" }
   >({ state: "idle" })
   const [profileRequestVersion, setProfileRequestVersion] = useState(0)
   const [releaseHistoryView, setReleaseHistoryView] = useState<CodevalancheDesktopReleaseHistoryView>("about")
@@ -194,16 +195,12 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
     void requestCodevalancheRoute(buildCodevalancheProfileRequestPath(timeZone), { cache: "no-store", signal: abortController.signal })
       .then(async (response) => {
-        const body = await response.json().catch(() => ({})) as {
-          ok?: boolean
-          profile?: CodevalancheProfileApiPayload
-          error?: string
-        }
+        const body = await readProfileDisplay(response)
         // Lot G — G1 (UI-14): the reader's words. A thrown English message used to replace
         // the localized fallback in the catch; the server's own `error` is English too.
         if (abortController.signal.aborted) return
-        if (!response.ok || body.ok !== true || !body.profile) {
-          setProfileResource({ state: "error", message: settingsT("settings.navigation.couldNotReadProfileActivity") })
+        if (body.kind !== "ready") {
+          setProfileResource({ state: "error", cause: body.kind, message: settingsT("settings.navigation.couldNotReadProfileActivity") })
           return
         }
         if (!session || !codevalancheProfilePayloadMatchesSubject(body.profile, session)) {
@@ -215,7 +212,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
       })
       .catch(() => {
         if (abortController.signal.aborted) return
-        setProfileResource({ state: "error", message: settingsT("settings.navigation.couldNotReadProfileActivity") }) // Lot G — G1 (UI-14)
+        setProfileResource({ state: "error", cause: "unavailable", message: settingsT("settings.navigation.couldNotReadProfileActivity") }) // Lot G — G1 (UI-14)
       })
     return () => abortController.abort()
   }, [activeSection, profileRequestVersion, session?.tenantId, session?.userId])
@@ -224,10 +221,9 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
     if (activeSection !== "about") return
     const abortController = new AbortController()
     setReleaseHistoryView("about")
-    void requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche-desktop/release-history"), { cache: "no-store", signal: abortController.signal })
-      .then(async (response) => {
-        const body = await response.json().catch(() => null) as CodevalancheDesktopReleaseHistoryApiResult | null
-        if (response.ok && body?.ok === true && body.currentVersion) setCurrentAppVersion(body.displayVersion || body.currentVersion)
+    void fetchReleaseInformation(abortController.signal)
+      .then((body) => {
+        if (body?.currentVersion) setCurrentAppVersion(body.displayVersion || body.currentVersion)
       })
       .catch(() => undefined)
     return () => abortController.abort()
@@ -241,6 +237,8 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   const model = input.result
     ? buildCodevalancheDesktopSettingsPanelModel(input.result)
     : null
+  const searchInput = useRef<HTMLInputElement>(null)
+  const searchResults = useRef<HTMLDivElement>(null)
   const [settingsSearchQuery, setSettingsSearchQuery] = useState("")
   const [powerSurfaceAvailable, setPowerSurfaceAvailable] = useState(false)
   useEffect(() => {
@@ -251,12 +249,20 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   function handleSectionSelect(section: CodevalancheDesktopSettingsSection) {
     if (!isCodevalancheSettingsSectionAllowed(section, input.sectionPolicy)) return
     setMountedDeferredSections((current) => rememberCodevalancheDesktopSettingsSection(current, section))
+    if (normalizedSettingsSearchQuery && !visibleSearchEntries.length) setSettingsSearchQuery("")
     input.onSectionChange(section)
+  }
+
+  function dismissSearch() {
+    if (searchResults.current?.contains(document.activeElement)) searchInput.current?.focus()
+    setSettingsSearchQuery("")
   }
 
   function handleSearchEntrySelect(section: CodevalancheDesktopSettingsSection) {
     handleSectionSelect(section)
     setSettingsSearchQuery("")
+    const id = resolveCodevalancheDesktopSettingsNavItemId(section, input.sectionPolicy)
+    panelRef.current?.querySelector<HTMLButtonElement>(`#codevalanche-settings-tab-${id}`)?.focus()
   }
 
   const subTabs = buildCodevalancheDesktopSettingsSubTabs(activeNavId, input.sectionPolicy)
@@ -297,6 +303,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
           >
             <div className="relative z-40 mb-3 [@media(max-height:700px)]:mb-2">
               <SearchField
+                ref={searchInput}
                 aria-label={settingsT("settings.common.searchSettings")}
                 value={settingsSearchQuery}
                 onValueChange={setSettingsSearchQuery}
@@ -308,10 +315,9 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
                 }}
                 placeholder={settingsT("settings.navigation.search.placeholder")}
               />
-            {normalizedSettingsSearchQuery ? (
-              <CodevalancheStudioPanelBoundary name="settings-search" resetKey={settingsSearchQuery}><TransientPanel onDismiss={()=>setSettingsSearchQuery("")}><div className="cv-menu-surface cv-surface-enter absolute left-0 right-0 top-12 z-50 max-h-[390px] overflow-y-auto rounded-[var(--cv-radius-panel)] border border-[var(--cv-border)] bg-[var(--cv-surface)] p-2 shadow-[var(--cv-elevation-floating)]">
-                {visibleSearchEntries.length > 0 ? (
-                  visibleSearchEntries.map((entry) => {
+            {normalizedSettingsSearchQuery && visibleSearchEntries.length > 0 ? (
+              <CodevalancheStudioPanelBoundary name="settings-search" resetKey={settingsSearchQuery}><TransientPanel onDismiss={dismissSearch}><div ref={searchResults} className="cv-menu-surface cv-surface-enter absolute left-0 right-0 top-12 z-50 max-h-[390px] overflow-y-auto rounded-[var(--cv-radius-panel)] border border-[var(--cv-border)] bg-[var(--cv-surface)] p-2 shadow-[var(--cv-elevation-floating)]">
+                  {visibleSearchEntries.map((entry) => {
                     const Icon = entry.icon
                     return (
                       <Button variant="native" size="unstyled"
@@ -331,17 +337,22 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
                         </span>
                       </Button>
                     )
-                  })
-                ) : (
-                  <EmptyState message={settingsT("settings.navigation.noSettingsMatchThatSearch")} actionLabel={settingsT("common.back")} onAction={() => setSettingsSearchQuery("")} />
-                )}
+                  })}
               </div></TransientPanel></CodevalancheStudioPanelBoundary>
             ) : null}
             </div>
+            {/* Keep the section list still through pointer-down and dismiss on section selection. */}
+            {normalizedSettingsSearchQuery && !visibleSearchEntries.length ? (
+              <CodevalancheStudioPanelBoundary name="settings-search-empty" resetKey={settingsSearchQuery}><TransientPanel onDismiss={dismissSearch}>
+                <div ref={searchResults} className="cv-menu-surface mb-2 max-h-[var(--cv-size-settings-no-match-max-h)] overflow-y-auto rounded-[var(--cv-radius-panel)] p-1 shadow-none">
+                  <EmptyState message={settingsT("settings.navigation.noSettingsMatchThatSearch")} actionLabel={settingsT("common.back")} onAction={dismissSearch} />
+                </div>
+              </TransientPanel></CodevalancheStudioPanelBoundary>
+            ) : null}
             <SettingsNavigationScroll>
               {navGroups.map((group) => (
                 <div key={group.label} className="space-y-0.5">
-                  <div className="px-3 pb-1.5 [@media(max-height:700px)]:pb-0.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--cv-fg-muted)]">
+                  <div className="px-3 pb-1.5 [@media(max-height:700px)]:pb-0.5 text-platform-caption font-semibold uppercase tracking-[0.05em] text-[var(--cv-fg-muted)]">
                     {group.label}
                   </div>
                   {group.items.map((item) => {
@@ -402,6 +413,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
               {activeSection === "general" && browserSettings ? input.browserGeneralContent ?? null : null}
               {activeSection === "general" && !browserSettings ? (
                 <CodevalancheDesktopSettingsGeneralSection
+                  titleInTab={subTabs.length > 1}
                   model={model}
                   isLoading={input.isLoading}
                   isSaving={input.isSaving}

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Ngenteni sampeyan",
   "desktop.terminal.stale": "Wis lawas — ora ana sinyal anyar",
   "desktop.terminal.stopping": "Lagi mandheg",
-  "desktop.terminal.unknown": "Kahanan ora ana"
+  "desktop.terminal.unknown": "Kahanan ora ana",
+  "desktop.tray.background": "Agen sampeyan isih nyambut gawe. Bukak Codevalanche saka system tray."
 }

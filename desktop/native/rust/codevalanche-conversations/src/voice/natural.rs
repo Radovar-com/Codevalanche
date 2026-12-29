@@ -1,7 +1,8 @@
 use super::{
-    catalog, contract::parse_synthesis, failure, fs, response, text, transport, VoiceConfig,
+    catalog, contract::parse_synthesis, fs, text, transport, VoiceConfig,
     VoiceOwners,
 };
+use super::replies::{Ack, Failure, Flag, NaturalStatus, SynthesisGet, SynthesisPost};
 use crate::{
     http::{Request, Response},
     Context, Error, Result,
@@ -53,6 +54,9 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 fn canceled() -> Error {
     Error::new(499, "canceled", "Natural voice request aborted")
+}
+fn failure(message: &str, status: u16) -> Result<Response> {
+    SynthesisPost::Failed(Failure::new(message)).send(status)
 }
 impl NaturalHost {
     pub fn new(config: Arc<VoiceConfig>) -> Result<Self> {
@@ -144,11 +148,11 @@ impl NaturalHost {
         }
         Ok(true)
     }
-    pub fn status(&self) -> Result<Value> {
+    fn status(&self) -> Result<NaturalStatus> {
         let revision = {
             let state = lock(&self.inner.state);
             if state.phase == "downloading" || state.phase == "failed" {
-                return Ok(self.project(&state));
+                return self.project(&state);
             }
             state.revision
         };
@@ -156,7 +160,7 @@ impl NaturalHost {
         let unsafe_store = ready.is_err();
         let mut state = lock(&self.inner.state);
         if state.revision != revision || state.disposed {
-            return Ok(self.project(&state));
+            return self.project(&state);
         }
         match ready {
             Ok(true) => {
@@ -179,14 +183,20 @@ impl NaturalHost {
                 state.error = Some("Natural voice store is unsafe or unreadable".into())
             }
         }
-        let mut value = self.project(&state);
+        let mut value = self.project(&state)?;
         if unsafe_store {
-            value["downloadedBytes"] = json!(0)
+            value.downloaded_bytes = 0
         }
         Ok(value)
     }
-    fn project(&self, state: &State) -> Value {
-        json!({"ok":true,"state":state.phase,"downloadedBytes":if state.phase=="ready"{self.total()}else if state.phase=="missing"{0}else{state.downloaded},"totalBytes":self.total(),"error":if state.phase=="failed"{state.error.clone()}else{None},"voices":if state.phase=="ready"{catalog::voices()}else{json!([])}})
+    fn project(&self, state: &State) -> Result<NaturalStatus> {
+        Ok(NaturalStatus {
+            ok: Flag, state: state.phase.into(),
+            downloaded_bytes: if state.phase == "ready" { self.total() } else if state.phase == "missing" { 0 } else { state.downloaded },
+            total_bytes: self.total(),
+            error: if state.phase == "failed" { state.error.clone() } else { None },
+            voices: if state.phase == "ready" { serde_json::from_value(catalog::voices())? } else { vec![] },
+        })
     }
     pub fn install(&self, ctx: &Context) -> Result<()> {
         let mut state = lock(&self.inner.state);
@@ -375,7 +385,7 @@ impl NaturalHost {
         if signal.load(Ordering::Acquire) {
             return Err(canceled());
         }
-        if self.status()?["state"] != "ready" {
+        if self.status()?.state != "ready" {
             return Err(Error::new(409, "", "Natural voices are not installed"));
         }
         self.exclusive(Some((text, language, voice, rate)), signal)
@@ -387,7 +397,7 @@ impl NaturalHost {
             let queue = lock(&self.inner.queue);
             !queue.active && queue.waiting.is_empty()
         };
-        if !idle || self.status()?["state"] != "ready" {
+        if !idle || self.status()?.state != "ready" {
             return Ok(());
         }
         self.exclusive(None, signal).map(|_| ())
@@ -547,33 +557,28 @@ impl NaturalHost {
         if request.method == "GET" {
             return self
                 .status()
-                .and_then(|v| response(&v, 200, "no-store"))
-                .or_else(|_| {
-                    failure(
-                        "Natural voice status is unavailable. Try again.",
-                        503,
-                        "no-store",
-                    )
-                });
+                .and_then(|v| SynthesisGet::Status(v).send(200))
+                .or_else(|_| SynthesisGet::Failed(Failure::new(
+                    "Natural voice status is unavailable. Try again.",
+                )).send(503));
         }
         if request.method != "POST" {
             return Err(Error::new(405, "", "Method not allowed."));
         }
         if request.body.len() > 8192 {
-            return failure("Natural voice request is too large.", 413, "no-store");
+            return failure("Natural voice request is too large.", 413);
         }
         if request.body.is_empty() {
-            return failure("A natural voice action is required.", 400, "no-store");
+            return failure("A natural voice action is required.", 400);
         }
         let Ok(body) = serde_json::from_slice::<Value>(request.body) else {
-            return failure("Natural voice request is invalid.", 400, "no-store");
+            return failure("Natural voice request is invalid.", 400);
         };
         let action = parse_synthesis(&body);
         if action.is_null() {
             return failure(
                 "Choose a valid local voice action, text and speaking speed.",
                 400,
-                "no-store",
             );
         }
         if action["action"] != "speak" && action["action"] != "warm" {
@@ -585,21 +590,20 @@ impl NaturalHost {
             "install" => {
                 self.install(ctx)?;
                 let mut status = self.status()?;
-                if status["state"] == "missing" {
-                    status["state"] = json!("downloading")
+                if status.state == "missing" {
+                    status.state = "downloading".into()
                 }
-                response(&status, 202, "no-store")
+                SynthesisPost::Status(status).send(202)
             }
             "cancel" => {
                 self.cancel();
-                response(&self.status()?, 200, "no-store")
+                SynthesisPost::Status(self.status()?).send(200)
             }
             "warm" => match self.warm(signal) {
-                Ok(()) => response(&json!({"ok":true}), 200, "no-store"),
+                Ok(()) => SynthesisPost::Warm(Ack { ok: Flag }).send(200),
                 Err(_) => failure(
                     "The local voice could not finish. Check Settings → Voice and try again.",
                     503,
-                    "no-store",
                 ),
             },
             _ => match self.synthesize(
@@ -609,30 +613,22 @@ impl NaturalHost {
                 action["rate"].as_f64().unwrap(),
                 signal,
             ) {
-                Ok(wav) => {
-                    let mut result = Response::bytes(200, wav, "audio/wav").no_store();
-                    result
-                        .headers
-                        .insert("content-length".into(), result.body.len().to_string());
-                    Ok(result)
-                }
+                Ok(wav) => Ok(SynthesisPost::wav(wav)),
                 Err(e) => {
                     if signal.load(Ordering::Acquire) {
-                        failure("Speech was cancelled.", 499, "no-store")
+                        failure("Speech was cancelled.", 499)
                     } else if e.message.contains("missing") || e.message.contains("not installed") {
                         failure(
                             "Download natural voices in Settings → Voice first.",
                             409,
-                            "no-store",
                         )
                     } else if e.message.contains("queue") || e.message.contains("busy") {
                         failure(
                             "The local voice is busy. Try again shortly.",
                             429,
-                            "no-store",
                         )
                     } else {
-                        failure("The local voice could not finish. Check Settings → Voice and try again.",503,"no-store")
+                        failure("The local voice could not finish. Check Settings → Voice and try again.",503)
                     }
                 }
             },

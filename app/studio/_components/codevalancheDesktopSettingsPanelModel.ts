@@ -14,7 +14,7 @@ import { applyCodevalancheDesktopModelVisibilityChange, isCodevalancheDesktopMod
 import type {
   CodevalancheDesktopProviderActivation,
   CodevalancheDesktopProviderReadiness,
-  CodevalancheDesktopProviderReadinessStatus,
+  CodevalancheDesktopProviderReadyState,
   CodevalancheDesktopSettings,
 } from "@/lib/desktop/codevalancheDesktopSettings"
 import {
@@ -128,7 +128,7 @@ export type CodevalancheDesktopSettingsProviderRow = {
   readonly providerId: string
   readonly isReadOnly?: boolean
   readonly label: string
-  readonly status: CodevalancheDesktopProviderReadinessStatus
+  readonly status: CodevalancheDesktopProviderReadyState
   readonly statusLabel: string
   readonly tone: CodevalancheDesktopSettingsPanelTone
   readonly connectionKind: CodevalancheProviderConnectionStatus["kind"]

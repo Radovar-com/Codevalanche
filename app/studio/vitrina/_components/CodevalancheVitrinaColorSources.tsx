@@ -1,5 +1,6 @@
 "use client"
 
+import { readVitrinaColors, vitrinaColorKinds as categories, type VitrinaColors as Inventory } from "../../../../lib/client-runtime/vitrinaInventories.ts"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "../../_components/codevalancheStudioErrors.ts"
 import { Button } from "@/components/ui/button"
@@ -13,12 +14,9 @@ import { vitrinaCoverageCopy } from "@/lib/localization/codevalancheVitrinaCover
 import { vitrinaIconCopy } from "@/lib/localization/codevalancheVitrinaIconCopy"
 
 const PAGE_SIZE = 15
-const categories = ["literal", "token", "utility", "native", "asset"] as const
 type Category = typeof categories[number]
 type Filter = Category | "canonical" | "review" | "all"
-type Source = { path: string; line: number; context: string }
-type ColorEntry = { kind: Category; value: string; preview: string; locations: Source[] }
-type Inventory = { scanned: number; unreadable: string[]; entries: ColorEntry[] }
+type ColorEntry = Inventory["entries"][number]
 
 const canonical = new Set([
   "--cv-danger", "--cv-danger-subtle", "--cv-danger-contrast",
@@ -71,12 +69,13 @@ export function CodevalancheVitrinaColorSources() {
   useEffect(() => {
     if (!visible) return
     const request = new AbortController()
-    fetch("/vitrina/colors.json", { signal: request.signal, cache: "no-store" })
-      .then(response => {
-        if (!response.ok) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.vitrinaColorInventoryUnavailable, "Vitrina color inventory unavailable")
-        return response.json() as Promise<Inventory>
+    void readVitrinaColors(request.signal)
+      .then(value => {
+        if (request.signal.aborted) return
+        if (!value) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.vitrinaColorInventoryUnavailable, "Vitrina color inventory unavailable")
+        setInventory(value)
+        setFailed(value.partial)
       })
-      .then(value => { if (!request.signal.aborted) setInventory(value) })
       .catch(() => { if (!request.signal.aborted) setFailed(true) })
     return () => request.abort()
   }, [visible, reload])

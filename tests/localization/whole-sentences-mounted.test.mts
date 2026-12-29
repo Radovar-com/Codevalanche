@@ -97,7 +97,7 @@ type Row = {
 
 async function readEveryLanguage(t: { after: (fn: () => Promise<void>) => void }): Promise<Row[]> {
   const bundle = await build({
-    stdin: { contents: entry, resolveDir: repo, loader: "tsx" }, bundle: true, charset: "utf8", write: false, format: "iife", jsx: "automatic", logLevel: "error",
+    stdin: { contents: entry, resolveDir: repo, loader: "tsx" }, bundle: true, loader: { ".css": "empty", ".module.css": "empty" }, charset: "utf8", write: false, format: "iife", jsx: "automatic", logLevel: "error",
     banner: { js: 'globalThis.process ??= { env: { NODE_ENV: "production" } };' },
     define: { "process.env.NODE_ENV": '"production"' },
     plugins: [{

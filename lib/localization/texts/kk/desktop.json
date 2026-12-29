@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Сізді күтуде",
   "desktop.terminal.stale": "Ескірген — жақында сигнал болмаған",
   "desktop.terminal.stopping": "Тоқтатылуда",
-  "desktop.terminal.unknown": "Күйі қолжетімсіз"
+  "desktop.terminal.unknown": "Күйі қолжетімсіз",
+  "desktop.tray.background": "Агенттеріңіз әлі жұмыс істеп жатыр. Codevalanche қолданбасын жүйелік трейден ашыңыз."
 }

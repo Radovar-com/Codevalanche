@@ -168,15 +168,16 @@ pub fn api_catalog_binding(row: &J, store_epoch: &str) -> Option<Binding> {
 }
 
 /// The receipt of an entry as the contract writes it, after `catalogState`.
+#[path = "verification_receipt.rs"]
+mod verification_receipt;
+
 fn receipt(connection_id: &str, entry: &Entry<Vec<CatalogModel>>) -> Reply {
     let binding = Binding { provider_id: entry.provider_id.clone(), authority_generation: entry.authority_generation.clone(), explicit_scope: entry.explicit_scope.clone() };
-    let mut body = String::from("{\"ok\":true,\"connectionId\":");
-    json_string(&mut body, connection_id);
-    body.push_str(",\"catalogState\":");
-    json_string(&mut body, entry.state);
-    body.push_str(",\"verification\":");
-    write_verification(&mut body, &binding, entry.observation_generation, entry.verification.state, entry.verification.observed_at_ms, entry.verification.facet, &entry.verification.effects);
-    body.push('}');
+    let body = verification_receipt::VerificationReceipt {
+        connection_id,
+        catalog_state: entry.state,
+        verification: |out: &mut String| write_verification(out, &binding, entry.observation_generation, entry.verification.state, entry.verification.observed_at_ms, entry.verification.facet, &entry.verification.effects),
+    }.body();
     Reply { status: 200, body, no_store: false }
 }
 

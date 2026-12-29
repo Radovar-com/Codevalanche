@@ -283,3 +283,107 @@ fn a_decision_of_an_unrecorded_run_names_no_request() {
     missions.name_requests(WS, &mut changes, &decisions, &json!({"workers": []})).unwrap();
     assert!(changes[0].get("request").is_none(), "{}", changes[0]);
 }
+
+#[test]
+fn original_owner_messages_survive_reuse_steer_queue_and_reopen() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let (id, run) = agent(&missions, "run_coord_1", "Invoices");
+    fake.w().steer_ok = true;
+    turn(&missions, "run_coord_2", false);
+    let say = |owner: &str, mode: &str| tools::call_in_run(&missions, WS, Some(owner), "same-call", "missions_message_agent",
+        &args(json!({"agent": id, "message": "Use blue.", "mode": mode})));
+    assert_eq!(say("run_coord_2", "correction")["delivery"], "delivered_now");
+    turn(&missions, "run_coord_3", false);
+    assert_eq!(say("run_coord_3", "queue")["ok"], true);
+    assert_eq!(say("run_coord_3", "queue")["ok"], true);
+    let pending = missions.store.pending_inbox(WS, &id).unwrap();
+    assert_eq!(pending.len(), 1);
+    let queued = format!("missions-queued:{}", pending[0].id);
+    let intent = crate::steering::message_intent(WS, &id, "run_coord_2\0same-call");
+    drop(missions);
+    let missions = Missions::new(open(&dir), Arc::new(fake.clone()));
+    let mut view = json!({"tasks":[{"assignmentId":id},{"assignmentId":"other"}]});
+    missions.mark_requests(WS, &mut view);
+    let task = &view["tasks"][0];
+    assert_eq!(task["requestId"], "run_coord_3");
+    let origins = task["requestOrigins"].as_array().expect("historical links");
+    assert_eq!(origins.len(), 3, "{origins:?}");
+    assert!(origins.contains(&json!({"run":run,"requestId":"run_coord_1"})));
+    assert!(origins.contains(&json!({"row":format!("missions-delivered:{run}:{intent}"),"requestId":"run_coord_2"})));
+    assert!(origins.contains(&json!({"row":queued,"requestId":"run_coord_3"})));
+    assert!(view["tasks"][1]["requestOrigins"].is_null());
+    // An older row without attestation does not inherit the latest request.
+    missions.store.clear_watch_value(WS, "coordinator-turn:run_coord_1").unwrap();
+    missions.mark_requests(WS, &mut view);
+    assert_eq!(view["tasks"][0]["requestOrigins"].as_array().unwrap().len(), 2);
+}
+
+fn progress(m: &Missions, request: &str) -> Value {
+    let mut view = json!({"tasks":[]});
+    m.mark_requests(WS, &mut view);
+    view["messageReceipts"].as_array().expect("message receipts").iter()
+        .find(|row| row["requestId"] == request).cloned().unwrap_or(Value::Null)
+}
+
+#[test]
+fn message_receipts_count_actual_threads_once_and_keep_requests_apart() {
+    let dir = tempfile::tempdir().unwrap();
+    let (m, f) = setup(&dir);
+    let (a, ar) = agent(&m, "run_coord_1", "Numbers");
+    let (b, br) = agent(&m, "run_coord_1", "Risks");
+    turn(&m, "run_coord_2", false);
+    f.set("run_coord_2", Phase::Running, "", 1);
+    f.w().steer_ok = false;
+    let say = |key: &str, agent: &str| tools::call_in_run(&m, WS, Some("run_coord_2"), key, "missions_message_agent",
+        &args(json!({"agent": agent,"mode":"correction","message":"Use the new figure."})));
+    for (key, id) in [("first",&a),("second",&b),("second",&b)] {
+        assert_eq!(say(key,id)["delivery"],"queued_next_turn");
+    }
+    let before = progress(&m, "run_coord_2");
+    assert_eq!((before["received"].as_u64(), before["total"].as_u64()), (Some(0),Some(2)));
+    f.set(&ar, Phase::Finished, "Old report.", 2);
+    m.tick(WS).unwrap();
+    assert_eq!(progress(&m,"run_coord_2")["received"],1);
+    turn(&m,"run_coord_3",false);
+    f.w().steer_ok = true;
+    let live = tools::call_in_run(&m, WS, Some("run_coord_3"), "third", "missions_message_agent",
+        &args(json!({"agent": a,"mode":"correction","message":"Change only the label."})));
+    assert_eq!(live["delivery"],"delivered_now","{live}");
+    assert_eq!(progress(&m,"run_coord_3")["received"],1);
+    drop(m);
+    let m = Missions::new(open(&dir), Arc::new(f.clone()));
+    assert_eq!(progress(&m,"run_coord_2")["received"],1);
+    f.set(&br, Phase::Finished, "Late old report.", 3);
+    m.tick(WS).unwrap();
+    let after=progress(&m,"run_coord_2");
+    assert_eq!((after["received"].as_u64(),after["total"].as_u64()),(Some(2),Some(2)));
+    let next=progress(&m,"run_coord_3");
+    assert_eq!((next["received"].as_u64(),next["total"].as_u64()),(Some(1),Some(1)));
+    assert!(progress(&m,"run_coord_1").is_null(), "starting a task is not a correction");
+    assert!(!after.to_string().contains("report"));
+}
+
+#[test]
+fn withdrawing_one_queued_message_does_not_remove_its_recipient_or_imply_receipt() {
+    let dir = tempfile::tempdir().unwrap();
+    let (m, f) = setup(&dir);
+    let (a, _) = agent(&m, "run_coord_1", "Numbers");
+    let (b, _) = agent(&m, "run_coord_1", "Risks");
+    turn(&m, "run_coord_2", false);
+    for (call, id, accepted) in [("a",&a,true),("b",&b,false)] {
+        f.w().steer_ok = accepted;
+        let result=tools::call_in_run(&m, WS, Some("run_coord_2"), call, "missions_message_agent",
+            &args(json!({"agent": id,"mode":"correction","message":"Use the correction."})));
+        assert_eq!(result["ok"],true);
+    }
+    let id=m.store.pending_inbox(WS,&b).unwrap()[0].id;
+    m.store.discard_pending(WS,&b).unwrap();
+    assert_eq!(m.store.mark_delivered(vec![id],Some("old-run".into())).unwrap(),0);
+    drop(m);
+    let m=Missions::new(open(&dir), Arc::new(f));
+    let row=progress(&m,"run_coord_2");
+    assert_eq!(row["total"],2);
+    assert_eq!(row["received"],1);
+    assert!(row["recipients"].as_array().unwrap().iter().any(|r| r["agentId"]==b && r["state"]=="failed"));
+}

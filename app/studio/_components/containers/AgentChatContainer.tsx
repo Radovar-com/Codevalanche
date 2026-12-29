@@ -3,11 +3,12 @@ import { createCodevalancheStudioMessage, translateCodevalancheStudio as studioT
 import type { AgentChatContainerProps } from "./agentChatContainerProps.ts"
 import { useAgentChatSidePanel } from "./useAgentChatSidePanel.ts"
 import { useAgentChatHandoffControl } from "./useAgentChatHandoffControl.tsx"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { AgentHandoffHeaderSlotProvider } from "../agentHandoffHeaderSlot"
 import { agentHandoffExcludedConnectionIds } from "../agentHandoff"
 import { CodevalancheStudioChatPanel } from "@/app/studio/_components/CodevalancheStudioChatPanel"
 import { CodevalancheStudioComposerAnnotationChips } from "@/app/studio/_components/CodevalancheStudioComposerAnnotationChips"
+import { useStudioVideoOffer } from "../CodevalancheStudioConversationVideo"
 import { CodevalancheStudioComposerFigmaChip } from "@/app/studio/_components/CodevalancheStudioComposerFigmaChip"
 import { CodevalancheStudioPromptTimeline } from "@/app/studio/_components/CodevalancheStudioPromptTimeline"
 import { buildCodevalancheStudioPromptTimelineItems } from "@/app/studio/_components/codevalancheStudioPromptTimelineModel"
@@ -15,6 +16,9 @@ import { withAgentChatLiveNativePermission, withAgentChatLiveEffort, withAgentCh
 import { useAgentChatSideChatModelRecovery } from "./useAgentChatSideChatModelRecovery"
 import { createAgentChatConversationActions } from "./agentChatConversationActions"
 import { AgentChatStopPresentation } from "./agentChatStopRunActions"
+import { VideoAnnotationProvider } from "../VideoAnnotation"
+import { SuggestedTaskProvider } from "./SuggestedTaskProvider"
+import { SentMessageEditProvider } from "./SentMessageEditProvider"
 import { AgentChatBlockingSlotProvider } from "./agentChatBlockingSlot"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
@@ -37,6 +41,7 @@ import { useAgentChatDraftAttachments } from "./useAgentChatDraftAttachments"
 import { useAgentChatComposerQueue } from "./useAgentChatComposerQueue"
 import { useAgentChatRunStream } from "./useAgentChatRunStream"
 import { useAgentChatTranscript } from "./useAgentChatTranscript"
+import { useClaudeResume } from "./useClaudeResume"
 import { useAgentChatDelivery } from "./useAgentChatDelivery"
 
 export type { AgentChatContainerProps, AgentChatContainerRenderProps } from "./agentChatContainerProps.ts"
@@ -90,6 +95,7 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
     handleRemoveChatAttachment, adoptChatAttachments, setDismissedCapabilityNoticeKey,
     capabilityNoticeSignature, effectiveAttachmentCapabilityNotice, handleRecoverRejectedComposerText,
   } = draftState
+  const videoOffer = useStudioVideoOffer(input.conversationId ?? null, handleAddChatAttachmentFiles)
   const {
     dictationOwner, handleAppendVoiceTranscript, handleApplyVoiceDictation, queueAuthority,
     queueMigrationConflict, resolveQueueMigrationConflict, orderedChatModelOptions,
@@ -125,6 +131,7 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
   const run = useAgentChatRunStream(input, sessionState, access, draftState, composer, () => handleStopAgentRun)
   const transcript = useAgentChatTranscript(input, sessionState, access, draftState, run)
   const delivery = useAgentChatDelivery(input, sessionState, access, draftState, composer, run, transcript)
+  const claudeResume = useClaudeResume({input, session: sessionState, access, run, draft: draftState, delivery})
   const {
     uiStateOverride, desktopAgentProjection, readDesktopAgentProjection, desktopAgentContextOccupancy,
     desktopAgentRevertState, desktopAgentRunHistory, handleCancelDesktopAgentRun, pendingRunHandoff,
@@ -161,16 +168,36 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
     void queueAuthority.refresh()
   }
 
+  // The latest press owns the checkmark, even when the same message is copied twice.
+  const latestCopy = useRef<{ timer?: number } | null>(null)
+  useEffect(() => () => {
+    window.clearTimeout(latestCopy.current?.timer)
+    latestCopy.current = null
+  }, [activeConversationKey])
+
   // Resolves whether the clipboard took the text: the Copy buttons ignore it, and `/copy` (QSV-04) keeps its draft on false.
-  async function handleCopyChatMessage(messageId: string, content: string): Promise<boolean> {
-    const copied = await copyChatMessageToClipboard(content)
+  async function handleCopyChatMessage(messageId: string, content: string, role?: "user" | "assistant"): Promise<boolean> {
+    const previous = latestCopy.current
+    const attempt: { timer?: number } = {}
+    latestCopy.current = attempt
+    if (previous?.timer !== undefined) {
+      window.clearTimeout(previous.timer)
+      dispatch({ type: "chat/setCopiedMessageId", messageId: null })
+    }
+    const current = () => latestCopy.current === attempt && activeConversationKeyRef.current === activeConversationKey
+    const copied = await copyChatMessageToClipboard(content, role)
+    if (!current()) return copied
     if (!copied) {
       input.setError(createCodevalancheStudioMessage("studio.core.copyIsBlockedInThisBrowserSelectTheMessageTextAndCopyItManually"))
       return false
     }
     input.setError(null)
     dispatch({ type: "chat/setCopiedMessageId", messageId })
-    window.setTimeout(() => dispatch({ type: "chat/setCopiedMessageId", messageId: null }), 1600)
+    attempt.timer = window.setTimeout(() => {
+      if (!current()) return
+      latestCopy.current = null
+      dispatch({ type: "chat/setCopiedMessageId", messageId: null })
+    }, 1600)
     return true
   }
   const { handleBranchChatMessage, handleCreateConversationInWorkspace } = createAgentChatConversationActions({
@@ -199,6 +226,15 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
   // context above still reaches the Browser pane.
   return (
     <AgentHandoffHeaderSlotProvider value={handoffControl}>
+    <SentMessageEditProvider input={input} session={sessionState} access={access} run={run} draft={draftState} delivery={delivery}>
+    <SuggestedTaskProvider input={input} session={sessionState} access={access} run={run} draft={draftState} delivery={delivery}>
+    <VideoAnnotationProvider
+      workspaceId={input.selectedWorkspace.id}
+      scope={JSON.stringify([sessionState.modelAuthorityIdentity, activeConversationKey])}
+      remove={annotationChips.remove}
+      sink={isActiveConversationChatStateCurrent && !input.readOnlyReason && !uiStateOverride &&
+        !input.sideChatModelSource && !input.preserveConversationModelChoice ? annotationChips.sink : null}
+    >
     <AgentChatBlockingSlotProvider>
     <div className="relative flex min-h-0 flex-1 flex-col">
       <section
@@ -217,6 +253,8 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
           />
           <AgentChatStopPresentation stop={handleStopAgentRun} feedbackRunId={!uiStateOverride && !pendingRunHandoff ? stopFeedbackRunId : null}>
           <CodevalancheStudioChatPanel
+            claudeResume={coordinatorSurface || annotationChips.chips.length ? null : claudeResume}
+            arcadeCurrent={() => isActiveConversationChatStateCurrent && !isSidePanelExpanded && !uiStateOverride && !pendingRunHandoff}
             composerDraftStorageSubject={input.composerDraftStorageSubject}
             workspaces={input.workspaces}
             selectedWorkspace={input.selectedWorkspace}
@@ -301,6 +339,7 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
             composerHasAnnotationNotes={annotationChips.chips.some((chip) => Boolean(chip.note?.trim()) || Boolean(chip.tweaks?.length))}
             composerAnnotationChips={(
               <>
+                {videoOffer.chip}
                 <CodevalancheStudioComposerFigmaChip conversationId={input.conversationId ?? null} />
                 <CodevalancheStudioComposerAnnotationChips chips={annotationChips.chips} onRemove={annotationChips.remove}
                   includePictures={annotationChips.includePictures} onIncludePicturesChange={annotationChips.setIncludePictures} />
@@ -338,6 +377,7 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
             nativePermissionVocabulary={permissionDiscovery.vocabulary}
             nativePermissionPreferredProfileId={nativePermissionPreferredProfileId}
             nativePermission={nativePermission}
+            dismissPermissionSaveError={access.dismissPermissionSaveError}
             nativePermissionHasPendingSelection={nativePermissionHasPendingSelection || shouldSuppressNativePermissionReport(desktopAgentProjection?.runId)}
             onRetryNativePermissionDiscovery={permissionDiscovery.retry}
             onSelectNativePermission={withAgentChatLiveNativePermission(handleSelectNativePermission, readWorkingRunId, liveSettingNote.report, () => desktopAgentProjection?.runId)}
@@ -405,7 +445,8 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
             onAppendVoiceTranscript={handleAppendVoiceTranscript}
             onApplyVoiceDictation={handleApplyVoiceDictation}
             dictationOwnerId={dictationOwner.token}
-            onAddAttachmentFiles={handleAddChatAttachmentFiles}
+            onAddAttachmentFiles={videoOffer.add}
+            onOfferLargeAttachment={videoOffer.addLarge}
             onRemoveAttachment={uiStateOverride?.demo.onRemoveAttachment ?? handleRemoveChatAttachment}
             attachmentFeedback={uiStateOverride ? uiStateOverride.attachmentFeedback ?? null : attachmentFeedback}
             attachmentCapabilityNotice={uiStateOverride ? uiStateOverride.attachmentCapabilityNotice ?? null : effectiveAttachmentCapabilityNotice}
@@ -457,6 +498,9 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
       </StudioAnnotationChipsContext.Provider>
     </div>
     </AgentChatBlockingSlotProvider>
+    </VideoAnnotationProvider>
+    </SuggestedTaskProvider>
+    </SentMessageEditProvider>
     </AgentHandoffHeaderSlotProvider>
   )
 }

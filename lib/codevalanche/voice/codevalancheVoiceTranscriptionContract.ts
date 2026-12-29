@@ -30,6 +30,7 @@
  * never the other way round.
  */
 
+import type { TranscriptionRecipient } from "../../generated/contracts/workspace-routes/neural-replies.ts"
 import type { TextModelUsage } from "../../ai/textModelTypes.ts"
 
 /**
@@ -214,7 +215,7 @@ export const CODEVALANCHE_VOICE_DEFAULT_ROUTE: CodevalancheVoiceRoute = "local"
 export const CODEVALANCHE_VOICE_DEFAULT_CLOUD_FALLBACK = false
 
 /** The cloud providers a voice clip can be sent to. */
-export type CodevalancheVoiceCloudRecipient = "groq" | "openai"
+export type CodevalancheVoiceCloudRecipient = TranscriptionRecipient
 
 /** Their names, as the providers write them (not translated). */
 export const CODEVALANCHE_VOICE_CLOUD_RECIPIENT_NAMES: Readonly<Record<CodevalancheVoiceCloudRecipient, string>> = {
@@ -407,7 +408,7 @@ export type CodevalancheVoiceEngineResolutionInput = {
 
 export type CodevalancheVoiceEngineResolution =
   | { readonly kind: "local" }
-  | { readonly kind: "provider"; readonly providerId: TextModelUsage["provider"]; readonly endpoint: string }
+  | { readonly kind: "provider"; readonly providerId: TextModelUsage["provider"] | CodevalancheVoiceCloudRecipient; readonly endpoint: string }
   /**
    * No engine. The composer HIDES the control rather than showing a dead
    * button — a disabled control the user cannot ever enable is just clutter
@@ -511,62 +512,6 @@ export type CodevalancheVoiceClipPayload = {
   readonly wav: Uint8Array
   readonly durationMs: number
   readonly sampleRate: number
-}
-
-export type CodevalancheVoiceTranscriptionRequest = {
-  readonly clip: CodevalancheVoiceClipPayload
-  /**
-   * BCP-47 tag, or `null` for auto-detect.
-   *
-   * Naming the language is worth real accuracy. Whisper picks a language token
-   * once and then decodes the whole clip conditioned on it; when detection is
-   * wrong — which it is disproportionately often for a Romanian speaker using
-   * English technical words — every following word is decoded under the wrong
-   * language and the transcript is confidently, uniformly wrong. This is also
-   * the exact line that made a donor implementation English-only: a hardcoded
-   * `en-US` with no way to change it.
-   */
-  readonly languageTag: string | null
-  /**
-   * Domain vocabulary seeded into the decoder.
-   *
-   * Whisper accepts a prompt that biases spelling without being transcribed.
-   * Seeding it with the words this product is full of — commit, deploy,
-   * endpoint, staging — measurably stabilises them when they appear mid-
-   * sentence in another language, which is the normal case for a developer.
-   */
-  readonly vocabularyHint: string | null
-  readonly signal?: AbortSignal
-  /**
-   * Live dictation's decoder knobs (owner, 11 Oct 2026: words appear in the
-   * composer while the user speaks). Absent means the batch request exactly as
-   * it always was. The transcriber applies them ONLY to the loopback engine:
-   * they are whisper.cpp server fields, and a hosted service either rejects
-   * them or bills differently. See `codevalancheVoiceLiveDictation.ts`.
-   */
-  readonly decoding?: CodevalancheVoiceDecodingOptions
-}
-
-/**
- * Measured on the reference system, 11 Oct 2026 (whisper-server v1.9.2, CPU,
- * large-v3-turbo-q5, 14 threads):
- *
- *   - `audio_ctx` sized to the clip makes the encoder cost follow the audio:
- *     3.7 s → 0.7 s, 7.8 s → 1.3 s, 13 s → 2.1 s, against ~4.5 s flat at full
- *     context. Unstable under ~3.5 s and with margins past +64 frames.
- *   - `temperature_inc=0` turns off the temperature fallback, whose silent
- *     re-decodes tripled a reduced-context request (2.4 s → 0.74 s).
- *   - `verbose_json` ALWAYS runs a second language-detection encode on the
- *     server (+0.7 s reduced, +4.5 s full), so it is asked for only on the one
- *     request that has to detect the language.
- */
-export type CodevalancheVoiceDecodingOptions = {
-  /** Encoder context in 20 ms positions; `null` keeps the full 30 s window. */
-  readonly audioCtx?: number | null
-  /** `0` disables whisper's temperature fallback. `null` keeps its default. */
-  readonly temperatureIncrement?: number | null
-  /** `verbose_json` returns the detected language (and costs a detection). */
-  readonly responseFormat?: "json" | "verbose_json"
 }
 
 export type CodevalancheVoiceTranscriptionResult = {

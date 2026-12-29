@@ -52,7 +52,8 @@ fn retitle(
             && r.rest["archived"] != true
             && metadata_null(r, "internalVoiceParentConversationId")
             && (r.rest["titleSource"] == "default"
-                || (source == "generated" && r.rest["titleSource"] == "prompt"))
+                || (source == "generated" && r.rest["titleSource"] == "prompt"
+                    && !cid.starts_with(RESUME_PREFIX)))
     };
     if !read(&root, wid)?.iter().any(replace) {
         return Ok(None);

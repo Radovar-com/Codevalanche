@@ -23,14 +23,14 @@ const retryConstants = new Set([
 ]);
 const privateHelpers = tree.statements.filter(node =>
   (ts.isVariableStatement(node) && node.declarationList.declarations.some(value => retryConstants.has(value.name.getText(tree))))
-  || (ts.isFunctionDeclaration(node) && ['planAgentChatHarnessTurnAnswer', 'readAgentChatHarnessTurnAnswer'].includes(node.name?.text))
+  || (ts.isFunctionDeclaration(node) && ['planAgentChatHarnessTurnAnswer', 'readAgentChatHarnessTurnAnswer', 'readHarnessTurnResponse'].includes(node.name?.text))
 );
-assert.equal(privateHelpers.length, 5);
+assert.equal(privateHelpers.length, 6);
 const compiled = ts.transpileModule(
   [...privateHelpers.map(node => node.getText(tree)), effect].join('\n'),
   { compilerOptions: { target: ts.ScriptTarget.ES2022 } }
 ).outputText;
-const { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS } = await import('../../lib/client-runtime/codevalancheRouteRequest.ts');
+const { HarnessTurnRequest } = await import('../../lib/generated/contracts/workspace-routes/workspace-reads.ts');
 const { codevalancheRoutePath } = await import('../../lib/generated/contracts/workspace-routes/index.ts');
 const helpers = await import(pathToFileURL(path.join(ROOT, 'app/studio/_components/containers/useAgentChatHarnessTurnDiscovery.ts')).href);
 const flush = async () => { for (let n = 0; n < 20; n++) await Promise.resolve(); };
@@ -39,7 +39,7 @@ async function scenario(failureMode, cleanupBeforeRecovery = false) {
   const delays = [], timers = [], followed = [], refreshed = [], calls = [];
   let cleanup, signal;
   const input = { workspaceId: 'ws', conversationId: 'conv', conversationKey: 'ws:conv', runActive: false, projectionRunId: 'old-run', follow: id => followed.push(id), refresh: id => refreshed.push(id) };
-  const scope = { ...helpers, CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRoutePath,
+  const scope = { ...helpers, HarnessTurnRequest, codevalancheRoutePath,
     useEffect: fn => { cleanup = fn(); }, input, seenByConversationRef: { current: new Map() }, latestRef: { current: input }, setDroppedWork() {},
     setTimeout: (callback, delay) => { delays.push(delay); const timer = { callback, cleared: false }; timers.push(timer); return timer; }, clearTimeout: timer => { timer.cleared = true; },
     document: undefined,
@@ -91,7 +91,7 @@ test('discovery backoff follows its capped ladder and resets after a healthy ans
   const delays=[],timers=[];
   let cleanup,calls=0;
   const input={workspaceId:'ws',conversationId:'conv',conversationKey:'ws:conv',runActive:false,projectionRunId:null,follow(){},refresh(){}};
-  const scope={...helpers,CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,codevalancheRoutePath,input,seenByConversationRef:{current:new Map()},latestRef:{current:input},setDroppedWork(){},document:undefined,
+  const scope={...helpers,HarnessTurnRequest,codevalancheRoutePath,input,seenByConversationRef:{current:new Map()},latestRef:{current:input},setDroppedWork(){},document:undefined,
     useEffect:fn=>{cleanup=fn();},
     setTimeout:(callback,delay)=>{delays.push(delay);const timer={callback,cleared:false};timers.push(timer);return timer;},
     clearTimeout:timer=>{timer.cleared=true;},

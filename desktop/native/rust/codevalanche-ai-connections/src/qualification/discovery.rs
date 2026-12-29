@@ -364,6 +364,10 @@ pub fn verify_update_route(v: &Value) -> bool {
 }
 
 #[cfg(test)]
+#[path = "discovery_shared_tests.rs"]
+mod shared_tests;
+
+#[cfg(test)]
 mod bundled_floor_tests {
     use super::*;
     use codevalanche_engine_control::windows_packs::{CODEX_POINTER, CODEX_VERSION};

@@ -14,7 +14,7 @@ test("unrunnable_cloud_is_not_offered_for_chat", () => {
   assert.ok(ids.includes("api:grok"))
   assert.ok(ids.includes("api:anthropic"))
   assert.ok(!ids.includes("api:openai-compatible-cloud"))
-  assert.ok(!ids.includes("api:meta"))
+  assert.ok(ids.includes("api:meta"))
 })
 
 test("verified keys only enable providers with a chat route", async () => {
@@ -31,7 +31,7 @@ test("verified keys only enable providers with a chat route", async () => {
     save: async change => { saved.push(change.providerId) },
   })
   await route.reconcile()
-  assert.deepEqual(saved, ["grok"])
+  assert.deepEqual(saved, ["meta", "grok"])
 })
 
 test("saved_cloud_connection_explains_chat_availability", async t => {
@@ -59,9 +59,7 @@ test("saved_cloud_connection_explains_chat_availability", async t => {
     window.__ready = true
   ` })
   const { page, errors } = await openCodevalancheChromiumBundle(t, script)
-  for (const id of ["meta", "openai-compatible-cloud"]) {
-    assert.equal(await page.getByTestId(id).textContent(), "settings.aiConnections.chatUnavailable")
-  }
-  assert.match(await page.getByTestId("grok").textContent() ?? "", /model options/)
+  assert.equal(await page.getByTestId("openai-compatible-cloud").textContent(), "settings.aiConnections.chatUnavailable")
+  for (const id of ["meta", "grok"]) assert.match(await page.getByTestId(id).textContent() ?? "", /model options/)
   assert.deepEqual(errors, [])
 })

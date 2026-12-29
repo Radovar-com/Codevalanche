@@ -2,16 +2,16 @@
 //! connected. What works in a project's folder never gets them ([`list`] leaves them out); the person
 //! still sees them, and shows where the folder is now.
 use super::*;
+use crate::files::reply::Field;
 
 /// The answer with the projects, and with these beside them; with every folder in place, only the projects.
 pub(super) fn list_answer(ctx: &ProjectsContext, workspaces: Vec<Value>) -> ProjectsResult<Value> {
-    let mut answer = json!({"ok":true});
-    answer["workspaces"] = Value::Array(workspaces);
     let rows = unavailable(ctx)?;
-    if !rows.is_empty() {
-        answer["unavailableWorkspaces"] = Value::Array(rows);
-    }
-    Ok(answer)
+    Ok(registry_wire::Directory {
+        ok: registry_wire::Yes,
+        workspaces: workspaces.into_iter().map(registry_wire::ProjectRow).collect(),
+        unavailable: (!rows.is_empty()).then(|| rows.into_iter().map(registry_wire::ProjectRow).collect()),
+    }.emit())
 }
 
 /// The summaries of those projects, each with `folderProblem`, the engine's own refusal of its folder.
@@ -31,6 +31,48 @@ fn unavailable(ctx: &ProjectsContext) -> ProjectsResult<Vec<Value>> {
     Ok(rows)
 }
 
+/// The link of project `id`, or none when it is lost: the file is gone, or its words name no folder
+/// any more. A file the system would not open is no lost link, and stays an error.
+pub(super) fn readable_link(ctx: &ProjectsContext, id: &str) -> ProjectsResult<Option<Value>> {
+    match pointer(ctx, id) {
+        Err(e) if matches!(e.code.as_str(), "invalid_json" | "invalid_workspace_pointer" | "invalid_workspace_identity") => Ok(None),
+        link => link,
+    }
+}
+
+/// Whether `root` is the folder a listed project had before its link was lost. Nothing proves it is
+/// the same folder, so the person links it from the list; a second project made of it would keep it
+/// from the first, with its conversations.
+pub(super) fn is_place_of_lost_project(ctx: &ProjectsContext, root: &Path) -> ProjectsResult<bool> {
+    for id in ids(ctx)? {
+        if removed(ctx, &id).unwrap_or(true) || is_being_deleted(ctx, &id) || !matches!(readable_link(ctx, &id), Ok(None)) {
+            continue;
+        }
+        let registry = ctx.workspace_dir(&id)?;
+        let record = metadata_file(&registry, "workspace.json", false).and_then(|path| disk::read_json(&path));
+        if record.is_ok_and(|record| {
+            text(&record, "id") == id
+                && published(&record)
+                && equal_path(Path::new(text(&record, "rootDir")), root)
+                && identity::names_another_folder(&record, &id, &registry)
+                && ctx.authorize_workspace(&record, "workspace.read").is_ok()
+        }) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// A link nobody can read is kept beside the one written in its place.
+fn set_aside_damaged_link(ctx: &ProjectsContext, id: &str, registry: &Path) -> ProjectsResult<()> {
+    if pointer(ctx, id).is_ok() {
+        return Ok(());
+    }
+    let link = metadata_file(registry, "workspace-root.json", true)?;
+    let aside = link.with_file_name(format!("workspace-root.json.corrupt-{}-{}", ctx.timestamp_millis()?, std::process::id()));
+    Ok(fs::rename(link, aside)?)
+}
+
 fn unavailable_row(ctx: &ProjectsContext, id: &str) -> ProjectsResult<Option<Value>> {
     let registry = ctx.workspace_dir(id)?;
     let marked = ["registry-missing.json", "registry-unreadable.json"]
@@ -39,12 +81,16 @@ fn unavailable_row(ctx: &ProjectsContext, id: &str) -> ProjectsResult<Option<Val
     if !marked {
         return Ok(None);
     }
-    let Some(pointer) = pointer(ctx, id)? else { return Ok(None) };
-    let problem = match identity::verify(Path::new(text(&pointer, "rootDir")), Some(&pointer["rootIdentity"])) {
-        Err(e) if matches!(e.code.as_str(), "folder_unavailable" | "folder_replaced") => e.code,
-        _ => return Ok(None),
-    };
+    let link = readable_link(ctx, id)?;
     let manifest = disk::read_json(&metadata_file(&registry, "workspace.json", false)?)?;
+    let problem = match link {
+        Some(link) => match identity::verify(Path::new(text(&link, "rootDir")), Some(&link["rootIdentity"])) {
+            Err(e) if matches!(e.code.as_str(), "folder_unavailable" | "folder_replaced") => e.code,
+            _ => return Ok(None),
+        },
+        None if identity::names_another_folder(&manifest, id, &registry) => "folder_unavailable".into(),
+        None => return Ok(None),
+    };
     if text(&manifest, "id") != id || !published(&manifest) {
         return Ok(None);
     }
@@ -79,13 +125,21 @@ fn link_other_folder(
     let chosen = identity::capture(root)?;
     let replaced = || error(409, "folder_replaced", identity::REPLACED);
     // A project that lives in the app's own storage, or one never bound to a folder's identity, has none to change.
-    let known = pointer(ctx, id)?.filter(|known| known["schemaVersion"] == 2).ok_or_else(replaced)?;
+    // One whose link is lost still says in its record which folder it had, with no identity to know it by.
+    let known = match readable_link(ctx, id)? {
+        None if identity::names_another_folder(manifest, id, registry) => json!({"rootDir":manifest["rootDir"],"rootIdentity":null}),
+        known => known.filter(|known| known["schemaVersion"] == 2).ok_or_else(replaced)?,
+    };
     if text(manifest, "id") != id || is_being_deleted(ctx, id) || registry.starts_with(root) {
         return Err(replaced());
     }
     let old_root = PathBuf::from(text(&known, "rootDir"));
     // Two folders of one project would share its conversations: while its own is there, it stays the one.
-    if identity::verify(&old_root, Some(&known["rootIdentity"])).is_ok() {
+    let same_unknown = known["rootIdentity"].is_null() && equal_path(&old_root, root);
+    if !same_unknown && identity::verify(&old_root, Some(&known["rootIdentity"])).is_ok_and(|there| {
+        // With no identity to know it by, a folder another project has is not this one's.
+        !(known["rootIdentity"].is_null() && belongs_to_other(ctx, id, &old_root, &there).unwrap_or(false))
+    }) {
         return Err(error(409, "folder_in_place", "folder_in_place"));
     }
     if belongs_to_other(ctx, id, root, &chosen)? {
@@ -102,6 +156,7 @@ fn link_other_folder(
     if !identity::same_physical(&chosen, &identity::capture(root)?) {
         return Err(replaced());
     }
+    set_aside_damaged_link(ctx, id, registry)?;
     let linked = creation::bind(ctx, id, manifest, root, &chosen)?;
     if !equal_path(&old_root, root) {
         adopt_agent_copies(ctx, &linked, &old_root, root);

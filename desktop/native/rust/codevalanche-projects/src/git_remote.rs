@@ -1,5 +1,4 @@
 use super::{run, run_with_timeout};
-use serde_json::{json, Value};
 use std::{path::Path, time::Duration};
 
 fn allowed_github_remote(raw: &str) -> bool {
@@ -81,14 +80,12 @@ pub(super) fn connection(address: &str) -> [String; 4] {
     ]
 }
 
-pub(super) fn read_repository_remote(root: &Path) -> Value {
-    let Ok(raw) = run(root, &["remote", "-v"]) else {
-        return Value::Null;
-    };
-    if let Some(name) = raw.lines().find_map(display_name) {
-        return json!({"nameWithOwner":name,"url":format!("https://github.com/{name}")});
-    }
-    Value::Null
+pub(super) fn read_repository_remote(root: &Path) -> Option<super::wire::ActivityRemote> {
+    let raw = run(root, &["remote", "-v"]).ok()?;
+    raw.lines().find_map(display_name).map(|name| super::wire::ActivityRemote {
+        name_with_owner: name.to_owned(),
+        url: format!("https://github.com/{name}"),
+    })
 }
 
 // For display only. Credential eligibility is deliberately narrower.

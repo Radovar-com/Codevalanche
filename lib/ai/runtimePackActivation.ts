@@ -8,7 +8,7 @@ import { readCodevalancheBackgroundProcess } from "../desktop/platform/codevalan
 import path from "node:path"
 import { packFlights, packFlightId } from "./runtimePackFlight.ts"
 import { isWithin, removeOwnedRuntimePackTree } from "./runtimePackFilesystem.ts"
-import { narrowCodevalancheHarnessManifestTrustedKeyPems, narrowCodevalancheRuntimePackSigningKeyPem } from "../desktop/codevalancheDesktopTrustAnchors.ts"
+import { narrowCodevalancheHarnessManifestTrustedKeyPems } from "../desktop/codevalancheDesktopTrustAnchors.ts"
 export { garbageCollectCodevalancheRuntimePacks } from "./runtimePackGc.ts"
 import { acceptCodevalancheHarnessManifest, parseCodevalancheHarnessManifestTrustedKeys, resolveCodevalancheHarnessCodexPackSource, CODEVALANCHE_HARNESS_MANIFEST_TRUSTED_KEYS_FILE, type CodevalancheHarnessManifestEnvelope } from "../desktop/codevalancheDesktopHarnessManifest.ts"
 
@@ -78,7 +78,7 @@ export type CodevalancheRuntimePackActivationLease = (
 
 const unleased: CodevalancheRuntimePackActivationLease = async (swap) => await swap()
 
-export async function activateCodevalancheRuntimePack(input: {
+async function activateCodevalancheRuntimePack(input: {
   readonly descriptorText: string
   readonly signatureBase64: string
   readonly publicKeyPem: string
@@ -146,7 +146,7 @@ async function promoteVerifiedCodevalancheRuntimePack(input: {
         ok: false,
         code: "rollback_refused",
         detail: `Active revision is ${active.packRevision}; a signed downgrade to ${descriptor.packRevision} is still a downgrade. ` +
-          "Rolling back is an explicit operation (rollbackCodevalancheRuntimePack), never a re-activation.",
+          "Rolling back is an explicit operation, never a re-activation.",
       }
     }
     if (descriptor.packRevision === active.packRevision && descriptorSha256 !== active.descriptorSha256) {
@@ -538,82 +538,6 @@ function writeRuntimePackManifestAnchor(payloadRoot: string, envelope: Codevalan
   for (const [suffix, bytes] of [[".manifest.json", envelope.bytes], [".manifest.json.sig", envelope.signature]] as const) {
     writeFileAtomicDurableSync(/*turbopackIgnore: true*/ `${payloadRoot}${suffix}`, bytes)
   }
-}
-
-export async function installCodevalancheOnDemandRuntimePackById(
-  packId: string,
-  input: {
-    readonly resourcesPath: string
-    readonly stateRoot: string
-    readonly workingRoot: string
-    readonly from?: "manifest" | "bundled"
-    readonly appVersion?: string
-    readonly withActivation?: CodevalancheRuntimePackActivationLease
-  },
-  dependencies: Parameters<typeof installCodevalancheOnDemandRuntimePack>[1] = {},
-): Promise<CodevalancheRuntimePackActivationOutcome> {
-  const { listCodevalancheRuntimePackSources } = await import("./runtimePackRegistry.ts")
-  let source = listCodevalancheRuntimePackSources().find((candidate) => candidate.packId === packId)
-  if (!source) {
-    return { ok: false, code: "descriptor_invalid", detail: "No pinned on-demand source exists for this pack id." }
-  }
-  const runtimePacksRoot = path.join(input.resourcesPath, "runtime-packs")
-  let descriptorText: string
-  let descriptorSignature: string | undefined
-  let publicKeyPem: string | undefined
-  let manifestEnvelope: CodevalancheHarnessManifestEnvelope | undefined
-  try {
-    if (input.from === "manifest") {
-      if (packId !== "codex-cli-win32-x64") return { ok: false, code: "descriptor_invalid", detail: "Only Codex has a signed manifest runtime-pack source." }
-      const { createCodevalancheHarnessManifestStore } = await import("../desktop/codevalancheDesktopHarnessManifestStore.ts")
-      const state = createCodevalancheHarnessManifestStore({ stateRoot: input.stateRoot, resourcesPath: input.resourcesPath, appVersion: input.appVersion ?? "" }).read()
-      if (!state.canActivate || state.eligibility?.[packId]?.code || !state.manifest?.codexPack || !state.envelope) return { ok: false, code: "signature_invalid", detail: state.errorCode ?? state.eligibility?.[packId]?.code ?? "No current signed recommendation can activate this pack." }
-      source = resolveCodevalancheHarnessCodexPackSource(state.manifest.codexPack) ?? undefined
-      if (!source) return { ok: false, code: "descriptor_invalid", detail: "The signed Codex source is invalid." }
-      descriptorText = state.manifest.codexPack.descriptor
-      manifestEnvelope = state.envelope
-    } else descriptorText = readFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ runtimePacksRoot, source.descriptorFile), "utf8")
-    if (source.publisher.kind === "codevalanche-ed25519+github") {
-      descriptorSignature = readFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ runtimePacksRoot, source.publisher.signatureFile), "utf8")
-      // CV-020: only the compiled pack-signing key; a different file key verifies nothing.
-      publicKeyPem = narrowCodevalancheRuntimePackSigningKeyPem(readFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ runtimePacksRoot, "codevalanche-pack-signing-public.pem"), "utf8")) ?? undefined
-      if (!publicKeyPem) throw new Error("runtime_pack_signing_key_not_compiled")
-    }
-  } catch {
-    return { ok: false, code: "descriptor_invalid", detail: "The pinned runtime-pack metadata is unavailable." }
-  }
-  return await installCodevalancheOnDemandRuntimePack({
-    source,
-    descriptorText,
-    ...(descriptorSignature ? { descriptorSignature } : {}),
-    ...(publicKeyPem ? { publicKeyPem } : {}),
-    stateRoot: input.stateRoot,
-    workingRoot: input.workingRoot,
-    resourcesPath: input.resourcesPath,
-    appVersion: input.appVersion,
-    ...(manifestEnvelope ? { manifestEnvelope } : {}),
-    ...(input.withActivation ? { withActivation: input.withActivation } : {}),
-    ...(packId === "codex-cli-win32-x64" ? { canary: async (descriptor: CodevalancheRuntimePackDescriptor, payloadRoot: string) => {
-      const { canaryCodevalancheDesktopCodexRuntime } = await import("../desktop/codevalancheDesktopCodexRuntimeCanary.ts")
-      return await canaryCodevalancheDesktopCodexRuntime({ descriptor, payloadRoot, stateRoot: input.stateRoot })
-    } } : {}),
-  }, dependencies)
-}
-
-/** Explicit, named rollback to last-known-good — the only sanctioned downgrade. */
-export function rollbackCodevalancheRuntimePack(stateRoot: string, packId: string): CodevalancheRuntimePackActivePointer | null {
-  const key = packFlightId(stateRoot, packId)
-  if (packFlights.has(key)) return null
-  packFlights.add(key)
-  try { return rollbackRuntimePackUnlocked(stateRoot, packId) } finally { packFlights.delete(key) }
-}
-
-function rollbackRuntimePackUnlocked(stateRoot: string, packId: string): CodevalancheRuntimePackActivePointer | null {
-  if (!isCodevalancheRuntimePackId(packId)) return null
-  const previous = readCodevalancheRuntimePackActivePointer(stateRoot, packId, "previous")
-  if (!previous) return null
-  writePointer(stateRoot, packId, "active", previous)
-  return previous
 }
 
 // Owner, 11 Oct 2026: no revert anywhere. The person-facing revert of the Codex

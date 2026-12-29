@@ -1,11 +1,14 @@
 "use client"
 
+import { readSignInCommand } from "../../../../lib/generated/contracts/cli-account-display.ts"
+import type { CliInstalled, CliRefused } from "../../../../lib/generated/contracts/cli-command-replies.ts"
+
 import { CODEVALANCHE_ROUTE_NO_LIMIT, codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { readCodevalancheCodexSignInLink } from "@/lib/desktop/codevalancheCodexSignInLink"
 import { StatusPill, type StatusTone } from "@/components/ui/status"
 import { Button } from "@/components/ui/button"
 import { codevalancheDesktopClaudeAuthRequests } from "@/lib/generated/contracts/workspace-routes/index"
-import {isCodevalancheDesktopHostCliUpdateProgressEvent, type CodevalancheDesktopHostCliUpdateProgressEvent} from "@/lib/desktop/host-contract/codevalancheDesktopHostCliUpdateSchemas"
+import {isCodevalancheDesktopHostCliUpdateProgressEvent, readCodevalancheDesktopCliUpdateState, type CodevalancheDesktopHostCliUpdateProgressEvent} from "@/lib/desktop/host-contract/codevalancheDesktopHostCliUpdateSchemas"
 import {runCodevalancheDesktopCodexRuntimePackInstall,isCodevalancheDesktopCliUpdateActionDisabled,runCodevalancheDesktopCliUpdate} from "./codevalancheDesktopCliMaintenanceActions"
 export {runCodevalancheDesktopCodexRuntimePackInstall,isCodevalancheDesktopCliUpdateActionDisabled,runCodevalancheDesktopCliUpdate} from "./codevalancheDesktopCliMaintenanceActions"
 
@@ -257,9 +260,11 @@ export async function recoverCodevalancheDesktopCliUpdateProgress(
     })))
     const progress: Partial<Record<"claude" | "gemini" | "kimi" | "codex", CodevalancheDesktopCliUpdateProgress>> = {}
     for (const row of rows) {
-      if (row.value === null) continue
-      const frame = readCodevalancheDesktopCliUpdateProgress(row.value)
-      if (!frame || frame.cliId !== row.cliId) return { ok: false, progress: {} }
+      const state = readCodevalancheDesktopCliUpdateState(row.value)
+      if (state.kind !== "read") return { ok: false, progress: {} }
+      const frame = state.value
+      if (frame === null) continue
+      if (frame.cliId !== row.cliId) return { ok: false, progress: {} }
       progress[row.cliId] = frame
     }
     return { ok: true, progress }
@@ -271,15 +276,23 @@ export async function recoverCodevalancheDesktopCliUpdateProgress(
 export async function runCodevalancheDesktopCliInstall(
   cliId: "claude",
   globalLike: CodevalancheDesktopExternalNavigationGlobal = globalThis as CodevalancheDesktopExternalNavigationGlobal,
-): Promise<{ readonly ok: boolean; readonly error: string | null; readonly afterVersion?: string }> {
+): Promise<Pick<CliInstalled, "ok"> & Partial<Pick<CliInstalled, "afterVersion">> & { readonly error: CliRefused["error"] | null }> {
   if (cliId !== "claude") return { ok: false, error: "cli_update_route_unavailable" }
   const install = globalLike.codevalancheDesktop?.cliUpdates?.install
   if (typeof install !== "function") return { ok: false, error: "cli_install_bridge_unavailable" }
   try {
     const result = await install(cliId)
-    return result && typeof result === "object" && "ok" in result && result.ok === true
-      ? { ok: true, error: null, ...( "afterVersion" in result && typeof result.afterVersion === "string" ? { afterVersion: result.afterVersion } : {}) }
-      : { ok: false, error: result && typeof result === "object" && "error" in result && typeof result.error === "string" ? result.error : "cli_install_failed" }
+    if (result && typeof result === "object" && "ok" in result && result.ok === true) {
+      // Older shells acknowledge the install without an observed version.
+      return {
+        ok: true, error: null,
+        ...("afterVersion" in result && typeof result.afterVersion === "string" ? { afterVersion: result.afterVersion } : {}),
+      } satisfies Pick<CliInstalled, "ok"> & Partial<Pick<CliInstalled, "afterVersion">> & { error: null }
+    }
+    return {
+      ok: false,
+      error: result && typeof result === "object" && "error" in result && typeof result.error === "string" ? result.error : "cli_install_failed",
+    } satisfies CliRefused
   } catch { return { ok: false, error: "cli_install_failed" } }
 }
 
@@ -298,8 +311,8 @@ export async function runCodevalancheDesktopNativeCliSignIn(
       // The sign-in may wait for the person to finish in the browser: no limit, only the answer.
       ...CODEVALANCHE_ROUTE_NO_LIMIT,
     })
-    const body = await response.json().catch(() => null) as { ok?: unknown; error?: unknown; message?: unknown; authUrl?: unknown } | null
-    if (response.ok && body?.ok === true) {
+    const body = readSignInCommand(await response.json().catch(() => null))
+    if (response.ok && body.ok === true) {
       // The Codex sign-in link is carried only when one was read, so every
       // other answer keeps its `{ ok, error }` shape on every platform.
       const authUrl = cliId === "codex" ? readCodevalancheCodexSignInLink(body.authUrl) : null
@@ -307,9 +320,7 @@ export async function runCodevalancheDesktopNativeCliSignIn(
     }
     return {
       ok: false,
-      error: typeof body?.error === "string"
-        ? body.error
-        : typeof body?.message === "string" ? body.message : `${cliId}_sign_in_failed`,
+      error: body.error ?? body.message ?? `${cliId}_sign_in_failed`,
     }
   } catch {
     return { ok: false, error: `${cliId}_sign_in_failed` }
@@ -322,26 +333,13 @@ export async function runCodevalancheDesktopNativeCliSignIn(
  * this request can only name the CLI. `command: null` means the sign-in should
  * keep its separate window (the terminal would not see the settings it needs).
  */
+import { readTerminalCommand } from "../../../../lib/generated/contracts/qualification-display.ts"
+
 export async function requestCodevalancheDesktopCliSignInTerminalCommand(
   cliId: "gemini" | "kimi",
   fetchImpl: (input: string, init?: RequestInit) => Promise<Response> = codevalancheRouteFetch,
 ): Promise<{ readonly ok: true; readonly command: string | null } | { readonly ok: false; readonly error: string }> {
-  try {
-    const response = await fetchImpl(codevalancheRoutePath("/api/codevalanche-desktop/providers/qualification/sign-in"), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ cliId, surface: "terminal" }),
-    })
-    const body = await response.json().catch(() => null) as { ok?: unknown; outcome?: unknown; command?: unknown; error?: unknown } | null
-    if (response.ok && body?.ok === true) {
-      return body.outcome === "terminal_command" && typeof body.command === "string" && body.command.trim()
-        ? { ok: true, command: body.command }
-        : { ok: true, command: null }
-    }
-    return { ok: false, error: typeof body?.error === "string" ? body.error : `${cliId}_sign_in_failed` }
-  } catch {
-    return { ok: false, error: `${cliId}_sign_in_failed` }
-  }
+  return readTerminalCommand(cliId, fetchImpl)
 }
 
 export async function openCodevalancheDesktopZCodeInstallDocs(

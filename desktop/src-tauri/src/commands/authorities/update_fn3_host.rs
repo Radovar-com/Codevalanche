@@ -324,6 +324,10 @@ impl DesktopRunHost {
             .ok_or_else(|| unavailable("backend_admission_unknown"))?
             .to_owned();
         let wake = crate::native_composition::missions::is_wake_run(&run_id, &scope.workspace_id, &scope.conversation_id);
+        if !wake && original_queue_binding.is_none() {
+            grant.on_reserved(request, &run_id);
+            crate::real_browser::bind_owner(&scope.workspace_id, &scope.conversation_id, &run_id, ctx);
+        }
         let reservation = Arc::new(DesktopRunReservation {
             inner: Arc::new(Reservation {
                 authority: self.authority.clone(),

@@ -844,6 +844,8 @@ function TaskCard(input: CodevalancheOnboardingCardProps) {
   const check = input.allChecks.find((entry) => entry.stepId === "first_task")
   const prompt = plan.ready ? studioT(plan.promptKey) : null
   const modelState = input.firstTaskModelState ?? "ready"
+  const canStart = plan.ready && !!prompt && modelState === "ready" && !input.firstTaskChoicesError
+    && (input.firstTaskChoices === undefined || !!input.firstTaskChoiceKey)
   // "Choose a folder" goes to the Project slide, and "Connect an AI" to the
   // Models slide. Both used to be `onBack`, which from here is the Import
   // slide (R3 F10).
@@ -852,9 +854,9 @@ function TaskCard(input: CodevalancheOnboardingCardProps) {
     <CodevalancheOnboardingCard
       testId="codevalanche-onboarding-step-task"
       eyebrow={studioT(input.view.slide.railKey)}
-      title={studioT("studio.onboarding.task.doneTitle")}
+      title={studioT(canStart ? "studio.onboarding.task.doneTitle" : "studio.onboarding.task.title")}
       lead={<>
-        <Lead text={studioT("studio.onboarding.task.doneLead")} />
+        {canStart ? <Lead text={studioT("studio.onboarding.task.doneLead")} /> : null}
         <DoneSummary checks={input.allChecks} />
       </>}
       footer={<CardFooter view={input.view} busy={input.busy} onBack={input.onBack} onSkip={input.onSkip} onContinue={input.onContinue} onJump={input.onJump} onResumeLater={input.onResumeLater} />}
@@ -939,7 +941,7 @@ function TaskCard(input: CodevalancheOnboardingCardProps) {
           {studioT("studio.onboarding.task.reviewed", { count: input.evidence.firstTask.reviewDecisionCount })}
         </p>
       ) : null}
-      <CardState check={check} busyTargetKind={input.busyTargetKind} onTarget={input.onTarget} />
+      {canStart || check?.state !== "attention" ? <CardState check={check} busyTargetKind={input.busyTargetKind} onTarget={input.onTarget} /> : null}
     </CodevalancheOnboardingCard>
   )
 }

@@ -109,3 +109,18 @@ test("a Coordinator nobody wrote to yet has no model, and its settings can alrea
   assert.equal(await page.getByTestId("project-settings-coordinator-model").count(), 0)
   assert.deepEqual(errors, [])
 })
+
+test("a project receives messages by default and the switch writes only the selected setting", async t => {
+  const { page, errors } = await mount(t, { tab: "coordinator" })
+  const toggle = page.getByTestId("project-settings-project-messages-switch")
+  await page.getByTestId("project-settings-ask-before-merge-switch").waitFor({ timeout: 4_000 })
+  assert.equal(await toggle.count(), 1)
+  assert.equal(await toggle.getAttribute("aria-checked"), "true")
+  for (const on of [false, true]) {
+    await toggle.click()
+    await page.waitForFunction(on => (window as any).engine.settings.projectMessages === on, on, { timeout: 4_000 })
+    await page.locator(`[data-testid="project-settings-project-messages-switch"][aria-checked="${on}"]:not([disabled])`).waitFor({ timeout: 4_000 })
+  }
+  assert.deepEqual(await page.evaluate(() => (window as any).engine.posts.map((entry: any) => entry.patch)), [{ projectMessages: false }, { projectMessages: true }])
+  assert.deepEqual(errors, [])
+})

@@ -60,15 +60,22 @@ export async function submitCodevalancheFeedback(input: {
       : result.status === 400 || result.status === 413 ? "settings.feedback.notAccepted"
         : result.status === 403 ? "settings.feedback.accountRestricted" : "settings.feedback.serviceUnavailable"))
   }
-  const body = await result.json()
-  if (body?.ok !== true || typeof body.id !== "string" || !body.id) throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.feedbackNotConfirmed, settingsT("settings.feedback.notConfirmed"))
+  const body: unknown = await result.json().catch(() => null)
+  if (!isFeedbackReply(body) || body.ok !== true || typeof body.id !== "string" || !body.id.trim() ||
+      body.reason != null || body.error != null || (body.delivery != null && body.delivery !== "confirmed")) throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.feedbackNotConfirmed, settingsT("settings.feedback.notConfirmed"))
   return body.id
+}
+
+// This hosted endpoint confirms an anonymous submission with an id. A desktop account receipt is different.
+function isFeedbackReply(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value)
 }
 
 async function refusedUnknownKey(response: Response): Promise<boolean> {
   try {
-    const body = await response.clone().json() as { reason?: unknown } | null
-    return body?.reason === "invalid_fields"
+    const body: unknown = await response.clone().json()
+    return isFeedbackReply(body) && body.reason === "invalid_fields" && (body.ok === undefined || body.ok === false) &&
+      body.id == null && body.delivery == null && (body.error == null || body.error === body.reason)
   } catch {
     return false
   }

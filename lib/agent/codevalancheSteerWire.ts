@@ -1,12 +1,14 @@
 import { z } from 'zod'
+import type { SteerReceiptScope } from '../generated/contracts/agent-message/run-notices.ts'
 import { canonicalizeCodevalancheAgentPersistedJson as canonical } from './codevalancheAgentPersistedJson.ts'
 
 // Browser-safe source of truth. Node hashing belongs to the server contracts
 // leaf; client persistence/replay belongs to L4, not this transport adapter.
 const identity = z.string().min(1).max(256).refine(v => [...v].every(c => c.charCodeAt(0) >= 32 && c.charCodeAt(0) !== 127))
 const SteerScopeSchema = z.object({ tenantId: identity, userId: identity, workspaceId: identity,
-  conversationId: identity, runId: identity, intentId: z.string().regex(/^[A-Za-z0-9_.-]{1,200}$/u) }).strict()
-export type SteerScope = z.infer<typeof SteerScopeSchema>
+  conversationId: identity, runId: identity, intentId: z.string().regex(/^[A-Za-z0-9_.-]{1,200}$/u),
+} satisfies { [K in keyof SteerReceiptScope]: z.ZodType<SteerReceiptScope[K]> }).strict()
+export type SteerScope = SteerReceiptScope
 const SteerBodyIdentitySchema = z.string().regex(/^[a-f0-9]{64}$/u)
 /**
  * A file the person attached to a steered message: the same attachment-store
@@ -18,16 +20,15 @@ const SteerBodyIdentitySchema = z.string().regex(/^[a-f0-9]{64}$/u)
 const steerAttachmentId = /^[A-Za-z0-9_-]{1,96}$/u
 const SteerAttachmentMaterialSchema = z.object({ type: z.literal('attachment'),
   batchId: z.string().regex(/^(?:[A-Za-z0-9_-]{1,96})?$/u), id: z.string().regex(steerAttachmentId) }).strict()
-export type SteerAttachmentMaterial = z.infer<typeof SteerAttachmentMaterialSchema>
 /** At most one batch, no duplicate file, at most the store's 12 files per prompt. */
 export const SteerMaterialsSchema = z.array(SteerAttachmentMaterialSchema).max(12).superRefine((materials, ctx) => {
   if (new Set(materials.map(material => material.batchId)).size > 1 || new Set(materials.map(material => material.id)).size !== materials.length) {
     ctx.addIssue({ code: 'custom', message: 'steer_materials_invalid' })
   }
 })
-export type SteerMaterials = z.infer<typeof SteerMaterialsSchema>
+type SteerMaterials = z.infer<typeof SteerMaterialsSchema>
 /** The materials as the body identity reads them; anything else is refused, never dropped. */
-export function readSteerMaterials(materials: readonly unknown[] = []): SteerMaterials {
+function readSteerMaterials(materials: readonly unknown[] = []): SteerMaterials {
   const parsed = SteerMaterialsSchema.safeParse(materials)
   if (!parsed.success) throw Error('steer_materials_invalid')
   return parsed.data

@@ -30,6 +30,7 @@
  * in code.
  */
 
+import type { UsageClaudeExtra, UsageCodexCredits, UsageFields, UsageSavedResets } from "../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 import {
   classifyProviderRateLimitWindow,
   PROVIDER_RATE_LIMIT_OBSERVATION_FRESH_MS,
@@ -273,7 +274,7 @@ function buildSubscriptionDetails(
   const details: CodevalancheSubscriptionDetailView[] = []
 
   if (usage?.provider === "codex") {
-    const credits = isRecord(usage.credits) ? usage.credits : null
+    const credits: UsageFields<UsageCodexCredits> | null = isRecord(usage.credits) ? usage.credits : null
     if (credits && fresh(credits.observedAt ?? account.observedAtMs)) {
       const balance = typeof credits.balance === "string" && /^\d{1,32}(?:\.\d{1,32})?$/u.test(credits.balance)
         ? credits.balance as `${number}` : null
@@ -284,7 +285,7 @@ function buildSubscriptionDetails(
       if (value !== null) details.push({ id: "credits", label: t("studio.subscriptions.credits.balance"), value })
     }
 
-    const saved = isRecord(usage.savedResets) ? usage.savedResets : null
+    const saved: UsageFields<UsageSavedResets> | null = isRecord(usage.savedResets) ? usage.savedResets : null
     const resetReadingAt = saved?.observedAt
     // The server count describes its observation. An intervening expiry can change it.
     const expiredSinceReading = finite(resetReadingAt) && Array.isArray(saved?.expiresAt)
@@ -296,7 +297,8 @@ function buildSubscriptionDetails(
   }
 
   if (usage?.provider === "claude") {
-    const extra = isRecord(usage.extraUsage) && fresh(usage.extraUsage.observedAt) ? usage.extraUsage : null
+    const reading: UsageFields<UsageClaudeExtra> | null = isRecord(usage.extraUsage) ? usage.extraUsage : null
+    const extra = reading && fresh(reading.observedAt) ? reading : null
     const reset = finite(usage.resetsAt) ? (usage.resetsAt * 1_000 - nowMs) / 60_000 : null
     const liveStatus = fresh(usage.statusObservedAt) && (reset === null || reset > 0)
     const value = liveStatus && usage.isUsingOverage === true ? t("studio.subscriptions.extra.inUse")

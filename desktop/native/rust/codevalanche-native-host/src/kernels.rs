@@ -379,7 +379,7 @@ fn validate_lease_id(lease_id: &str) -> Result<(), PendingError> {
     Ok(())
 }
 
-fn diff_options(options: codevalanche_host_api::request::WireDiffOptions) -> DiffOptions {
+fn diff_options(options: codevalanche_host_api::request::WireDiffPresentation) -> DiffOptions {
     DiffOptions {
         context_lines: options.context_lines,
         ignore_trailing_whitespace: options.ignore_trailing_whitespace,
@@ -2245,7 +2245,7 @@ impl Kernels {
         &self,
         old: &str,
         new: &str,
-        options: codevalanche_host_api::request::WireDiffOptions,
+        options: codevalanche_host_api::request::WireDiffPresentation,
     ) -> Result<HostResponse, PendingError> {
         let options = diff_options(options);
         let old_lines = split_lines(old);
@@ -2282,7 +2282,7 @@ impl Kernels {
         new_path: &str,
         old: &str,
         new: &str,
-        options: codevalanche_host_api::request::WireDiffOptions,
+        options: codevalanche_host_api::request::WireDiffPresentation,
     ) -> Result<HostResponse, PendingError> {
         let options = diff_options(options);
         let old_lines = split_lines(old);

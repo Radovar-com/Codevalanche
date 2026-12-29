@@ -16,10 +16,10 @@ const { projectQueueSnapshotToRunPrompts } = await import("../../app/studio/_com
 const { buildAgentChatWatchedRunUserEntry } = await import("../../app/studio/_components/containers/agentChatWatchedRunLive.ts")
 const { projectCodevalancheStudioConversationReadModel } = await import("../../app/studio/_components/containers/codevalancheStudioConversationProjection.ts")
 const { selectStudioQueuedRowsNotYetInConversation } = await import("../../app/studio/_components/codevalancheStudioComposerFollowUpQueueModel.ts")
-const { CodevalancheWorkspaceConversationEntrySchema } = await import("../../lib/codevalanche/workspace/schemas/delivery.ts")
 
 type Snapshot = Parameters<typeof projectQueueSnapshotToRunPrompts>[0]
 type LocalEntry = import("../../app/studio/_state/studioReducer.ts").StudioChatLocalEntry
+type SavedEntry = import("../../lib/codevalanche/workspace/schemas/delivery.ts").CodevalancheWorkspaceConversationEntry
 type AgentEvent = import("../../lib/agent/codevalancheAgentPlatformKernel.ts").CodevalancheAgentEvent
 
 const WORDS = "Now the tests"
@@ -40,9 +40,9 @@ const queue = (parts: Partial<Record<"rows" | "claims" | "steering", unknown[]>>
 }) as unknown as Snapshot
 
 /** The saved prompt, as the conversation route answers it and the client reads it. */
-const prompt = (run: string, queueRowId?: string, createdAt = STARTED_AT) => CodevalancheWorkspaceConversationEntrySchema.parse({
+const prompt = (run: string, queueRowId?: string, createdAt = STARTED_AT): SavedEntry => ({
   id: `message:desktop-run-user:${run}`, kind: "user", title: "Prompt", body: WORDS, status: "neutral",
-  changedPaths: [], relatedId: run, createdAt, ...(queueRowId ? { queueRowId } : {}),
+  changedPaths: [], changedFiles: [], changedFileDiffs: [], coordinationFileDiffs: [], relatedId: run, createdAt, ...(queueRowId ? { queueRowId } : {}),
 })
 const watched = (run: string, rowId: string) => buildAgentChatWatchedRunUserEntry({ runId: run, events: [{
   v: 1, runId: run, seq: 1, ts: STARTED_AT, kind: "run.started", payloadV: 1,

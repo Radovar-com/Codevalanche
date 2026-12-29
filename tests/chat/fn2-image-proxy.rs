@@ -117,6 +117,8 @@ fn every_node_forbidden_address_range_stays_forbidden() {
         "203.0.113.1",
         "224.0.0.1",
         "255.255.255.255",
+        "240.0.0.1",
+        "::",
         "::1",
         "::ffff:8.8.8.8",
         "64:ff9b::808:808",
@@ -203,14 +205,16 @@ fn the_real_native_transport_never_connects_to_an_image_on_loopback() {
     let (_root, ctx) = context(Arc::new(
         codevalanche_ai_connections::transport::NativeTransport::new().unwrap(),
     ));
-    let response = ImageProxy::new().fetch(
-        &ctx,
-        &format!(
-            "https://127.0.0.1:{}/private.png",
-            server.local_addr().unwrap().port()
-        ),
-    );
-    assert_eq!(response.status, 403);
+    let port = server.local_addr().unwrap().port();
+    // By address, by its other spellings, and by a name that resolves to it.
+    for host in [
+        "127.0.0.1", "[::1]", "[::ffff:127.0.0.1]", "0x7f000001", "2130706433", "localhost", "169.254.169.254",
+    ] {
+        for scheme in ["http", "https"] {
+            let response = ImageProxy::new().fetch(&ctx, &format!("{scheme}://{host}:{port}/private.png"));
+            assert_eq!(response.status, 403, "{scheme} {host}");
+        }
+    }
     assert!(matches!(server.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock));
 }
 

@@ -6,8 +6,9 @@ use tempfile::tempdir;
 
 use super::fixtures::{download_record, stage, stage_with_record, INSTALLER_NAME};
 use super::install_on_quit::*;
-use super::tests::{lifecycle_config, staged_with_trusted_pins};
+use super::tests::{lifecycle_config, release, staged_with_trusted_pins, update_service};
 use super::*;
+use creator_native_updates::test_support::TestPublisher;
 
 /// The application manifest NSIS embeds for `RequestExecutionLevel`.
 pub fn execution_level_manifest(level: &str) -> String {
@@ -392,33 +393,33 @@ fn owner_20261010_the_install_at_quit_check_audits_nothing_and_sees_the_bound() 
 }
 
 fn service_refusal_after_native_admission(refusal: &str) {
-    use std::io::{BufRead, BufReader, Write};
-    use std::process::{Command, Stdio};
     let root = tempdir().unwrap();
     let install = tempdir().unwrap();
-    let fixture = root.path().join("installer-fixture.exe");
-    fs::write(&fixture, as_invoker_installer()).unwrap();
-    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let service = manifest.parent().unwrap().parent().unwrap()
-        .join("lib/desktop/updates/codevalancheDesktopUpdateService.ts");
-    let mut child = Command::new("node")
-        .arg("--experimental-strip-types")
-        .arg(manifest.join("tests/update_service_halt_harness.mjs"))
-        .arg(root.path()).arg(service).arg(fixture).arg(refusal)
-        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit())
-        .spawn().unwrap();
-    let mut output = BufReader::new(child.stdout.take().unwrap());
-    let mut line = String::new();
-    output.read_line(&mut line).unwrap();
-    assert_eq!(line.trim(), "ready");
+    let bytes = as_invoker_installer();
+    let publisher = TestPublisher::new(bytes.clone());
+    let service = update_service(root.path(), "0.1.39", &publisher);
+    let mut offer = release("0.2.0", INSTALLER_NAME, &bytes);
+    publisher.publish(offer.clone()).unwrap();
+    assert!(service.check().ok, "{}", service.snapshot());
+    assert!(service.download().ok, "{}", service.snapshot());
+    service.settle();
+    assert_eq!(service.snapshot()["status"], "ready_to_install", "{}", service.snapshot());
     let (authority, _) = quit_install_authority(root.path(), false);
     assert_eq!(authority.admit_install_on_quit_in("0.2.0", Some(install.path())), Ok(()));
-    child.stdin.take().unwrap().write_all(b"halt\n").unwrap();
-    line.clear();
-    output.read_line(&mut line).unwrap();
-    assert!(child.wait().unwrap().success(), "service failed: {line}");
-    let observation: Value = serde_json::from_str(&line).unwrap();
-    assert_eq!(observation["answer"]["error"], refusal);
+    if refusal == "update_halted_by_publisher" {
+        offer["updatesHalted"] = json!(true);
+        offer["issuedAt"] = json!("2026-10-28T11:00:00Z");
+        publisher.publish(offer).unwrap();
+    } else {
+        publisher.go_offline();
+    }
+    assert_eq!(service.check().error.as_deref(), Some(refusal));
+    if refusal == "update_halted_by_publisher" {
+        service.recover();
+        assert_eq!(service.download().error.as_deref(), Some("no_update_candidate"));
+    }
+    // An already prepared native intent now runs while the service is gone.
+    drop(service);
     if refusal == "update_halted_by_publisher" {
         let answer = authority.install_on_quit_with("0.2.0", Some(install.path()), |_, _| {
             panic!("a previously admitted intent launched the withdrawn installer")

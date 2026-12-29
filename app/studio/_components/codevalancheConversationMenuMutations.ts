@@ -1,6 +1,8 @@
+import { readForkedProjectChat } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import type { Dispatch, SetStateAction } from "react"
 import type { useRouter } from "next/navigation"
 import { createCodevalancheStudioRequestError, presentCodevalancheStudioFailure } from "./codevalancheStudioFailureMessage.ts"
+import { mayLeaveStudioConversation } from "./codevalancheStudioLeaveConversation.ts"
 import {
   translateCodevalancheStudio as studioT,
   type CodevalancheStudioDisplayMessage,
@@ -142,6 +144,7 @@ export async function forkConversationWithFeedback(input: {
   setActionError: (message: CodevalancheStudioDisplayMessage | null) => void
   router: ReturnType<typeof useRouter>
 }) {
+  if (!mayLeaveStudioConversation()) return
   input.setIsMutating(true)
   input.setActionError(null)
   try {
@@ -151,13 +154,8 @@ export async function forkConversationWithFeedback(input: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: studioT("studio.conversation.forkTitle", { title: input.conversation.title }) }),
     })
-    let payload: { ok?: boolean; conversation?: CodevalancheWorkspaceConversationSummary; error?: string } = {}
-    try {
-      payload = await response.json() as typeof payload
-    } catch (error) {
-      void error
-    }
-    if (!response.ok || payload.ok === false || !payload.conversation?.id) {
+    const payload = await readForkedProjectChat(response, input.workspaceId, input.conversation.id)
+    if (!payload.ok) {
       throw createCodevalancheStudioRequestError(payload, studioT("studio.conversation.forkFailed"))
     }
     input.router.push(buildStudioConversationHref(input.workspaceId, payload.conversation.id))
@@ -179,7 +177,7 @@ export async function syncConversationFromSource(input: {
     input.router.refresh()
     return
   }
-  if (result.outcome === "forked" && result.forkedConversationId) {
+  if (result.outcome === "forked" && result.forkedConversationId && mayLeaveStudioConversation()) {
     input.router.push(buildStudioConversationHref(input.workspaceId, result.forkedConversationId))
   }
 }

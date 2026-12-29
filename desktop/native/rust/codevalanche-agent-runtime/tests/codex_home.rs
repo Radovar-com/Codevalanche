@@ -1,5 +1,5 @@
-//! Replays scripts/fn3/codex-home-oracle.mts: Codex separate history (Node
-//! commit 6d2a1f761) over synthetic homes. The GET `codex/history-separation`
+//! Codex separate history over synthetic homes, against frozen answers of the
+//! removed TypeScript code (commit 6d2a1f761). The GET `codex/history-separation`
 //! body, the home a run resolves, the home one conversation continues in and
 //! the thread store's home digests.
 //! No real ~/.codex is read: HOME points into a scratch folder.

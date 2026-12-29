@@ -3,11 +3,12 @@ import path from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { recordRuntimeUnitArtifact } from './runtime-artifact.mjs'
+import { rustVersion as pinnedRust } from '../rust-toolchain.mjs'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const testPattern = /\.test\.(?:mts|mjs|ts|js|tsx)$/u
 const browserImports = /workspacePreviewBrowser|workspacePreviewProblems|workspaceBrowser[A-Z]|workspaceTrustedVisibleBrowserInput|codevalancheDesktopBrowser|BrowserConsentBanner|BrowserProblemsPanel|BrowserPanelModel|LocalBrowserReachability|NativeServerReachability|(?:browser-reachability|\/browser\/(?:consent|downloads|history|screenshot|studio-bootstrap))\b/u
-const rustVersion = '1.100.1'
+const rustVersion = pinnedRust()
 
 export function createBrowserTestEnvironment(directory, inherited = process.env) {
   const env = { ...inherited }

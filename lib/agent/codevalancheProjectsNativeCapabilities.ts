@@ -33,7 +33,7 @@ type NativePrimitiveSupport = Readonly<{
   evidence: readonly NativeSourceEvidence[]
   reason: string
 }>
-export type NativeCapabilitySnapshot = Readonly<{
+export type NativeCapabilityMatrixRow = Readonly<{
   matrixRevision: string
   fingerprint: NativeCapabilityFingerprint
   knownRoute: boolean

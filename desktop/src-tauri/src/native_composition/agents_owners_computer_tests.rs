@@ -1,5 +1,5 @@
-//! The registry replays the incumbent's rows (fixture recorded by
-//! `scripts/fn3/workspace-owners-oracle.mts`); the host authority resolves as
+//! The registry gives the frozen answers of the incumbent, step by step (the
+//! `registry` part of the fixture); the host authority resolves as
 //! Node's config; the route answers Node's refusals.
 use super::*;
 use codevalanche_agent_runtime::workspace::{
@@ -45,6 +45,67 @@ fn native<'a>(workspace: &'a str, session: &'a str, status: &'a str, app: &'a st
 fn iso_matches_to_iso_string() {
     assert_eq!(iso(T0), "2026-10-29T10:00:00.000Z");
     assert_eq!(parse_ms("2026-10-29T10:00:00.010Z"), Some(T0 + 10));
+}
+
+/// The card's rows, step by step: a question waits as long as the person
+/// takes, an answer counts once and only for its own question, and after it
+/// the row ages out.
+#[test]
+fn the_registry_gives_every_frozen_answer() {
+    let recorded = fixture();
+    let mut steps = recorded["registry"].as_array().unwrap().iter();
+    let mut check = |step: &str, answer: Value| {
+        let row = steps.next().unwrap();
+        assert_eq!(row["step"], step);
+        assert_eq!(answer, row["answer"], "{step}");
+    };
+    let registry = SessionRegistry::default();
+    let read = |workspace: &str, at: i64| registry.read(workspace, at).unwrap_or(Value::Null);
+    let settle = |workspace: &str, nonce: &str, decision, at: i64| settled(registry.settle(workspace, nonce, decision, at));
+    check("read none", read("ws_a", T0));
+    let click = json!({"key":"studio.core.computerUseActionClick","params":{
+        "x":"1024","y":7,"label":"x".repeat(400),"a":1,"b":2,"c":3,"d":4,"e":5,"f":6}});
+    let mut asked = native("ws_a", "pending-run-1", "waiting_app_approval", "app.notepad", " Notepad ", "full");
+    asked.action = Some(&click);
+    asked.pending_decision = Some(("app_access", "nonce-1", true));
+    check("native with question", shown(registry.record_native(asked)));
+    check("waiting row never ages", read("ws_a", T0 + 11 * 60_000));
+    check("settle wrong nonce", settle("ws_a", "nonce-2", ComputerDecision::AllowOnce, T0));
+    check("settle allow once", settle("ws_a", "nonce-1", ComputerDecision::AllowOnce, T0 + 1_000));
+    check("settle twice", settle("ws_a", "nonce-1", ComputerDecision::AllowOnce, T0 + 2_000));
+    check("read within ttl", read("ws_a", T0 + 1_000 + SESSION_TTL_MS));
+    check("read after ttl", read("ws_a", T0 + 1_001 + SESSION_TTL_MS));
+    registry.record_native(native("ws_b", "s-1", "observing", "app.x", "X", "view_only")).unwrap();
+    let typing = json!({"key":"studio.core.computerUseActionType"});
+    let mut again = native("ws_b", "s-1", "acting", "app.x", "X", "view_only");
+    (again.target_id, again.action, again.now_ms) = (Some("win:1"), Some(&typing), T0 + 5_000);
+    check("native same session keeps start", shown(registry.record_native(again)));
+    check("settle no question", settle("ws_b", "nonce-1", ComputerDecision::Deny, T0));
+    let undeclared = json!({"key":"studio.core.somethingNobodyDeclared"});
+    let mut risky = native("ws_c", "s-2", "waiting_app_approval", "app.y", "Y", "click_only");
+    (risky.action, risky.pending_decision) = (Some(&undeclared), Some(("action_confirmation", "n3", false)));
+    registry.record_native(risky).unwrap();
+    check("native deny", settle("ws_c", "n3", ComputerDecision::AllowAlways, T0 + 10));
+    check("native bad session id", shown(registry.record_native(native("ws_d", "bad id!", "observing", "app.x", "X", "full"))));
+    let page = |workspace: &str, tool: &str, url: &str, title, shot, at| shown(registry.record_browser(workspace, tool, url, title, shot, at));
+    check("browser first", page("ws_e", "browser_click", "http://localhost:3000/a?b=1", Some("Page"), Some("shots/1.png"), T0));
+    check("browser again", page("ws_e", "browser_type", "http://127.0.0.1:3000", None, None, T0 + 10));
+    check("browser over native", page("ws_b", "browser_observe", "http://127.0.0.1/", None, None, T0 + 20));
+    check("browser remote url", page("ws_e", "browser_click", "http://example.com/", None, None, T0));
+    assert!(steps.next().is_none());
+}
+
+/// A refused question ends its row, and the row then ages out like any other.
+#[test]
+fn a_refused_question_reads_as_stopped_and_ages_out() {
+    let registry = SessionRegistry::default();
+    let mut asked = native("ws", "pending-run", "waiting_app_approval", "app", "App", "full");
+    asked.pending_decision = Some(("app_access", "nonce", true));
+    registry.record_native(asked).unwrap();
+    assert_eq!(registry.settle("ws", "nonce", ComputerDecision::Deny, T0).unwrap()["status"], "stopped");
+    assert!(registry.read("ws", T0 + SESSION_TTL_MS).is_some());
+    assert!(registry.read("ws", T0 + SESSION_TTL_MS + 1).is_none());
+    assert!(registry.read("ws", T0).is_none());
 }
 
 #[test]
@@ -95,6 +156,19 @@ fn the_host_authority_resolves_as_node_does() {
     assert_eq!(resolve_host(&packaged, &base, false), None);
     write("codevalanche-computer-use-host", &digest);
     assert!(resolve_host(&packaged, &base, false).is_some());
+    // A link is refused, even to the very file the manifest vouches for.
+    #[cfg(unix)]
+    {
+        let real = exe.with_file_name("real-host");
+        std::fs::rename(&exe, &real).unwrap();
+        std::os::unix::fs::symlink(&real, &exe).unwrap();
+        write("real-host", &digest);
+        assert_eq!(resolve_host(&packaged, &base, false), None);
+        std::fs::remove_file(&exe).unwrap();
+        std::fs::rename(&real, &exe).unwrap();
+        write("codevalanche-computer-use-host", &digest);
+        assert!(resolve_host(&packaged, &base, false).is_some());
+    }
     // A binary outside the resources is never the packaged one.
     let mut outside = packaged.clone();
     outside.insert("CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH".into(), profile.to_string_lossy().into_owned());

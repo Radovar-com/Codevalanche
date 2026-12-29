@@ -12,10 +12,8 @@ import { chromium } from "@playwright/test"
 import ts from "typescript"
 
 import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
-import { encodeCodevalancheCodexSubagentThreadEvent } from "../../lib/agent/codevalancheAgentCodexSubagentThreadEvents.ts"
 import { foldCodevalancheAgentRunSteps } from "../../lib/agent/codevalancheAgentRunSteps.ts"
 import { foldCodevalancheAgentSubagentTranscript } from "../../lib/agent/codevalancheAgentSubagentTranscripts.ts"
-import { createCodexSubagentThreadForwarder } from "../../lib/desktop/codexCliSubagentThreadForwarder.ts"
 import { projectCodevalancheHarnessSemanticEvent } from "../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts"
 import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 
@@ -103,17 +101,14 @@ test("mounted: restored Codex steps distinguish a cancelled turn from a confirme
 
 // Recorded from Codex 0.179.0: its agent tools encrypt the task, and the report is only in the agent's own thread.
 test("mounted: a Codex helper agent's row opens to what it reported, live and from history", async (t) => {
+  // `kept`: the lines the engine keeps of the agent's thread (`subagent_reports.rs` expects the same ones).
   const recorded = JSON.parse(readFileSync(path.join(ROOT, "tests/fixtures/fn3-agent-runtime/codex-v2-agent.json"), "utf8")) as {
-    notifications: { method: string; params: { threadId: string; item?: unknown } }[]
+    notifications: { method: string; params: { threadId: string; item?: unknown }; kept?: unknown[] }[]
   }
   const run = journal("run_helper")
-  const forwarder = createCodexSubagentThreadForwarder({
-    emit: (event) => run.push("evidence.added", { toolCallId: "tc", capabilityId: "external_agent.run", providerId: "external-agent", kind: "stream_json", content: encodeCodevalancheCodexSubagentThreadEvent(event) }),
-  })
-  for (const { method, params } of recorded.notifications) {
-    if (params.threadId !== "root") { forwarder.forward(method, params, params.threadId); continue }
-    if (params.item) run.codex(method, params)
-    forwarder.observeRoot(method, params)
+  for (const { method, params, kept } of recorded.notifications) {
+    if (params.threadId === "root" && params.item) run.codex(method, params)
+    for (const line of kept ?? []) run.push("evidence.added", { toolCallId: "tc", capabilityId: "external_agent.run", providerId: "external-agent", kind: "stream_json", content: JSON.stringify(line) })
   }
   run.push("run.finished", {})
   const browser = await chromium.launch({ headless: true, args: ["--disable-gpu"] })

@@ -13,7 +13,8 @@ test("a merge is for the commit on screen; with a newer one it stops and shows t
     return { body: { ok: true, pullRequest: { number: 7, title: "Change 7", state: engine.merged ? "merged" : "open", draft: false, url: "https://example.invalid/pull/7", authorLogin: "dev",
       headRefName: "feature-7", baseRefName: "main", createdAtIso: "2026-01-01T00:00:00Z", updatedAtIso: "2026-01-01T00:00:00Z", labels: [], baseSha: "b".repeat(40), headSha: head,
       body: "", mergeability: "mergeable", reviewDecision: "none", additions: 1, deletions: 0, changedFiles: 1, commitCount: 1,
-      checks: { total: 1, passing: 1, failing: 0, pending: 0, neutral: 0, rollup: "passing", failingNames: [], checks: [] }, reviewComments: [] } } }
+      checks: { rollup: "passing", total: 1, passing: 1, failing: 0, pending: 0, skipped: 0, neutral: 0,
+        checks: [{ name: "build", state: "success", bucket: "passing", detailsUrl: null, startedAtIso: null, completedAtIso: null, workflowName: null }] }, reviewComments: [] } } }
   } }
   const { page, calls, errors } = await (await preparePullRequestsPanel(t))(engine)
   await page.getByTestId("git-pull-request-7").getByRole("button").click()

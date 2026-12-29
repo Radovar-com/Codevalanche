@@ -68,7 +68,7 @@ fn the_pc_listener_stays_on_this_computer_until_a_key_is_made() {
         if reply["status"] != "starting" || Instant::now() > deadline { break reply; }
         std::thread::yield_now();
     };
-    assert_eq!(state["status"], "ready", "{state}");
+    assert_eq!(state["status"], "ready");
     assert_eq!(state["transport"], "lan");
     assert_eq!(state["boundHost"], "127.0.0.1");
     assert_eq!(state["endpoints"], json!([]), "nothing advertised before a key");

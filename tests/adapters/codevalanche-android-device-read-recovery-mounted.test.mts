@@ -16,7 +16,7 @@ async function mount(t: TestContext) {
       if (init.method === "POST") return Response.json({ ok: false, code: "busy" }, { status: 409 });
       window.__net.reads += 1;
       if (window.__net.down) throw new TypeError("Failed to fetch");
-      return Response.json({ ok: true, status: { phase: "idle" } });
+      return Response.json({ ok: true, status: { phase: "idle", agentUsing: false, agentSeq: 0, mobileProject: false } });
     };
     function App() { const device = useCodevalancheAndroidDevice("w1", "c1"); window.__device = device; return <output data-testid="error">{device.error ?? "none"}</output>; }
     createRoot(document.getElementById("root")).render(<App />); window.__ready = true;

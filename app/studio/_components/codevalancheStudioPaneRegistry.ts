@@ -71,7 +71,7 @@ export const CODEVALANCHE_STUDIO_PANE_REGISTRY: readonly CodevalancheStudioPaneD
     available: true,
     toggleShortcutId: "panes-toggle-files",
     openShortcutId: "side-panel-files",
-    badge: noBadge,
+    badge: extraBadge("files"),
   },
   {
     kind: "changes",

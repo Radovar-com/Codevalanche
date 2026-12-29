@@ -1,4 +1,7 @@
+import { addMergedComposerModules } from "./_helpers/mergedComposerModules.mts"
 import { buildCodevalancheSharedBrowserModules } from "./_helpers/codevalancheSharedBrowserModules.mts"
+import { buildCodevalancheChromiumBundle } from "./_helpers/codevalancheChromiumComponentBundle.mts"
+import { commonJsModuleRequests, rewriteCommonJsModuleRequests } from "./_helpers/astra135CommonJsImports.mts"
 import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "./helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
@@ -1099,6 +1102,8 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
     "./CodevalancheStudioChatTranscriptView": await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioChatTranscriptView.tsx")),
     "./useCodevalancheStudioNewTaskScreen": await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioNewTaskScreen.ts")),
     "./CodevalancheStudioChatComposerView": await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioChatComposerView.tsx")),
+    "./connectedBrowserBridge.ts": await compile(path.join(ROOT, "app/studio/_components/connectedBrowserBridge.ts")),
+    "./CodevalancheConnectedBrowser": await compile(path.join(ROOT, "app/studio/_components/CodevalancheConnectedBrowser.tsx")),
     "./InlineChip": empty(["InlineChip"]),
     "./containers/studioChatAttachmentModel": "module.exports = require('@/app/studio/_components/containers/studioChatAttachmentModel');",
     "./CodevalancheStudioNativePermissionPicker": "module.exports = require('@/app/studio/_components/CodevalancheStudioNativePermissionPicker');",
@@ -1185,6 +1190,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
       for (const name of ["ArrowDown", "CornerDownLeft", "Sparkles", "Square"]) exports[name] = Icon;
     `,
     "@/app/_components/Spinner": empty(["Spinner"]),
+    "@/components/ui/input": "exports.Input = 'input';",
     "@/components/ui/button": `
       const React = require("react");
       exports.Button = React.forwardRef((props, ref) => React.createElement("button", {
@@ -1509,6 +1515,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   // Drumul zilei (28 Nov 2026): the running placeholder names the other send key (Ctrl+Enter) from the real contract and registry.
   modules["../../../lib/ai/codevalancheComposerFollowUpContract.ts"] ??= "module.exports = require('../../../../lib/ai/codevalancheComposerFollowUpContract.ts');"
   modules["@/lib/ai/codevalancheComposerFollowUpContract"] ??= "module.exports = require('../../../../lib/ai/codevalancheComposerFollowUpContract.ts');"
+  modules["./containers/agentChatFollowUpSubmitPlan.ts"] ??= modules["./agentChatFollowUpSubmitPlan.ts"]
   modules["./codevalancheStudioComposerRunningPlaceholder"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioComposerRunningPlaceholder.ts"))
   if (!modules["../../../../lib/ai/codevalancheHarnessRegistry.ts"]) {
     const registry = await import(path.join(ROOT, "lib/ai/codevalancheHarnessRegistry.ts"))
@@ -1556,6 +1563,10 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   modules["./useCodevalancheStudioClaudeSettingsTrust"] = await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioClaudeSettingsTrust.ts"))
   modules["./CodevalancheStudioCoordinatorActivity.tsx"] = "exports.CodevalancheStudioCoordinatorActivity = () => null;"
   modules["./CodevalancheStudioCoordinatorWorkedLine.tsx"] = "exports.CodevalancheStudioCoordinatorWorkedLine = () => null;"
+  modules["./codevalancheStudioProjectKind.ts"] = "exports.useCodevalancheStudioProjectSetup = () => null;"
+  modules["./CodevalancheStudioComposerStartPage"] = await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioComposerStartPage.tsx"))
+  modules["./studioCreativeDock"] = await compile(path.join(ROOT, "app/studio/_components/studioCreativeDock.ts"))
+  modules["./CodevalancheStudioConversationVideo"] = "exports.CodevalancheStudioConversationVideos = input => input.children ?? null;"
   modules["./CodevalancheStudioThreadNotStarted.tsx"] = "exports.CodevalancheStudioThreadNotStarted = input => input.children;"
   // Hands-free voice mode (sol/voce-hands-free): the transcript reads the voice-mode live store and renders its
   // live bubbles; both run for real (only React), and with voice mode off they show nothing.
@@ -1567,10 +1578,9 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   // Connections: the panel checks a captured run choice against the configured inventory. These fixtures never
   // capture one (selectedChatRunModelChoice stays unset), so the check must never run here.
   modules["./containers/agentChatNativeDefaultSelection.ts"] = "exports.isAgentChatRunChoiceAvailable = () => { throw new Error('captured run choices are not exercised here'); };"
+  modules["../../../core/readExactSerializableRecord.ts"] = await compile(path.join(ROOT, "lib/core/readExactSerializableRecord.ts"))
   modules["@/lib/desktop/codevalancheDesktopHarnessCommandsClient"] = await compile(path.join(ROOT, "lib/desktop/codevalancheDesktopHarnessCommandsClient.ts"))
   modules["./transcript/codevalancheTranscriptChangedFilesPlacement.ts"] = await compile(path.join(ROOT, "app/studio/_components/transcript/codevalancheTranscriptChangedFilesPlacement.ts"))
-  modules["./codevalancheResponseTimelineRunFolder"] = await compile(path.join(ROOT, "app/studio/_components/codevalancheResponseTimelineRunFolder.ts"))
-  // The run folder row asks the sidebar's own rule which copies belong to the app.
   modules["./codevalancheStudioProjectSidebarGroupsModel.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"))
   modules["./codevalancheStudioAppOwnFolder.ts"] = await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioAppOwnFolder.ts"))
   modules["./codevalancheStudioProjectSidebarGroupsModel.ts"] = await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"))
@@ -1625,6 +1635,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   if (slashProbe) {
     for (const name of ["@radix-ui/react-slot", "@radix-ui/react-compose-refs", "class-variance-authority", "clsx", "tailwind-merge"]) modules[name] = await fs.readFile(runtimeRequire.resolve(name), "utf8")
     modules["@/components/ui/button"] = await compile(path.join(ROOT, "components/ui/button.tsx"))
+    modules["@/components/ui/input"] = await compile(path.join(ROOT, "components/ui/input.tsx"))
     modules["@/components/ui/textarea"] = await compile(path.join(ROOT, "components/ui/textarea.tsx"))
     modules["@/lib/utils"] = await compile(path.join(ROOT, "lib/utils.ts"))
     modules["@/lib/ui/interaction-styles"] = await compile(path.join(ROOT, "lib/ui/interaction-styles.ts"))
@@ -1661,7 +1672,14 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   // The held Send reads the person's Stops from the real count.
   modules["./containers/agentChatReturnedFollowUp.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatReturnedFollowUp.ts"))
   modules["./agentChatLostFollowUps.ts"] ??= "module.exports = require('./containers/agentChatLostFollowUps');"
+  await addMergedComposerModules(modules, file => compile(path.join(ROOT, file)))
   modules["./codevalancheStudioMessageReach"] ??= "exports.useCodevalancheStudioMessageReader = () => {};"
+  await buildCodevalancheChromiumBundle({
+    entry: 'require("zod")',
+    serverPackageExports: new Set(["zod"]),
+  }, modules)
+  modules.zod = `module.exports=require(${JSON.stringify(runtimeRequire.resolve("zod"))})`
+  await addGeneratedContracts(modules)
   const factories = Object.entries(modules).map(([id, source]) => (
     `${JSON.stringify(id)}: function(module, exports, require, process) {\n${source}\n}`
   )).join(",\n")
@@ -1681,6 +1699,31 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
       require("entry");
     })();
   `
+}
+
+/** The generated readers run for real, with whatever they import. A stand-in this fixture already has wins over the file. */
+async function addGeneratedContracts(modules: Record<string, string>) {
+  const load = async (file: string): Promise<string> => {
+    const id = path.relative(ROOT, file).replaceAll("\\", "/")
+    if (Object.hasOwn(modules, id)) return id
+    const standIn = id.startsWith("lib/generated/") ? undefined
+      : Object.keys(modules).find(key => /^(?:@|\.\.?)\//u.test(key) && [id, id.replace(/\.ts$/u, "")].some(name => key.endsWith("/" + name)))
+    if (standIn) return standIn
+    modules[id] = ""
+    const code = await compile(file)
+    const targets = new Map<string, string>()
+    for (const { specifier } of commonJsModuleRequests(code)) {
+      if (specifier.startsWith(".")) targets.set(specifier, await load(path.resolve(path.dirname(file), specifier)))
+    }
+    modules[id] = rewriteCommonJsModuleRequests(code, specifier => targets.get(specifier) ?? specifier)
+    return id
+  }
+  for (const code of Object.values(modules)) for (const { specifier } of commonJsModuleRequests(code)) {
+    const contract = /(?:^|\/)(generated\/contracts\/.+)$/u.exec(specifier)?.[1]
+    if (contract && !Object.hasOwn(modules, specifier)) {
+      modules[specifier] = `module.exports = require(${JSON.stringify(await load(path.join(ROOT, "lib", /\.ts$/u.test(contract) ? contract : contract + ".ts")))});`
+    }
+  }
 }
 
 async function compile(file: string, pureFunctionName?: string): Promise<string> {

@@ -16,6 +16,8 @@ import type {
 import { isCodevalancheDesktopProviderCatalogSettled } from "../../../../lib/desktop/codevalancheDesktopProviderCatalogResource.ts"
 import { normalizeCodevalancheDesktopModelsSelectedModelId } from "../../../../lib/desktop/codevalancheDesktopModelsAnswerSelection.ts"
 import { mergeCodevalancheStudioStoredOnlyModels } from "../codevalancheStudioChatModelsResponse.ts"
+import { isRecord } from "../../../../lib/isRecord.ts"
+import { CatalogRow, StudioModels } from "../../../../lib/generated/contracts/model-picker-display.ts"
 import { STUDIO_CHAT_MODEL_DISCOVERY_REVALIDATION_POLL_MS, STUDIO_CHAT_MODEL_DISCOVERY_REVALIDATION_MAX_POLLS } from "../../../../lib/desktop/codevalancheDesktopModelDiscoveryRevalidation.ts"
 export { STUDIO_CHAT_MODEL_DISCOVERY_REVALIDATION_POLL_MS, STUDIO_CHAT_MODEL_DISCOVERY_REVALIDATION_MAX_POLLS } from "../../../../lib/desktop/codevalancheDesktopModelDiscoveryRevalidation.ts"
 
@@ -39,6 +41,7 @@ export type StudioChatModelDiscoveryLoadOptions = {
 }
 
 type StudioChatModelDiscoverySuccess = Extract<StudioAction, { type: "chat/setModelDiscovery" }>
+type SavedCatalog = NonNullable<StudioChatModelDiscoverySuccess["providerCatalogs"]>[number]
 
 /**
  * The last successful authority answer, replayed on the next mount so switching
@@ -91,17 +94,20 @@ export function readStudioChatModelDiscoveryCache(
       `${STUDIO_CHAT_MODEL_DISCOVERY_CACHE_KEY_PREFIX}${desktopModeEnabled ? "desktop" : "web"}`,
     )
     if (!raw) return null
-    const parsed = JSON.parse(raw) as StudioChatModelDiscoverySuccess | null
-    if (
-      !parsed
-      || parsed.type !== "chat/setModelDiscovery"
-      || !Array.isArray(parsed.models)
-      || parsed.models.length === 0
-      || typeof parsed.defaultModelId !== "string"
-    ) {
-      return null
+    const parsed: unknown = JSON.parse(raw)
+    if (!isRecord(parsed) || parsed.type !== "chat/setModelDiscovery" || !Array.isArray(parsed.models)
+      || typeof parsed.defaultModelId !== "string" || (parsed.status !== "live" && parsed.status !== "mixed")) return null
+    // One saved model that cannot be read is left out; the live answer behind this one brings it back.
+    const models = parsed.models.filter((row): row is CodevalancheChatModelOption =>
+      StudioModels.shape.models.element.safeParse(row).success)
+    if (models.length === 0) return null
+    const { type, status, defaultModelId } = parsed
+    return {
+      ...parsed, type, status, defaultModelId, models,
+      fallbackReason: StudioModels.shape.fallbackReason.safeParse(parsed.fallbackReason).data ?? null,
+      connections: Array.isArray(parsed.connections) ? parsed.connections : null,
+      providerCatalogs: Array.isArray(parsed.providerCatalogs) ? parsed.providerCatalogs.filter((row): row is SavedCatalog => CatalogRow.safeParse(row).success) : null,
     }
-    return parsed
   } catch {
     return null
   }
@@ -716,8 +722,10 @@ export function createStudioChatModelDiscovery(input: StudioChatModelDiscoveryIn
         //
         // H90: a DEGRADED FALLBACK is a failed read too, whether or not it came
         // back empty - it is an answer that lost its live rows because a probe
-        // the host owns did not report. See `isDesktopFailedRead`.
-        if (isDesktopFailedRead(desktopModels)) {
+        // the host owns did not report. See `isDesktopFailedRead`. With no list
+        // to keep, the models it does name are shown: they can run without the
+        // engine that failed.
+        if (isDesktopFailedRead(desktopModels) && (models.length === 0 || lastGoodDesktopAnswer !== null)) {
           dispatchDesktopFailedRead(
             desktopModels.response.fallbackReason,
             desktopModels.response.providerCatalogs ?? null,

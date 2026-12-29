@@ -1,11 +1,12 @@
 use std::io::{self, Write};
 use std::path::Path;
 
+pub const MIN_ZIP_BYTES: usize = 22;
 pub const MAX_ZIP_BYTES: usize = 2 * 1024 * 1024 + 64 * 1024;
 
 /// A new, private ZIP only. Never follows or overwrites an existing destination.
 pub fn write_new_zip(target: &Path, bytes: &[u8]) -> io::Result<()> {
-    if bytes.len() < 22
+    if bytes.len() < MIN_ZIP_BYTES
         || bytes.len() > MAX_ZIP_BYTES
         || !bytes.starts_with(b"PK\x03\x04")
         || target

@@ -5,14 +5,18 @@ import { translateCodevalancheStudio as studioT } from "../../../../lib/localiza
 import {
   type CodevalancheGoalRecord,
 } from "@/lib/agent/codevalancheAgentRuntimeContracts.ts"
+import { chatReplyPolicy, confirmsGoalCompletion, confirmsGoalControl, readGoalReply } from "../../../../lib/generated/contracts/workspace-routes/chat-replies.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 export type AgentChatGoalsApiResult = {
+  failure?: "invalid" | "refused" | "unavailable" | "transport"
   ok: boolean
   goals: CodevalancheGoalRecord[]
   activeGoal: CodevalancheGoalRecord | null
   goal?: CodevalancheGoalRecord
   error?: string
+  /** Only a read may contribute verified neighbors after a damaged reply. */
+  partial?: boolean
   /** Transport/5xx/invalid success may have committed; retry the same intent. */
   ambiguous?: boolean
   /** Refused (409) because the goal is no longer the one the person saw. */
@@ -31,10 +35,10 @@ export async function fetchAgentChatConversationGoals(input: {
       cache: "no-store",
       signal: input.signal,
     })
-    return normalizeAgentChatGoalsApiResult(response)
+    return await normalizeAgentChatGoalsApiResult(response, input)
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "native_request_timeout") {
-      return { ok: false, goals: [], activeGoal: null, error: studioT("studio.goal.loadFailed") }
+      return { ok: false, failure: "transport", goals: [], activeGoal: null, error: studioT("studio.goal.loadFailed") }
     }
     throw error
   }
@@ -74,8 +78,15 @@ export async function postAgentChatConversationGoalAction(input: {
     body: JSON.stringify(input.action),
     signal: input.signal,
   })
-  const result = await normalizeAgentChatGoalsApiResult(response)
+  const result = await normalizeAgentChatGoalsApiResult(response, input, input.action.action)
   const { action } = input
+  if (result.ok && (action.action === "complete_goal" || action.action === "pause_goal" ||
+      action.action === "resume_goal" || action.action === "stop_goal")) {
+    const target = result.goals.find(row => row.id === action.goalId)
+    if (!target || (action.action === "complete_goal" ? !confirmsGoalCompletion(target, action) : !confirmsGoalControl(target, action))) {
+      return { ok: false, failure: "invalid", goals: [], activeGoal: null, ambiguous: true }
+    }
+  }
   if (result.ok && action.action === "set_goal") {
     const confirmed = (goal: CodevalancheGoalRecord | null | undefined) => Boolean(goal
       && goal.workspaceId === input.workspaceId
@@ -87,7 +98,7 @@ export async function postAgentChatConversationGoalAction(input: {
     // Only the exact committed snapshot may be placed in the composer.
     if (!confirmed(result.goal) || !confirmed(result.activeGoal)
         || !Array.isArray(result.goals) || !confirmed(result.goals.find(g => g?.status === "active"))) {
-      return { ok: false, goals: [], activeGoal: null, ambiguous: true }
+      return { ok: false, failure: "invalid", goals: [], activeGoal: null, ambiguous: true }
     }
   }
   return result
@@ -101,24 +112,18 @@ function buildAgentChatGoalsApiPath(input: { workspaceId: string; conversationId
   return codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations/:param/goals", input.workspaceId, input.conversationId)
 }
 
-async function normalizeAgentChatGoalsApiResult(response: Response): Promise<AgentChatGoalsApiResult> {
-  const payload = await response.json().catch(() => ({})) as Partial<AgentChatGoalsApiResult>
-  if (!response.ok || payload.ok !== true) {
-    return {
-      ok: false,
-      goals: Array.isArray(payload.goals) ? payload.goals : [],
-      activeGoal: payload.activeGoal || null,
-      error: payload.error === "goal_capacity_reached"
-        ? studioT("studio.goal.capacityReached")
-        : payload.error || studioT("studio.goal.apiFailed", { status: response.status }),
-      ambiguous: response.status >= 500 || response.ok,
-      conflict: response.status === 409,
-    }
-  }
+async function normalizeAgentChatGoalsApiResult(response: Response, target: { workspaceId: string; conversationId: string },
+  action?: string): Promise<AgentChatGoalsApiResult> {
+  const result = readGoalReply(response.ok, await response.json().catch(() => null), target, action, response.status)
+  if (result.ok) return result
   return {
-    ok: true,
-    goals: Array.isArray(payload.goals) ? payload.goals : [],
-    activeGoal: payload.activeGoal || null,
-    goal: payload.goal,
+    ...result,
+    error: result.error === chatReplyPolicy.capacityReached
+      ? studioT("studio.goal.capacityReached")
+      : result.error === chatReplyPolicy.ledgerInvalid
+      ? studioT("studio.goal.loadFailed")
+      : result.error || studioT("studio.goal.apiFailed", { status: response.status }),
+    ambiguous: response.status >= 500 || response.ok,
+    conflict: response.status === chatReplyPolicy.conflict,
   }
 }

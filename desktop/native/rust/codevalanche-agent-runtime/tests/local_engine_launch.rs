@@ -621,6 +621,45 @@ fn an_engine_that_died_while_a_run_waited_is_started_again_and_the_run_answers()
     assert_eq!(starter.asked.load(Ordering::SeqCst), 2, "asked once at admission, once after the engine died");
 }
 
+/// Counts what it is asked for and never brings the engine back.
+#[derive(Default)]
+struct NeverStarts(std::sync::atomic::AtomicUsize);
+impl engine::EngineStarter for NeverStarts {
+    fn ensure_started(&self, _: &str, _: &std::path::Path) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+#[test]
+fn an_engine_that_cannot_start_again_is_not_asked_for_in_a_loop() {
+    let world = world();
+    world.engine.0.lock().unwrap().alive = false;
+    let starter = Arc::new(NeverStarts::default());
+    let route = launch::route_of("claude-code", engine::DRIVER_ID).expect("the managed engine route");
+    let refused = launch::environment(
+        route,
+        &launch::LaunchInput {
+            ctx: &world.ctx,
+            raw_env: &world.raw,
+            choice: &choice(TAG, "local"),
+            workspace_id: "ws",
+            conversation_id: "conversation",
+            run_id: "run-dead",
+            request: &Value::Null,
+            projects: None,
+            starter: starter.clone(),
+            cancelled: &|| false,
+            connections: connections(),
+            notice: None,
+            cache_authority: None,
+        },
+    )
+    .err()
+    .expect("a dead engine refuses the run");
+    assert_eq!(refused.code, "local_engine_unavailable");
+    assert_eq!(starter.0.load(Ordering::SeqCst), 1, "a failed start is not repeated by itself");
+}
+
 #[test]
 fn a_run_whose_wait_restarted_the_engine_gives_claude_code_the_new_token() {
     // 1.1.79.2 (6 Dec 2026): the first local run after an update upgraded the

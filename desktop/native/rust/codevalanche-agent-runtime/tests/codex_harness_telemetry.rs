@@ -1,6 +1,6 @@
 //! L5h: the harness telemetry lines of a managed local Codex run against
-//! Node's real builders, poller and loading notice
-//! (`scripts/fn3/codex-harness-telemetry-oracle.mts`). Scripted, synthetic.
+//! frozen answers of the removed TypeScript builders, poller and loading
+//! notice. Scripted, synthetic.
 use codevalanche_agent_runtime::provider_routes::{
     engine::{acquire::Progress, StatusRead},
     harness_telemetry::{generation_speed_envelope, loading_envelope, waiting_envelope, GenerationProgress, LoadingNotice, Next},

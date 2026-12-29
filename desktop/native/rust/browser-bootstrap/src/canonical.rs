@@ -109,9 +109,8 @@ fn read(c: &Context, workspace: &str, id: &str) -> Result<Vec<Value>> {
         let parent = canonical.parent().ok_or("ledger parent")?;
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         registry::checked(parent)?;
-        let temp = parent.join(format!("turns.jsonl.{}.migration.tmp", std::process::id()));
-        codevalanche_fs_journal::atomic::create_new_file(&temp, &rewritten).map_err(|e| e.to_string())?;
-        let publication = codevalanche_fs_journal::atomic::link_new(&temp, &canonical);
+        let temp = stage(parent, &rewritten).map_err(|e| e.to_string())?;
+        let publication = codevalanche_fs_journal::atomic::publish_staged_no_replace(&temp, &canonical);
         if publication.is_err() && fs::metadata(&canonical).is_ok_and(|m| m.len() == 0) {
             codevalanche_fs_journal::atomic::write_atomic(
                 &canonical,
@@ -130,6 +129,20 @@ fn read(c: &Context, workspace: &str, id: &str) -> Result<Vec<Value>> {
         .into_iter()
         .filter(|v| s(&v["type"]) == "accepted")
         .collect())
+}
+/// Writes the ledger under a name of its own. A process number comes back after a restart, so a
+/// name left by a crash is passed over, and two openings of one history never share a name.
+fn stage(parent: &Path, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let mut tries = 0..64;
+    loop {
+        let serial = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let name = parent.join(format!("turns.jsonl.{}-{serial}.migration.tmp", std::process::id()));
+        match codevalanche_fs_journal::atomic::create_new_file(&name, bytes) {
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && tries.next().is_some() => {}
+            written => return written.map(|()| name),
+        }
+    }
 }
 fn verify(
     bytes: &[u8],
@@ -451,3 +464,7 @@ fn watermark(v: &Value) -> Result<(u64, &str)> {
     }
     Ok((revision, digest))
 }
+
+#[cfg(test)]
+#[path = "canonical_tests.rs"]
+mod canonical_tests;

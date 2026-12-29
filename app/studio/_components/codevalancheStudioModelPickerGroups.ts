@@ -472,6 +472,7 @@ export const CODEVALANCHE_MODEL_SOURCE_PRIORITY_BY_DRIVER_ID: Record<Codevalanch
   grok: 7,
   moonshot: 8,
   meta: 9,
+  openrouter: 10,
   // Z.ai keeps the historical trailing rank both ladders gave it by omission.
   // Promoting it would REORDER the shipped picker, which is a product decision
   // and not something a de-duplication refactor is allowed to smuggle in.

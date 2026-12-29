@@ -49,6 +49,9 @@ test("P17: a widget failure, repeated typing and retry preserve the real editor,
       })
       exports.useCodevalancheChatAttachmentPreviewLifecycle=()=>{}
     `,
+    "./codevalancheStudioProjectKind.ts": "exports.useCodevalancheStudioProjectSetup = () => null;",
+    "./CodevalancheStudioComposerStartPage": compile("app/studio/_components/CodevalancheStudioComposerStartPage.tsx"),
+    "./studioCreativeDock": compile("app/studio/_components/studioCreativeDock.ts"),
     "./codevalancheStudioPlanImplementation.ts": "exports.resolveCodevalancheStudioPlanImplementationOffer=()=>({})",
     "./CodevalancheStudioChatTranscriptView": "exports.CodevalancheStudioChatTranscriptView=()=>null",
     "./CodevalancheStudioPanelBoundary":compile("app/studio/_components/CodevalancheStudioPanelBoundary.tsx"),

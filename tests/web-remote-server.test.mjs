@@ -74,7 +74,7 @@ test('each HTML response binds a fresh unpredictable nonce only to trusted nativ
     assert.ok(!seen.has(nonce)); seen.add(nonce)
     assert.ok(response.headers['content-security-policy'].includes(`style-src 'self' 'nonce-${nonce}';`))
     assert.match(response.headers['content-security-policy'], /script-src 'self'; script-src-attr 'none';/)
-    assert.doesNotMatch(response.body, /__WEB_REMOTE_STYLE_NONCE__|<style|<script(?! defer src=)/)
+    assert.doesNotMatch(response.body, /__WEB_REMOTE_STYLE_NONCE__|<style|<script(?! defer src=)/i)
   }
   assert.doesNotMatch((await get(port, '/assets/app.123.js')).headers['content-security-policy'], /nonce-/)
 })
@@ -159,7 +159,7 @@ test('standalone build emits only external assets and empty public config by def
   const html = await readFile(path.join(output, 'index.html'), 'utf8')
   assert.match(html, /<script defer src="\/assets\/web-remote\.[a-f0-9]+\.js"><\/script>/)
   assert.match(html, /<link rel="stylesheet" href="\/assets\/[^"]+\.css">/)
-  assert.doesNotMatch(html, /<style|\sstyle=|\son\w+=|<script(?! defer src=)/)
+  assert.doesNotMatch(html, /<style|\sstyle=|\son\w+=|<script(?! defer src=)/i)
   assert.equal(JSON.parse(await readFile(path.join(output, 'config.json'), 'utf8')).setupRequired, true)
   assert.ok(result.files.some(file => file.endsWith('.css')))
   assert.match(await readFile(path.join(output, '_headers'), 'utf8'), /Content-Security-Policy: default-src 'none'/)

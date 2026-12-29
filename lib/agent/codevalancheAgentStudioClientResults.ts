@@ -92,6 +92,7 @@ export async function buildStudioClientResultFromResponse(
   response: CodevalancheAgentApiResponse,
   fetchImpl: CodevalancheAgentProtocolFetch,
   replay?: { runId: string; onEvents: (events: readonly CodevalancheAgentEvent[]) => void },
+  acceptRead?: (answer: CodevalancheAgentApiResponse) => boolean,
 ): Promise<CodevalancheAgentStudioClientResult> {
   const publishEvents = (projection: CodevalancheAgentStudioProjection, eventsResponse: CodevalancheAgentApiResponse) => {
     if (replay && eventsResponse.ok && response.runId === replay.runId && projection.runId === replay.runId) {
@@ -100,6 +101,7 @@ export async function buildStudioClientResultFromResponse(
   }
   if (response.quotaCheckpoint && response.runId) {
     const eventsResponse = await getCodevalancheAgentRunEvents(response.runId, fetchImpl)
+    if (acceptRead && !acceptRead(eventsResponse)) return buildTransportLostStudioClientResult(response.runId, "desktop_agent_run_scope_mismatch")
     const state = eventsResponse.state || response.state
     if (state) {
       const projection = buildCodevalancheAgentStudioProjection({ state, events: eventsResponse.events || [] })
@@ -117,6 +119,7 @@ export async function buildStudioClientResultFromResponse(
     return buildFailedStudioClientResult(response)
   }
   const eventsResponse = await getCodevalancheAgentRunEvents(response.runId, fetchImpl)
+  if (acceptRead && !acceptRead(eventsResponse)) return buildTransportLostStudioClientResult(response.runId, "desktop_agent_run_scope_mismatch")
   const projection = buildCodevalancheAgentStudioProjection({
     state: eventsResponse.state || response.state,
     events: eventsResponse.events || [],

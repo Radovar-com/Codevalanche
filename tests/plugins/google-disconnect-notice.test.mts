@@ -15,13 +15,13 @@ test("Google disconnect warns before a possible shared sign-out", async t => {
       const entries = ["gmail","google-drive","calendar"].map(id => ({
         id, name:id, sourceLabel:"Lab", kind:"mcp", iconId:"generic", description:"",
         origin:"catalog", enabled:true, effectiveEnabled:true, workspaceOverride:null, builtinToolNames:[],
-        harnesses:["codex"], mcp:{type:"http",url:"https://fixture.invalid/"+id,headerNames:[]}
+        harnesses:["codex"], harnessManaged:false, catalogId:null, pluginDir:null, mcp:{type:"http",url:"https://fixture.invalid/"+id,headerNames:[]}
       }))
       window.__writes = 0
       window.fetch = async (url, init) => {
         if (init?.method && init.method !== "GET") window.__writes++
         return Response.json({
-          ok:true, workspaceId:"lab", catalog:[], registry:{imports:{},entries},
+          ok:true, workspaceId:"lab", platform:"win32", catalog:[], registry:{claudeMcpAuthority:false,imports:{claudeCode:null,codex:null},entries},
           connectors:{storeAvailable:true, pendingConnectorIds:[], items:entries.map(({id})=>({
             entryId:id,connectorId:id,state:"connected",accountLabel:null,connectedAt:"2026-01-01T00:00:00Z"
           }))}

@@ -434,7 +434,7 @@ function messageKey(code: ProjectsErrorCode): ProjectsErrorMessageKey {
   if (/invalid|mismatch|required|unbound|unknown|not_pending/.test(code)) return "studio.projects.errors.invalid"
   return "studio.projects.errors.failed"
 }
-export class CodevalancheProjectsError extends Error {
+class CodevalancheProjectsError extends Error {
   readonly code: string
   constructor(code: string, message: string = code) {
     super(message)

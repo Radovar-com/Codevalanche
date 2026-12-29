@@ -1,4 +1,4 @@
-//! Replays scripts/fn3/harness-choice-oracle.mts on real files: for every
+//! Replays the retired harness-choice oracle on real files: for every
 //! prior document, whether the incumbent wrote, the exact bytes it left and
 //! what it set aside as unreadable.
 use codevalanche_agent_runtime::runtime::harness_choice;

@@ -8,9 +8,6 @@ import {
   readCodevalancheAgentElicitation as read,
 } from "../../lib/agent/codevalancheAgentElicitation.ts"
 import {
-  isValidUserQuestionAnswers, normalizeUserQuestionInterruption,
-} from "../../lib/agent/codevalancheAgentRunOwnerUserQuestion.ts"
-import {
   presentCodevalancheAgentRunQuestion, readCodevalancheAgentRunQuestion, readCodevalancheAgentRunQuestionAnswers,
 } from "../../lib/agent/codevalancheAgentRunItemReaders.ts"
 import { CODEVALANCHE_AGENT_RUN_STEPS_FORMAT } from "../../lib/agent/codevalancheAgentRunStepModel.ts"
@@ -142,30 +139,22 @@ test("each exported expression changes only its own form decision", async () => 
   }
 })
 
-test("all admitted questions and choices survive owner, serialized answer and history", () => {
+// The engine admits these questions unchanged, refuses one more of either and takes the answers:
+// codevalanche-agent-control/src/questions/contract_tests.rs, a_full_card_is_admitted_unchanged_and_all_of_it_can_be_answered.
+test("all admitted questions and choices survive serialized answer and history", () => {
   assert.equal(limits.questions.unit, "items")
   assert.equal(limits.questionOptions.unit, "items")
   const options = Array.from({ length: limits.questionOptions.value }, (_, i) => ({ id: "o" + i, label: "Choice " + i }))
   const questions = Array.from({ length: limits.questions.value }, (_, i) => ({
     id: "q" + i, prompt: "Choose " + i, multiSelect: true, allowOther: true, options,
   }))
-  const normalize = items => normalizeUserQuestionInterruption({
-    result: { ok: true, interruption: { request: { requestId: base.requestId, questions: items } } },
-    toolCallId: "tool", providerId: "fixture", now: "2026-01-01T00:00:00.000Z",
-  })
-  const admitted = normalize(questions)
-  assert.deepEqual(admitted.questions, questions)
   const extra = { ...questions[0], id: "extra" }
-  assert.throws(() => normalize([...questions, extra]), /ask_user_question_request_invalid/u)
-  assert.throws(() => normalize([{ ...extra, options: [...options, { id: "extra", label: "Extra" }] }]),
-    /ask_user_question_request_invalid/u)
   const answers = Object.fromEntries(questions.map(q => [q.id, {
     selectedOptionIds: options.map(o => o.id).reverse(), freeText: "Other",
   }]))
   const body = JSON.parse(answerQuestion.prepare("run", { ...base, answers }).body)
   assert.deepEqual(body.answers, answers)
-  assert.ok(isValidUserQuestionAnswers(admitted.questions, body.answers))
-  const { record } = readCodevalancheAgentRunQuestion([...admitted.questions, extra])
+  const { record } = readCodevalancheAgentRunQuestion([...questions, extra])
   record.answers = readCodevalancheAgentRunQuestionAnswers(body.answers)
   const labels = options.map(o => o.label)
   const expected = questions.map(q => ({ prompt: q.prompt, options: labels, answer: [...labels, "Other"] }))

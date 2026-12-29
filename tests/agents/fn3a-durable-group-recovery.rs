@@ -1,6 +1,6 @@
 //! Group commit (1.1.85.3): a crash in the middle of a native group commit can
-//! leave a transaction that covers several events of one run. A downgrade to the
-//! TypeScript reader (or an older build) must recover it, not refuse the journal.
+//! leave a transaction that covers several events of one run. The next start must
+//! recover it, not refuse the journal.
 use codevalanche_agent_durable_writer::Journal;
 use serde_json::{json, Value};
 use std::path::Path;
@@ -51,32 +51,6 @@ fn crashed_after_group_anchor(root: &Path) -> (Value, Value) {
     (previous_head, next_head)
 }
 
-fn typescript(input: Value) -> Value {
-    use std::io::Write;
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap();
-    let node = std::env::var_os("FN3A_NODE_EXE")
-        .or_else(|| std::env::var_os("FN3A_NODE"))
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| {
-            let local = repo.join(".fn3a-tools/node-v24.24.0-win-x64/node.exe");
-            if local.is_file() { local } else { std::path::PathBuf::from("node") }
-        });
-    let version = std::process::Command::new(&node).arg("--version").output().expect("Node 24.24.0 is required");
-    assert_eq!(String::from_utf8_lossy(&version.stdout).trim(), "v24.24.0");
-    let mut child = std::process::Command::new(node)
-        .arg(repo.join("tests/agents/fn3a-durable-group-recovery-reference.mts"))
-        .current_dir(repo)
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .unwrap();
-    child.stdin.take().unwrap().write_all(input.to_string().as_bytes()).unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    serde_json::from_slice(&out.stdout).unwrap()
-}
-
 #[test]
 fn native_recovery_keeps_a_whole_group_left_by_a_crash() {
     let tmp = tempfile::tempdir().unwrap();
@@ -86,19 +60,6 @@ fn native_recovery_keeps_a_whole_group_left_by_a_crash() {
     assert_eq!(reopened.head(), &next);
     assert!(!root.join("events.transaction.json").exists());
     assert_eq!(reopened.verified_events().unwrap().len(), 8);
-}
-
-#[test]
-fn typescript_recovery_accepts_a_native_group_transaction() {
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path().join("journal");
-    let (_, next) = crashed_after_group_anchor(&root);
-    let answer = typescript(json!({"root": root}));
-    assert_eq!(answer["ok"], true, "{answer}");
-    assert_eq!(answer["eventCount"], next["eventCount"]);
-    assert_eq!(answer["transactionLeft"], false);
-    // The native writer continues on what TypeScript recovered.
-    let mut reopened = Journal::open(&root, NOW, "group-owner").unwrap();
-    assert_eq!(reopened.verified_events().unwrap().len(), 8);
+    // The writer continues on what was recovered.
     reopened.append(&event(9), NOW).unwrap();
 }

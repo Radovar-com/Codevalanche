@@ -11,8 +11,14 @@ type QueuedCompletion = Completion & { expected: number }
 const completionWindowMs = 400
 const pending = new Map<string, { events: QueuedCompletion[]; done: Promise<void> }>()
 
-function publish({ workspaceId, workspaceName, providerTaskId, conversationId }: Completion) {
-  return notifyCodevalancheDesktopEvent({
+function hasNoActiveRun(workspaceId: string, conversationId: string) {
+  return !readStudioEngineRunningWork().items.some(row => row.workspaceId === workspaceId &&
+    row.conversationId === conversationId && (row.liveness === "live" || row.activeChildCount > 0))
+}
+
+async function publish({ workspaceId, workspaceName, providerTaskId, conversationId }: Completion) {
+  await notifyCodevalancheDesktopEvent({
+    soundStillRelevant: () => hasNoActiveRun(workspaceId, conversationId),
     workspaceId, workspaceName, providerTaskId, conversationId, event: "finished", eventId: `codevalanche-run-completed:${providerTaskId}`,
   })
 }
@@ -89,6 +95,7 @@ export function queueRunningWorkCompletion(event: Completion): Promise<void> {
 
 export function notifyRunningWorkFailure(event: Completion) {
   return missionCompletion(event) ?? childCompletion(event, expectedChildren(event), true) ?? notifyCodevalancheDesktopEvent({
-    ...event, event: "failure", eventId: `codevalanche-run-failed:${event.providerTaskId}`,
+    ...event, soundStillRelevant: () => hasNoActiveRun(event.workspaceId, event.conversationId),
+    event: "failure", eventId: `codevalanche-run-failed:${event.providerTaskId}`,
   })
 }

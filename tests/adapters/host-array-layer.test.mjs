@@ -6,7 +6,7 @@ import { findings } from "../../scripts/architecture/policy.mjs"
 
 const host = "lib/desktop/host-contract"
 const owner = "lib/core/readExactSerializableArray.ts"
-for (const name of ["MobileBridge", "Power", "Pty"]) {
+for (const name of ["MobileBridge", "Pty"]) {
   test(name + " schema reads arrays through the shared contract layer", () => {
     const source = host + "/codevalancheDesktopHost" + name + "Schemas.ts"
     const text = readFileSync(new URL("../../" + source, import.meta.url), "utf8")
@@ -19,12 +19,3 @@ for (const name of ["MobileBridge", "Power", "Pty"]) {
     assert.equal(resolved, owner)
   })
 }
-
-test("the legacy host path re-exports both original functions by identity", async () => {
-  const compat = await import("../../lib/desktop/host-contract/readExactSerializableArray.ts")
-  const core = await import("../../" + owner)
-  assert.equal(typeof core.readExactSerializableArray, "function")
-  assert.equal(typeof core.isBoundedArray, "function")
-  assert.equal(compat.readExactSerializableArray, core.readExactSerializableArray)
-  assert.equal(compat.isBoundedArray, core.isBoundedArray)
-})

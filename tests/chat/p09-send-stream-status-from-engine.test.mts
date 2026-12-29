@@ -41,7 +41,7 @@ const runState = (stateSeq: number, status: string, extra: Record<string, unknow
 })
 
 async function send(frames: Readonly<Record<number, string[]>>, reads: Record<string, unknown> = {}, projections = 0, negotiated = false) {
-  const { createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentPlatformKernel.ts")
+  const { createEmptyCodevalancheChatKernelState: createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateHelpers.ts")
   const { startCodevalancheAgentStudioExternalRun } = await import("../../lib/agent/codevalancheAgentStudioClient.ts")
   const running = { ...createEmptyCodevalancheAgentRunState(), runId, workspace, status: "running" as const, startedAt: at(1) }
   const stopping = { ...running, status: "cancel_requested" as const, cancelRequested: true }
@@ -108,7 +108,7 @@ test("an engine without run_state frames keeps its last state on screen; the cli
 })
 
 test("a partial run_state frame takes the status from the frame and reads the rest from the run", async () => {
-  const { createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentPlatformKernel.ts")
+  const { createEmptyCodevalancheChatKernelState: createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateHelpers.ts")
   const read = `${studioRunsPath}/${runId}/events?afterSeq=3`
   const { shown, requests } = await send({
     2: [runState(2, "waiting_approval", { pendingApprovalIds: [approval.approvalId] })],
@@ -143,7 +143,7 @@ test("negotiating decisions still publishes each state immediately with its own 
 })
 
 test("the receipt publishes the admitted selector before asynchronous run registration can hold up follow-ups", async () => {
-  const { createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentPlatformKernel.ts")
+  const { createEmptyCodevalancheChatKernelState: createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateHelpers.ts")
   const { startCodevalancheAgentStudioExternalRun } = await import("../../lib/agent/codevalancheAgentStudioClient.ts")
   const turnModel = { selectedModelId: "native-selector", modelChoice: {
     harnessId: "claude-code", driverId: "claude-code", connectionId: "account", modelId: "haiku",

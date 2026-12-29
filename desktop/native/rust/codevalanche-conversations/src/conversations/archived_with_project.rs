@@ -18,6 +18,14 @@ pub(super) fn mark(row: &mut Summary, input: &Value, at: Value) -> Value {
     at
 }
 
+/// A chat is brought back into its project: one off the list, with its data kept, has nowhere to show it.
+pub(super) fn refuse_without_project(ctx: &crate::Context, wid: &str, input: &Value) -> crate::Result<()> {
+    if input["archived"] == false && codevalanche_projects::registry::removed(&ctx.projects, wid)? {
+        return Err(crate::Error::new(409, "archive_project_removed", "archive_project_removed"));
+    }
+    Ok(())
+}
+
 pub(super) fn brought_back(row: &mut Summary) {
     row.rest.insert("archiveRecord".into(), Value::Null);
     row.rest.shift_remove(MARK);

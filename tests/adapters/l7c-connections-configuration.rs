@@ -1,5 +1,5 @@
 // Replays tests/fixtures/fn7-l7c/connections-configuration-node.json, which
-// scripts/fn7/connections-configuration-oracle.mts wrote by running Node's real
+// the retired connections-configuration oracle wrote by running Node's real
 // route over a real profile directory. Each step does the same filesystem setup
 // in a temporary profile, sends the same body, and must answer with the same
 // status, headers and bytes and leave the same files (names, kinds, modes,

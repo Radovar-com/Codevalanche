@@ -14,13 +14,6 @@
   "app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx|setInterval|a7779b2ab94be578f3ee": 1,
   "app/studio/settings/_components/CodevalancheNaturalVoicePanel.tsx|setInterval|0f09c98c05b38be3e863": 1,
   "app/studio/vitrina/_components/CodevalancheUiGallery.tsx|setInterval|8a979596eff1a5430a2f": 1,
-  "app/studio/vitrina/_components/CodevalancheUiGallery.tsx|setInterval|c5b3c66f64cbbf24da19": 1,
-  "lib/agent/codevalancheAgentRunLease.ts|setInterval|8bac1010d4bd117f3450": 1,
-  "lib/agent/codevalancheAgentRunOwnerStopBeforeStart.ts|setInterval|64d05749ab104469b9f4": 1,
-  "lib/agent/codevalancheAgentRunWorkerLease.ts|setInterval|61b04c86f57125802a88": 1,
-  "lib/agent/codevalancheAgentRunWorkerLeaseAwaitable.ts|setInterval|20a9283787f739ce0738": 1,
-  "lib/codevalanche/workspace/workspaceProcessTree.ts|setInterval|6664ec2e7306c15ca202": 1,
-  "lib/desktop/codevalancheDesktopComputerUseHost.ts|setInterval|bc64380b5f73a6139645": 1,
-  "lib/desktop/codevalancheDesktopLiveStatePublisher.ts|setInterval|bfd34a3c2a9c586326d2": 1
+  "app/studio/vitrina/_components/CodevalancheUiGallery.tsx|setInterval|c5b3c66f64cbbf24da19": 1
  }
 }

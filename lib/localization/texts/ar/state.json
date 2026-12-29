@@ -1,0 +1,15 @@
+{
+  "native": {
+    "archive.confirm.nothingEligible": "mohmad-dev",
+    "archive.confirm.threshold": "mohmad-dev",
+    "archive.reason.autoInactive": "mohmad-dev",
+    "browserRemote.connectFailed": "mohmad-dev",
+    "browserRemote.openingStudio": "mohmad-dev",
+    "browserRemote.pcName": "mohmad-dev",
+    "browserRemote.pcUnavailable": "mohmad-dev",
+    "settings.archive.after.option.days": "mohmad-dev",
+    "settings.profileShare.dayCount": "mohmad-dev",
+    "studio.remaining.automation.relative.days": "mohmad-dev",
+    "time.relative.daysAgo": "mohmad-dev"
+  }
+}

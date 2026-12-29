@@ -14,10 +14,10 @@ import { formatCodevalancheGroupedInteger } from "@/lib/localization/codevalanch
 import { formatCodevalancheDate } from "@/lib/localization/codevalancheTimeFormat"
 import { SETTINGS_GROUP_TITLE_CLASS, SETTINGS_ROW_DESCRIPTION_CLASS } from "@/lib/ui/settings-layout-styles"
 import { getCodevalancheSessionSnapshot, getCodevalancheSessionServerSnapshot, subscribeToCodevalancheSession } from "@/lib/codevalanche/session/codevalancheSessionStore"
-import type { ProjectsMemoryFile, ProjectsMemoryFileInfo, ProjectsMemorySnapshot } from "../../../lib/codevalanche/workspace/workspaceProjectsMemory.ts"
+import type { ProjectsMemoryFile, ProjectsMemoryFileInfo } from "../../../lib/codevalanche/workspace/workspaceProjectsMemoryTypes.ts"
 import { CodevalancheProjectsSettingsAuthorizationError, fetchCodevalancheStudioProjectsView, requestCodevalancheStudioProjectsAction } from "./codevalancheStudioProjectsSettingsModel.ts"
 import { useCodevalancheStudioProjectsView } from "./useCodevalancheStudioProjectsView.ts"
-import { readCodevalancheProjectsErrorMessageKey, type ProjectsErrorMessageKey } from "../../../lib/projects/codevalancheProjectsErrors.ts"
+import { readCodevalancheProjectsErrorMessageKey, readCodevalancheProjectsResponseError, type ProjectsErrorMessageKey } from "../../../lib/projects/codevalancheProjectsErrors.ts"
 import { CodevalancheStudioMemoryMove } from "./CodevalancheStudioMemoryMove.tsx"
 import { CodevalancheStudioMemorySeen } from "./CodevalancheStudioMemorySeen.tsx"
 import { CodevalancheStudioSendMemory } from "./CodevalancheStudioSendMemory.tsx"
@@ -30,7 +30,6 @@ import { useCodevalancheStudioComposerEditorLayout } from "./useCodevalancheStud
 import { useCodevalancheAppearance } from "@/lib/ui/codevalancheAppearanceRuntime.ts"
 import { codevalancheDensityScale } from "@/lib/ui/codevalanche-appearance-density.ts"
 
-type MemoryView = ProjectsMemorySnapshot
 type MemoryPromptDraft = { text: string; uncertain: boolean }
 const noSessionSubscription = () => () => {}
 
@@ -62,7 +61,16 @@ export function CodevalancheProjectMemoryInstructions(input: {
 }
 
 export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; conversationId: string; enabled: boolean; onAuthorizationFailure(): void }) {
-  const memory = useCodevalancheStudioProjectsView<MemoryView>({ ...input, view: "memory", query: { conversationId: input.conversationId } })
+  const session = useSyncExternalStore(input.enabled ? subscribeToCodevalancheSession : noSessionSubscription, getCodevalancheSessionSnapshot, getCodevalancheSessionServerSnapshot).session
+  const scopeKey = JSON.stringify([session?.tenantId ?? null, session?.userId ?? null, input.workspaceId, input.conversationId])
+  return <ScopedProjectsMemory key={scopeKey} {...input} session={session} scopeKey={scopeKey} />
+}
+
+function ScopedProjectsMemory(input: {
+  workspaceId: string; conversationId: string; enabled: boolean; onAuthorizationFailure(): void
+  session: ReturnType<typeof getCodevalancheSessionSnapshot>["session"]; scopeKey: string
+}) {
+  const memory = useCodevalancheStudioProjectsView({ ...input, view: "memory", query: { conversationId: input.conversationId } })
   const [instructions, setInstructions] = useState(""), last = useRef("")
   const [file, setFile] = useState<ProjectsMemoryFile | null>(null), [name, setName] = useState(""), [content, setContent] = useState("")
   const [operation, setOperation] = useState<{ phase: "idle" | "pending" } | { phase: "failed"; key: ProjectsErrorMessageKey }>({ phase: "idle" })
@@ -80,8 +88,7 @@ export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; c
   const promptDrafts = useRef(new Map<string, MemoryPromptDraft>())
   const promptRequest = useRef(0), promptInFlight = useRef(false), selectedFile = useRef("")
   const request = useRef(0)
-  const session = useSyncExternalStore(input.enabled ? subscribeToCodevalancheSession : noSessionSubscription, getCodevalancheSessionSnapshot, getCodevalancheSessionServerSnapshot).session
-  const scopeKey = JSON.stringify([session?.tenantId ?? null, session?.userId ?? null, input.workspaceId, input.conversationId])
+  const { session, scopeKey } = input
   const currentScope = useRef(scopeKey)
   currentScope.current = scopeKey
   // Reads refresh the saved baseline; typing owns the selected file's draft.
@@ -98,7 +105,10 @@ export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; c
       const key = promptStorageKey(fileName)
       if (!key) return
       if (value) window.sessionStorage.setItem(key, JSON.stringify(value)); else window.sessionStorage.removeItem(key)
-    } catch { /* The live draft remains available if storage is unavailable. */ }
+    } catch (error) {
+      // The live draft stays in this window.
+      globalThis.console?.warn("Codevalanche memory draft was not stored", error)
+    }
   }
   const recallPrompt = (fileName: string): MemoryPromptDraft | null => {
     const current = promptDrafts.current.get(fileName)
@@ -112,7 +122,10 @@ export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; c
         promptDrafts.current.set(fileName, draft)
         return draft
       }
-    } catch { /* A failed read never prevents opening a file. */ }
+    } catch (error) {
+      // The file still opens, without the stored draft.
+      globalThis.console?.warn("Codevalanche memory draft was not read", error)
+    }
     return null
   }
   useEffect(() => { const text = memory.data?.instructions.text ?? "", previous = last.current; last.current = text; setInstructions(value => value === previous ? text : value) }, [memory.data?.instructions.text])
@@ -147,7 +160,7 @@ export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; c
     setOperation({ phase: "pending" })
     const current = () => ticket === request.current && currentScope.current === scopeKey
     try {
-      const next = entry ? await fetchCodevalancheStudioProjectsView<ProjectsMemoryFile | null>(input.workspaceId, "memory_file", { name: entry.name, conversationId: input.conversationId }) : null
+      const next = entry ? await fetchCodevalancheStudioProjectsView(input.workspaceId, "memory_file", { name: entry.name, conversationId: input.conversationId }) : null
       if (!current()) return
       setFile(next); setName(next?.name ?? newName)
       if (!draft.current.dirty) setContent(next?.content ?? "")
@@ -211,7 +224,10 @@ export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; c
         if (!saved || typeof saved !== "object" || !("text" in saved) || saved.text !== text) return
         if (uncertain) window.sessionStorage.setItem(storageKey, JSON.stringify({ text, uncertain: true }))
         else window.sessionStorage.removeItem(storageKey)
-      } catch { /* Keep any unconfirmed draft rather than guessing. */ }
+      } catch (error) {
+        // An unconfirmed draft is kept rather than guessed at.
+        globalThis.console?.warn("Codevalanche memory draft was not settled", error)
+      }
     }
     try {
       const outcome = await response
@@ -259,8 +275,9 @@ export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; c
         {!pending && validName && new TextEncoder().encode(content).byteLength <= data.limits.fileBytes && content !== file?.content ? <Button type="button" onClick={() => {
           const saved = content, revision = draft.current.revision
           void mutate({ action: "memory_file", name, content: saved, expectedVersion: file?.version ?? "absent" }, async current => {
-            const next = await fetchCodevalancheStudioProjectsView<ProjectsMemoryFile>(input.workspaceId, "memory_file", { name, conversationId: input.conversationId })
+            const next = await fetchCodevalancheStudioProjectsView(input.workspaceId, "memory_file", { name, conversationId: input.conversationId })
             if (!current()) return
+            if (!next) throw readCodevalancheProjectsResponseError(null, "projects_settings_unavailable")
             setFile(next); selectedFile.current = next.name
             if (draft.current.revision === revision) { draft.current = { name: next.name, dirty: false, revision }; setContent(next.content); setEditing(false); setBackBlocked(false) }
           })

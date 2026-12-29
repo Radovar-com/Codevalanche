@@ -1045,6 +1045,7 @@ fn the_late_capability_admits_the_proxy_origin_and_nothing_else() {
         "pick_workspace_folder",
         "app_icon_get",
         "computer_use_status",
+        "real_browser_control",
         "menu_keymap_get",
         // The renderer's door into the boot timeline. It carries no secret and
         // no side effect outside `main.log`, which is exactly why it needs the
@@ -1052,6 +1053,14 @@ fn the_late_capability_admits_the_proxy_origin_and_nothing_else() {
         // document, or from a user-browser tab, would be a boot that nobody
         // booted.
         "boot_report_milestone",
+        "mix_post",
+        "mix_post_cancel",
+        "mix_projects",
+        "mix_export_open",
+        "mix_export_append",
+        "mix_export_run",
+        "mix_export_read",
+        "mix_export_close",
         "window_minimize",
     ];
     for command in probes {

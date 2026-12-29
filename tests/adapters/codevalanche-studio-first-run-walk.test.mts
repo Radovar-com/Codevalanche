@@ -80,7 +80,7 @@ import {
   readCodevalancheOnboardingProvidersEvidence,
 } from "../../lib/desktop/onboarding/codevalancheOnboardingSources.ts"
 import { countCodevalancheOnboardingInstallWorkspaces } from "../../lib/desktop/onboarding/codevalancheOnboardingWorkspaces.ts"
-import { CODEVALANCHE_STUDIO_LOCALE_KEYS } from "../../lib/localization/codevalancheStudioLocaleKeys.ts"
+import { CODEVALANCHE_ENGLISH_TEXTS, isCodevalancheStudioTextKey } from "../../lib/localization/codevalancheEnglishTexts.ts"
 import { createCodevalancheTranslator } from "../../lib/localization/codevalancheLocaleMessages.ts"
 
 import {
@@ -93,7 +93,7 @@ import {
 const NOW = "2026-09-25T03:00:00.000Z"
 const EN = createCodevalancheTranslator("en")
 const en = (key: string, values?: Record<string, string | number>) => EN.t(key as never, values)
-const KEYS = new Set<string>(CODEVALANCHE_STUDIO_LOCALE_KEYS)
+const KEYS = new Set<string>(Object.keys(CODEVALANCHE_ENGLISH_TEXTS).filter(isCodevalancheStudioTextKey))
 
 // ---------------------------------------------------------------------------
 // Fixtures: the runtime inventory the walk and the start screen both read
@@ -314,11 +314,11 @@ test("R3-2: exact connection failures are visible safe words and only qualified 
 
 test("R3-3: the walk offers only keys a program here can run, OpenAI first, and remembers no retired choice", () => {
   const offered = CODEVALANCHE_ONBOARDING_API_KEY_PROVIDERS.map((provider) => provider.providerId)
-  assert.equal(offered.includes("openrouter"), false, "OpenRouter has no model catalogue")
+  assert.equal(offered.includes("openrouter"), true, "one OpenRouter key runs through the bundled Codex")
   assert.equal(offered.includes("groq"), false, "Groq (speech) is not a chat provider")
   assert.equal(offered[0], "openai")
   assert.equal(CODEVALANCHE_ONBOARDING_DEFAULT_API_KEY_PROVIDER_ID, "openai")
-  assert.deepEqual(offered.slice(0, 3), ["openai", "grok", "meta"], "the keys the bundled Codex runs come first")
+  assert.deepEqual(offered.slice(0, 4), ["openai", "openrouter", "grok", "meta"], "the keys the bundled Codex runs come first")
   assert.equal(normalizeCodevalancheOnboardingApiKeyProviderId("groq"), "openai")
   assert.equal(normalizeCodevalancheOnboardingApiKeyProviderId("anthropic"), "anthropic")
 
@@ -327,7 +327,7 @@ test("R3-3: the walk offers only keys a program here can run, OpenAI first, and 
   assert.equal(resolveCodevalancheOnboardingApiKeyRunner("moonshot")?.harnessId, "claude-code")
   assert.deepEqual(resolveCodevalancheOnboardingApiKeyRunner("gemini"), { harnessId: "gemini-cli", label: "Gemini CLI", installCliId: null, bundled: false })
   assert.equal(resolveCodevalancheOnboardingApiKeyRunner("openai")?.bundled, true)
-  assert.equal(resolveCodevalancheOnboardingApiKeyRunner("openrouter"), null)
+  assert.equal(resolveCodevalancheOnboardingApiKeyRunner("openrouter")?.bundled, true)
 })
 
 test("R3-3: an Anthropic key on a PC without Claude Code is not a tick — it names the program and offers it", () => {
@@ -358,7 +358,7 @@ test("R3-3: an Anthropic key on a PC without Claude Code is not a tick — it na
   assert.equal(verdict.state, "failed")
   assert.equal(en(verdict.headlineKey, verdict.values), "Anthropic accepted the key, but Claude Code isn't on this computer to run it")
   assert.equal(
-    resolveCodevalancheOnboardingVerification({ pathId: "api_key", observedAt: NOW, apiKeyProviderId: "openrouter", providerStatus: { providers: [{ providerId: "openrouter", status: "ready" }] } }).state,
+    resolveCodevalancheOnboardingVerification({ pathId: "api_key", observedAt: NOW, apiKeyProviderId: "groq", providerStatus: { providers: [{ providerId: "groq", status: "ready" }] } }).state,
     "failed",
   )
 })
@@ -484,6 +484,20 @@ test("first run: Auto alone is not a runnable model, and a fallback answer is an
 // ---------------------------------------------------------------------------
 // R3-6 · the ChatGPT sign-in page, and plain Settings copy
 // ---------------------------------------------------------------------------
+
+test("the walk downloads the starter this computer was offered, not always the large one", async () => {
+  const actions = loadLocalModule(path.join(REPO_ROOT, "app/studio/_components/onboarding/codevalancheOnboardingActions.ts")) as {
+    startCodevalancheOnboardingLocalModelInstall: (fetchImpl: typeof fetch, options: { engineAvailable?: boolean; modelId?: string }) => Promise<{ ok: boolean }>
+  }
+  const pulled: unknown[] = []
+  const fetchImpl = (async (_url: unknown, init: RequestInit) => {
+    pulled.push(JSON.parse(String(init.body)).modelId)
+    return { ok: true, status: 200, json: async () => ({ ok: true }) }
+  }) as unknown as typeof fetch
+  await actions.startCodevalancheOnboardingLocalModelInstall(fetchImpl, { engineAvailable: true, modelId: "creator-local:qwen3.5:9b" })
+  await actions.startCodevalancheOnboardingLocalModelInstall(fetchImpl, { engineAvailable: true })
+  assert.deepEqual(pulled, ["creator-local:qwen3.5:9b", "creator-local:qwen3.8:27b"])
+})
 
 test("R3-6: the walk opens the ChatGPT sign-in page Codex returns, and only that page", async () => {
   const actions = loadLocalModule(path.join(REPO_ROOT, "app/studio/_components/onboarding/codevalancheOnboardingActions.ts")) as {

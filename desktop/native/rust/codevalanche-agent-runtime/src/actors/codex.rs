@@ -22,15 +22,16 @@ mod permissions;
 mod scrub;
 mod single_answer;
 mod withdraw;
-use closing::{failure_diagnostic, file_turn_failure, FailurePhase};
+use closing::{failure_diagnostic, file_turn_failure, startup_failure_evidence, FailurePhase};
 use interrupts::InterruptReplies;
 use open_turn::{OpenTurn, TurnEnd};
 use scrub::scrub_known;
-use withdraw::{answer_steer, read_to_the_end, UnreadSteers};
+use withdraw::{answer_steer, answer_steers, read_to_the_end, settle, UnreadSteers};
 use permissions::{catalog_cursor, observed_permission_report};
 pub use permissions::restated_approval;
 mod default_model;
 pub(crate) mod instructions;
+pub mod late_reactions;
 mod turn_name;
 use turn_name::requested_turn;
 
@@ -56,6 +57,8 @@ pub struct CodexStartup {
     /// The turn names no model ("Automatic") and continues a thread, which
     /// would keep its last one: Codex's own default is named (`default_model`).
     pub follow_default_model: bool,
+    /// The run's side of `late_reactions`, for a thread older than the tool.
+    pub reactions: Option<super::mcp::McpOwner>,
 }
 /// What replaces a missing resumed thread: its `thread/start` parameters and
 /// the first turn, which now carries the handoff context.
@@ -177,6 +180,10 @@ pub fn spawn(resources: ActorResources, config: CodexRun, capacity: usize) -> Ru
             let mut adoption = None::<Adoption>;
             let mut retained_resources = Vec::<ActorResources>::new();
             let mut retained_plugins = Vec::new();
+            // The reaction server this CLI's thread was opened with, and the
+            // one of the turn it works for now.
+            let opened_reactions = config.startup.reactions.take();
+            let mut turn_reactions = None;
             let mut interrupts = InterruptReplies::default();
             let mut helpers = helpers::Helpers::default();
             let mut settings = instructions::ThreadSettings::default();
@@ -221,13 +228,15 @@ pub fn spawn(resources: ActorResources, config: CodexRun, capacity: usize) -> Ru
                 }
                 let mut stop_consumed = completed.stopped_clean;
                 let mut open_turn = completed.open_turn;
+                // Said before it counts as kept: the next message must not go to a CLI that is gone.
+                if session.child_exit_code().is_some() { inbox.set_cli_ended(); }
                 inbox.set_retained(true);
                 if let Err(error) = resources.sink.commit(json!({"kind":"actor_parked","sessionId":current_thread,"taskCount":0,"answer":completed.answer,"answerComplete":!completed.stopped_clean,"result":{"liveTasks":[]}})) {
                     break Err(error.code);
                 }
                 let next=(||->Result<Option<(Box<CodexHandoff>,mpsc::SyncSender<ControlReply>)>,String>{
                     let mut idle = super::idle_check::IdleCheck::default();
-                    let mut ending = false;
+                    let mut ending = turn_name::Ending::default();
                     loop {
                         interrupts.observe(&mut session);
                         if inbox.retire_requested() { break; }
@@ -235,7 +244,7 @@ pub fn spawn(resources: ActorResources, config: CodexRun, capacity: usize) -> Ru
                         inbox.set_stop_open(open_turn.is_open(exited) || !exited && helpers.is_open());
                         if open_turn.is_ignored() || !exited && helpers.is_ignored() { break; }
                         if inbox.end_cli_requested() {
-                            if !std::mem::replace(&mut ending, true) && !session.end_app_server().unwrap_or(false) { break; }
+                            if !ending.goes(&mut session) { break; }
                             // Nothing the agent started is left: the Job closes too.
                             if session.child_exit_code().is_some() && !inbox.cli_ended()
                                 && !super::owned_idle::leaves_running(|began, wait| session.turn_processes(began, wait)) { break; }
@@ -309,6 +318,7 @@ pub fn spawn(resources: ActorResources, config: CodexRun, capacity: usize) -> Ru
                         retained_resources.push(old_resources);
                         journal = next_journal;
                         config = next_config;
+                        super::mcp::McpOwner::hand_over(opened_reactions.as_ref(), &mut turn_reactions, config.startup.reactions.take());
                         thread = Some(current_thread);
                         adoption = Some((authority, reply));
                         inbox.adopted();
@@ -321,6 +331,7 @@ pub fn spawn(resources: ActorResources, config: CodexRun, capacity: usize) -> Ru
             closure = session.closure_confirmed();
             let outcome = outcome.and(disposed);
             drop(retained_plugins);
+            drop((opened_reactions, turn_reactions));
             drop(retained_resources);
             outcome
         })();
@@ -384,26 +395,6 @@ fn startup_deadline() -> Duration {
         return Duration::from_millis(ms);
     }
     Duration::from_secs(15)
-}
-/// Protocol metadata only; never the vendor's raw response, account
-/// information, prompt or environment.
-fn startup_failure_evidence(resources: &ActorResources, error: &codevalanche_codex_adapter::AdapterError) {
-    let bounded = |value: Option<&str>| value.map(|v| v.chars().take(96).collect::<String>());
-    let details = json!({
-        "code": error.code.chars().take(96).collect::<String>(),
-        "requestMethod": bounded(error.request_method.as_deref()),
-        "startupPhase": bounded(error.startup_phase.as_deref()),
-        "protocolErrorCode": error.protocol_error_code,
-        "requestErrorKind": bounded(error.request_error_kind.as_deref()),
-    });
-    resources.model.trace("native.startup_failed", details.clone());
-    let mut diagnostic = details;
-    diagnostic["format"] = json!("codevalanche.codex_startup_failure.v1");
-    // The official route has no model trace engine. The run sink
-    // binds this safe metadata to its current tool identity.
-    let _ = resources.sink.commit(json!({"kind":"evidence","entry":{
-        "kind":"diagnostic", "content":diagnostic.to_string()
-    }}));
 }
 /// `initialize` and `initialized`, with the startup deadline. Everything else
 /// the CLI writes meanwhile stays queued for the turn.
@@ -593,6 +584,7 @@ fn drive_turn(
         let mut fork_refused: Option<&str> = None;
         let mut terminal = false;
         let mut attachment_outcome_emitted = false;
+        let mut input_turn = String::new(); // the one the person's own message and files went to
         let mut checks = super::idle_check::IdleCheck::default();
         loop {
             if inbox.stop_requested() || inbox.retire_requested() {
@@ -612,16 +604,10 @@ fn drive_turn(
                                 // The run may already be recorded as stopped.
                                 let _ = resources.sink.turn_input_accepted(&[&thread, &turn]);
                             }
-                            inbox.set_identity(NativeIdentity::Codex {
-                                thread_id: thread.clone(),
-                                turn_id: turn.clone(),
-                            });
+                            inbox.set_identity(NativeIdentity::Codex { thread_id: thread.clone(), turn_id: turn.clone() });
                         }
                         Ok(None) => {}
-                        // A turn nobody can interrupt must not go on unseen:
-                        // the app-server ends (what the agent started stays)
-                        // and the next message resumes the thread in a fresh one.
-                        Err(()) => unstoppable = !session.end_app_server().unwrap_or(false),
+                        Err(()) => unstoppable = !turn_name::end_app_server(session, &mut early, || inbox.retire_requested()),
                     }
                 }
                 if !thread.is_empty() && !turn.is_empty() {
@@ -758,6 +744,7 @@ fn drive_turn(
                             params.as_object_mut().unwrap().remove("lastTurnId");
                             params.as_object_mut().unwrap().remove("excludeTurns");
                             params["ephemeral"] = json!(false);
+                            late_reactions::remove(&mut params);
                             if !config.startup.fork_fallback_tools.is_empty() {
                                 params["dynamicTools"] = json!(config.startup.fork_fallback_tools);
                             }
@@ -876,10 +863,7 @@ fn drive_turn(
                                 .sink
                                 .fork_point(fork_refused)
                                 .map_err(|e| e.code)?;
-                            inbox.set_identity(NativeIdentity::Codex {
-                                thread_id: thread.clone(),
-                                turn_id: turn.clone(),
-                            });
+                            inbox.set_identity(NativeIdentity::Codex { thread_id: thread.clone(), turn_id: turn.clone() });
                         }
                         "turn/start" => {
                             let continued = continuation_stage == Some(stage);
@@ -897,11 +881,11 @@ fn drive_turn(
                                 })?
                                 .into();
                             if continued {
-                                resources.model.trace(
-                                    "local_continuation.started",
-                                    json!({"evidence": "unfinished_native_plan"}),
-                                );
+                                if local.is_some() {
+                                    resources.model.trace("local_continuation.started", json!({"evidence": "unfinished_native_plan"}));
+                                }
                             } else {
+                                input_turn = turn.clone();
                                 resources.sink.turn_input_accepted(&[&thread, &turn]).map_err(|e| e.code)?;
                             }
                             inbox.set_identity(NativeIdentity::Codex {
@@ -950,7 +934,7 @@ fn drive_turn(
                         failure_phase = FailurePhase::SendRequest;
                         let id=session.send_request("turn/steer",json!({"threadId":thread,"expectedTurnId":turn,"input":[{"type":"text","text":text,"text_elements":[]}],"clientUserMessageId":client_message_id})).map_err(|e|e.code)?;
                         steering_sent = true;
-                        unread.sent(client_message_id.as_deref().unwrap_or_default(), &text);
+                        unread.sent(client_message_id.as_deref().unwrap_or_default(), &text, &turn);
                         steering.insert(
                             id,
                             PendingSteer {
@@ -1035,23 +1019,8 @@ fn drive_turn(
                     let _ = reply.try_send(verdict);
                 }
             }
-            let ids: Vec<_> = steering.keys().copied().collect();
-            for id in ids {
-                if let Some(response) = session.take_response(id) {
-                    if let Some(pending) = steering.remove(&id) {
-                        // The native reply already answered the delivery. Keep
-                        // its evidence in the ordered durable queue without
-                        // holding every later input behind old streamed output.
-                        // Result publication still waits for this queue to drain.
-                        journal.queue(answer_steer(id, pending, response, &mut unread)).map_err(|e|e.code)?;
-                    }
-                } else if let Some(pending) = steering.get_mut(&id) {
-                    if Instant::now() >= pending.deadline {
-                        if let Some(reply) = pending.reply.take() {
-                            let _ = reply.try_send(ControlReply::Indeterminate);
-                        }
-                    }
-                }
+            for answer in answer_steers(session, &mut steering, &mut unread) {
+                journal.queue(answer).map_err(|e| e.code)?;
             }
             failure_phase = FailurePhase::Event;
             let asked = codevalanche_agent_process::turn_processes::clock();
@@ -1065,7 +1034,7 @@ fn drive_turn(
                     let params = &event["params"];
                     commands.observe(method, params, &thread);
                     helpers.observe(session, &event, &thread);
-                    unread.observe(method, params);
+                    unread.observe(method, params, &thread);
                     if method == "account/rateLimits/updated" {
                         quota_windows = Some(params.clone());
                     }
@@ -1311,10 +1280,9 @@ fn drive_turn(
                         // L5h (`continueLocalTurn`): a local turn that ended with its
                         // native plan unfinished is asked to carry on.
                         let mut continuing = false;
+                        let ending = || inbox.stop_requested() || inbox.retire_requested();
+                        let blocked = ending() || !server_requests.is_empty();
                         if let Some(l) = local.as_mut() {
-                            let blocked = inbox.stop_requested()
-                                || inbox.retire_requested()
-                                || !server_requests.is_empty();
                             match l.continue_turn(&event["params"]["turn"], &turn, blocked) {
                                 Continue::Start => {
                                     resources
@@ -1331,6 +1299,18 @@ fn drive_turn(
                                     return Err("codex_cli_local_plan_stalled".into())
                                 }
                                 Continue::No => {}
+                            }
+                        }
+                        // A message this turn left without an answer gets one more.
+                        if !continuing && !blocked && config.operation == CodexOperation::Turn {
+                            settle(session, &steering, ending);
+                            for answer in answer_steers(session, &mut steering, &mut unread) {
+                                journal.queue(answer).map_err(|e| e.code)?;
+                            }
+                            if let Some(next) = unread.reply_turn(&turn_template).filter(|_| !ending()) {
+                                stages.push(("turn/start", next));
+                                continuation_stage = Some(stages.len() - 1);
+                                continuing = true;
                             }
                         }
                         if !continuing {
@@ -1356,6 +1336,14 @@ fn drive_turn(
                         failure_phase = FailurePhase::Authority;
                         return Err(error.code);
                     }
+                    if event["method"] == "item/tool/call"
+                        && event["params"]["tool"] == crate::runtime::secret_once::REQUEST_HTTPS_ONCE
+                        && !crate::runtime::secret_once::primary_call(&event["params"], &thread, &turn)
+                    {
+                        session.respond(event["id"].clone(), json!({"success":false,"contentItems":[]}), None)
+                            .map_err(|e| e.code)?;
+                        continue;
+                    }
                     resources.sink.commit(event.clone()).map_err(|e| e.code)?;
                     server_requests.insert(event["id"].to_string(), event);
                 }
@@ -1366,6 +1354,9 @@ fn drive_turn(
             projector.advance(started.elapsed().as_millis() as u64);
             for event in projector.take_events() {
                 journal.queue(event).map_err(|e| e.code)?;
+            }
+            for pickup in unread.pickups() {
+                journal.queue(pickup).map_err(|e| e.code)?;
             }
             for mut control in projector.take_controls() {
                 // Controls carry raw native params; acquired secrets never cross.
@@ -1386,7 +1377,7 @@ fn drive_turn(
             if terminal && !attachment_outcome_emitted {
                 if let Some(material) = &resources.accepted_material {
                     material
-                        .codex_completed(resources.sink.as_ref(), &turn)
+                        .codex_completed(resources.sink.as_ref(), &input_turn)
                         .map_err(|e| e.code)?;
                 }
                 attachment_outcome_emitted = true;
@@ -1446,7 +1437,7 @@ fn drive_turn(
         if event["kind"] == "notification" {
             let method = event["method"].as_str().unwrap_or("");
             commands.observe(method, &event["params"], &thread);
-            unread.observe(method, &event["params"]);
+            unread.observe(method, &event["params"], &thread);
             if method.starts_with("item/") && event["params"]["item"]["type"] != "userMessage" {
                 model_work_observed = true;
             }
@@ -1475,6 +1466,9 @@ fn drive_turn(
                 }
             }
         }
+    }
+    for pickup in unread.pickups() {
+        resources.sink.commit(pickup).map_err(|e| e.code)?;
     }
     if inbox.stop_requested() {
         // Codex drops these with the turn: the run owner puts them back in sight.

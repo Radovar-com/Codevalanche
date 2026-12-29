@@ -53,10 +53,8 @@ test("CLI setup state and local fallback markers have distinct contracts", () =>
 
 test("studio addresses, application invalidations and native approval scopes have distinct owners", () => {
   const files = [
-    "lib/codevalanche/workspace/studioAgentLoopApprovalStore.ts",
-    "lib/codevalanche/workspace/studioAgentLoopApprovalStoreTypes.ts",
-    "lib/desktop/codevalancheDesktopComputerUseRuntime.ts",
-    "lib/desktop/codevalancheDesktopNativeApprovalBridge.ts",
+    "lib/agent/codevalancheAgentProtocolClient.ts",
+    "lib/generated/contracts/agent-actions/index.ts",
   ]
   assert.deepEqual(copies(files).filter(message => message.includes("ApprovalScope")), [])
 })
@@ -86,7 +84,6 @@ test("types only their own module uses are not exported", () => {
 test("desktop delivery policies reuse the engine declarations", () => {
   const files = [
     "desktop/native/rust/codevalanche-automation-delivery/src/contract.rs",
-    "lib/desktop/codevalancheDesktopAutomationStore.ts",
     "lib/desktop/codevalancheDesktopAutomationTypes.ts",
   ]
   assert.deepEqual(copies(files).filter(message => /MisfirePolicy|RetryStrategy|SchedulePreset/u.test(message)), [])

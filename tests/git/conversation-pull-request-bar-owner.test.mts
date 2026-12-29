@@ -1,3 +1,7 @@
+import { gitReadMethod, gitViews, readBranchPr, readBranchPrDetail, readPrCommit, readPrCreated, readPrMerge, readPrTemplateReply } from "../../lib/generated/contracts/workspace-routes/git-reads.ts"
+import { readGitConversation, readGitReviewBranches } from "../../lib/codevalanche/workspace/git/readGitActivity.ts"
+import { readEffectiveGitSettings } from "../../lib/codevalanche/workspace/git/readGitPreferences.ts"
+import { readGitPaths, readGitReview, readGitStage } from "../../lib/codevalanche/workspace/git/readGitStatus.ts"
 import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
@@ -7,7 +11,8 @@ import {
 import {
   buildCodevalancheStudioPullRequestMergeRequest, readCodevalancheStudioPullRequestMergeRefusal, resolveCodevalancheStudioPullRequestMergeMethod,
 } from "../../app/studio/_components/codevalancheStudioPullRequestActionsModel.ts"
-import { deferred, find, HookFixture, nodes, settle } from "../_helpers/codevalancheSettingsOwnershipHarness.mts"
+import { setImmediate as settle } from "node:timers/promises"
+import { deferred, find, HookFixture, nodes } from "../_helpers/codevalancheSettingsOwnershipHarness.mts"
 
 const byId = (tree: unknown, id: string) => find(tree, node => node.props["data-testid"] === id)
 const hasId = (tree: unknown, id: string) => nodes(tree).some(node => node.props["data-testid"] === id)
@@ -37,6 +42,8 @@ function mount(answer: (url: string) => unknown) {
       useOptionalCodevalancheStudioActivitySnapshot: () => shared,
       COMMIT_AND_PR_REFUSAL_LOCALE_KEYS, COMMIT_AND_PR_STEP_LOCALE_KEYS, projectConversationPullRequestBar,
       buildCodevalancheStudioPullRequestMergeRequest, readCodevalancheStudioPullRequestMergeRefusal, resolveCodevalancheStudioPullRequestMergeMethod,
+      gitReadMethod, gitViews, readGitConversation, readGitReviewBranches, readEffectiveGitSettings, readGitPaths, readGitReview, readGitStage,
+      readPrCommit, readPrCreated, readPrMerge, readBranchPr, readBranchPrDetail, readPrTemplateReply,
       showToast() {}, requestCodevalancheStudioChangedFileCountRead() {},
       requestCodevalancheRoute(url: string, init: { body: string }) { merges.push(url); bodies.push(JSON.parse(init.body)); return merge.promise.then(body => ({ ok: true, json: async () => body })) },
       async requestCodevalancheWorkspace(_workspaceId: string, url: string) {
@@ -119,4 +126,23 @@ test("two conversations in the same project folder keep the open pull request on
   f.openSame("conversation-b")
   await settle()
   assert.equal(hasId(f.render(), "conversation-pr-merge"), true)
+})
+
+test("merge rereads the branch pull request and refuses a different commit", async () => {
+  let moved = false
+  let details = 0
+  const f = mount(url => {
+    if (url.includes("headRefName=agent-a")) return { ok: true, pullRequests: [{ number: 11 }] }
+    const result = detail(11, "agent-a")
+    if (moved) result.pullRequest.headSha = "2".repeat(40)
+    details++
+    return result
+  })
+  f.render()
+  await settle()
+  moved = true
+  byId(f.render(), "conversation-pr-merge").props.onClick()
+  await settle()
+  assert.equal(details, 2)
+  assert.deepEqual(f.merges, [])
 })

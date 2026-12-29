@@ -2,6 +2,9 @@ use super::*;
 use serde_json::Value;
 use std::path::Path;
 
+#[path = "frozen_preview_tools_tests.rs"]
+mod frozen_answers;
+
 #[path = "agents_tools_preview_selection_tests.rs"]
 mod selection;
 

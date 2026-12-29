@@ -402,3 +402,52 @@ fn a_kept_acp_turn_ends_its_cli_after_the_answer_and_at_stop() {
         assert!(finish(&actor).closure_confirmed, "{mode}");
     }
 }
+
+#[path = "../../../../../tests/support/frozen.rs"]
+mod frozen;
+/// Whole Gemini turns, as the removed TypeScript provider ran them: what was shown, kept and answered.
+#[test]
+fn a_gemini_turn_ends_as_recorded() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../tests/fixtures/fn3-agent-runtime/gemini-provider-node.json")).unwrap();
+    // The answer may arrive in more pieces today (its last letters wait for the key mask), so its words are joined.
+    let shown = |events: &[Value]| {
+        let (mut words, mut lines, mut kept, mut said) = (String::new(), vec![], vec![], String::new());
+        for event in events {
+            match event["kind"].as_str() {
+                Some("stdout") => for line in event["text"].as_str().unwrap().lines() {
+                    let mut frame: Value = serde_json::from_str(line).unwrap();
+                    // The scripted program ends a failed turn without the recorded one's words about why.
+                    frame.as_object_mut().unwrap().remove("error");
+                    if frame["format"] == "codevalanche.assistant_delta.v1" {
+                        words += frame["text"].as_str().unwrap();
+                    } else if frame["type"] != "message" {
+                        lines.push(frame);
+                    }
+                },
+                Some("stderr") => said += event["text"].as_str().unwrap(),
+                Some("evidence") => kept.push(serde_json::from_str::<Value>(event["entry"]["content"].as_str().unwrap()).unwrap()),
+                _ => {}
+            }
+        }
+        json!({"words": words, "lines": lines, "evidence": kept, "stderr": said})
+    };
+    let mut out = frozen::Frozen::default();
+    for case in fixture["cases"].as_array().unwrap() {
+        let (mode, resume) = (case["mode"].as_str().unwrap(), case["resume"] == true);
+        let (_tmp, sink, actor) = start(mode, resume);
+        let done = finish(&actor);
+        let results = sink.1.lock().unwrap();
+        let last = results.last();
+        let output = &case["result"]["output"];
+        let recorded = json!([shown(case["events"].as_array().unwrap()), case["result"]["error"]["code"],
+            if case["result"]["ok"] == true { json!([output["assistantMessage"].as_str().unwrap_or_default(), output["gemini"]["usage"], output["providerSession"]["sessionId"]]) } else { Value::Null }]);
+        let native = json!([shown(&sink.0.lock().unwrap()), done.failure,
+            if done.failure.is_none() { last.map(|r| json!([r.answer, r.usage, match &r.identity { Some(NativeIdentity::Gemini { session_id }) => json!(session_id), _ => Value::Null }])) } else { None }]);
+        if mode == "mismatch" {
+            assert_eq!(native[0]["words"], "", "another session's words are never shown");
+        }
+        out.row(mode, &recorded, &native);
+    }
+    out.same_except(&[("mismatch", "the refused turn ends without its summary of the person's CLI")]);
+}

@@ -98,9 +98,9 @@ for (const end of ["deadline", "dialog close"] as const) {
 
 test("the gate asks only while What's new is open and renders the text through the same dialog", () => {
   const gate = readFileSync(path.join(ROOT, "app/studio/settings/_components/CodevalancheDesktopWhatsNewGate.tsx"), "utf8")
-  assert.match(gate, /const onlineVersion = visibleRelease\?\.kind === "card"\s*\? \(notesOpen \? visibleRelease\.notes\.version : null\)/u)
+  assert.match(gate, /const onlineVersion = !notesOpen \|\| !visibleRelease \? null/u)
   assert.equal(gate.match(/fetchCodevalancheDesktopWhatsNewOnline\(/gu)?.length, 1)
-  assert.match(gate, /selectCodevalancheDesktopWhatsNewCopy\(online \?\? visibleRelease\.notes/u)
+  assert.match(gate, /const notes = online \?\? \(visibleRelease\.kind === "card" \? visibleRelease\.notes : null\)/u)
   assert.doesNotMatch(gate, /dangerouslySetInnerHTML/u)
   const card = readFileSync(path.join(ROOT, "app/studio/settings/_components/CodevalancheDesktopWhatsNewCard.tsx"), "utf8")
   assert.doesNotMatch(card, /dangerouslySetInnerHTML|href=\{[^}]*copy/u)

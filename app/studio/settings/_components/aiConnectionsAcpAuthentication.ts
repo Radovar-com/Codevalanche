@@ -2,6 +2,7 @@ import type { CodevalancheAcpManagementRequest } from "../../../../lib/desktop/c
 import type { AiConnectionsOwnedCompletion } from "./aiConnectionsOperationOwner.ts"
 import { CodevalancheSettingsError } from "./codevalancheSettingsErrors.ts"
 import { createCodevalancheSettingsMessage as message } from "../../../../lib/localization/codevalancheSettingsLocalization.ts"
+import { isRecord } from "../../../../lib/isRecord.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 /** Streams the existing native setup's browser challenge; retains no OAuth token or credential file. */
@@ -34,14 +35,15 @@ export function startAiConnectionsAcpAuthentication(request: Extract<Codevalanch
         while ((boundary = buffered.indexOf("\n")) >= 0) {
           const line = buffered.slice(0, boundary); buffered = buffered.slice(boundary + 1)
           if (++count > 4 || final || !input.isCurrent() || controller.signal.aborted) throw new CodevalancheSettingsError("authentication_frame_invalid")
-          const event = JSON.parse(line)
-          if (event?.type === "authentication_url") {
-            const url = new URL(event.url)
+          const event: unknown = JSON.parse(line)
+          if (!isRecord(event)) throw new CodevalancheSettingsError("authentication_frame_invalid")
+          if (event.type === "authentication_url") {
+            const url = new URL(typeof event.url === "string" ? event.url : "")
             if (url.protocol !== "https:" || url.username || url.password || !["auth.openai.com", "github.com", "auth.kimi.com", "auth.kimi.ai", "accounts.google.com"].includes(url.hostname)) throw new CodevalancheSettingsError("authentication_url_invalid")
             const nativeInstructions = typeof event.instructions === "string" && event.instructions.length <= 8192 ? event.instructions : ""
             instructions = nativeInstructions.includes(url.href) ? nativeInstructions : [nativeInstructions, url.href].filter(Boolean).join("\n")
             if (event.openBrowser !== false) await input.openExternal(url.href)
-          } else if (event?.type === "result") final = event.ok === true && event.connectionId === request.connectionId && event.state === "initialized"
+          } else if (event.type === "result") final = event.ok === true && event.connectionId === request.connectionId && event.state === "initialized"
             ? { state: "completed", connectionId: request.connectionId, catalogContextChanged: true } : failure()
           else throw new CodevalancheSettingsError("authentication_frame_invalid")
         }

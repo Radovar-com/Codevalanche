@@ -5,6 +5,7 @@ import path from 'node:path'
 import test from 'node:test'
 import ts from 'typescript'
 import {chromium,type Page} from '@playwright/test'
+import {addGeneratedContractModules} from '../_helpers/generatedContractModules.mts'
 
 /**
  * SETTING A GOAL, MOUNTED (lane L2-C, 2026-09-22).
@@ -37,7 +38,6 @@ async function mount(t:{after(fn:()=>unknown):void}, conversationId:string):Prom
   control:compile(await fs.readFile(base+'agentChatGoalControl.ts','utf8')),
   hook:compile(await fs.readFile(base+'useAgentChatGoalRegistry.ts','utf8')),
   './agentChatGoals':compile(await fs.readFile(base+'agentChatGoals.ts','utf8')),
-  '../../../../lib/generated/contracts/workspace-routes/index.ts':compile(await fs.readFile('lib/generated/contracts/workspace-routes/index.ts','utf8')),
   '@/lib/client-runtime/codevalancheRouteRequest.ts':compile(await fs.readFile('lib/client-runtime/codevalancheRouteRequest.ts','utf8')),
   './agentChatGoalSnapshots':compile(await fs.readFile(base+'agentChatGoalSnapshots.ts','utf8')),
   './studioConversationChatState':compile(key),
@@ -71,6 +71,7 @@ async function mount(t:{after(fn:()=>unknown):void}, conversationId:string):Prom
     active:registry.activeGoal?{id:registry.activeGoal.id,objective:registry.activeGoal.objective,controlState:registry.activeGoal.controlState,controlRevision:registry.activeGoal.controlRevision}:null,
     errors,toasts,opened,created,pending:registry.goalActionPending,outcomes})};
   `)}
+ await addGeneratedContractModules(modules)
  await page.addScriptTag({content:`(()=>{const factories={${Object.entries(modules).map(([id,s])=>`${JSON.stringify(id)}:function(module,exports,require,process){${s}\n}`).join(',')}};const cache={};const process={env:{NODE_ENV:'development'}};function require(id){if(cache[id])return cache[id].exports;if(!factories[id])throw Error(id);const m={exports:{}};cache[id]=m;factories[id](m,m.exports,require,process);return m.exports}require('entry')})()`})
  await page.waitForSelector('output',{state:'attached'})
  return page
@@ -106,7 +107,9 @@ test('mounted: setting a goal adopts the server snapshot as the active goal, and
  assert.equal(state.requests[2].body?.action,'pause_goal')
  assert.equal(state.requests[2].body?.goalId,'goal_new')
  assert.equal(state.requests[2].body?.expectedControlRevision,1)
- const paused=goal({controlState:'paused',controlRevision:2,updatedAt:'2026-09-22T10:01:00.000Z'})
+ // The engine keeps a receipt of the action, bound to the request's own intent.
+ const receipt={intentId:state.requests[2].body!.intentId,actorId:'user',expectedControlRevision:1,resultControlRevision:2,controlState:"paused",reason:state.requests[2].body!.reason??null,runId:state.requests[2].body!.runId??null}
+ const paused=goal({controlState:'paused',controlRevision:2,controlReceipts:[receipt],updatedAt:'2026-09-22T10:01:00.000Z'})
  await page.evaluate(payload=>globalThis.__goalCreateHarness.respond(2,payload),{ok:true,goals:[paused],activeGoal:paused});await flush(page)
  assert.deepEqual((await read(page)).active,{id:'goal_new',objective:'Ship the sign-up page',controlState:'paused',controlRevision:2})
 })

@@ -29,6 +29,10 @@
  */
 
 import type { CodevalancheDesktopCliCompatibility } from "./codevalancheDesktopCliVersionPolicy.ts"
+import {
+  qualificationReply, qualificationFailure, qualificationStatus, qualificationFailed,
+  type DiscoverySource, type QualificationReport, type ReportedDiscovery,
+} from "../generated/contracts/workspace-routes/provider-displays.ts"
 import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
 
 /**
@@ -310,60 +314,6 @@ function fingerprintDigest(value: string): string {
 }
 
 /**
- * Ordered, explainable discovery sources. The order is the search order, and it
- * is the same order the UI prints, so a user can see what was examined.
- */
-export const CODEVALANCHE_DESKTOP_CLI_DISCOVERY_SOURCES = [
-  /** A path the user (or Codevalanche) configured explicitly. */
-  "configured_path",
-  /** The PATH this Codevalanche process inherited from whatever launched it. */
-  "inherited_path",
-  /** A documented install location for this CLI on this platform. */
-  "official_location",
-  /** PATH read from a login shell, for platforms where the GUI PATH differs. */
-  "login_shell_path",
-  /** npm global bin directory derived from the real node binary on disk. */
-  "npm_global_prefix",
-  /** A runtime bundle Codevalanche executes through another interpreter. */
-  "bundled_runtime",
-  /** The provider's own executable resolver — the product's actual authority. */
-  "runtime_resolver",
-] as const
-
-export type CodevalancheDesktopCliDiscoverySource = typeof CODEVALANCHE_DESKTOP_CLI_DISCOVERY_SOURCES[number]
-
-export type CodevalancheDesktopCliDiscoveryCandidate = {
-  readonly source: CodevalancheDesktopCliDiscoverySource
-  readonly path: string
-  /** Whether this exact path exists as a file right now. */
-  readonly exists: boolean
-  /**
-   * Whether this candidate is even allowed to become the answer. Everything
-   * outside the provider's runtime resolver is `false`: it is recorded so a
-   * PATH problem is diagnosable, and it can never masquerade as the route.
-   */
-  readonly selectable: boolean
-  /** Why the candidate was considered; shown in the discovery trail. */
-  readonly detail: string
-}
-
-export type CodevalancheDesktopCliDiscoveryResult = {
-  readonly cliId: CodevalancheDesktopCliId
-  /** The executable Codevalanche would actually spawn, or null when none qualified. */
-  readonly executablePath: string | null
-  readonly source: CodevalancheDesktopCliDiscoverySource | null
-  /** Every candidate examined, in search order. */
-  readonly trail: readonly CodevalancheDesktopCliDiscoveryCandidate[]
-  /**
-   * Set when the winning path is a Windows shim (.cmd/.bat). Codevalanche will not
-   * hand an unvalidated argument to cmd.exe, so this changes how the version is
-   * probed and is worth surfacing.
-   */
-  readonly isWindowsShim: boolean
-  readonly searchedAt: string
-}
-
-/**
  * The six states the owner asked to see. `installed` is deliberately weaker than
  * `ready`: the binary is present and version-qualified, but no readiness
  * evidence was produced for it.
@@ -469,7 +419,7 @@ export type CodevalancheDesktopCliRemediation = {
   readonly command: string | null
 }
 
-export type CodevalancheDesktopCliQualification = {
+export type CodevalancheDesktopCliQualification = ReportedDiscovery & {
   readonly runtimeSource?: "bundled" | "active-pack"
   readonly runtimeFallbackReason?: "runtime_pack_verification_failed"
   readonly cliId: CodevalancheDesktopCliId
@@ -485,8 +435,6 @@ export type CodevalancheDesktopCliQualification = {
   readonly signInExecutablePath: string | null
   /** Stated when the execution route is not the CLI the row is named after. */
   readonly runtimeRouteNote: string | null
-  readonly discoverySource: CodevalancheDesktopCliDiscoverySource | null
-  readonly discoveryTrail: readonly CodevalancheDesktopCliDiscoveryCandidate[]
   readonly detectedVersion: string | null
   readonly compatibility: CodevalancheDesktopCliCompatibility
   readonly readiness: CodevalancheDesktopCliReadinessEvidence
@@ -499,12 +447,7 @@ export type CodevalancheDesktopCliQualification = {
   readonly updateRoute: CodevalancheDesktopCliUpdateRoute
 }
 
-export type CodevalancheDesktopCliQualificationReport = {
-  readonly schema: "codevalanche.desktop.cli-qualification@2"
-  readonly platform: string
-  readonly checkedAt: string
-  readonly clis: readonly CodevalancheDesktopCliQualification[]
-}
+export type CodevalancheDesktopCliQualificationReport = QualificationReport<CodevalancheDesktopCliQualification>
 
 export const CODEVALANCHE_DESKTOP_CLI_LABELS: Readonly<Record<CodevalancheDesktopCliId, string>> = Object.freeze({
   codex: "Codex CLI",
@@ -571,7 +514,7 @@ export function deriveCodevalancheDesktopCliQualificationState(input: {
 export function deriveCodevalancheDesktopCliRemediation(input: {
   readonly cliId: CodevalancheDesktopCliId
   readonly state: CodevalancheDesktopCliQualificationState
-  readonly discoverySource: CodevalancheDesktopCliDiscoverySource | null
+  readonly discoverySource: DiscoverySource | null
   readonly compatibility: CodevalancheDesktopCliCompatibility
   readonly readiness: CodevalancheDesktopCliReadinessEvidence
   readonly error: string | null
@@ -675,9 +618,16 @@ function buildCodevalancheDesktopCliMissingRemediation(
   }
 }
 
-/** Human label for a discovery source, used by the panel and by tests. */
+/**
+ * Human label for a discovery source, used by the panel and by tests.
+ * Ordered, explainable discovery sources, as the discovery crate declares them:
+ * the order is the search order, and the order the UI prints. Only
+ * `runtime_resolver`, the provider's own executable resolver, is an authority;
+ * everything else is recorded with `selectable: false` so a PATH problem can be
+ * diagnosed and never masquerades as the route.
+ */
 export const CODEVALANCHE_DESKTOP_CLI_DISCOVERY_SOURCE_LABELS: Readonly<
-  Record<CodevalancheDesktopCliDiscoverySource, string>
+  Record<DiscoverySource, string>
 > = Object.freeze({
   configured_path: "Configured path",
   inherited_path: "Inherited PATH",
@@ -738,9 +688,10 @@ export const CODEVALANCHE_DESKTOP_CLI_QUALIFICATION_PATH = codevalancheRoutePath
 export type CodevalancheDesktopCliQualificationFetch = (
   input: string,
   init?: { method?: string; cache?: RequestCache },
-) => Promise<{ ok: boolean; json(): Promise<unknown> }>
+) => Promise<{ ok: boolean; status?: number; json(): Promise<unknown> }>
 
 export type CodevalancheDesktopCliQualificationClientResult = {
+  readonly kind?: "refused" | "unavailable" | "invalid"
   readonly ok: boolean
   readonly report: CodevalancheDesktopCliQualificationReport | null
   readonly error: string | null
@@ -759,13 +710,29 @@ export async function fetchCodevalancheDesktopCliQualification(
       method: options.refresh ? "POST" : "GET",
       cache: "no-store",
     })
-    const body = (await response.json()) as { report?: unknown; error?: unknown }
-    const report = readCodevalancheDesktopCliQualificationReport(body.report)
+    if (!options.refresh) {
+      const body: unknown = await response.json().catch(() => undefined)
+      if (!response.ok) {
+        const refusal = qualificationFailure.safeParse(body).data
+        const kind = response.status === 405 ? "unavailable"
+          : refusal && (response.status === undefined || response.status === qualificationFailed) ? "refused" : "invalid"
+        return { ok: false, report: null, kind, error: refusal?.error ?? "cli_qualification_unavailable" }
+      }
+      const payload = qualificationReply.safeParse(body).data
+      const report = payload && (response.status === undefined || response.status === qualificationStatus)
+        ? readCodevalancheDesktopCliQualificationReport(payload.report) : null
+      if (!report) return { ok: false, report: null, kind: "invalid", error: "cli_qualification_unavailable" }
+      return { ok: true, report, error: null }
+    }
+    // Refresh also accepts older replies without the ok flag.
+    const body: unknown = await response.json()
+    const refreshed = qualificationReply.pick({ report: true }).safeParse(body).data
+    const report = readCodevalancheDesktopCliQualificationReport(refreshed?.report)
     if (!response.ok || !report) {
       return {
         ok: false,
         report: null,
-        error: typeof body.error === "string" ? body.error : "cli_qualification_unavailable",
+        error: qualificationFailure.pick({ error: true }).safeParse(body).data?.error ?? "cli_qualification_unavailable",
       }
     }
     return { ok: true, report, error: null }
@@ -773,6 +740,7 @@ export async function fetchCodevalancheDesktopCliQualification(
     return {
       ok: false,
       report: null,
+      ...(!options.refresh ? { kind: "unavailable" as const } : {}),
       error: error instanceof Error ? error.message : "cli_qualification_fetch_failed",
     }
   }
@@ -790,9 +758,8 @@ export function readCodevalancheDesktopCliQualificationReport(
   const legacy = value.schema === "codevalanche.desktop.cli-qualification@1"
   const clis: CodevalancheDesktopCliQualification[] = []
   for (const row of value.clis) {
-    if (!isPlainRecord(row)
-      || !(CODEVALANCHE_DESKTOP_CLI_IDS as readonly unknown[]).includes(row.cliId)
-      || typeof row.label !== "string") return null
+    if (!isPlainRecord(row) || typeof row.cliId !== "string" || typeof row.label !== "string") return null
+    if (!(CODEVALANCHE_DESKTOP_CLI_IDS as readonly unknown[]).includes(row.cliId)) continue
     if (row.runtimeSource !== undefined && row.runtimeSource !== "bundled" && row.runtimeSource !== "active-pack") return null
     if (row.runtimeFallbackReason !== undefined && row.runtimeFallbackReason !== "runtime_pack_verification_failed") return null
     const executablePath = typeof row.executablePath === "string" ? row.executablePath : null

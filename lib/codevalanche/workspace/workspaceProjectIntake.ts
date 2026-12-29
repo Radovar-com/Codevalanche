@@ -3,7 +3,6 @@ import {
   type ProjectIntake,
   type SourceEvidenceInput,
 } from "../intake/index.ts"
-import type { CodevalancheWorkspaceChatAttachmentSummary } from "./workspaceChatAttachments.ts"
 import {
   buildWorkspaceDemoLiteExtraction,
 } from "./workspaceDemoIntakeExtraction.ts"
@@ -18,7 +17,7 @@ import { CODEVALANCHE_WORKSPACE_START_SPEC_PATH } from "./schemas/start-spec.ts"
 import type { CodevalancheWorkspaceManifest } from "./workspaceTypes.ts"
 import { z } from "zod"
 
-export const WorkspaceDemoIntakeSourceSchema = z.object({
+const WorkspaceDemoIntakeSourceSchema = z.object({
   id: z.string().min(1).max(128),
   name: z.string().min(1).max(160).optional(),
   description: z.string().min(1).max(1000).optional(),
@@ -44,7 +43,7 @@ const WorkspaceImageIntakeSourceSchema = z.object({
 }).strict()
 export type WorkspaceImageIntakeSource = z.infer<typeof WorkspaceImageIntakeSourceSchema>
 
-export const WorkspaceFigmaIntakeSourceSchema = z.object({
+const WorkspaceFigmaIntakeSourceSchema = z.object({
   id: z.string().min(1).max(128),
   name: z.string().min(1).max(160).optional(),
   uri: z.string().min(1).max(2000).optional(),
@@ -226,20 +225,6 @@ function buildWorkspaceFigmaIntakeSource(
     extractionSummary: parsed.extractionSummary || extraction.summary,
     extractionLimitations: extraction.limitations,
   })
-}
-
-export function buildWorkspaceImageIntakeSourcesFromAttachments(
-  attachments: readonly CodevalancheWorkspaceChatAttachmentSummary[],
-): WorkspaceImageIntakeSource[] {
-  return attachments
-    .filter((attachment) => attachment.kind === "image")
-    .map((attachment) => buildWorkspaceImageIntakeSource({
-      id: attachment.id,
-      batchId: attachment.batchId,
-      fileName: attachment.fileName,
-      mimeType: attachment.mimeType,
-      sizeBytes: attachment.sizeBytes,
-    }))
 }
 
 function buildWorkspaceImageIntakeSource(

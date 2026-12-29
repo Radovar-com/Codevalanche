@@ -16,7 +16,7 @@ import { ShowMore, useClampedText } from "./show-more"
  * its three lines; the larger padding, the glow, the tile and the indent it
  * had made it a second kind of card.
  */
-function FromBox({ icon, from, time, timeLabel, lines = 2, showAllLabel, showLessLabel, actions, chips, variant = "box", rich = false, className, children, ...props }:
+function FromBox({ icon, from, time, timeLabel, lines = 2, disclosureBelow, showAllLabel, showLessLabel, actions, chips, variant = "box", rich = false, className, children, ...props }:
   Omit<React.ComponentProps<"section">, "children" | "title"> & {
     icon: React.ReactNode
     /** "From Coordinator", or "Task from the Coordinator · Shop". */
@@ -25,6 +25,7 @@ function FromBox({ icon, from, time, timeLabel, lines = 2, showAllLabel, showLes
     timeLabel?: string | null
     /** How many lines show before "Show all" (2 for a box, 3 for the hero). */
     lines?: 2 | 3
+    disclosureBelow?: boolean
     showAllLabel: string
     showLessLabel: string
     /** Extra actions at the end of the header. */
@@ -45,9 +46,9 @@ function FromBox({ icon, from, time, timeLabel, lines = 2, showAllLabel, showLes
   const { ref, overflows } = useClampedText(open, children)
   const more = overflows || open
   const label = open ? showLessLabel : showAllLabel
-  const headerActions = actions || more ? <>
+  const headerActions = actions || (more && !disclosureBelow) ? <>
     {actions}
-    {more ? <ShowMore open={open} aria-controls={bodyId} aria-label={label} title={label} onClick={() => setOpen(value => !value)} /> : null}
+    {more && !disclosureBelow ? <ShowMore open={open} aria-controls={bodyId} aria-label={label} title={label} onClick={() => setOpen(value => !value)} /> : null}
   </> : undefined
   return (
     <ChatCard data-slot="from-box" data-variant={variant}
@@ -57,6 +58,8 @@ function FromBox({ icon, from, time, timeLabel, lines = 2, showAllLabel, showLes
       <div id={bodyId} ref={ref} data-slot="from-box-body" data-open={open ? "" : undefined}
         className={cn("cv-clamped", lines === 3 ? "[--cv-clamp-size:3lh]" : "[--cv-clamp-size:2lh]",
           !rich && "whitespace-pre-wrap", !open && overflows && "cv-clamp-fade")}>{children}</div>
+      {more && disclosureBelow ? <ShowMore open={open} aria-controls={bodyId} className="underline underline-offset-2"
+        onClick={() => setOpen(value => !value)}>{label}</ShowMore> : null}
     </ChatCard>
   )
 }

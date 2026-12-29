@@ -1,6 +1,7 @@
 //! The Storage route: the disk-only answer, the minute it keeps a measurement,
 //! `refresh=1`, and the switch it is built under.
 use super::*;
+use serde_json::Value;
 
 fn body(response: &ExtensionResponse) -> Value {
     serde_json::from_slice(&response.body).unwrap()

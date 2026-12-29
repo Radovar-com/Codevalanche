@@ -1,5 +1,6 @@
 "use client"
 
+import { SubagentPane } from "./SubagentPane"
 import { CodevalancheStudioPanelBoundary } from "./CodevalancheStudioPanelBoundary"
 import dynamic from "next/dynamic"
 import { PageCommentModel } from "./usePageCommentImages"
@@ -13,6 +14,7 @@ import type { AgentChatContainerRenderProps } from "./containers/AgentChatContai
 import { FileEditorContainer, useFileEditorController } from "./containers/FileEditorContainer"
 import { usePreviewController } from "./containers/PreviewContainer"
 import type { CodevalancheStudioSideChatController } from "./containers/useCodevalancheStudioSideChat"
+import { resolveCodevalancheStudioSideChatActiveTab } from "./codevalancheStudioSideChatTabs"
 import { displayCodevalancheStudioSideChatTitle, isCodevalancheStudioPlaceholderConversationTitle } from "./codevalancheStudioConversationTitleDisplay"
 import type { CodevalancheStudioBrowserPanelProps } from "./CodevalancheStudioBrowserPanel"
 import type { CodevalancheStudioPtyTerminalSurfaceProps } from "./CodevalancheStudioPtyTerminalSurface"
@@ -75,6 +77,8 @@ export type CodevalancheStudioPaneContentSources = {
   onRefreshPreview: () => void
   /** Owner, 12 Oct 2026: the Browser shows the conversation on screen's tabs, kept under this scope. */
   browserTabsScope?: string
+  browserRecordingScope?: string
+  onKeepBrowserRecording?: (keep: boolean) => void
   browserConversationId?: string | null
   onOpenBrowserAgent?: CodevalancheStudioBrowserPanelProps["onOpenBrowserAgent"]
   /**
@@ -84,6 +88,8 @@ export type CodevalancheStudioPaneContentSources = {
    */
   conversations?: readonly { readonly id: string; readonly title?: string }[]
   sideChat: CodevalancheStudioSideChatController
+  /** The selected tab is known even before its conversation can be read. */
+  sideChatActiveId?: string | null
   /** Side chats that answered while they were not on screen. */
   sideChatUnread: ReadonlySet<string>
   /** The side chat itself (the shell owns its composer subject and the project's data). */
@@ -116,6 +122,7 @@ export function CodevalancheStudioResultsContent({ controls, renderProps }: Pick
  */
 export function CodevalancheStudioPaneContent(input: CodevalancheStudioPaneContentProps) {
   const { kind, controls } = input
+  if (kind === "tasks") return <SubagentPane controls={controls} />
   if (kind === "artifacts") return <CodevalancheStudioResultsContent controls={controls} renderProps={input.renderProps} />
   if (kind === "ios") return <CodevalancheStudioIosDevicePane workspaceId={input.selectedWorkspaceId} running={Boolean(input.previewUrl)} hidden={input.hidden} controls={controls} />
   if (kind === "android") return (
@@ -175,6 +182,13 @@ export function CodevalancheStudioPaneContent(input: CodevalancheStudioPaneConte
         selectedWorkspaceRoot={input.workspaceRoot}
         selectedWorkspaceName={input.workspaceName}
         tabsScopeKey={input.browserTabsScope}
+        recordingScope={input.browserRecordingScope}
+        recordingModel={input.renderProps.currentModelSelection.isCurrent &&
+          input.renderProps.currentModelSelection.workspaceId===input.selectedWorkspaceId &&
+          input.renderProps.currentModelSelection.conversationId===input.browserConversationId
+          ? input.renderProps.currentModelSelection.modelChoice : null}
+        recordingHidden={input.hidden}
+        onKeepRecording={input.onKeepBrowserRecording}
         conversationId={input.browserConversationId}
         onOpenBrowserAgent={input.onOpenBrowserAgent}
         previewUrl={input.previewUrl}
@@ -216,7 +230,8 @@ export function CodevalancheStudioPaneContent(input: CodevalancheStudioPaneConte
       <>
         <CodevalancheStudioSideChatPaneHeader controls={controls}
           tabs={sideChat.tabs} conversations={input.conversations} unread={input.sideChatUnread}
-          activeId={sideChat.conversationId} onSelect={sideChat.selectTab} onAdd={sideChat.addTab}
+          activeId={sideChat.conversationId ?? resolveCodevalancheStudioSideChatActiveTab(sideChat.tabs, input.sideChatActiveId)}
+          onSelect={sideChat.selectTab} onAdd={sideChat.addTab}
           onClose={(conversationId) => { if (!sideChat.closeTab(conversationId)) input.onLastSideChatClosed() }} />
         <CodevalancheStudioPanelBoundary name="side-chat" resetKey={sideChat.conversationId}>
           <SideChatBody renderSideChat={input.renderSideChat} />

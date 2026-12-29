@@ -32,7 +32,7 @@ import {
 } from "../lib/agent/codevalancheAgentRunStatusTable.ts"
 import type { CodevalancheAgentRunStatus } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
 import type { CodevalancheAgentStudioProjectionStatus } from "../lib/agent/codevalancheAgentStudioProjection.ts"
-import { isCodevalancheRunningWorkStatus, type CodevalancheRunningWorkItem } from "../lib/agent/codevalancheAgentRunningWork.ts"
+import type { CodevalancheRunningWorkItem } from "../lib/agent/codevalancheAgentRunningWork.ts"
 import { mapCompanionRunStatus } from "../lib/companion/companionPetMood.ts"
 import {
   isCodevalancheDesktopAgentProjectionAwaitingPerson,
@@ -57,7 +57,6 @@ import {
 } from "../app/studio/_components/containers/agentChatInterruptedRunHydration.ts"
 import { selectAgentChatStoppedRunToRead } from "../app/studio/_components/containers/agentChatSettledRunTranscriptRead.ts"
 import { buildAgentChatStoppedTurnAssistantEntryId } from "../app/studio/_components/containers/agentChatRunLifecycleEntries.ts"
-import { buildCodevalancheInterruptedRunReport } from "../lib/codevalanche/recovery/interruptedRunReport.ts"
 
 const TABLE_SOURCE = "lib/agent/codevalancheAgentRunStatusTable.ts"
 const GENERATED_RUN_STATUS_SOURCE = "lib/generated/contracts/agent-message/index.ts"
@@ -313,7 +312,7 @@ test("a watched answer entry ends by the turn's outcome, and is kept while the r
 })
 
 test("the Running panel lists `listedAsRunningWork` and offers Stop where a Stop is taken, except to an interrupted run", () => {
-  assertSameExcept("isCodevalancheRunningWorkStatus", (status) => isCodevalancheRunningWorkStatus(status as never),
+  assertSameExcept("listedAsRunningWork", (status) => hasCodevalancheAgentRunStatusCapability(status, "listedAsRunningWork"),
     inSet(["running", "running_external_agent", "waiting_remote_approval", "waiting_user_input", "external_diff_ready", "cancel_requested", "interrupted"]),
     { [KERNEL_ONLY_GATE]: { before: false, after: true } })
   const item = (status: string | null | undefined, cancelRequested = false) => ({ status, cancelRequested }) as unknown as CodevalancheRunningWorkItem
@@ -426,26 +425,5 @@ test("a stopped turn whose run finished with changes before the Stop landed is r
   assert.deepEqual(read("external_diff_decided"), { runId: RUN_ID, ended: true })
   for (const status of ["running", "cancel_requested", "interrupted", "external_diff_ready"]) {
     assert.deepEqual(read(status), { runId: RUN_ID, ended: false }, status)
-  }
-})
-
-test("the recovery report calls a run clean when it never began or its end is recorded, for every kernel status", () => {
-  const kernel = readUnionMembers(GENERATED_RUN_STATUS_SOURCE, "CodevalancheAgentRunStatus")
-  for (const status of kernel) {
-    for (const liveness of ["worker_live", "worker_dead", "unknown"] as const) {
-      const report = buildCodevalancheInterruptedRunReport({
-        runState: { status, toolCalls: [] } as never,
-        liveness,
-        changedFiles: { state: "unavailable", reason: "test" },
-      })
-      // The list this replaced: idle, finished, failed, cancelled.
-      const atRest = ["idle", "finished", "failed", "cancelled"].includes(status)
-      const expected = atRest ? "clean"
-        : liveness === "worker_live" ? "still_running"
-          // ui-1141 (9 Nov 2026): a run with no live worker and no mark that a restart cut it is a stopped run and
-          // offers nothing; it used to read "unknown" and open a large panel over a run that had simply ended.
-          : status === "interrupted" || liveness === "worker_dead" ? "interrupted" : "clean"
-      assert.equal(report.disposition, expected, `${status} / ${liveness}`)
-    }
   }
 })

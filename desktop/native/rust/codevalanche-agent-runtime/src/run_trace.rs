@@ -1,8 +1,7 @@
 //! The run step trace (`codevalancheDesktopRunTrace.ts`, `traceCodevalancheRun`):
 //! one JSON line per step in `logs/run-trace.log` under the app's user-data
 //! folder, best-effort and never failing the caller. Lines carry codes and
-//! ids only, never prompt bytes or secrets. Replayed against Node by
-//! tests/subagent_trace.rs (scripts/fn3/subagent-trace-oracle.mts).
+//! ids only, never prompt bytes or secrets. Frozen answers: tests/subagent_trace.rs.
 use codevalanche_fs_journal::atomic;
 use serde_json::{Map, Value};
 use std::io::Write;

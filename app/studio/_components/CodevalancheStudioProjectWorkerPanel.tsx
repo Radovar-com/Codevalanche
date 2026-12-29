@@ -20,6 +20,7 @@ import { useAppIconBadgeCurrentConversation } from "./CodevalancheAppIconBadge"
 import { useCodevalancheStudioAgentWindowCoordinator } from "./CodevalancheStudioAgentWindowCoordinator.tsx"
 import { useStudioConversationHistory } from "./containers/useStudioConversationHistory"
 import { applyStudioConversationHistoryCompletion, mergeStudioConversationHistoryPage, type StudioSelectedWorkspacePayload } from "./containers/studioConversationResource.ts"
+import { readConversationHistoryResponse } from "../../../lib/generated/contracts/workspace-routes/conversation-report.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -113,17 +114,18 @@ export function CodevalancheStudioProjectWorkerPanel(input: Props) {
     void requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations/:param/report", target.workspaceId, target.conversationId),
       { cache: "no-store", credentials: "same-origin", signal: controller.signal })
       .then(async response => {
-        const payload = await response.json() as { ok?: boolean; report?: CodevalancheWorkspaceConversationReport; agentLoopHistory?: CodevalancheWorkspaceAgentLoopRun[] }
-        if (!response.ok || !payload.ok || !payload.report || payload.report.workspaceId !== target.workspaceId) throw Error("unavailable")
+        const payload = readConversationHistoryResponse(response.ok, await response.json(), target, "worker")
+        if (!payload.ok) throw Error("unavailable")
+        if (payload.damaged && current && !controller.signal.aborted) setFailure({ key, message: t("studio.sideChat.loadFailed") })
         if (current && !controller.signal.aborted) setLoaded(previous => {
           const prior = previous?.key === key ? previous : readCachedWorkerReport(key)
-          const fresh = historyPayload(target, payload.report!)
+          const fresh = historyPayload(target, payload.report)
           const completed = prior ? { workspaceId: target.workspaceId, conversationId: target.conversationId,
             slice: { selectedConversationId: target.conversationId, selectedConversationArchived: false, startProvenance: null,
               conversationReport: prior.report, agentLoopHistory: prior.history } } : null
           const report = applyStudioConversationHistoryCompletion(fresh, completed)!.conversationReport
-          const next: LoadedWorkerReport = { key, report, history: payload.agentLoopHistory ?? [] }
-          writeCachedWorkerReport(next)
+          const next: LoadedWorkerReport = { key, report, history: payload.agentLoopHistory }
+          if (!payload.damaged) writeCachedWorkerReport(next)
           return next
         })
       }).catch(() => { if (current && !controller.signal.aborted) setFailure({ key, message: t("studio.sideChat.loadFailed") }) })
@@ -167,15 +169,17 @@ export function CodevalancheStudioProjectWorkerPanel(input: Props) {
   }, [])
   const review = own && input.latestReview ? input.latestReview(target.conversationId, own.history) : { compare: null, runId: null }
   const menuConversation = input.conversations?.find(row => row.id === target.conversationId) ?? null
+  // The target captured the old name when the pane opened. Routing stays on its id.
+  const title = menuConversation?.title?.trim() || task?.title?.trim() || target.title
   return <div ref={panel} data-testid="project-worker-panel" inert={input.readOnlyReason ? true : undefined} className="flex min-h-0 flex-1 flex-col overflow-hidden">
     <CodevalancheStudioPaneHeader controls={input.controls}>{input.onBack ? <Button type="button" variant="ghost" size="icon-sm" data-testid="project-worker-back"
       aria-label={t("studio.coordinator.team.back")} title={t("studio.coordinator.team.back")} onClick={input.onBack}><ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" /></Button> : null}{input.onChooseConversation ? <CodevalancheStudioPaneConversationPicker
-      title={target.title} currentId={target.conversationId} rows={pickerRows} stateOf={stateOf} onChoose={input.onChooseConversation}
+      title={title} currentId={target.conversationId} rows={pickerRows} stateOf={stateOf} onChoose={input.onChooseConversation}
       menuOpen={menuOpen} menu={menuConversation && input.selectedWorkspace ? <CodevalancheConversationOptionsMenu workspaceId={target.workspaceId}
         workspace={input.selectedWorkspace as CodevalancheWorkspaceSummary} conversations={input.conversations ?? []} conversation={menuConversation}
         isActive stillWorking={stateOf(menuConversation.id) === "working"} onOpenChange={setMenuOpen} align="start" triggerLabel={t("studio.componentCopy.conversationOptions", { title: menuConversation.title })}
         triggerClassName="size-[var(--cv-control-sm)] rounded-md text-[var(--cv-fg-muted)] ui-hover-surface" /> : null} />
-      : <h2 className="min-w-0 truncate px-2 text-platform-label" title={target.title}>{target.title}</h2>}</CodevalancheStudioPaneHeader>
+      : <h2 className="min-w-0 truncate px-2 text-platform-label" title={title}>{title}</h2>}</CodevalancheStudioPaneHeader>
     <CodevalancheStudioTeamThreadDetails conversationId={target.conversationId} task={task} />
     {error ? <ErrorState presentation="panel" message={error} retryLabel={t("studio.core.tryAgain")} onRetry={refresh} /> : null}
     {composerError ? <p role="alert" className="px-3 py-2 text-platform-caption"><CodevalancheStudioDisplayMessageText message={composerError} /></p> : null}

@@ -1,4 +1,3 @@
-import { getEnvironment } from '../../config/environment.ts'
 import { resolveCodevalancheKernelHostPath } from "../../desktop/codevalancheKernelHostPath.ts"
 import { requestFromKernelHost } from "../../desktop/codevalancheNativeKernelHostPool.ts"
 
@@ -30,11 +29,6 @@ function workspaceFileAuthority(unavailable: string) {
   })
 }
 
-type AtomicWriteTestObserver = (receipt: Readonly<{ path: string; bytes: number }>) => void | Promise<void>
-
-let activeTestObserver: { observer: AtomicWriteTestObserver; phase: "before" | "after" } | null = null
-const WORKSPACE_PROCESS_STARTED_AT_MS = Date.now()
-
 /**
  * Lane C8 (idle load): a process-wide count of durable writes, bumped when one
  * STARTS and again when it ENDS, whatever its outcome.
@@ -53,37 +47,9 @@ type WorkspaceStoreWriteGenerationGlobal = typeof globalThis & {
   __codevalancheWorkspaceStoreWriteGeneration?: number
 }
 
-export function readCodevalancheWorkspaceStoreWriteGeneration(): number {
-  return (globalThis as WorkspaceStoreWriteGenerationGlobal).__codevalancheWorkspaceStoreWriteGeneration ?? 0
-}
-
 function bumpCodevalancheWorkspaceStoreWriteGeneration(): void {
   const cell = globalThis as WorkspaceStoreWriteGenerationGlobal
   cell.__codevalancheWorkspaceStoreWriteGeneration = (cell.__codevalancheWorkspaceStoreWriteGeneration ?? 0) + 1
-}
-
-/**
- * Deterministic test instrumentation at the native publication boundary.
- *
- * This is deliberately not an option on `writeFileAtomic`: callers cannot
- * forge or suppress it per write. It is inert outside NODE_ENV=test. The
- * default observes Rust's corroborated receipt; the explicit `before` phase
- * lets transaction tests inject a pre-publication refusal without replacing
- * the native authority. Neither phase grants a path or changes containment.
- */
-export async function withWorkspaceAtomicWriteTestObserver<T>(
-  observer: AtomicWriteTestObserver,
-  run: () => Promise<T>,
-  phase: "before" | "after" = "after",
-): Promise<T> {
-  if (getEnvironment().NODE_ENV !== "test") throw new Error("Workspace atomic-write test observation is unavailable outside test mode.")
-  if (activeTestObserver !== null) throw new Error("Workspace atomic-write test observation cannot be nested or overlapped.")
-  activeTestObserver = { observer, phase }
-  try {
-    return await run()
-  } finally {
-    activeTestObserver = null
-  }
 }
 
 export { publishWorkspaceRecord as writeFileAtomic }
@@ -101,9 +67,6 @@ async function publishWorkspaceRecord(
     const requestFile = workspaceFileAuthority("Workspace atomic-write Rust authority is unavailable.")
     const binary = typeof content === "string" ? null : Buffer.from(content)
     const expectedBytes = binary?.byteLength ?? Buffer.byteLength(content as string, "utf8")
-    if (getEnvironment().NODE_ENV === "test" && activeTestObserver?.phase === "before") {
-      await activeTestObserver.observer({ path: filePath, bytes: expectedBytes })
-    }
     const reply = await requestFile({
       type: "fsWriteAtomic",
       path: filePath,
@@ -118,9 +81,6 @@ async function publishWorkspaceRecord(
     if (reply.result !== "atomicWritten" || reply.bytes !== expectedBytes) {
       throw new Error("Workspace atomic-write Rust authority returned an uncorroborated receipt.")
     }
-    if (getEnvironment().NODE_ENV === "test" && activeTestObserver?.phase === "after") {
-      await activeTestObserver.observer({ path: filePath, bytes: expectedBytes })
-    }
   } finally {
     bumpCodevalancheWorkspaceStoreWriteGeneration()
   }
@@ -134,19 +94,3 @@ export async function writeJsonFileAtomic(
   await publishWorkspaceRecord(filePath, `${JSON.stringify(value, null, 2)}\n`, options)
 }
 
-export async function sweepWorkspaceAtomicWriteTempFiles(
-  workspaceRoot: string,
-  input: { staleBeforeMs?: number } = {},
-) {
-  const requestFile = workspaceFileAuthority("Workspace atomic-temp Rust authority is unavailable.")
-  const reply = await requestFile({
-    type: "fsSweepAtomicTemps",
-    root: workspaceRoot,
-    staleBeforeMs: input.staleBeforeMs ?? WORKSPACE_PROCESS_STARTED_AT_MS,
-  })
-  if (reply.result !== "atomicTempsSwept" || !Array.isArray(reply.removedPaths)
-    || reply.removedPaths.some((item) => typeof item !== "string")) {
-    throw new Error("Workspace atomic-temp Rust authority returned an uncorroborated receipt.")
-  }
-  return { removedCount: reply.removedPaths.length, removedPaths: reply.removedPaths as string[] }
-}

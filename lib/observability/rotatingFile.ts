@@ -14,7 +14,7 @@ const ORPHAN_GENERATION_SCAN_LIMIT = 16
 /** Where a bounded tail is staged before it replaces the file it came from. */
 const BOUNDING_STAGING_SUFFIX = ".bounding"
 
-export type AppendRotatingLogLineInput = {
+type AppendRotatingLogLineInput = {
   logPath: string
   line: string
   maxBytes?: number

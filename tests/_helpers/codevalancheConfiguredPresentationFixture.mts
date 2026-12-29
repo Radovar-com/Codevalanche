@@ -1,66 +1,25 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import type { TestContext } from "node:test"
-import type { CodevalancheConnectionPublicDto } from "../../lib/ai/codevalancheConnectionsContracts.ts"
-import { CodevalancheConnectionsRuntimeAuthority } from "../../lib/desktop/codevalancheConnectionsRuntimeBindings.ts"
-import { createCodevalancheDesktopProviderCatalogResource } from "../../lib/desktop/codevalancheDesktopProviderCatalogResource.ts"
-import { buildCodevalancheConfiguredApiCatalogObservation } from "./codevalancheDesktopConfiguredCatalogScope.mts"
-import { createCodevalancheDesktopConfiguredAuthenticationObserver } from "../../lib/desktop/codevalancheDesktopConfiguredAuthentication.ts"
-import { projectCodevalancheDesktopConfiguredConnections } from "./codevalancheDesktopConfiguredConnectionProjection.mts"
+import { CodevalancheConfiguredConnectionInventorySchema } from "../../lib/ai/codevalancheConfiguredConnections.ts"
 import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { mountMotionRegression } from "./codevalancheMotionRegression.mts"
 
 export const PRESENTATION_IDS = { a: "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", b: "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", account: "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc" }
-const stamp = "2026-10-21T10:00:00.000Z", epoch = "presentation_metadata_epoch"
+/** What the recorded owners held and the inventory must never carry. */
 export const PRIVATE_PRESENTATION_VALUES = ["private-person@example.invalid", "PRIVATE_MAX_PLAN", "vendor_stdout_private", "C:/private/vendor/home", "private-native-secret-value"] as const
 
-/** Real owner projection and scoped receipts; fake inputs stand at native/probe metadata boundaries. */
+/** Frozen answers: the inventory of two Claude keys (the first never tested) and one account, one per state. */
+const INVENTORIES: Record<string, unknown> = JSON.parse(readFileSync(new URL("../fixtures/configured-presentation-inventories.json", import.meta.url), "utf8"))
+
 export async function configuredPresentationFixture(options: {
-  authentication?: "verified" | "failed" | "inconclusive" | "checking"
-  cold?: boolean; unobserved?: boolean; stale?: boolean; disabled?: boolean; pending?: boolean
+  authentication?: "verified" | "inconclusive" | "checking"
+  cold?: boolean; unobserved?: boolean; pending?: boolean
 } = {}) {
-  const runtime = new CodevalancheConnectionsRuntimeAuthority(), resource = createCodevalancheDesktopProviderCatalogResource<readonly { id: string }[]>({ now: () => Date.parse(stamp) })
-  const row = (connectionId: string, label: string): CodevalancheConnectionPublicDto => {
-    const credentialRef = { credentialId: connectionId === PRESENTATION_IDS.a ? "credential_A" : "credential_B", version: "v1" }
-    return { connectionId: connectionId as CodevalancheConnectionPublicDto["connectionId"], providerId: "anthropic", label,
-      configRevision: 1, credentialRef, mutationState: "idle", createdAt: stamp, updatedAt: stamp,
-      activation: { connectionId: connectionId as CodevalancheConnectionPublicDto["connectionId"], configRevision: 1, credentialRef,
-        activationId: connectionId === PRESENTATION_IDS.a ? "activation_A" : "activation_B", storeEpoch: epoch,
-        policyId: "codevalanche-api-key", policyRevision: 1, enabledForNewRuns: !options.disabled } }
-  }
-  const a = row(PRESENTATION_IDS.a, "Untested Claude key"), b = row(PRESENTATION_IDS.b, "Healthy Claude key")
-  if (options.pending) a.mutationState = "mutation_pending"
-  const incarnationId = runtime.apply({ operation: "challenge" }).incarnationId
-  if (!options.cold) assert.equal(runtime.apply({ operation: "snapshot", incarnationId, storeEpoch: epoch, storeRevision: 1, legacyDefaults: {},
-    connections: [{ connectionId: b.connectionId, providerId: b.providerId, activation: b.activation,
-      credentialValue: PRIVATE_PRESENTATION_VALUES[4], runConfig: {} }] }).ok, true)
-  assert.equal(runtime.apply({ operation: "inventory", incarnationId, storeEpoch: epoch, storeRevision: 1, metadataRevision: 1, connections: [a, b] }).ok, true)
-  const scope = buildCodevalancheConfiguredApiCatalogObservation(b, epoch)!
-  await resource.resolveScoped({ ...scope, ticket: 1, verification: { intent: "verify", facet: "authentication", potentiallyBillable: false, effects: ["network"] },
-    produce: async () => ({ status: "complete", value: [{ id: "anthropic:fixture" }], verificationOutcome: "verified" }) })
-  const target = { kind: "managed_profile", harnessId: "claude-code", profileId: "acct_cccccccc", configuredConnectionId: PRESENTATION_IDS.account } as const
-  const auth = createCodevalancheDesktopConfiguredAuthenticationObserver({ resource, now: () => Date.parse(stamp), readSource: () => ({
-    connectionId: PRESENTATION_IDS.account, providerId: "anthropic-cli", sourceKey: "profile:claude-code:acct_cccccccc",
-    managedRevision: 0, policyRevision: 0, environmentId: "private-environment-generation", fingerprint: "private-source-fingerprint",
-    subject: PRIVATE_PRESENTATION_VALUES[0], credentialPresent: true, detached: false,
-  }) })
-  let releaseChecking: (() => void) | undefined
-  const observing = options.authentication ? auth.observe({ target, env: {}, probe: async () => {
-    if (options.authentication === "checking") return new Promise<boolean>(resolve => { releaseChecking = () => resolve(false) })
-    if (options.authentication === "inconclusive") throw Error(PRIVATE_PRESENTATION_VALUES[2])
-    return options.authentication === "verified"
-  } }) : null
-  if (options.authentication === "checking") await new Promise<void>(resolve => setImmediate(resolve))
-  else await observing
-  const evidence = auth.evidence(target, {})
-  const native = runtime.publicInventory()
-  const inventory = projectCodevalancheDesktopConfiguredConnections({ native: options.stale ? { ...native, state: "stale" } : native,
-    runtime: options.unobserved ? undefined : runtime.publicState(), accounts: [{ configuredConnectionId: PRESENTATION_IDS.account, profileId: "acct_cccccccc", alias: "Claude Personal",
-      harnessId: "claude-code", driverId: "anthropic-cli", legacyConnectionId: "c".repeat(32), accountRef: PRIVATE_PRESENTATION_VALUES[0],
-      plan: PRIVATE_PRESENTATION_VALUES[1], vendorOutput: PRIVATE_PRESENTATION_VALUES[2] } as never], slots: [], models: [],
-    accountsState: "current", localState: "current", observedAt: stamp, scopedCatalogs: resource.scopedSnapshot(),
-    managedConfiguration: { state: "legacy", entries: [] }, authenticationEvidence: evidence ? [evidence] : [] })
+  const state = options.authentication ?? (options.cold ? "cold" : options.unobserved ? "unobserved" : options.pending ? "pending" : "default")
+  assert.ok(INVENTORIES[state], `no frozen inventory for ${state}`)
+  const inventory = CodevalancheConfiguredConnectionInventorySchema.parse(INVENTORIES[state])
   const entry = (id: string) => inventory.entries.find(value => value.connectionId === id)!
-  releaseChecking?.(); await observing
   return { inventory, a: entry(PRESENTATION_IDS.a), b: entry(PRESENTATION_IDS.b), account: entry(PRESENTATION_IDS.account) }
 }
 

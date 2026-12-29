@@ -1,8 +1,6 @@
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
-import type {
-  CodevalancheAgentRunState,
-  CodevalancheAgentToolCallProjection,
-} from "@/lib/agent/codevalancheAgentWireTypes.ts"
+import { runState, statePolicy } from "../../../lib/agent/codevalanchePassiveReads.ts"
+import { invalidRunId } from "../../../lib/agent/codevalancheRunRecoveryRead.ts"
+import { requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import {
   buildExternalDiffPreview,
   buildWorkspaceMutationAuditPreview,
@@ -38,26 +36,23 @@ export async function readCodevalancheStudioRunDiffInspection(
   target: CodevalancheStudioRunDiffInspectionTarget,
 ): Promise<CodevalancheStudioRunDiffInspectionResult> {
   const { workspaceId, conversationId, runId, artifactId } = target
-  if (!workspaceId || !conversationId || !runId || !artifactId) return { status: "unavailable" }
+  if (!workspaceId || !conversationId || !runId || invalidRunId(runId) || !artifactId) return { status: "unavailable" }
 
   try {
     let response: Response
     try {
       response = await requestCodevalancheRoute(agentMessageRoutes["runs.read"].path(runId), {
         cache: "no-store",
-        timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
+        method: agentMessageRoutes["runs.read"].method,
+        timeoutMs: statePolicy.deadlines.inspection.value,
       })
     } catch (error) {
       const timedOut = (error as { code?: unknown } | null)?.code === "native_request_timeout"
       return { status: "failed", reason: timedOut ? "timeout" : "unreachable" }
     }
     if (response.status >= 500) return { status: "failed", reason: "unreachable" }
-    if (!response.ok) return { status: "unavailable" }
-    const payload: unknown = await response.json()
-    if (!isRecord(payload) || payload.ok !== true || payload.runId !== runId) {
-      return { status: "unavailable" }
-    }
-    const state = readInspectableRunState(payload.state)
+    if (!response.ok || response.status !== 200) return { status: "unavailable" }
+    const state = readInspectableRunState(runState(response.ok, await response.json(), runId))
     if (
       !state
       || state.runId !== runId
@@ -65,13 +60,24 @@ export async function readCodevalancheStudioRunDiffInspection(
       || state.workspace?.conversationId !== conversationId
     ) return { status: "unavailable" }
 
+    // Do not display whichever copy came first if multiple calls claim this artifact.
+    const owners = state.toolCalls.filter(({ toolCallId, output }) => {
+      const diff = isRecord(output.diffArtifact) ? output.diffArtifact : null
+      const audit = isRecord(output.workspaceMutationAudit) ? output.workspaceMutationAudit : null
+      return (diff && (readString(diff.artifactId) || `diff_${toolCallId}`) === artifactId) ||
+        (audit && readString(audit.artifactId) === artifactId)
+    })
+    if (owners.length > 1) return { status: "unavailable" }
+
     for (const toolCall of state.toolCalls) {
-      if (!isInspectableDiffToolCall(toolCall)) continue
-      const output = isRecord(toolCall.output) ? toolCall.output : null
-      if (!output) continue
+      const { output } = toolCall
 
       const audit = isRecord(output.workspaceMutationAudit) ? output.workspaceMutationAudit : null
       const diffArtifact = isRecord(output.diffArtifact) ? output.diffArtifact : null
+      if (diffArtifact && diffArtifact.unavailable !== undefined && typeof diffArtifact.unavailable !== "boolean") {
+        if (audit?.format === NATIVE_WORKSPACE_OBSERVATION_FORMAT) return { status: "unavailable" }
+        continue
+      }
       if (audit?.format === NATIVE_WORKSPACE_OBSERVATION_FORMAT) {
         const projectedAudit = buildWorkspaceMutationAuditPreview(toolCall, state)
         const projectedArtifactId = projectedAudit?.artifactId ?? null
@@ -102,6 +108,9 @@ export async function readCodevalancheStudioRunDiffInspection(
         }
       }
 
+      if (!diffArtifact || typeof diffArtifact.content !== "string"
+        || (diffArtifact.artifactId != null && typeof diffArtifact.artifactId !== "string")
+        || (output.worktreePath != null && typeof output.worktreePath !== "string")) continue
       const external = buildExternalDiffPreview(toolCall, state.evidence)
       if (
         diffArtifact?.unavailable !== true
@@ -137,27 +146,38 @@ export async function readCodevalancheStudioRunDiffInspection(
   } catch {
     // A read failure is an unavailable inspection, never permission to use a
     // different run's live or workspace-latest compare.
+    return { status: "unavailable" }
   }
 
   return { status: "unavailable" }
 }
 
-function readInspectableRunState(value: unknown): CodevalancheAgentRunState | null {
+function readInspectableRunState(value: unknown) {
   if (
     !isRecord(value)
     || typeof value.runId !== "string"
     || !isRecord(value.workspace)
+    || typeof value.workspace.id !== "string"
+    || typeof value.workspace.conversationId !== "string"
     || !Array.isArray(value.toolCalls)
     || !Array.isArray(value.evidence)
   ) return null
-  return value as unknown as CodevalancheAgentRunState
-}
-
-function isInspectableDiffToolCall(value: CodevalancheAgentToolCallProjection): boolean {
-  return value.capabilityId === "external_agent.run"
-    && value.status === "resolved"
-    && typeof value.toolCallId === "string"
-    && value.providerId === "external-agent"
+  const choice = isRecord(value.engine) && isRecord(value.engine.modelChoice) ? value.engine.modelChoice : null
+  const harnessId = typeof choice?.harnessId === "string" ? choice.harnessId : null
+  return {
+    runId: value.runId,
+    workspace: { id: value.workspace.id, conversationId: value.workspace.conversationId },
+    engine: { modelChoice: { harnessId } },
+    toolCalls: value.toolCalls.flatMap((call: unknown) => {
+      if (!isRecord(call) || call.capabilityId !== "external_agent.run" || call.providerId !== "external-agent"
+        || call.status !== "resolved" || typeof call.toolCallId !== "string" || !call.toolCallId.trim()
+        || !isRecord(call.output)) return []
+      return [{ toolCallId: call.toolCallId, capabilityId: call.capabilityId, providerId: call.providerId,
+        status: call.status, input: call.input, output: call.output } as const]
+    }),
+    evidence: value.evidence.flatMap((item: unknown) =>
+      isRecord(item) && typeof item.toolCallId === "string" && item.toolCallId.trim() ? [{ toolCallId: item.toolCallId }] : []),
+  }
 }
 
 function readString(value: unknown): string | null {

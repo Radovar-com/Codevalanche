@@ -28,7 +28,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { PLATFORM_FOCUS_RING_INSET_CLASS, PLATFORM_TRANSITION_COLORS_CLASS } from "@/lib/ui/interaction-styles"
-import type { CodevalancheWorkspaceTreeEntry } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
+import type { CodevalancheWorkspaceTreeEntry, CodevalancheWorkspaceNewFileChoice } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import { codevalancheWorkspaceTreeHidesFiles as codeTreeHidesFiles } from "@/lib/codevalanche/workspace/workspaceTreeCompleteness.ts"
 import type { StudioFileEditorConflict } from "@/app/studio/_state/studioReducer"
 import {
@@ -44,7 +44,6 @@ import {
   getFileTemplateOptions,
   suggestDuplicatedFilePath,
   type FileOperationKind,
-  type FileTemplateId,
 } from "@/app/studio/_components/CodevalancheStudioCodeWorkspace.helpers"
 import { CodevalancheStudioFileMarkdownPreview } from "@/app/studio/_components/CodevalancheStudioFileMarkdownPreview"
 import { CodevalancheStudioSearchReplacePanel } from "@/app/studio/_components/CodevalancheStudioSearchReplacePanel"
@@ -77,7 +76,7 @@ const CODEVALANCHE_STUDIO_FILE_TEMPLATE_LABEL_KEYS = {
   route_page: "studio.files.template.routePage",
   component: "studio.files.template.component",
   contract: "studio.files.template.contract",
-} as const satisfies Record<FileTemplateId, string>
+} as const satisfies Record<CodevalancheWorkspaceNewFileChoice, string>
 
 export type CodeWorkspaceInput = {
   workspaceId: string
@@ -117,7 +116,7 @@ export type CodeWorkspaceInput = {
   deleteConfirmation: string
   isRunningFileOperation: boolean
   newFilePath: string
-  newFileTemplate: FileTemplateId
+  newFileTemplate: CodevalancheWorkspaceNewFileChoice
   newFileTitle: string
   onSelectPath: (path: string) => void
   onChangeContent: (content: string) => void
@@ -130,7 +129,7 @@ export type CodeWorkspaceInput = {
   onRunFileOperation: (operation: FileOperationKind) => Promise<boolean>
   onDeleteSelectedFile: () => Promise<boolean>
   onChangeNewFilePath: (path: string) => void
-  onChangeNewFileTemplate: (template: FileTemplateId) => void
+  onChangeNewFileTemplate: (template: CodevalancheWorkspaceNewFileChoice) => void
   onChangeNewFileTitle: (title: string) => void
 }
 
@@ -183,6 +182,8 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
   const searchReplace = input.searchReplace
   const showReplacementPreview = searchReplace?.state.status === "preview" &&
     searchReplace.state.plan !== null
+  const treeOnly = sidebarMode === "files" && !selectedPath && !input.fileLoading && !showReplacementPreview
+  const openedFromFullTree = useRef(false)
 
   // A newly opened file starts in its natural view and closes the old file's actions.
   useEffect(() => {
@@ -232,11 +233,11 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
     if (!absolutePath || fileActionOwner !== fileActionOwnerRef.current) return
     const outcome = await revealCodevalancheStudioFileFolder(absolutePath)
     // eslint-disable-next-line no-console -- the raw cause stays in the log; the person sees the localized sentence
-    if (outcome.status === "failed") console.warn("Codevalanche folder reveal failed", outcome.error)
+    if ("error" in outcome) console.warn("Codevalanche folder reveal failed", outcome.error)
     if (fileActionOwner !== fileActionOwnerRef.current) return
     const message: FileActionNotice | null = outcome.status === "copied"
       ? { key: "studio.files.folderPathCopied" }
-      : outcome.status === "failed"
+      : "error" in outcome
         ? fileActionFailureNotice("reveal", outcome.error)
         : outcome.status === "unavailable"
           ? fileActionFailureNotice("reveal")
@@ -250,14 +251,14 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
     if (!absolutePath || fileActionOwner !== fileActionOwnerRef.current) return
     const outcome = await openCodevalancheStudioPathInEditor(absolutePath, editor)
     // eslint-disable-next-line no-console -- the raw cause stays in the log; the person sees the localized sentence
-    if (outcome.status === "failed") console.warn("Codevalanche external editor open failed", outcome.error)
+    if ("error" in outcome) console.warn("Codevalanche external editor open failed", outcome.error)
     if (fileActionOwner !== fileActionOwnerRef.current) return
     const name = CODEVALANCHE_STUDIO_EXTERNAL_EDITORS.find(entry => entry.id === editor)?.name ?? editor
-    const message: FileActionNotice | null = outcome.status === "failed" && outcome.error === "workspace_editor_not_installed"
+    const message: FileActionNotice | null = "error" in outcome && outcome.error === "workspace_editor_not_installed"
       ? { key: "studio.controls.projectMenu.editorNotInstalled", values: { editor: name } }
-      : outcome.status === "failed" || outcome.status === "unavailable"
+      : "error" in outcome || outcome.status === "unavailable"
         ? editor === "vscode"
-          ? fileActionFailureNotice("vscode", outcome.status === "failed" ? outcome.error : undefined)
+          ? fileActionFailureNotice("vscode", "error" in outcome ? outcome.error : undefined)
           : { key: "studio.files.editorOpenFailed", values: { editor: name } }
         : null
     setExternalNotice({ owner: fileActionOwner, message })
@@ -266,8 +267,10 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
   return (
     // The file tree keeps 208 px (it took 160 px at a 1280 px window, which read
     // "Filt", "codev…", "READM…"): enough for the filter box and a name.
-    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(min(calc(var(--cv-u)*208),55%),36%)] bg-[var(--cv-surface)]">
-      <aside className="order-2 flex min-h-0 flex-col border-l border-[var(--cv-border-subtle)] bg-[var(--cv-bg)]">
+    <div className={"grid h-full min-h-0 bg-[var(--cv-surface)] " + (treeOnly
+      ? "grid-cols-1 grid-rows-[var(--cv-rows-content-footer)]"
+      : "grid-cols-[minmax(0,1fr)_minmax(min(calc(var(--cv-u)*208),55%),36%)]")}>
+      <aside className={"order-2 flex min-h-0 flex-col border-[var(--cv-border-subtle)] bg-[var(--cv-bg)]" + (treeOnly ? "" : " border-l")}>
         {searchReplace ? <div className="px-3 pt-3">
           <SegmentedControl
             value={sidebarMode}
@@ -318,7 +321,7 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
                   <Select
                     value={input.newFileTemplate}
-                    onValueChange={(value) => input.onChangeNewFileTemplate(value as FileTemplateId)}
+                    onValueChange={(value) => input.onChangeNewFileTemplate(value as CodevalancheWorkspaceNewFileChoice)}
                   >
                     <SelectTrigger presentation="small" size="default" className="w-full rounded-[var(--cv-radius-control)] border-[var(--cv-border-subtle)] px-3 py-0 text-[var(--codevalanche-neutral-700)]">
                       <SelectValue />
@@ -362,12 +365,15 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
           </div>
           {!partialTree || summary.fileCount > 0 ? (
             <p className="mt-2 px-1 text-platform-caption text-[var(--cv-fg-muted)]">
-              {partialTree ? "≥ " : null}{studioT("studio.count.files", { count: summary.fileCount })}
-              {!partialTree ? <>{sizeSeparator}{formatBytes(summary.totalBytes)}</> : null}
+              {partialTree ? "≥ " : null}<bdi>{studioT("studio.count.files", { count: summary.fileCount })}</bdi>
+              {!partialTree ? <>{sizeSeparator}<bdi>{formatBytes(summary.totalBytes)}</bdi></> : null}
             </p>
           ) : null}
         </div>
-        <div data-codevalanche-pane-scroll="file-tree" className="min-h-0 flex-1 overflow-auto px-2 pb-2">
+        <div data-codevalanche-pane-scroll="file-tree" className="min-h-0 flex-1 overflow-auto px-2 pb-2"
+          onClickCapture={event => {
+            openedFromFullTree.current = treeOnly && event.detail === 1 && !!(event.target as Element).closest("button")
+          }}>
           {filteredTree.length > 0 ? (
             <CodeTree entries={filteredTree} tree={input.tree} removedPath={removedPath} selectedPath={input.selectedPath || ""} onSelectPath={selectPath} workspaceId={input.workspaceId} />
           ) : query ? (
@@ -391,7 +397,17 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
         )}
       </aside>
 
-      <section className="order-1 flex min-h-0 min-w-0 flex-col bg-[var(--cv-surface)]">
+      {/* Keep the hint below the list so opening a file does not shift the other rows up. */}
+      <section className={"flex min-h-0 min-w-0 flex-col bg-[var(--cv-surface)] " + (treeOnly ? "order-3 border-t border-[var(--cv-border-subtle)]" : "order-1")}
+        onClickCapture={event => {
+          // A fast Markdown preview can put a link under the second click on a file.
+          const fromTree = openedFromFullTree.current
+          openedFromFullTree.current = false
+          if (fromTree && event.detail === 2 && showRenderedMarkdown && (event.target as Element).closest("a[href]")) {
+            event.preventDefault()
+            event.stopPropagation()
+          }
+        }}>
         {showReplacementPreview ? (
           <CodevalancheStudioSearchReplacePreview controller={searchReplace} />
         ) : (
@@ -401,10 +417,10 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
           // the editor ~220 px) wraps the actions under the path instead of
           // spilling them under the file tree, where Save could not be clicked.
           <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--cv-border-subtle)] px-4 py-2">
-            <nav dir="ltr" aria-label={studioT("studio.remaining.filePath")} className="flex min-w-0 flex-1 items-center gap-2 text-start [unicode-bidi:isolate]">
+            <nav dir="ltr" aria-label={studioT("studio.remaining.filePath")} className="flex min-w-0 flex-[1_1_5rem] flex-wrap items-center gap-x-2 text-start [unicode-bidi:isolate]">
               {input.workspaceName ? (
                 <>
-                  <span className="shrink-0 truncate text-platform-caption text-[var(--cv-fg-muted)]">
+                  <span className="max-w-full shrink-0 truncate text-platform-caption text-[var(--cv-fg-muted)]">
                     {input.workspaceName}
                   </span>
                   <ChevronRight className="size-[var(--cv-icon)] shrink-0 text-[var(--cv-fg-muted)]" />
@@ -413,9 +429,9 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
               <SimpleTooltip label={selectedPath}>
               <span
                 data-testid="codevalanche-studio-file-breadcrumb-path"
-                className="truncate text-platform-caption font-semibold text-[var(--cv-fg)]"
+                className="min-w-0 max-h-[var(--cv-size-wrapped-note-max-h)] overflow-y-auto [overflow-wrap:anywhere] text-platform-caption font-semibold text-[var(--cv-fg)]"
               >
-                {selectedPath}
+                {fileNameWithBreaks(selectedPath)}
               </span>
               </SimpleTooltip>
             </nav>
@@ -784,12 +800,17 @@ function CodeTreeNode(input: {
         {depth > 0 ? <span aria-hidden className="shrink-0" style={{ width: depth * 12 - 8 }} /> : null}
         <FileText className="size-[var(--cv-icon)] shrink-0 text-[var(--ui-text-placeholder)]" />
         {/* Italic as well as dimmer: the difference must not rest on color alone. */}
-        <span className={entry.ignored ? "truncate italic" : "truncate"}>{entry.name}</span>
+        <span className={entry.ignored ? "min-w-0 [overflow-wrap:anywhere] italic" : "min-w-0 [overflow-wrap:anywhere]"}>{fileNameWithBreaks(entry.name)}</span>
         {ignoredLabel ? <span className="sr-only">{ignoredLabel}</span> : null}
       </span>
-      {typeof entry.size === "number" ? <span className="shrink-0 text-xs text-[var(--cv-fg-muted)]">{formatBytes(entry.size)}</span> : null}
+      {typeof entry.size === "number" ? <bdi className="shrink-0 text-xs text-[var(--cv-fg-muted)]">{formatBytes(entry.size)}</bdi> : null}
     </Button>
   )
+}
+
+function fileNameWithBreaks(name: string) {
+  const parts = name.split(/(?<=\p{Ll})(?=\p{Lu})/u)
+  return parts.length === 1 ? name : parts.flatMap((part, i) => i ? [<wbr key={i} />, part] : [part])
 }
 
 function isMarkdownPath(path: string | null): boolean {

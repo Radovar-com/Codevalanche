@@ -553,7 +553,7 @@
    "gateway": {
     "driverId": "grok",
     "harnessId": "codex",
-    "dialect": "openai_chat",
+    "dialect": "openai_responses",
     "baseUrl": "https://api.x.ai/v1",
     "credentialEnvKey": "XAI_API_KEY",
     "vendorLabel": "xAI",
@@ -626,12 +626,12 @@
    "gateway": {
     "driverId": "meta",
     "harnessId": "codex",
-    "dialect": "openai_chat",
-    "baseUrl": "https://api.llama.com/compat/v1",
+    "dialect": "openai_responses",
+    "baseUrl": "https://api.meta.ai/v1",
     "credentialEnvKey": "META_API_KEY",
-    "vendorLabel": "Meta Llama",
-    "docUrl": "https://llama.developer.meta.com/docs/features/compatibility/",
-    "attestedOn": "2026-09-11",
+    "vendorLabel": "Meta",
+    "docUrl": "https://dev.meta.ai/docs/protocols/responses",
+    "attestedOn": "2026-12-27",
     "wireModelIds": {}
    },
    "cloudCompatible": {
@@ -830,6 +830,46 @@
     "muse": false
    }
   },
+  "openrouter": {
+   "isDriverId": true,
+   "alias": "openrouter",
+   "persisted": "openrouter",
+   "forDispatch": "codex",
+   "defaultHarness": "codex",
+   "selectable": [
+    "codex"
+   ],
+   "selectableCodexClaudeOnly": [
+    "codex"
+   ],
+   "packagedSelectable": [
+    "codex"
+   ],
+   "blocked": [],
+   "gateway": {
+    "driverId": "openrouter",
+    "harnessId": "codex",
+    "dialect": "openai_responses",
+    "baseUrl": "https://openrouter.ai/api/v1",
+    "credentialEnvKey": "OPENROUTER_API_KEY",
+    "vendorLabel": "OpenRouter",
+    "docUrl": "https://openrouter.ai/docs/cookbook/coding-agents/codex-cli",
+    "attestedOn": "2026-12-27",
+    "wireModelIds": {}
+   },
+   "cloudCompatible": {
+    "claude-code": false,
+    "codex": true,
+    "deepseek-harness": false,
+    "gemini-cli": false,
+    "zcode": false,
+    "grok": false,
+    "acp": false,
+    "opencode": false,
+    "pi": false,
+    "muse": false
+   }
+  },
   "pi": {
    "isDriverId": true,
    "alias": "pi",
@@ -959,7 +999,8 @@
   ],
   "codex": [
    "grok",
-   "meta"
+   "meta",
+   "openrouter"
   ],
   "gemini-cli": []
  },
@@ -997,6 +1038,14 @@
    "other": "other"
   },
   "meta": {
+   "": "",
+   " ": "",
+   "deepseek-chat": "deepseek-chat",
+   " deepseek-reasoner ": "deepseek-reasoner",
+   "deepseek-v4-pro": "deepseek-v4-pro",
+   "other": "other"
+  },
+  "openrouter": {
    "": "",
    " ": "",
    "deepseek-chat": "deepseek-chat",

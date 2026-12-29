@@ -166,10 +166,12 @@ async function buildTimelineBundle(dir: string): Promise<string> {
     .replace(/\.\.\/\.\.\/ui\/codevalancheWakeSignal\.ts/g, './wake.js')
     // P07: the store builds its address from the generated route catalog.
     .replace(/\.\.\/\.\.\/generated\/contracts\/workspace-routes\/index\.ts/g, './routes.js')
+    .replace(/\.\.\/\.\.\/generated\/contracts\/account-state-view\.ts/g, './account.js')
   await writeFile(path.join(dir, 'store.js'), rewrite(transpile(await readFile('lib/codevalanche/session/codevalancheSessionStore.ts', 'utf8'))))
   await writeFile(path.join(dir, 'outcome.js'), rewrite(transpile(await readFile('lib/codevalanche/session/sessionVerificationOutcome.ts', 'utf8'))))
   await writeFile(path.join(dir, 'wake.js'), rewrite(transpile(await readFile('lib/ui/codevalancheWakeSignal.ts', 'utf8'))))
   await writeFile(path.join(dir, 'routes.js'), rewrite(transpile(await readFile('lib/generated/contracts/workspace-routes/index.ts', 'utf8'))))
+  await writeFile(path.join(dir, 'account.js'), rewrite(transpile(await readFile('lib/generated/contracts/account-state-view.ts', 'utf8'))))
   await writeFile(path.join(dir, 'entry.js'), TIMELINE_ENTRY)
   const webpack = require('next/dist/compiled/webpack/webpack')
   await new Promise<void>((resolve, reject) => webpack.webpack(

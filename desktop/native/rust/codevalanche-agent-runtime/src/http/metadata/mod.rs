@@ -4,6 +4,7 @@ pub mod commands;
 pub mod companion;
 pub mod dispatcher;
 pub mod gemini_settings;
+mod permission_display;
 pub mod permission_facts;
 pub mod permissions;
 pub mod prompts;

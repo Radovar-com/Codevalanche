@@ -99,6 +99,46 @@ export function matchesCodevalancheStudioProjectBoardFilter(item: CodevalancheSt
   }
 }
 
+type TaskColumn = CodevalancheStudioConversationBoardColumn
+export type TaskBoardFolds = {
+  closed?: readonly TaskColumn[]
+  /** Only present during Show all. An empty array restores all three columns. */
+  restore?: readonly TaskColumn[]
+}
+
+export function toggleTaskBoardSection(state: TaskBoardFolds, section: TaskColumn | "more"): TaskBoardFolds {
+  const closed = state.closed ?? []
+  if (section === "more") return state.restore
+    ? { closed: state.restore }
+    : { closed: ["waiting", "working"], restore: closed }
+  return { closed: closed.includes(section) ? closed.filter(key => key !== section) : [...closed, section] }
+}
+
+export function revealTaskBoardRequests(state: TaskBoardFolds, before: readonly string[], after: readonly string[]): TaskBoardFolds {
+  if (!state.closed?.includes("waiting")) return state
+  const known = new Set(before)
+  if (!after.some(key => !known.has(key))) return state
+  return { closed: (state.restore ?? state.closed).filter(key => key !== "waiting") }
+}
+
+/** Filtering never writes over the layout the person left behind. */
+export function layoutCodevalancheStudioTasks<T extends CodevalancheStudioConversationBoardItem>(
+  items: readonly T[], search: string, state: TaskBoardFolds,
+) {
+  const searching = search.trim().length > 0
+  const sorted = listCodevalancheStudioConversationBoard(items, "")
+  const all = columnsCodevalancheStudioConversationBoard(sorted)
+  const shown = searching ? sorted.filter(item => matchesSearch(`${item.title} ${item.searchText ?? ""}`, search)) : sorted
+  const columns = searching ? columnsCodevalancheStudioConversationBoard(shown) : all
+  const visible = (column: TaskColumn) => searching || !state.closed?.includes(column) ? columns[column] : []
+  const cards = { waiting: visible("waiting"), working: visible("working"), done: visible("done") }
+  const openCount = Object.values(cards).filter(list => list.length).length
+  const limit = !searching && openCount > 1 && cards.done.length > 4
+  if (limit) cards.done = cards.done.slice(0, 3)
+  const expanded = !searching && !!state.restore
+  return { all, shown, columns, cards, openCount, searching, expanded, showMore: limit || expanded }
+}
+
 export function listCodevalancheStudioProjectBoard<T extends CodevalancheStudioProjectBoardItem>(items: readonly T[], input: {
   readonly filter: CodevalancheStudioProjectBoardFilter
   readonly sort: CodevalancheStudioProjectBoardSort

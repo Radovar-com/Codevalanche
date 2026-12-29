@@ -12,14 +12,14 @@
 //! The two phase deadlines Node arms on top of the outbound class's own (30 s for
 //! the headers and between two events of a stream) are the transport's here: a call
 //! that exceeds the total deadline before the headers read as Node's
-//! `grok_timeout`, and a body that breaks off reads as the outbound client's
-//! `transport_failed`.
+//! `grok_timeout`, as does a body still unfinished at the deadline; a stream that
+//! breaks off reads as the outbound client's `transport_failed`.
 use super::{
     anthropic::{hide, message_array, plain, positive_safe_integer, serialize_prompt, truthy},
     classify,
     openai::{model_name, pump},
     resolve_provider,
-    zai::{count, is_space, js_string, number, MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES, TOTAL_TIMEOUT_MS},
+    zai::{count, is_space, js_string, number, ProviderFailure, MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES, TOTAL_TIMEOUT_MS},
     RouteError, Scope,
 };
 use crate::{
@@ -33,9 +33,27 @@ use std::io::Read;
 
 const ENDPOINT: &str = "https://api.x.ai/v1/responses";
 
-/// `new GrokResponsesError(code, detail)`.
-fn failure(code: &str, detail: &str) -> RouteError {
-    plain(format!("{code}: {detail}"))
+/// `new GrokResponsesError(code, detail)`, with no further evidence.
+fn failure(code: &'static str, detail: &str) -> RouteError {
+    evidence(code, detail, None, "unknown", false)
+}
+/// `new GrokResponsesError(code, detail, { status, failureClass, retryable })`.
+fn evidence(code: &'static str, detail: &str, status: Option<u16>, failure_class: &'static str, retryable: bool) -> RouteError {
+    RouteError::Provider(ProviderFailure { name: "GrokResponsesError", message: format!("{code}: {detail}"), code, status, failure_class, retryable, provider_id: None, cause_code: None })
+}
+/// The deadline of a phase (`abortForTimeout`).
+fn timeout(phase: &str) -> RouteError {
+    evidence("grok_timeout", &format!("Responses {phase} deadline exceeded."), None, "network_timeout", true)
+}
+/// `createGrokHttpError`.
+fn http_error(status: u16) -> RouteError {
+    let (failure_class, retryable) = match status {
+        401 | 403 => ("auth", false),
+        429 => ("rate_limit", true),
+        500..=599 => ("provider_5xx", true),
+        _ => ("unknown", false),
+    };
+    evidence("grok_http_error", &format!("Responses request failed with status {status}."), Some(status), failure_class, retryable)
 }
 
 /// A string field that is not blank (`readStringField`).
@@ -177,7 +195,11 @@ fn read_stream(body: Box<dyn Read + Send>, cancel: &Cancellation, model_id: &str
     let mut text = String::new();
     let mut terminal: Option<Value> = None;
     let outcome = (|| {
-        pump(body, cancel, true, false, "transport_failed: Outbound transport failed.", |item| {
+        let broken = |error: std::io::Error| match error.kind() {
+            std::io::ErrorKind::TimedOut => timeout("SSE first-event/idle"),
+            _ => plain("transport_failed: Outbound transport failed."),
+        };
+        pump(body, cancel, true, false, broken, |item| {
             let (named, data) = match item {
                 sse::Item::Done | sse::Item::Event(_) => return Ok(()),
                 sse::Item::Named { event, data } => (event, data),
@@ -288,19 +310,26 @@ fn exchange(
         } else if cancel.is_cancelled() || matches!(error, TransportError::Cancelled) {
             aborted()
         } else if matches!(error, TransportError::Timeout) {
-            failure("grok_timeout", "Responses response headers deadline exceeded.")
+            timeout("response headers")
         } else {
-            failure("grok_network_error", "Responses request failed before response headers were received.")
+            let detail = "Responses request failed before response headers were received.";
+            match error {
+                TransportError::AddressForbidden | TransportError::TooLarge => failure("grok_network_error", detail),
+                _ => evidence("grok_network_error", detail, None, "network_timeout", true),
+            }
         }
     })?;
     if !(200..300).contains(&response.status) {
-        return Err(failure("grok_http_error", &format!("Responses request failed with status {}.", response.status)));
+        return Err(http_error(response.status));
     }
     let Some(on_delta) = stream else {
         let mut raw = Vec::new();
         let read = response.reader.take(MAX_RESPONSE_BYTES as u64 + 1).read_to_end(&mut raw);
         if cancel.is_cancelled() {
             return Err(aborted());
+        }
+        if read.as_ref().is_err_and(|error| error.kind() == std::io::ErrorKind::TimedOut) {
+            return Err(timeout("JSON body"));
         }
         if read.is_err() || raw.len() > MAX_RESPONSE_BYTES {
             return Err(failure("grok_response_invalid", "Responses endpoint returned malformed JSON."));

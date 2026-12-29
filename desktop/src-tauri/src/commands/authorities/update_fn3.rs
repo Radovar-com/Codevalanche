@@ -86,6 +86,9 @@ fn checked(value: Value) -> AgentResult<Value> {
 /// FN1's canonical policy/grant reservation. The supplied guard must serialize
 /// with that owner's revocation and mutation commits. No HTTP data can mint it.
 pub trait NativeRunGrant: Send + Sync {
+    /// Foreground capabilities must use the issued run identity. The provisional
+    /// request ID is replaced when a direct Studio turn is admitted.
+    fn on_reserved(&self, _request: &codevalanche_agent_runtime::runtime::AdmissionRequest, _run_id: &str) {}
     fn initial_policy(&self) -> AgentResult<Value>;
     /// Recheck identity/session/policy even while this owner's setup or mutation
     /// reservation is held; it must not recursively acquire its own grant lock.

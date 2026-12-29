@@ -26,78 +26,8 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 
-import {
-  CODEVALANCHE_CODEX_LOCAL_STREAM_IDLE_TIMEOUT_ENV,
-  CODEVALANCHE_LOCAL_ENGINE_STREAM_HEARTBEAT_ENV,
-  buildCodevalancheCodexLocalEngineConfigToml,
-  resolveCodevalancheCodexLocalStreamIdleTimeoutMs,
-} from "../../lib/desktop/local-models/codexCliLocalEngineHome.ts"
-
+const HEARTBEAT_ENV = "CODEVALANCHE_ENGINE_CONTROL_STREAM_KEEPALIVE_MS"
 const repoRoot = path.resolve(import.meta.dirname, "../..")
-
-test("the loopback provider entry declares an idle timeout instead of inheriting 300 s", () => {
-  const toml = buildCodevalancheCodexLocalEngineConfigToml({
-    apiBaseUrl: "http://127.0.0.1:11540/v1",
-    modelTag: "qwen3.8:27b",
-    streamIdleTimeoutMs: 60_000,
-  })
-  assert.match(toml, /^stream_idle_timeout_ms = 60000$/mu)
-  // Still only the provider's own wiring: no execution policy of Codevalanche's
-  // making leaks in beside it.
-  for (const forbidden of ["approval_policy", "sandbox_mode", "instructions"]) {
-    assert.equal(toml.includes(forbidden), false)
-  }
-})
-
-test("a BYOK vendor gateway is NOT given this engine's transport budget", () => {
-  // The heartbeat that justifies the number is written by Codevalanche's own
-  // facade. A vendor endpoint has no such heartbeat, so imposing a shorter
-  // idle timeout on it would cut healthy remote streams for no reason.
-  const toml = buildCodevalancheCodexLocalEngineConfigToml({
-    apiBaseUrl: "https://api.vendor.example/v1",
-    modelTag: "vendor-model",
-    wireApi: "chat",
-    providerLabel: "Vendor",
-    apiKeyEnvKey: "VENDOR_API_KEY",
-  })
-  assert.equal(toml.includes("stream_idle_timeout_ms"), false)
-})
-
-test("the default is four heartbeats, floored at a minute, and follows the heartbeat", () => {
-  assert.equal(resolveCodevalancheCodexLocalStreamIdleTimeoutMs({} as NodeJS.ProcessEnv), 60_000)
-  assert.equal(
-    resolveCodevalancheCodexLocalStreamIdleTimeoutMs({
-      [CODEVALANCHE_LOCAL_ENGINE_STREAM_HEARTBEAT_ENV]: "30000",
-    } as NodeJS.ProcessEnv),
-    120_000,
-    "a slower heartbeat widens the budget it justifies",
-  )
-  assert.equal(
-    resolveCodevalancheCodexLocalStreamIdleTimeoutMs({
-      [CODEVALANCHE_LOCAL_ENGINE_STREAM_HEARTBEAT_ENV]: "1000",
-    } as NodeJS.ProcessEnv),
-    60_000,
-    "a very fast heartbeat does not shrink the budget below the floor",
-  )
-})
-
-test("an operator override is honoured, and a malformed one never silently widens the budget", () => {
-  assert.equal(
-    resolveCodevalancheCodexLocalStreamIdleTimeoutMs({
-      [CODEVALANCHE_CODEX_LOCAL_STREAM_IDLE_TIMEOUT_ENV]: "90000",
-    } as NodeJS.ProcessEnv),
-    90_000,
-  )
-  for (const bad of ["", "   ", "abc", "-1", "0", "99999999999"]) {
-    assert.equal(
-      resolveCodevalancheCodexLocalStreamIdleTimeoutMs({
-        [CODEVALANCHE_CODEX_LOCAL_STREAM_IDLE_TIMEOUT_ENV]: bad,
-      } as NodeJS.ProcessEnv),
-      60_000,
-      `\`${bad}\` falls back to the derived default rather than becoming one`,
-    )
-  }
-})
 
 test("the heartbeat this budget is derived from is the one the facade actually uses", () => {
   const runtime = readFileSync(
@@ -111,10 +41,17 @@ test("the heartbeat this budget is derived from is the one the facade actually u
   const start = runtime.indexOf("pub(crate) fn stream_keepalive_interval")
   const heartbeat = start < 0 ? "" : runtime.slice(start, runtime.indexOf("\n}\n", start) + 3)
   assert.ok(heartbeat.length > 0, "the facade still has a heartbeat function")
-  assert.ok(
-    heartbeat.includes(`"${CODEVALANCHE_LOCAL_ENGINE_STREAM_HEARTBEAT_ENV}"`),
-    "both sides read the same heartbeat variable",
+  const budget = readFileSync(
+    path.join(repoRoot, "desktop/native/rust/codevalanche-agent-runtime/src/provider_routes/codex_home.rs"),
+    "utf8",
   )
+  const at = budget.indexOf("pub fn stream_idle_timeout_ms")
+  const derived = at < 0 ? "" : budget.slice(at, budget.indexOf("\n}\n", at) + 3)
+  assert.ok(derived.length > 0, "the budget is still derived in one function")
+  for (const side of [heartbeat, derived]) {
+    assert.ok(side.includes(`"${HEARTBEAT_ENV}"`), "both sides read the same heartbeat variable")
+  }
+  assert.ok(derived.includes(".unwrap_or(15_000)"), "both sides assume the same default")
   assert.ok(
     heartbeat.includes("const DEFAULT_MS: u64 = 15_000;"),
     "the named heartbeat stays at 15 s while disconnect detection uses a separate probe",

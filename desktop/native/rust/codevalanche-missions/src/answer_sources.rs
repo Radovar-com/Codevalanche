@@ -28,6 +28,7 @@ fn event_name(event: EventKind) -> &'static str {
         EventKind::PossiblyStuck => "silent",
         EventKind::LongStep => "long_step",
         EventKind::PeerNote => "peer",
+        EventKind::ProjectMessage => "project_message",
         EventKind::WatchNotice => "watched",
         EventKind::AppSignal => "app_signal",
     }
@@ -41,12 +42,17 @@ struct Told {
     at_ms: i64,
     /// A watched conversation is no agent of the project: its notice names it (title, id).
     watched: Option<(String, String)>,
+    incoming: Option<(String, String)>,
 }
 
 impl Told {
     fn of(item: InboxItem) -> Self {
+        let incoming = crate::project_messages::is_unasked(&item).then(|| {
+            let body = serde_json::from_str::<Value>(&item.body).ok()?;
+            Some((body["title"].as_str()?.to_owned(), body["message"].as_str()?.to_owned()))
+        }).flatten();
         Told {
-            id: item.id, event: item.event, at_ms: item.created_at_ms,
+            incoming, id: item.id, event: item.event, at_ms: item.created_at_ms,
             kind: crate::owner_actions::note_agent(&item).unwrap_or(&item.kind).to_owned(),
             watched: item.kind.starts_with(crate::watch::KIND_PREFIX).then(|| crate::watch::heading_of(&item)).flatten(),
             run: item.delivered_run_id.unwrap_or_default(),
@@ -100,8 +106,12 @@ impl Missions {
     /// of the agent's turn the update was about, when it was a turn's.
     pub fn answer_sources(&self, workspace: &str) -> MissionsResult<Value> {
         let told = self.store.told(workspace, ANSWERS)?;
-        let Some(since) = told.iter().map(|item| item.at_ms).min() else { return Ok(json!([])) };
-        let reported = self.store.reported_turns(workspace, since)?;
+        let sent = self.store.sent_project_messages(workspace, ANSWERS)?;
+        if told.is_empty() && sent.is_empty() { return Ok(json!([])); }
+        let reported = match told.iter().map(|item| item.at_ms).min() {
+            Some(since) => self.store.reported_turns(workspace, since)?,
+            None => HashMap::new(),
+        };
         let agents: HashMap<String, crate::Agent> = self.store.agents(workspace)?.into_iter().map(|a| (a.agent_id.clone(), a)).collect();
         let (mut turns, mut places): (Vec<(String, Vec<Told>)>, HashMap<String, usize>) = Default::default();
         for item in told {
@@ -116,7 +126,11 @@ impl Missions {
                 sources.push(item);
             }
         }
-        Ok(turns.into_iter().map(|(run, sources)| json!({"runId": run, "sources": sources.into_iter().map(|item| {
+        let mut turns: Vec<Value> = turns.into_iter().map(|(run, sources)| json!({"runId": run, "sources": sources.into_iter().map(|item| {
+            if let Some((title, message)) = item.incoming {
+                return json!({"agentId":null, "conversationId":null, "title":title, "event":"project_message",
+                    "atMs":item.at_ms, "projectMessage":{"kind":"from","message":message}});
+            }
             let agent = agents.get(&item.kind);
             let (title, conversation) = agent.map(|a| (a.title.clone(), a.conversation_id.clone())).or(item.watched).unzip();
             json!({
@@ -124,7 +138,16 @@ impl Missions {
                 "event": item.event.map(event_name), "atMs": item.at_ms,
                 "messageId": reported.get(&(item.kind, item.at_ms)).map(|run| format!("desktop-run-assistant:{run}")),
             })
-        }).collect::<Vec<_>>()})).collect())
+        }).collect::<Vec<_>>()})).collect();
+        for (run, source) in sent {
+            if let Some(sources) = places.get(&run).and_then(|i| turns.get_mut(*i)).and_then(|t| t["sources"].as_array_mut()) {
+                sources.push(source);
+            } else {
+                places.insert(run.clone(), turns.len());
+                turns.push(json!({"runId":run, "sources":[source]}));
+            }
+        }
+        Ok(Value::Array(turns))
     }
 }
 

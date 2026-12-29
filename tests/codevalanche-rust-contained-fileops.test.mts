@@ -19,8 +19,8 @@ import {
 import {
   CODEVALANCHE_DESKTOP_FILE_CONTAINMENT_REFUSAL_CODES,
   codevalancheDesktopFileContainmentPermitted,
-} from "../lib/desktop/codevalancheDesktopFileContainmentContract.ts"
-import type { CodevalancheDesktopFileContainmentVerdict } from "../lib/desktop/codevalancheDesktopFileContainmentContract.ts"
+} from "./helpers/satelliteContracts/fileContainment.ts"
+import type { CodevalancheDesktopFileContainmentVerdict } from "./helpers/satelliteContracts/fileContainment.ts"
 
 /**
  * Third-party grader for `desktop/native/rust/codevalanche-contained-fs`.
@@ -42,8 +42,8 @@ import type { CodevalancheDesktopFileContainmentVerdict } from "../lib/desktop/c
  *     build-or-fail and bounded-wait guarantees this suite arrived at on its own are
  *     the fleet's, and BOTH declared binaries are built rather than only the one this
  *     file happened to reference;
- *   - the verdict lines are additionally graded by the product door
- *     (`lib/desktop/codevalancheDesktopFileContainmentContract.ts`), by NAME, through
+ *   - the verdict lines are additionally graded by the frozen verdict reader
+ *     (`tests/helpers/satelliteContracts/fileContainment.ts`), by NAME, through
  *     `gradeObservation` — so the shapes this file asserts on are no longer only the
  *     shapes this file believes in.
  * The corpus, the fixtures and the disk-truth assertions below are unchanged: they are
@@ -423,18 +423,18 @@ test("the refusal taxonomy the crate publishes covers every code this grader exp
 })
 
 // ---------------------------------------------------------------------------
-// The fleet harness's grade: the same lines, read by the PRODUCT door, by name.
+// The fleet harness's grade: the same lines, read by the frozen verdict reader, by name.
 //
 // Everything above asserts on shapes this file wrote down. These tests hand the
-// probe's real output to `lib/desktop/codevalancheDesktopFileContainmentContract.ts`
+// probe's real output to `tests/helpers/satelliteContracts/fileContainment.ts`
 // through `gradeObservation`, which also re-runs every declared negative control
 // against that same real sample on each call — so a reader that had quietly stopped
 // discriminating would fail here rather than certify the crate.
 //
-// WHAT THE PRODUCT DOOR DOES NOT GRADE, so nobody reads more into a green than is
+// WHAT THE READER DOES NOT GRADE, so nobody reads more into a green than is
 // there. The door grades ENVELOPE integrity — outcome vocabulary, the "a permission
 // carries no denial reason" law, refusal codes drawn from the published taxonomy —
-// and it grades the taxonomy for exact equality with the product's own vocabulary.
+// and it grades the taxonomy for exact equality with the frozen vocabulary.
 // It cannot grade whether the code names the TRUE cause of a denial: a refusal that
 // answered `path.reparse_point` for a `../` traversal is well formed and the door
 // accepts it (verified by drill). That correspondence is what the escape corpus
@@ -586,14 +586,14 @@ test("a default cargo build produces no executable from this crate", () => {
 })
 
 test("the single-door law it must not bypass is still where this crate says it is", () => {
-  // Lot 7A delimited the store: the locked mutation door lives in the editor
-  // layer behind the workspaceStore.ts facade.
-  const store = fs.readFileSync(
-    path.join(repoRoot, "lib", "codevalanche", "workspace", "workspaceStoreEditor.ts"),
+  // The locked mutation door is the projects crate: it refuses an agent write
+  // without authority, then takes the lock, then re-reads the project.
+  const door = fs.readFileSync(
+    path.join(repoRoot, "desktop", "native", "rust", "codevalanche-projects", "src", "files.rs"),
     "utf8",
   )
-  assert.match(store, /async function applyCodevalancheWorkspaceMutationLocked\(/)
-  assert.match(store, /assertProtectedWorkspaceMutationHasAuthorityGrant\(/)
+  assert.match(door, /fn apply_locked_authorized\(/)
+  assert.match(door, /if source == "agent_tool" && options\.authority\.is_none\(\) \{\s*return Err\(/)
   const libDoc = fs.readFileSync(path.join(crateDir, "src", "lib.rs"), "utf8")
   assert.match(libDoc, /codevalanche-workspace-kernel/)
   assert.match(libDoc, /codevalanche-native-host/)

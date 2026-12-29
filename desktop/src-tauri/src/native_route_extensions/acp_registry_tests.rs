@@ -86,6 +86,9 @@ fn package_managers_are_the_persons_own_on_path() {
         std::os::unix::fs::symlink(npm_bin.join("npm-cli.js"), bin.join("npm")).unwrap();
         std::fs::write(bin.join("node"), b"node").unwrap();
         std::fs::write(bin.join("uv"), b"uv").unwrap();
+        for program in [npm_bin.join("npm-cli.js"), bin.join("node"), bin.join("uv")] {
+            std::fs::set_permissions(program, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        }
         let tools = package_tools(&env);
         assert_eq!(tools.npm_cli, Some(npm_bin.join("npm-cli.js").canonicalize().unwrap()));
         assert_eq!(tools.node, Some(bin.join("node")));

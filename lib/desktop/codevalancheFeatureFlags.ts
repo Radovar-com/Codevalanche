@@ -1,3 +1,5 @@
+import { isConfigurationObject, NativeFlags } from "../generated/contracts/workspace-routes/studio-configuration.ts"
+import type { z } from "zod"
 import featureFlagDefaults from "./codevalancheFeatureFlagDefaults.json" with { type: "json" }
 
 /**
@@ -47,83 +49,24 @@ export function createCodevalancheFeatureDisabledBody(
   return Object.freeze({ ok: false, error: CODEVALANCHE_FEATURE_DISABLED_ERROR, feature })
 }
 
-/** Where the effective value came from, for Settings and for diagnostics. */
-type CodevalancheFeatureFlagSource = "default" | "local" | "environment" | "remote"
+const Phone = NativeFlags.shape.flags.shape.phoneCompanion
+export type CodevalancheFeatureFlagState = Readonly<z.infer<typeof Phone>>
 
-export type CodevalancheFeatureFlagState = Readonly<{
-  /** The value every gate reads. */
-  enabled: boolean
-  /** The owner's local choice on this computer, or null when never made. */
-  localChoice: boolean | null
-  /** The build's public default (`codevalancheFeatureFlagDefaults.json`). */
-  defaultEnabled: boolean
-  /** A verified signed feed switched the feature off (remote kill switch). */
-  remotelyDisabled: boolean
-  source: CodevalancheFeatureFlagSource
-}>
+// Older snapshots only guaranteed the effective boolean.
+const CompatiblePhone = Phone.extend({
+  localChoice: Phone.shape.localChoice.catch(null),
+  defaultEnabled: Phone.shape.defaultEnabled.catch(CODEVALANCHE_PHONE_COMPANION_DEFAULT_ENABLED),
+  remotelyDisabled: Phone.shape.remotelyDisabled.catch(false),
+  source: Phone.shape.source.catch("default"),
+})
 
 export type CodevalancheFeatureFlagsSnapshot = Readonly<{
   phoneCompanion: CodevalancheFeatureFlagState
 }>
 
-/**
- * The effective flag. Order: a remote kill switch wins (it can only switch a
- * feature OFF), then an explicit environment override (the reference system,
- * development and probes), then the local choice, then the build default.
- *
- * The local choice can only switch the feature OFF, never ON over the build
- * default (APP-01): the old Settings preview switch is gone, and a "preview on"
- * someone persisted with it must not keep the phone surfaces and the LAN
- * bridge alive in the public build. The desktop shell's `feature_flags.rs`
- * applies the same rule.
- */
-export function resolveCodevalancheFeatureFlag(input: {
-  readonly localChoice: boolean | null
-  readonly environmentOverride?: boolean | null
-  readonly remotelyDisabled?: boolean
-  readonly defaultEnabled?: boolean
-}): CodevalancheFeatureFlagState {
-  const defaultEnabled = input.defaultEnabled ?? CODEVALANCHE_PHONE_COMPANION_DEFAULT_ENABLED
-  const remotelyDisabled = input.remotelyDisabled === true
-  const localChoice = typeof input.localChoice === "boolean" ? input.localChoice : null
-  const environmentOverride = typeof input.environmentOverride === "boolean" ? input.environmentOverride : null
-  if (remotelyDisabled) {
-    return Object.freeze({ enabled: false, localChoice, defaultEnabled, remotelyDisabled, source: "remote" })
-  }
-  if (environmentOverride !== null) {
-    return Object.freeze({ enabled: environmentOverride, localChoice, defaultEnabled, remotelyDisabled, source: "environment" })
-  }
-  if (localChoice === false && defaultEnabled) {
-    return Object.freeze({ enabled: false, localChoice, defaultEnabled, remotelyDisabled, source: "local" })
-  }
-  return Object.freeze({ enabled: defaultEnabled, localChoice, defaultEnabled, remotelyDisabled, source: "default" })
-}
-
-export function parseCodevalancheFeatureFlagOverride(value: unknown): boolean | null {
-  if (typeof value !== "string") return null
-  const normalized = value.trim().toLowerCase()
-  if (normalized === "1" || normalized === "on" || normalized === "true") return true
-  if (normalized === "0" || normalized === "off" || normalized === "false") return false
-  return null
-}
-
 /** Reads a snapshot body from `/api/codevalanche-desktop/feature-flags`; null when malformed. */
 export function readCodevalancheFeatureFlagsSnapshot(value: unknown): CodevalancheFeatureFlagsSnapshot | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null
-  const flags = (value as { flags?: unknown }).flags
-  if (!flags || typeof flags !== "object" || Array.isArray(flags)) return null
-  const phone = (flags as { phoneCompanion?: unknown }).phoneCompanion
-  if (!phone || typeof phone !== "object" || Array.isArray(phone)) return null
-  const record = phone as Record<string, unknown>
-  if (typeof record.enabled !== "boolean") return null
-  const source = record.source
-  return Object.freeze({
-    phoneCompanion: Object.freeze({
-      enabled: record.enabled,
-      localChoice: typeof record.localChoice === "boolean" ? record.localChoice : null,
-      defaultEnabled: typeof record.defaultEnabled === "boolean" ? record.defaultEnabled : CODEVALANCHE_PHONE_COMPANION_DEFAULT_ENABLED,
-      remotelyDisabled: record.remotelyDisabled === true,
-      source: source === "local" || source === "environment" || source === "remote" ? source : "default",
-    }),
-  })
+  if (!isConfigurationObject(value) || !isConfigurationObject(value.flags)) return null
+  const phone = CompatiblePhone.safeParse(value.flags.phoneCompanion)
+  return phone.success ? Object.freeze({ phoneCompanion: Object.freeze(phone.data) }) : null
 }

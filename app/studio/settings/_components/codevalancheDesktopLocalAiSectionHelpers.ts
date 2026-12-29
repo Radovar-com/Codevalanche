@@ -1,3 +1,4 @@
+import { PackReady, PackRefused } from "../../../../lib/generated/contracts/maintenance-replies.ts"
 /**
  * Pure presentation helpers for the Local Models settings section. No React,
  * no fetch — everything here is unit-testable with plain inputs.
@@ -254,11 +255,11 @@ export async function installCodevalancheDesktopLocalAiInferenceRuntime(input: {
       // A download of the local inference runtime: no limit, a timeout would call a running install "failed".
       ...CODEVALANCHE_ROUTE_NO_LIMIT,
     })
-    const body = (await response.json().catch(() => null)) as
-      | { ok?: unknown; error?: unknown; message?: unknown }
-      | null
-    if (response.ok && body?.ok === true) return { ok: true, error: null, errorCode: null }
-    const errorCode = typeof body?.error === "string" && body.error.length > 0 ? body.error : null
+    const body: unknown = await response.json().catch(() => null)
+    if (response.ok && PackReady.pick({ ok: true }).safeParse(body).data?.ok === true) {
+      return { ok: true, error: null, errorCode: null }
+    }
+    const errorCode = PackRefused.pick({ error: true }).safeParse(body).data?.error || null
     return {
       ok: false,
       error: presentCodevalancheDesktopLocalAiError(body),
@@ -289,13 +290,62 @@ function decodeCodevalancheReadmeEntities(value: string): string {
     .replace(/&amp;/gi, "&")
 }
 
+// A model card is somebody else's text, up to 8 MB of it. Everything here reads it once: a mark that never closes
+// takes the rest of the text in one match ("|$"), because no later mark of that kind can close either.
+
+const README_MARKUP_PASSES = 16
+
+/**
+ * What is left around removed markup can join into new markup, so this repeats until nothing changes. Only a text
+ * built for it needs more than a few passes; that one loses its "<" instead, and no markup is left in it either.
+ */
+function removeCodevalancheReadmeMarkup(value: string, remove: (text: string) => string): string {
+  for (let pass = 0; pass < README_MARKUP_PASSES; pass += 1) {
+    const next = remove(value)
+    if (next === value) return value
+    value = next
+  }
+  return value.replace(/</g, "")
+}
+
+export function removeCodevalancheReadmeComments(text: string): string {
+  return text.replace(/<!--[\s\S]*?(-->|$)/g, (all, end: string) => end ? "" : all)
+}
+
+function removeCodevalancheReadmeTags(text: string): string {
+  return text.replace(/<[^>]+(>|$)/g, (all, end: string) => end ? "" : all)
+}
+
+function removeCodevalancheReadmeScripts(text: string): string {
+  const unclosed = new Set<string>()
+  let kept = ""
+  let from = 0
+  const opening = /<(script|style)\b/gi
+  for (let match = opening.exec(text); match; match = opening.exec(text)) {
+    const name = match[1]!.toLowerCase()
+    if (unclosed.has(name)) continue
+    const tagEnd = text.indexOf(">", opening.lastIndex)
+    if (tagEnd < 0) break
+    const closing = name === "script" ? /<\/script>/gi : /<\/style>/gi
+    closing.lastIndex = tagEnd + 1
+    if (!closing.test(text)) { unclosed.add(name); continue }
+    kept += text.slice(from, match.index)
+    from = opening.lastIndex = closing.lastIndex
+  }
+  return kept + text.slice(from)
+}
+
+/** The inside of each closed element with one of these names ("th|td"), in order. */
+function readCodevalancheReadmeElements(text: string, names: string): { readonly name: string; readonly inside: string }[] {
+  const element = new RegExp(`<(${names})\\b[^>]*(?:>([\\s\\S]*?)(?:(</(?:${names})>)|$)|$)`, "gi")
+  return Array.from(text.matchAll(element)).flatMap(([, name, inside, end]) => end ? [{ name: name!.toLowerCase(), inside: inside ?? "" }] : [])
+}
+
 function stripCodevalancheReadmeCellMarkup(value: string): string {
+  const withoutComments = removeCodevalancheReadmeMarkup(value, removeCodevalancheReadmeComments)
+  const withoutScripts = removeCodevalancheReadmeMarkup(withoutComments, removeCodevalancheReadmeScripts)
   return decodeCodevalancheReadmeEntities(
-    value
-      .replace(/<!--([\s\S]*?)-->/g, "")
-      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<[^>]+>/g, "")
+    removeCodevalancheReadmeMarkup(withoutScripts.replace(/<br\s*\/?>/gi, "\n"), removeCodevalancheReadmeTags)
       .replace(/[ \t]+/g, " ")
       .split("\n")
       .map((line) => line.trim())
@@ -328,16 +378,13 @@ function parseCodevalancheDiscoverPipeTable(markdown: string): CodevalancheDeskt
  */
 export function parseCodevalancheDiscoverReadmeTable(markdown: string): CodevalancheDesktopLocalAiReadmeTable | null {
   if (!/<table\b/i.test(markdown)) return parseCodevalancheDiscoverPipeTable(markdown)
-  const tableMatch = markdown.match(/<table\b[^>]*>([\s\S]*?)<\/table>/i)
-  if (!tableMatch) return null
-  const tableBody = tableMatch[1] ?? ""
-  const rowMatches = Array.from(tableBody.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi))
-  const parsedRows = rowMatches.map((rowMatch) => {
-    const rowHtml = rowMatch[1] ?? ""
-    const cells = Array.from(rowHtml.matchAll(/<(th|td)\b[^>]*>([\s\S]*?)<\/(?:th|td)>/gi))
+  const table = readCodevalancheReadmeElements(markdown, "table")[0]
+  if (!table) return null
+  const parsedRows = readCodevalancheReadmeElements(table.inside, "tr").map((row) => {
+    const cells = readCodevalancheReadmeElements(row.inside, "th|td")
     return {
-      hasHeaderCell: cells.some((cell) => cell[1]?.toLowerCase() === "th"),
-      cells: cells.map((cell) => stripCodevalancheReadmeCellMarkup(cell[2] ?? "")),
+      hasHeaderCell: cells.some((cell) => cell.name === "th"),
+      cells: cells.map((cell) => stripCodevalancheReadmeCellMarkup(cell.inside)),
     }
   }).filter((row) => row.cells.length > 0)
   if (parsedRows.length === 0) return null

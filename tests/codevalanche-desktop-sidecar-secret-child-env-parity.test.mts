@@ -14,19 +14,13 @@
  * value is a secret, a token or `random_secret_hex()` (or whose name says
  * SECRET/TOKEN) is a secret, and every other key must be on the reviewed public
  * list below. A newly injected key therefore either fails as unclassified or is
- * treated as a secret and must be kept out of every child. Values are synthetic
- * sentinels; no real key is used.
+ * treated as a secret and must be on the list the Rust engine withholds. That
+ * the children really lose them is run in Rust: `child_environment_tests.rs`.
  */
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import test from "node:test"
-
-import * as SafeExecutionEnv from "../lib/desktop/codevalancheDesktopSafeExecutionEnv.ts"
-import { buildCodevalancheCodexApiKeyChildEnv } from "../lib/desktop/codexCliApiKeyHome.ts"
-import { buildCodevalancheDesktopNativeChildEnv } from "../lib/desktop/codevalancheDesktopNativeChildEnv.ts"
-import { createSafeCodevalancheDesktopDeepseekHarnessChildEnv } from "../lib/desktop/deepseekHarnessExternalAgentProvider.ts"
-import { buildCodevalancheZCodeSubscriptionSafeEnv } from "../lib/ai/providers/zcodeSubscriptionContract.ts"
 
 const REPO_ROOT = process.cwd()
 
@@ -176,11 +170,7 @@ const PRODUCT_ENV_NAME = /(?:\benv\??(?:\.|\[\s*["'])|["'])((?:CODEVALANCHE|CREA
 const CREDENTIAL_WORDS = /(SECRET|TOKEN|PASSWORD|PRIVATE_KEY|SIGNING_KEY|API_KEY|AUDIT_KEY|COOKIE|AUTHORIZATION|CREDENTIALS?|DATABASE_URL|PAT|DSN|PASSPHRASE)(_|$)/u
 
 /** Credential-looking names the product reads that are, each for its stated reason, not a secret a child must lose. */
-const REVIEWED_PRODUCT_NAMES_NOT_CHILD_SECRETS = new Map([
-  ["CODEVALANCHE_AI_WORKSPACE_TOKEN_BUDGET", "a number of model tokens, not a credential"],
-  ["CODEVALANCHE_PERMISSION_TOKEN", "minted per run and handed to the permission MCP server in its mcp.json; the sidecar's own environment never holds it"],
-  ["CODEVALANCHE_MCP_SECRET_", "a prefix: the names minted under it carry the MCP secrets Codex is handed by design"],
-])
+const REVIEWED_PRODUCT_NAMES_NOT_CHILD_SECRETS = new Map<string, string>()
 
 function productSourceFiles(): string[] {
   const files: string[] = []
@@ -224,59 +214,15 @@ const PRODUCT_CHILD_SECRETS = [...PRODUCT_CREDENTIAL_NAMES.keys()]
   .filter((name) => !REVIEWED_PRODUCT_NAMES_NOT_CHILD_SECRETS.has(name))
   .sort()
 
-function mixedCase(name: string): string {
-  return [...name].map((letter, index) => (index % 2 ? letter.toLowerCase() : letter.toUpperCase())).join("")
-}
-
-/** A sidecar environment as the shell hands it over: secrets as sentinels, plus ordinary OS values. */
-function sidecarEnvironment(names: readonly string[] = INJECTED_SECRETS): { readonly env: Record<string, string>; readonly sentinels: readonly string[] } {
-  const env: Record<string, string> = {
-    PATH: "C:\\Windows\\System32",
-    SystemRoot: "C:\\Windows",
-    TEMP: "C:\\Users\\owner\\AppData\\Local\\Temp",
-    HOME: "C:\\Users\\owner",
-    USERPROFILE: "C:\\Users\\owner",
-    APPDATA: "C:\\Users\\owner\\AppData\\Roaming",
-    CODEVALANCHE_DESKTOP_USER_DATA_DIR: "C:\\Users\\owner\\AppData\\Roaming\\creator-desktop",
-  }
-  const sentinels: string[] = []
-  for (const name of names) {
-    for (const spelling of new Set([name, name.toLowerCase(), mixedCase(name)])) {
-      const sentinel = `synthetic-injected-secret-${spelling}-sentinel`
-      env[spelling] = sentinel
-      sentinels.push(sentinel)
-    }
-  }
-  return { env, sentinels }
-}
-
-/** Every official child builder, each fed the whole sidecar environment the way its call site does. */
-function officialChildren(env: Record<string, string>): ReadonlyArray<readonly [string, Record<string, string>]> {
-  const exported = Object.entries(SafeExecutionEnv).filter(
-    ([name, value]) => /^createSafeCodevalancheDesktop\w*Env$/u.test(name) && typeof value === "function",
-  ) as Array<[string, (source: Record<string, string | undefined>) => Record<string, string | undefined>]>
-  assert.ok(exported.length >= 9, `expected the nine safe builders, found ${exported.map(([name]) => name).join(", ")}`)
-  const children: Array<readonly [string, Record<string, string>]> = exported.map(([name, build]) => [
-    name,
-    Object.fromEntries(Object.entries(build(env)).filter((entry): entry is [string, string] => typeof entry[1] === "string")),
-  ] as const)
-  children.push(["buildCodevalancheCodexApiKeyChildEnv", buildCodevalancheCodexApiKeyChildEnv(env, "C:\\isolated-codex-home")])
-  children.push(["buildCodevalancheZCodeSubscriptionSafeEnv", buildCodevalancheZCodeSubscriptionSafeEnv(env)])
-  children.push(["buildCodevalancheDesktopNativeChildEnv", buildCodevalancheDesktopNativeChildEnv(env, env, "win32")])
-  children.push([
-    "createSafeCodevalancheDesktopDeepseekHarnessChildEnv",
-    createSafeCodevalancheDesktopDeepseekHarnessChildEnv({
-      env,
-      workspaceRoot: "C:\\workspace",
-      sessionsRoot: "C:\\sessions",
-      engineBaseUrl: "http://127.0.0.1:11540/v1",
-      engineToken: "per-run-engine-token-by-design",
-      engineModelTag: "model",
-      permissionMode: "ask",
-    }),
-  ])
-  return children
-}
+/**
+ * What the Rust engine withholds from every official program it starts
+ * (`safe_os_from`, `accounts/environment.rs`): this reviewed list, and the
+ * update credentials under either of the app's prefixes. An agent's own
+ * program loses every name the app owns (`final_environment`, `provider_routes/env.rs`).
+ */
+const WITHHELD = new Set((JSON.parse(read("desktop/native/rust/codevalanche-ai-connections/src/accounts/shipped-environment-policy.json")) as { safeOsDenied: string[] })
+  .safeOsDenied.map((name) => name.toUpperCase()))
+const UPDATE_CREDENTIAL = /^(?:CODEVALANCHE|CREATOR)_DESKTOP_UPDATE.*(?:_TOKEN|_PAT|_SECRET|_AUTHORIZATION)$/u
 
 test("the shell's sidecar environment is read from sidecar.rs, and every key is classified", () => {
   const keys = INSERTS.map((insert) => insert.key)
@@ -299,65 +245,27 @@ test("the shell's sidecar environment is read from sidecar.rs, and every key is 
   }
 })
 
-test("no secret the shell injects reaches any official child, in any spelling", () => {
-  const { env, sentinels } = sidecarEnvironment()
-  const secretNames = new Set(INJECTED_SECRETS.map((name) => name.toUpperCase()))
-  for (const [builder, child] of officialChildren(env)) {
-    for (const [key, value] of Object.entries(child)) {
-      assert.ok(!secretNames.has(key.toUpperCase()), `${builder} passes ${key} to its child`)
-      for (const sentinel of sentinels) {
-        assert.ok(!value.includes(sentinel), `${builder} passes an injected secret to its child under ${key}`)
-      }
-    }
-    // Still an environment a child can run in.
-    assert.ok(Object.keys(child).some((key) => key.toUpperCase() === "SYSTEMROOT" || key.toUpperCase() === "PATH"), builder)
-  }
-})
-
 test("the denylist names every secret the shell injects", () => {
-  const denied = new Set(SafeExecutionEnv.CODEVALANCHE_DESKTOP_CHILD_ENV_SECRET_DENYLIST.map((name) => name.toUpperCase()))
   for (const secret of INJECTED_SECRETS) {
-    assert.ok(denied.has(secret.toUpperCase()), `${secret} is injected by sidecar.rs but missing from the child denylist`)
+    assert.ok(WITHHELD.has(secret.toUpperCase()), `${secret} is injected by sidecar.rs but missing from the child denylist`)
   }
 })
 
 // Lot G — G3 (SEC-04)
 test("every credential the product reads is kept out of children, or reviewed as not a child's secret", () => {
   // The scanner still sees what it must: if these disappear, it went blind.
-  for (const known of ["CODEVALANCHE_SESSION_SECRET", "CODEVALANCHE_DATABASE_URL", "CODEVALANCHE_ENTITLEMENTS_API_TOKEN", "CODEVALANCHE_DESKTOP_UPDATE_FEED_AUTHORIZATION"]) {
+  for (const known of ["CODEVALANCHE_SESSION_SECRET", "CODEVALANCHE_DATABASE_URL", "CODEVALANCHE_DESKTOP_UPDATE_FEED_AUTHORIZATION"]) {
     assert.ok(PRODUCT_CREDENTIAL_NAMES.has(known), `the product scan no longer finds ${known}`)
   }
   for (const [reviewed, reason] of REVIEWED_PRODUCT_NAMES_NOT_CHILD_SECRETS) {
     assert.ok(PRODUCT_CREDENTIAL_NAMES.has(reviewed), `${reviewed} is reviewed (${reason}) but the product no longer reads it`)
   }
-  const denied = new Set(SafeExecutionEnv.CODEVALANCHE_DESKTOP_CHILD_ENV_SECRET_DENYLIST.map((name) => name.toUpperCase()))
   const inherited = PRODUCT_CHILD_SECRETS.filter(
-    (name) => !denied.has(name) && !SafeExecutionEnv.isCodevalancheDesktopUpdateCredentialKey(name),
+    (name) => !WITHHELD.has(name) && !UPDATE_CREDENTIAL.test(name),
   )
   assert.deepEqual(
     inherited.map((name) => `${name} (${PRODUCT_CREDENTIAL_NAMES.get(name)!.join(", ")})`),
     [],
-    "credentials the product reads that every child would inherit: add them to CODEVALANCHE_DESKTOP_CHILD_ENV_SECRET_DENYLIST, or review them above",
+    "credentials the product reads that every child would inherit: add them to shipped-environment-policy.json, or review them above",
   )
-})
-
-// Lot G — G3 (SEC-04)
-test("no credential the product reads reaches any official child, in any spelling", () => {
-  // Judged by VALUE: every spelling carries its own sentinel, so a renamed or
-  // re-cased copy is caught too, while a builder that sets one of these names
-  // to a value it was handed (the DeepSeek child's per-run engine token under
-  // `CODEVALANCHE_LOCAL_ENGINE_API_KEY`) is not a leak of the ambient one.
-  const { env, sentinels } = sidecarEnvironment([...PRODUCT_CHILD_SECRETS, "CREATOR_DESKTOP_UPDATE_FEED_AUTHORIZATION"])
-  // The runtime WRAPPERS (`…ExecutionEnv`, not the harness `…ChildEnv`) are
-  // handed the two secret-authority locators on purpose, to resolve a
-  // credential without holding its value (`createSafeCodevalancheDesktopExecutionEnv`).
-  const handedToWrappers = new Set(["CODEVALANCHE_DESKTOP_SECRET_AUTHORITY_PATH", "CODEVALANCHE_DESKTOP_SECRET_AUTHORITY_EPOCH"])
-  for (const [builder, child] of officialChildren(env)) {
-    for (const [key, value] of Object.entries(child)) {
-      if (/ExecutionEnv$/u.test(builder) && handedToWrappers.has(key)) continue
-      for (const sentinel of sentinels) {
-        assert.ok(!value.includes(sentinel), `${builder} passes a product credential to its child under ${key}`)
-      }
-    }
-  }
 })

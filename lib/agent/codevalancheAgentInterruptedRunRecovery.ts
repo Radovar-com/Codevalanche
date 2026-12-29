@@ -10,10 +10,8 @@
  * "Working · 0s — Running node…" for as long as it stayed open.
  *
  * Why nothing could execute: a native run's harness goes through the backend
- * operation admitted for THAT run in THAT process
- * (`lib/desktop/codevalancheDesktopNativeRunTransport.ts`). After the restart
- * the operation is recovery-only -- `getCodevalancheNativeRunTransport` throws
- * `backend_operation_recovery_only` -- so the interrupted run itself can never
+ * operation admitted for THAT run in THAT process. After the restart the
+ * operation is recovery-only, so the interrupted run itself can never
  * run its harness again. The recorded decision had no executor at all.
  *
  * The rules, one module for the row (what it offers) and the server (what it
@@ -53,36 +51,18 @@ import {
   parseCodevalancheAgentPlanEnvelope,
   type CodevalancheAgentPlanActivity,
 } from "./codevalancheAgentPlanEnvelope.ts"
-import type {
-  CodevalancheAgentEvent,
-  CodevalancheAgentRecoveryDecision,
-  CodevalancheAgentRecoveryFinding,
-  CodevalancheAgentRecoveryVerification,
-  CodevalancheAgentRunState,
-  CodevalancheAgentToolCallProjection,
-} from "./codevalancheAgentPlatformKernel.ts"
+import type { CodevalancheAgentEvent, CodevalancheAgentRecoveryDecision, CodevalancheAgentRunState, CodevalancheAgentToolCallProjection } from "./codevalancheAgentPlatformKernel.ts"
 import { isCodevalancheAgentDefaultRunChoice, type CodevalancheAgentDefaultChoice } from "../ai/codevalancheProviderContracts.ts"
 import type { CodevalancheAgentExactRunModelChoice } from "./codevalancheAgentRunSelection.ts"
 import { readCodevalancheAgentDefaultRunSelection } from "./codevalancheAgentRunSelection.ts"
 import { stableCodevalancheAgentApiJson } from "./codevalancheAgentPersistedJson.ts"
 
-export const CODEVALANCHE_AGENT_RECOVERY_CONTINUED_REASON = "recovery_continued_in_new_run"
-export const CODEVALANCHE_AGENT_RECOVERY_REPEATED_REASON = "recovery_repeated_in_new_run"
-export const CODEVALANCHE_AGENT_RECOVERY_CHECKED_REASON = "recovery_checked_in_new_run"
-
-export const CODEVALANCHE_AGENT_RECOVERY_CHOICE_NOT_OFFERED = "recovery_choice_not_offered"
-export const CODEVALANCHE_AGENT_RECOVERY_HANDOFF_REQUIRED = "recovery_handoff_required"
 
 const EXTERNAL_AGENT_CAPABILITY_ID = "external_agent.run"
 const EXTERNAL_AGENT_PROVIDER_ID = "external-agent"
 /** The harnesses whose collectors publish `codevalanche.agent_plan.v1` activity. */
 const STEP_TRAIL_HARNESS_IDS: ReadonlySet<string> = new Set(["claude-code", "codex"])
-const RUN_ID_PATTERN = /^[A-Za-z0-9_-]{1,160}$/u
 const RECOVERY_MODES = new Set(["write", "evaluate", "plan", "chat"])
-
-export function isCodevalancheAgentRecoveryHandoffRunId(value: unknown): value is string {
-  return typeof value === "string" && RUN_ID_PATTERN.test(value)
-}
 
 function findUncertainToolCall(state: CodevalancheAgentRunState): CodevalancheAgentToolCallProjection | null {
   const uncertainToolCallId = state.recovery?.uncertainToolCallId
@@ -91,7 +71,7 @@ function findUncertainToolCall(state: CodevalancheAgentRunState): CodevalancheAg
 }
 
 /** The interrupted step is a native harness turn: the only kind Continue, Verify and Repeat can carry. */
-export function isCodevalancheAgentNativeInterruptedRun(state: CodevalancheAgentRunState): boolean {
+function isCodevalancheAgentNativeInterruptedRun(state: CodevalancheAgentRunState): boolean {
   const uncertain = findUncertainToolCall(state)
   return Boolean(uncertain)
     && uncertain!.capabilityId === EXTERNAL_AGENT_CAPABILITY_ID
@@ -259,7 +239,7 @@ export function resolveCodevalancheAgentRecoveryChoices(input: {
  * the agent's steps; `agent` asks the agent in a new run; null when it cannot
  * be carried (already checked, not a native harness turn, or neither way).
  */
-export function resolveCodevalancheAgentRecoveryVerifyMode(input: {
+function resolveCodevalancheAgentRecoveryVerifyMode(input: {
   state: CodevalancheAgentRunState
   events: readonly CodevalancheAgentEvent[]
 }): "record" | "agent" | null {
@@ -268,47 +248,6 @@ export function resolveCodevalancheAgentRecoveryVerifyMode(input: {
   if (!isCodevalancheAgentNativeInterruptedRun(state)) return null
   if (hasStepTrail(state, input.events)) return "record"
   return readRecoveryRunSource(state) ? "agent" : null
-}
-
-/**
- * Verify: what the run's own record says about the agent's last step. The
- * harness publishes the step it is on (`activity`) and clears it when the step
- * returns; a step still published when the run was interrupted had not
- * finished. `thinking` is not a step.
- */
-export function checkCodevalancheAgentInterruptedStep(input: {
-  state: CodevalancheAgentRunState
-  events: readonly CodevalancheAgentEvent[]
-}): { verification: CodevalancheAgentRecoveryVerification; finding: CodevalancheAgentRecoveryFinding } {
-  if (!hasStepTrail(input.state, input.events)) {
-    return {
-      verification: "inconclusive",
-      finding: { stepTrail: false, lastStepKind: null, lastStepTarget: null, lastStepToolName: null, lastStepFinished: null },
-    }
-  }
-  let lastStarted: CodevalancheAgentPlanActivity | null = null
-  let current: CodevalancheAgentPlanActivity | null = null
-  for (const plan of readInterruptedStepPlans(input.state, input.events)) {
-    current = plan.activity && plan.activity.kind !== "thinking" ? plan.activity : null
-    if (current) lastStarted = current
-  }
-  if (!lastStarted) {
-    return {
-      verification: "confirmed_succeeded",
-      finding: { stepTrail: true, lastStepKind: null, lastStepTarget: null, lastStepToolName: null, lastStepFinished: null },
-    }
-  }
-  const finished = current === null
-  return {
-    verification: finished ? "confirmed_succeeded" : "confirmed_failed",
-    finding: {
-      stepTrail: true,
-      lastStepKind: lastStarted.kind,
-      lastStepTarget: lastStarted.target ?? null,
-      lastStepToolName: lastStarted.toolName ?? null,
-      lastStepFinished: finished,
-    },
-  }
 }
 
 /** The request a Continue, Repeat or asked-the-agent Verify run is started with, or null when this run cannot carry it. */

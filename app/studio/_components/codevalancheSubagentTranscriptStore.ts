@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 
+import { hasCodevalancheAgentRunStatusCapability } from "@/lib/agent/codevalancheAgentRunStatusTable"
 import type { CodevalancheAgentEvent } from "@/lib/agent/codevalancheAgentWireTypes"
 import { studioFetch } from "@/lib/client-runtime/studioRequest"
 import {
@@ -88,14 +89,21 @@ function liveTranscript(entry: StudioEngineRun["subagents"], childId: string): C
   return transcript && (transcript.label || transcript.prompt) ? transcript : null
 }
 
+function parentEnded(runId: string | null) {
+  const state = runId && readStudioEngineRun(runId)?.engineRunState
+  return !!state && hasCodevalancheAgentRunStatusCapability(state.status, "terminal")
+}
+
 function readCodevalancheSubagentTranscript(runId: string | null, childId: string | null): CodevalancheSubagentTranscriptView {
   if (!runId || !childId) return EMPTY_VIEW
   const entry = readStudioEngineRun(runId)?.subagents
   if (!entry) return EMPTY_VIEW
   const live = liveTranscript(entry, childId)
   const fetched = entry.transcripts.get(childId)
-  const transcript = live ?? fetched?.value ?? null
-  const source = live ? "live" as const : fetched?.value ? "fetched" as const : null
+  // A parked CLI can hand back a result after the main turn's stream has closed.
+  const newer = live?.status === "working" && fetched?.value && fetched.value.status !== "working"
+  const transcript = newer ? fetched.value : live ?? fetched?.value ?? null
+  const source = live && !newer ? "live" as const : fetched?.value ? "fetched" as const : null
   const loadState = live ? "loaded" as const : fetched?.loadState ?? "idle"
   const key = `${source}:${loadState}`
   const cached = entry.views.get(childId)
@@ -112,14 +120,15 @@ function loadCodevalancheSubagentTranscript(
 ): Promise<void> {
   const run = ensureStudioEngineRun(runId)
   const entry = ensureStudioEngineSubagents(run)
-  if (liveTranscript(entry, childId)) return Promise.resolve()
+  const live = liveTranscript(entry, childId)
+  if (live && (!options.force || live.status !== "working")) return Promise.resolve()
   let record = entry.transcripts.get(childId)
   if (!record) {
     record = { value: null, loadState: "idle", inFlight: null }
     entry.transcripts.set(childId, record)
   }
   if (record.inFlight) return record.inFlight
-  if (record.value && !options.force) return Promise.resolve()
+  if (record.value && (!options.force || record.value.status !== "working")) return Promise.resolve()
   const target = record
   if (!target.value) {
     target.loadState = "loading"
@@ -150,7 +159,7 @@ export function loadCodevalancheSubagentSummaries(
   const entry = ensureStudioEngineSubagents(run)
   const record = entry.summaries
   if (record.inFlight) return record.inFlight
-  if ((record.value || (entry.fold?.summaries().length ?? 0) > 0) && !options.force) return Promise.resolve()
+  if (((record.value && record.loadState !== "error") || (entry.fold?.summaries().length ?? 0) > 0) && !options.force) return Promise.resolve()
   if (!record.value) {
     record.loadState = "loading"
     notifyStudioEngineRun(run)
@@ -160,11 +169,16 @@ export function loadCodevalancheSubagentSummaries(
   record.readWhileLive = options.live === true
   record.inFlight = fetchCodevalancheAgentSubagentSummaries(runId, studioFetch)
     .then((result) => {
-      if (result.ok) record.value = result.subagents
-      record.loadState = result.ok || record.value ? "loaded" : "error"
+      if (result.ok) {
+        record.value = result.subagents
+        record.loadState = "loaded"
+      } else if (!record.value || record.loadState === "error") {
+        if (result.partial?.length) record.value = result.partial
+        record.loadState = "error"
+      }
     })
     .catch(() => {
-      record.loadState = record.value ? "loaded" : "error"
+      record.loadState = record.value && record.loadState !== "error" ? "loaded" : "error"
     })
     .finally(() => {
       record.inFlight = null
@@ -198,7 +212,7 @@ const NO_SUBSCRIPTION = () => () => {}
 export function useCodevalancheSubagentTranscript(
   runId: string | null,
   childId: string | null,
-  options: { watching: boolean },
+  options: { watching: boolean; parentEnded?: boolean },
 ): CodevalancheSubagentTranscriptView {
   const resolvedRunId = resolveCodevalancheSubagentRunId(runId, childId)
   const subscribeRun = useCallback(
@@ -207,11 +221,12 @@ export function useCodevalancheSubagentTranscript(
   )
   const read = useCallback(() => readCodevalancheSubagentTranscript(resolvedRunId, childId), [resolvedRunId, childId])
   const view = useSyncExternalStore(subscribeRun, read, read)
-  const live = view.source === "live"
+  const ended = useSyncExternalStore(subscribeRun, () => parentEnded(resolvedRunId), () => false)
+  const live = view.source === "live" && !(view.transcript?.status === "working" && (ended || options.parentEnded))
   useEffect(() => {
     if (!resolvedRunId || !childId || live) return
     if (!options.watching) {
-      void loadCodevalancheSubagentTranscript(resolvedRunId, childId)
+      void loadCodevalancheSubagentTranscript(resolvedRunId, childId, { force: view.transcript?.status === "working" })
       return
     }
     if (runningWorkStreamEnabled) {
@@ -228,14 +243,14 @@ export function useCodevalancheSubagentTranscript(
       () => loadCodevalancheSubagentTranscript(resolvedRunId, childId, { force: true }),
       WATCHED_AGENT_REFRESH_MS,
     )
-  }, [resolvedRunId, childId, live, options.watching])
+  }, [resolvedRunId, childId, live, options.watching, view.transcript?.status])
   return view
 }
 
 /** Every agent's numbers for a run; asked for only while `load` (a list is open) and the session has none. */
 export function useCodevalancheSubagentSummaries(
   runId: string | null,
-  options: { load: boolean; workingChildren: readonly string[] },
+  options: { load: boolean; workingChildren: readonly string[]; parentEnded?: boolean },
 ): ReadonlyMap<string, CodevalancheAgentSubagentSummary> {
   const subscribeRun = useCallback(
     (listener: () => void) => runId ? subscribeStudioEngineRun(runId, listener) : NO_SUBSCRIPTION(),
@@ -246,9 +261,11 @@ export function useCodevalancheSubagentSummaries(
   const workingChildren = useRef(options.workingChildren)
   workingChildren.current = options.workingChildren
   const watching = options.workingChildren.some((childId) => (summaries.get(childId)?.status ?? "working") === "working")
+  const ended = useSyncExternalStore(subscribeRun, () => parentEnded(runId), () => false)
+  const followLate = watching && (ended || options.parentEnded === true)
   const hasLiveSummaries = runId ? (readStudioEngineRun(runId)?.subagents?.fold?.summaries().length ?? 0) > 0 : false
   useEffect(() => {
-    if (!runId || !options.load || hasLiveSummaries) return
+    if (!runId || (!followLate && (!options.load || hasLiveSummaries))) return
     if (!watching) {
       void loadCodevalancheSubagentSummaries(runId)
       return
@@ -271,7 +288,7 @@ export function useCodevalancheSubagentSummaries(
       const force = at == null || Date.now() - at >= ACTIVITY_SUMMARY_REFRESH_MS
       return loadCodevalancheSubagentSummaries(runId, { force })
     }, WATCHED_AGENT_REFRESH_MS)
-  }, [runId, options.load, watching, hasLiveSummaries])
+  }, [runId, options.load, watching, hasLiveSummaries, followLate])
   return summaries
 }
 

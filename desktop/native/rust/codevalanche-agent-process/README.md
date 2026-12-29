@@ -18,8 +18,6 @@ Dependencies are the existing process-supervisor and workspace-managed `serde`, 
 
 ```powershell
 cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-process
-cargo +1.100.1 build --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-process --example fn3a-secret-stream-probe
-node --experimental-strip-types --test tests/agents/fn3a-secret-stream.test.mts
 ```
 
 Set an external `CARGO_TARGET_DIR`. Differential tests require exact Node 24.24.0 (`FN3A_NODE`/`FN3A_NODE_EXE`, local runtime, or PATH). Coverage includes actual contained stdio, final-answer tail preservation, full-output-queue cancellation, owner policy, and exact streaming output/edit coordinates against the repository TypeScript implementation.

@@ -83,7 +83,7 @@ export async function syncFileDirectory(filePath) {
  * temp beside the target, the behaviour before this option.
  */
 export const PRIVATE_STAGING_DIRECTORY_NAME = ".tmp-private"
-export function privateStagingDirectoryFor(filePath) {
+function privateStagingDirectoryFor(filePath) {
   return path.join(path.dirname(filePath), PRIVATE_STAGING_DIRECTORY_NAME)
 }
 /** The temp path inside `stagingDirectory`, or null when it is not a real directory. */
@@ -227,23 +227,10 @@ export async function readFileForUpdate(filePath, readText = (file) => fsp.readF
     throw error
   }
 }
-/** @returns {{kind: "absent"} | {kind: "text", text: string}} */
-export function readFileForUpdateSync(filePath) {
-  try { return { kind: "text", text: fs.readFileSync(filePath, "utf8") } } catch (error) {
-    if (isMissingFsError(error)) return { kind: "absent" }
-    throw error
-  }
-}
 /** Caller holds its mutation lock and has re-read the current document. */
 export async function quarantineUnreadableFile(filePath, options = {}) {
   const destination = `${filePath}.corrupt-${Date.now()}-${randomUUID()}`
   await renameWithTransientRetry(filePath, destination, options)
-  return destination
-}
-/** Synchronous mutation callers have already re-read the exact document. */
-export function quarantineUnreadableFileSync(filePath, options = {}) {
-  const destination = `${filePath}.corrupt-${Date.now()}-${randomUUID()}`
-  renameWithTransientRetrySync(filePath, destination, options)
   return destination
 }
 
@@ -334,10 +321,7 @@ export async function createExclusiveFile(filePath, data, options = {}) {
 }
 
 /** A lock file or a file whose bytes nobody reads as a record: opened (created when missing,
- * never truncated) for the caller to lock or hold. Returns the descriptor / FileHandle. */
-export function openLockFileSync(filePath, flags = "a+", mode) {
-  return fs.openSync(filePath, flags, mode)
-}
+ * never truncated) for the caller to lock or hold. Returns the FileHandle. */
 export async function openLockFile(filePath, flags = "a+", mode) {
   return fsp.open(filePath, flags, mode)
 }
@@ -357,27 +341,14 @@ export async function copyFileAtomicDurable(source, destination, options = {}) {
 
 /** Output nobody reads back as a durable record (a build artifact, a scratch or log file a
  * child process writes, a download staged before its verified publication). Plain write. */
-export function writeScratchFileSync(filePath, data, options) {
+function writeScratchFileSync(filePath, data, options) {
   fs.writeFileSync(filePath, data, options)
 }
 export async function writeScratchFile(filePath, data, options) {
   await fsp.writeFile(filePath, data, options)
 }
-export function openScratchFileSync(filePath, flags = "w", mode) {
+function openScratchFileSync(filePath, flags = "w", mode) {
   return fs.openSync(filePath, flags, mode)
-}
-export async function openScratchFile(filePath, flags = "w", mode) {
-  return fsp.open(filePath, flags, mode)
-}
-export function createScratchWriteStream(filePath, options) {
-  return fs.createWriteStream(filePath, options)
-}
-/** Writes into a descriptor opened by one of the doors above. */
-export function writeToDescriptorSync(descriptor, data, ...rest) {
-  return fs.writeSync(descriptor, data, ...rest)
-}
-export function truncateDescriptorSync(descriptor, length = 0) {
-  fs.ftruncateSync(descriptor, length)
 }
 
 /** An existing file opened for in-place writes (a ledger repaired under its own lock, a
@@ -386,31 +357,13 @@ export function truncateDescriptorSync(descriptor, length = 0) {
 export function openExistingForWriteSync(filePath, flags = "r+") {
   return openScratchFileSync(filePath, flags)
 }
-export async function openExistingForWrite(filePath, flags = "r+") {
-  return fsp.open(filePath, flags)
-}
 
-/** A descriptor / FileHandle that appends to a log ("a", or "a+" to read it back too), created
- * when missing. The caller writes and syncs; a crash leaves at most a torn last record. */
-export function openAppendHandleSync(filePath, flags = "a", mode) {
-  return openScratchFileSync(filePath, flags, mode)
-}
 export async function openAppendHandle(filePath, flags = "a", mode) {
   return fsp.open(filePath, flags, mode)
 }
 
-/** An exclusively created descriptor / FileHandle ("wx") the caller fills itself (a lock owner
- * record it fsyncs, a staging copy it publishes later). Throws EEXIST when it already exists. */
-export function createExclusiveHandleSync(filePath, mode) {
-  return openScratchFileSync(filePath, "wx", mode)
-}
 export async function createExclusiveHandle(filePath, mode) {
   return fsp.open(filePath, "wx", mode)
-}
-
-/** Append without fsync, for best-effort tallies a crash may lose (nobody's record of truth). */
-export function appendScratchFileSync(filePath, data, options) {
-  writeScratchFileSync(filePath, data, { ...(typeof options === "string" ? { encoding: options } : options), flag: "a" })
 }
 
 /** A durable whole copy streamed through the kernel (no read into memory): copied to a sibling,

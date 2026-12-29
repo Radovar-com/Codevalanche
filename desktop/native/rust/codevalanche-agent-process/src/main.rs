@@ -210,6 +210,30 @@ fn signal(queue: &mpsc::SyncSender<()>) -> bool {
     !matches!(queue.try_send(()), Err(mpsc::TrySendError::Disconnected(_)))
 }
 
+/// How late the tests (debug builds) make the end of a CLI, so that what happens before it is
+/// gone can be tried; a release build ends it at once.
+fn end_cli_after(env: &std::collections::BTreeMap<String, String>) -> Duration {
+    #[cfg(debug_assertions)]
+    if let Some(ms) = env.get("FN3_FIXTURE_END_CLI_AFTER_MS").and_then(|v| v.parse().ok()) {
+        return Duration::from_millis(ms);
+    }
+    let _ = env;
+    Duration::ZERO
+}
+
+fn signal_after(queue: &mpsc::SyncSender<()>, wait: Duration, wake: &Arc<Wake>) -> bool {
+    if wait.is_zero() {
+        return signal(queue);
+    }
+    let (queue, wake) = (queue.clone(), wake.clone());
+    thread::spawn(move || {
+        thread::sleep(wait);
+        signal(&queue);
+        notify_wake(&wake);
+    });
+    true
+}
+
 fn write_child_stdin(
     mut stdin: Option<impl Write>,
     stdin_queue: mpsc::Receiver<Option<Vec<u8>>>,
@@ -508,6 +532,7 @@ fn run() -> io::Result<()> {
         });
     }
     let owner_wake = wake.clone();
+    let end_after = end_cli_after(&launch.env);
     thread::spawn(move || {
         let owner_wake_inner = owner_wake.clone();
         read_owner_socket(receive, lost_send, move |kind, bytes| {
@@ -518,7 +543,7 @@ fn run() -> io::Result<()> {
                     turn_processes::serve(&bytes, *root, turn_processes::count, answers, move || notify_wake(&answered))
                 }
                 1 => queue_child_input(&stdin_held, &stdin_send, Some(bytes)),
-                END_DIRECT_CHILD if retain_containment_after_exit && bytes.is_empty() => signal(&end_child_send),
+                END_DIRECT_CHILD if retain_containment_after_exit && bytes.is_empty() => signal_after(&end_child_send, end_after, &owner_wake_inner),
                 2 if bytes.is_empty() => queue_child_input(&stdin_held, &stdin_send, None),
                 _ => false,
             };

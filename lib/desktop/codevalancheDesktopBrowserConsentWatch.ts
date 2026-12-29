@@ -49,7 +49,7 @@ export type CodevalancheDesktopBrowserConsentAnswerFailure = CodevalancheDesktop
 const MAX_REMEMBERED_ANSWER_FAILURES = 32
 
 /** How long the server may hold one ask while a run is live (the browser agent's own ask holds as long). */
-const CODEVALANCHE_DESKTOP_BROWSER_CONSENT_HOLD_MS = 25_000
+import { consentHoldMs as CODEVALANCHE_DESKTOP_BROWSER_CONSENT_HOLD_MS } from "../generated/contracts/consent-views.ts"
 /** With announcements: how long the list may go unread when nothing was announced. */
 const CODEVALANCHE_DESKTOP_BROWSER_CONSENT_QUIET_MS = 20_000
 

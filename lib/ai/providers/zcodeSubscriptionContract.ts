@@ -24,12 +24,6 @@ export const CODEVALANCHE_ZCODE_SUPPORTED_CLI_RANGE = {
 } as const
 export { CODEVALANCHE_ZCODE_NATIVE_MODES } from "./zcodeNativeModeContract.ts"
 /**
- * The provider id inside the OWNER's ZCode config that holds the Coding Plan
- * credential. This is a read-only lookup key for their file; it is not the id
- * this adapter declares for its own runs (see the native provider id below).
- */
-export const CODEVALANCHE_ZCODE_CODING_PLAN_PROVIDER_ID = "builtin:zai-coding-plan"
-/**
  * The provider id this adapter declares in its OWN personal provider config.
  * It must not start with `account:` (ZCode reserves that namespace for
  * providers whose access only its built-in config may declare) and it must not
@@ -38,70 +32,6 @@ export const CODEVALANCHE_ZCODE_CODING_PLAN_PROVIDER_ID = "builtin:zai-coding-pl
  * credentials - a request this adapter cannot answer.
  */
 export const CODEVALANCHE_ZCODE_NATIVE_PROVIDER_ID = "codevalanche-zai-coding-plan"
-
-const ZCODE_PROVIDER_REVISION = "codevalanche-zai-coding-plan-v1"
-
-type ZCodeReasoningLevel = {
-  value: string
-  label: string
-  description?: string
-}
-
-type ZCodeRegistryModel = {
-  modelId: string
-  label: string
-  contextWindow: number
-  maxOutputTokens: number
-  supportsTools: boolean
-  reasoning: {
-    enabled: true
-    defaultLevel: string
-    levels: readonly ZCodeReasoningLevel[]
-    providerOptionsByLevel: Readonly<Record<string, unknown>>
-  }
-}
-
-export type CodevalancheZCodeSubscriptionRegistry = {
-  revision: string
-  generatedAt: number
-  providers: readonly [{
-    providerId: typeof CODEVALANCHE_ZCODE_CODING_PLAN_PROVIDER_ID
-    kind: "anthropic"
-    apiFormat: "anthropic-messages"
-    label: "Z.ai Coding Plan"
-    source: "ephemeral"
-    baseURL: "https://api.z.ai/api/anthropic"
-    apiKey: { source: "inline"; value: string }
-    apiKeyRequired: true
-    models: readonly ZCodeRegistryModel[]
-  }]
-}
-
-export type CodevalancheZCodeSubscriptionInstallation = {
-  readonly ready: boolean
-  readonly bundlePath: string
-  readonly providerConfigPath: string
-  /**
-   * The CLI's OWN built-in provider catalogue, shipped beside the bundle. In
-   * the installed desktop layout the CLI cannot find it by itself - its two
-   * candidates resolve to `<bundleDir>/provider/...` and, five levels up from
-   * `resources/glm`, `%USERPROFILE%\AppData\config\...` - so ZCode's own host
-   * passes the path explicitly and so must this adapter. Without it the
-   * app-server exits during startup, before answering any request.
-   */
-  readonly builtinProviderConfigPath: string
-  readonly nodeExecutable: string
-  /** Read from the bundle, not assumed. `versionSource` says how. */
-  readonly version: string
-  readonly versionSource?: "bundle" | "assumed"
-  readonly reason?:
-    | "bundle_missing"
-    | "provider_config_missing"
-    | "provider_config_invalid"
-    /** N33: present but not readable or parseable just now; no answer about the account. */
-    | "provider_config_unreadable"
-    | "builtin_provider_config_missing"
-}
 
 /** Personal provider config file (ZCODE_PERSONAL_PROVIDER_CONFIG_FILE) schema v1. */
 export type CodevalancheZCodePersonalProviderConfig = {
@@ -113,83 +43,6 @@ export type CodevalancheZCodePersonalProviderConfig = {
       providerModelRules: readonly unknown[]
       manualProviderModelRules: readonly unknown[]
     }
-  }
-}
-
-export type CodevalancheZCodeProtocolClient = {
-  request(method: string, params: unknown): Promise<unknown>
-  dispose(): Promise<void>
-}
-
-export function buildCodevalancheZCodeSubscriptionRegistry(
-  apiKey: string,
-  generatedAt = Date.now(),
-): CodevalancheZCodeSubscriptionRegistry {
-  return {
-    revision: ZCODE_PROVIDER_REVISION,
-    generatedAt,
-    providers: [{
-      providerId: CODEVALANCHE_ZCODE_CODING_PLAN_PROVIDER_ID,
-      kind: "anthropic",
-      apiFormat: "anthropic-messages",
-      label: "Z.ai Coding Plan",
-      source: "ephemeral",
-      baseURL: "https://api.z.ai/api/anthropic",
-      apiKey: { source: "inline", value: apiKey },
-      apiKeyRequired: true,
-      models: [
-        {
-          modelId: "GLM-5.2",
-          label: "GLM-5.2",
-          contextWindow: 1_000_000,
-          maxOutputTokens: 64_000,
-          supportsTools: true,
-          reasoning: {
-            enabled: true,
-            defaultLevel: "max",
-            levels: [
-              { value: "max", label: "Max" },
-              { value: "high", label: "High" },
-              { value: "nothink", label: "No thinking" },
-            ],
-            providerOptionsByLevel: {
-              max: {
-                anthropic: {
-                  effort: "max",
-                  thinking: { type: "enabled", budgetTokens: 32_000 },
-                },
-              },
-              high: {
-                anthropic: {
-                  effort: "high",
-                  thinking: { type: "enabled", budgetTokens: 16_000 },
-                },
-              },
-              nothink: { anthropic: { thinking: { type: "disabled" } } },
-            },
-          },
-        },
-        {
-          modelId: "GLM-5-Turbo",
-          label: "GLM-5-Turbo",
-          contextWindow: 200_000,
-          maxOutputTokens: 64_000,
-          supportsTools: true,
-          reasoning: {
-            enabled: true,
-            defaultLevel: "high",
-            levels: [
-              { value: "high", label: "On" },
-              { value: "nothink", label: "Off" },
-            ],
-            providerOptionsByLevel: {
-              high: { anthropic: { thinking: { type: "enabled" } } },
-              nothink: { anthropic: { thinking: { type: "disabled" } } },
-            },
-          },
-        },
-      ],
-    }],
   }
 }
 

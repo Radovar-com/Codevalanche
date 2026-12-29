@@ -13,6 +13,7 @@ const entry = `
 import React from "react"
 import {createRoot} from "react-dom/client"
 import {buildCodevalancheStudioShellChrome} from "@/app/studio/_components/CodevalancheStudioShellChrome"
+import {registerStudioMixProtection} from "@/app/studio/_components/codevalancheStudioMixProtection.ts"
 import {createCodevalancheStudioSessionAutosaveView} from "@/app/studio/_components/CodevalancheStudioSessionAutosave"
 import {CodevalancheStudioShellWorkspaceView as Workspace} from "@/app/studio/_components/CodevalancheStudioShellWorkspaceView"
 const owner={tenantId:"t",userId:"u"}
@@ -35,7 +36,8 @@ const common={
   handleCodevalancheDesktopMenuAction:noop,openSettings:noop,setError:noop,setIsSettingsOpen:noop,
   renderSettingsDialog:()=>window.part("settings"),
 }
-window.opened=[];window.reports=[]
+window.opened=[];window.reports=[];window.asked=0
+registerStudioMixProtection(()=>window.unfinished?"Discard edits?":null,()=>{window.asked++;return true})
 window.part=name=>{
   if(name===window.fault) throw Error("synthetic "+name)
   return <span data-part={name}>{name}</span>
@@ -51,7 +53,7 @@ function App(){
   const chrome=buildCodevalancheStudioShellChrome({...all,selectedWorkspaceId:ws.id,selectedConversationId:state.chat,
     newBarEnabled:true,isConversationSidebarCollapsed:false,isConversationSidebarPresent:true})
   return <Workspace {...all} {...chrome} settingsSection="general" selectedConversationId={state.chat} isDraftConversation={draft} isOpeningConversation={false}
-    isSettingsOpen={false} setPendingWorkspaceNavigation={noop} selectedConversation={draft?null:rows.find(row=>row.id===state.chat)??null} effectiveSelectedConversationId={state.chat}/>
+    isSettingsOpen={false} isCommandPaletteOpen isActivityAutomationsOpen setPendingWorkspaceNavigation={noop} selectedConversation={draft?null:rows.find(row=>row.id===state.chat)??null} effectiveSelectedConversationId={state.chat}/>
 }
 createRoot(document.getElementById("root")).render(<App/>)
 window.__ready=true
@@ -62,7 +64,7 @@ test("a project's conversation and its new task always show the way back to the 
   const stubs:Record<string,string>={
     "components/ui/icons":CODEVALANCHE_ICON_STUB,
     "lib/localization/codevalancheStudioLocalization":CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
-    "lib/localization/codevalancheLocalizationRuntime":"exports.useCodevalancheTextDirection=()=> 'ltr'",
+    "lib/localization/codevalancheLocalizationRuntime":"exports.useCodevalancheTextDirection=()=> 'ltr';exports.getCodevalancheLocalizationSnapshot=()=>({translator:{t:key=>key}})",
     "lib/codevalanche/errorReports/codevalancheErrorReports":"exports.recordCodevalancheError=e=>window.reports.push(e.code)",
     [ui+"CodevalancheStudioProjectTabBar"]:`
       const R=require("react")
@@ -80,7 +82,7 @@ test("a project's conversation and its new task always show the way back to the 
     [ui+"CodevalancheSubscriptionRings"]:'exports.CodevalancheSubscriptionRings=()=>window.part("subscriptions")',
     [ui+"CodevalancheStudioArtifactsContext"]:"exports.CodevalancheStudioArtifactsProvider=p=>p.children",
     [ui+"CodevalancheStudioDecisionsPopover"]:"exports.CodevalancheStudioDecisionsHeaderProvider=p=>p.children",
-    [ui+"codevalancheStudioHomeBoardsStore"]:"exports.useCodevalancheStudioHomeBoards=()=>({board:null})",
+    [ui+"codevalancheStudioHomeBoardsStore"]:"exports.useCodevalancheStudioHomeBoards=()=>({board:null});exports.closeCodevalancheStudioHomeBoard=()=>{}",
     [ui+"CodevalancheStudioHomeBoards"]:"exports.CODEVALANCHE_STUDIO_BOARD_SLOT_ID='board'",
     [ui+"useCodevalancheStudioAndroidPresence"]:"exports.useCodevalancheStudioAndroidPresence=()=>({})",
     [ui+"useCodevalancheStudioProjectWorker"]:"exports.useCodevalancheStudioProjectWorker=()=>({active:false})",
@@ -95,7 +97,9 @@ test("a project's conversation and its new task always show the way back to the 
     [ui+"CodevalancheStudioPaneHost"]:"exports.CodevalancheStudioPaneHost=()=>null",
     [ui+"useCodevalancheStudioBrowserAgentActivity"]:"exports.readCodevalancheStudioBrowserAgentTabFocus=()=>null",
     [ui+"CodevalancheStudioPaneContent"]:"exports.CodevalancheStudioPaneContent=()=>null",
-    [ui+"CodevalancheStudioShellLazyParts"]:"exports.CodevalancheDesktopWhatsNewGate=()=>null",
+    [ui+"CodevalancheStudioShellLazyParts"]:`exports.CodevalancheDesktopWhatsNewGate=()=>null
+      exports.CodevalancheStudioCommandPalette=p=>{window.palette=p.extraItems;return null}
+      exports.CodevalancheStudioAutomationsDialog=p=>{window.automations=p;return null}`,
     [ui+"containers/AgentChatContainer"]:`
       const R=require('react')
       const {useCodevalancheStudioCoordinator}=require('@/app/studio/_components/codevalancheStudioCoordinatorContext')
@@ -133,6 +137,19 @@ test("a project's conversation and its new task always show the way back to the 
     assert.match(await page.evaluate(()=>(window as any).opened.at(-1)??location.search),/conversationId=boss/)
   }
   await comesBack()
+  // Unfinished work keeps the conversation until the person answers.
+  await page.evaluate(()=>{(window as any).opened=[];(window as any).unfinished=true})
+  await back.click()
+  assert.deepEqual(await page.evaluate(()=>[(window as any).asked,(window as any).opened]),[1,[]])
+  const [asked,went]=await page.evaluate(()=>{
+    const w=window as any
+    const pick=(id:string)=>w.palette.find((item:any)=>item.id===id).onSelect()
+    pick("project:w");pick("task:boss");pick("task:task")
+    w.automations.onOpenConversation({workspaceId:"w",conversationId:"boss"})
+    return [w.asked,w.opened]
+  })
+  assert.deepEqual([asked,went],[4,["?conversationId=task"]],"the palette and the second Automations window ask too; the open conversation needs no question")
+  await page.evaluate(()=>{(window as any).unfinished=false})
   await show({summary:false,chat:"task"})
   await comesBack()
   await show({summary:true,rows:false,chat:"task"})

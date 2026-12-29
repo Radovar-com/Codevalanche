@@ -22,6 +22,12 @@
 //!   is never spawned for a refusal.
 use codevalanche_agent_runtime::workspace::ports::{ComputerDecision, ComputerUseOwner};
 use codevalanche_projects::{ProjectsContext, ProjectsError, ProjectsResult};
+#[path = "activity_session_display.rs"]
+mod activity_session_display;
+use activity_session_display::{BrowserActivity, DisplayTarget, NativeActivity};
+use codevalanche_agent_runtime::workspace::http::activity_display::ActivityDisplay;
+use codevalanche_desktop_host_domain::accounts::ApplicationLabel;
+use serde::Serialize;
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -161,18 +167,18 @@ impl SessionRegistry {
         let now = iso(now_ms);
         let mut rows = self.rows();
         let previous = rows.get(workspace_id).filter(|row| row.get("source").is_none()).cloned();
-        let old = |key: &str| previous.as_ref().map(|p| p[key].clone()).filter(|v| !v.is_null());
+        let old = |key: &str| previous.as_ref().and_then(|row| row[key].as_str()).map(str::to_owned);
         let title = title.map(|t| js_slice(js_trim(t), 240)).filter(|t| !t.is_empty());
-        let session = json!({
-            "sessionId": old("sessionId").unwrap_or_else(|| json!(format!("computer-use:{workspace_id}"))),
-            "workspaceId": workspace_id,
-            "status": "active",
-            "url": parsed.to_string(),
-            "title": title.map(Value::from).or_else(|| old("title").filter(|t| t != "")).unwrap_or_else(|| json!("Computer Use")),
-            "screenshotPath": screenshot_path.filter(|p| !p.is_empty()).map(Value::from).or_else(|| old("screenshotPath")).unwrap_or(Value::Null),
-            "lastTool": tool,
-            "startedAt": old("startedAt").unwrap_or_else(|| json!(now)),
-            "updatedAt": now,
+        let session = json!(BrowserActivity {
+            session_id: old("sessionId").unwrap_or_else(|| format!("computer-use:{workspace_id}")),
+            workspace_id: workspace_id.into(),
+            status: "active".into(),
+            url: parsed.to_string(),
+            title: title.or_else(|| old("title").filter(|t| !t.is_empty())).unwrap_or_else(|| "Computer Use".into()),
+            screenshot_path: screenshot_path.filter(|p| !p.is_empty()).map(str::to_owned).or_else(|| old("screenshotPath")),
+            last_tool: tool.into(),
+            started_at: old("startedAt").unwrap_or_else(|| now.clone()),
+            updated_at: now,
         });
         rows.insert(workspace_id.into(), session.clone());
         Ok(session)
@@ -207,22 +213,25 @@ impl SessionRegistry {
             .map(|row| row["startedAt"].clone());
         let display = js_slice(js_trim(input.app_display_name), 240);
         let target_title = input.target_title.map(|t| js_slice(js_trim(t), 240)).filter(|t| !t.is_empty());
-        let session = json!({
-            "sessionId": session_id,
-            "workspaceId": workspace_id,
-            "source": "native",
-            "status": input.status,
-            "url": "http://127.0.0.1/studio/computer-use-pip",
-            "title": target_title.clone().or_else(|| (!display.is_empty()).then(|| display.clone())).unwrap_or_else(|| "Computer Use".into()),
-            "lastTool": "computer_use_native",
-            "app": { "id": app_id, "displayName": if display.is_empty() { "Approved application".to_owned() } else { display } },
-            "controlTier": input.control_tier,
-            "target": target_id.map_or(Value::Null, |id| json!({ "id": id, "title": target_title })),
-            "action": sanitize_action(input.action),
-            "pendingDecision": pending,
-            "failure": input.failure.map(|f| js_slice(js_trim(f), 240)).filter(|f| !f.is_empty()),
-            "startedAt": started.unwrap_or_else(|| json!(now)),
-            "updatedAt": now,
+        let session = json!(NativeActivity {
+            session_id,
+            workspace_id: workspace_id.clone(),
+            source: "native".into(),
+            status: input.status.into(),
+            url: "http://127.0.0.1/studio/computer-use-pip".into(),
+            title: target_title.clone().or_else(|| (!display.is_empty()).then(|| display.clone())).unwrap_or_else(|| "Computer Use".into()),
+            last_tool: "computer_use_native".into(),
+            app: ApplicationLabel {
+                id: app_id,
+                display_name: if display.is_empty() { "Approved application".to_owned() } else { display },
+            },
+            control_tier: input.control_tier.into(),
+            target: target_id.map(|id| DisplayTarget { id, title: target_title }),
+            action: sanitize_action(input.action),
+            pending_decision: pending,
+            failure: input.failure.map(|f| js_slice(js_trim(f), 240)).filter(|f| !f.is_empty()),
+            started_at: started.unwrap_or_else(|| json!(now)),
+            updated_at: now,
         });
         rows.insert(workspace_id, session.clone());
         Ok(session)
@@ -403,7 +412,7 @@ impl ComputerUseOwner for NativeComputerUseOwner {
             return Err(refuse("computer_use_session_stale"));
         };
         runtime.stop_workspace_session(js_trim(workspace), js_trim(session)).map_err(runtime_refusal)?;
-        Ok(json!({"ok":true}))
+        Ok(json!(StopDisplay { ok: true }))
     }
     /// `decideAppAccess`: no native run holds an app-access question.
     fn decide(&self, _: &ProjectsContext, manifest: &Value, nonce: &str, decision: ComputerDecision) -> ProjectsResult<Value> {
@@ -419,11 +428,16 @@ impl ComputerUseOwner for NativeComputerUseOwner {
             ComputerDecision::Deny => ApprovalDecision::Deny,
         };
         runtime.decide_app_access(workspace, nonce, decision).map_err(runtime_refusal)?;
-        Ok(json!({"ok":true,"session":self.registry.read(workspace, now_ms())}))
+        Ok(json!(ActivityDisplay { ok: true, session: self.registry.read(workspace, now_ms()) }))
     }
 }
 
 /// The `workspace.computer` slot, from the sidecar's launch values.
+#[derive(Serialize)]
+pub struct StopDisplay {
+    pub ok: bool,
+}
+
 pub fn computer_owner(values: &BTreeMap<String, String>) -> Arc<dyn ComputerUseOwner> {
     let cwd = std::env::current_dir().unwrap_or_default();
     Arc::new(NativeComputerUseOwner { host: resolve_host(values, &cwd, cfg!(windows)), registry: registry() })

@@ -1,5 +1,7 @@
 //! Native route dispatch with bounded, asynchronous capacity admission.
 //! An unavailable native owner is answered here; no request is sent to a retired backend.
+#[path = "native_demand.rs"]
+mod demand;
 use super::{
     domains, envelope,
     extensions::{self, ExtensionRequest, PreSessionRequest},
@@ -153,6 +155,7 @@ where
                 ),
             };
             let raw = request.headers();
+            let demand = demand::Demand::classify(&m, u.path(), raw);
             let allowance = match extensions::body_allowance(route, request.uri().path(), &m, action, raw, ctx.max_request_bytes) {
                 Ok(allowance) => allowance,
                 Err(reason) => break 'extension Err(reason),
@@ -207,7 +210,11 @@ where
                         let safe = extensions::safe(&method) && !matches!(admitted, Admitted::Revoking(_));
                         super::client_gone::serving(gone, || retry_moved_read(safe, || {
                             catch_unwind(AssertUnwindSafe(|| {
-                                let Some((session, before)) = extension_session(&context, &admitted)? else {
+                                use crate::fn7_auth::custody::traffic;
+                                let admission = traffic::during(traffic::route(uri.path()), || {
+                                    demand.admit(|| extension_session(&context, &admitted, action))
+                                })?;
+                                let Some((session, before)) = admission else {
                                     let request = PreSessionRequest { method: &method, uri: &uri, headers: &headers, action, body: &read };
                                     return handler.serve_pre_session(&request).map(|response| (response, None));
                                 };
@@ -280,7 +287,11 @@ where
                 Some(answer)
             }
             Err(reason) => {
-                relay_named(native, route.name, reason);
+                // Waiting for the guard is normal. Do not log a service fault
+                // on every passive read or relay it to a second owner.
+                if reason != demand::DEFERRED {
+                    relay_named(native, route.name, reason);
+                }
                 Some(refusal(&m, request.headers(), reason))
             }
         };
@@ -337,7 +348,11 @@ pub(super) fn refusal(method: &Method, headers: &HeaderMap, reason: &'static str
     if let Some(id) = headers.get("x-request-id").filter(|value| value.len() <= 128) {
         out.insert("x-request-id", id.clone());
     }
-    crate::logging::info("native_route_refused", Some(serde_json::json!({"method": method.as_str(), "reason": reason, "status": status})));
+    if reason == demand::DEFERRED {
+        demand::deferred_headers(&mut out);
+    } else {
+        crate::logging::info("native_route_refused", Some(serde_json::json!({"method": method.as_str(), "reason": reason, "status": status})));
+    }
     NativeAnswer { status, headers: out, body, credentialed: false, stream: None }
 }
 
@@ -446,7 +461,8 @@ async fn serve(
         let _bounded = blocking;
         super::client_gone::serving_until(gone, deadline, || retry_moved_read(true, || {
             catch_unwind(AssertUnwindSafe(|| {
-                answer_blocking(&context, matched, &uri)
+                use crate::fn7_auth::custody::traffic;
+                traffic::during(traffic::route(uri.path()), || answer_blocking(&context, matched, &uri))
             }))
             .unwrap_or(Err("native_internal"))
         }))
@@ -519,6 +535,7 @@ async fn blocking_permit(native: &NativeRoutesConfig) -> Result<tokio::sync::Own
 fn extension_session(
     ctx: &Arc<ProxyContext>,
     admitted: &Admitted,
+    action: &str,
 ) -> Result<Option<(AdmittedSession, cookies::SessionCookieContext)>, &'static str> {
     let native = ctx
         .http_ingress
@@ -553,10 +570,18 @@ fn extension_session(
     if fenced {
         return Err("session_fenced");
     }
+    if matches!(admitted, Admitted::Revoking(_)) && action == "auth.logout" {
+        return session::withdrawal(&native.session, &cookie, now_ms).map(|target| Some((target, before)));
+    }
     let session = match session::admit_live(&native.session, &cookie, now_ms, native.live.get().map(|live| &**live)) {
         session::Admission::Admit(admitted) => admitted,
         session::Admission::Relay(reason) => return Err(reason),
     };
+    let now = cookies::now_ms();
+    if session.expires_at_ms <= now as i64 || !matches!(ctx.jar.native_snapshot(now),
+        Some((_, current, fenced)) if current == before && (!fenced || matches!(admitted, Admitted::Revoking(_)))) {
+        return Err("state_changed");
+    }
     Ok(Some((session, before)))
 }
 
@@ -567,13 +592,33 @@ fn stream_session(
 ) -> extensions::StreamSession {
     let ctx = ctx.clone();
     let expected = session.clone();
-    Arc::new(move || {
+    Arc::new(move |check| {
+        use extensions::StreamCheck;
         let now = cookies::now_ms();
         let Some((cookie, epoch, false)) = ctx.jar.native_snapshot(now) else { return false };
         if epoch != before { return false; }
         let Some(native) = ctx.http_ingress.as_deref().and_then(HttpIngress::native_routes) else { return false };
-        matches!(session::admit_live(&native.session, &cookie, now, native.live.get().map(|live| &**live)),
-            session::Admission::Admit(current) if current == expected)
+        let live = native.live.get().map(|live| &**live);
+        let valid = match check {
+            StreamCheck::Authorize => matches!(session::admit_live(&native.session, &cookie, now, live),
+                session::Admission::Admit(current) if current == expected),
+            StreamCheck::Continuity | StreamCheck::Ready => {
+                // The revocation mirror is a file. Let the proxy continue
+                // polling its other requests when this read needs the disk.
+                let local = || session::observe(&native.session, &cookie, now, live, check == StreamCheck::Ready)
+                    .is_some_and(|seen| seen.matches(&expected));
+                if tokio::runtime::Handle::try_current().is_ok_and(|handle|
+                    handle.runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread)
+                {
+                    tokio::task::block_in_place(local)
+                } else {
+                    local()
+                }
+            }
+        };
+        let finish = cookies::now_ms();
+        valid && expected.expires_at_ms > finish as i64 &&
+            matches!(ctx.jar.native_snapshot(finish), Some((_, current, false)) if current == before)
     })
 }
 
@@ -607,6 +652,10 @@ fn answer_blocking(
         None
     };
     if let Some(admitted) = session.as_ref() {
+        let finish = cookies::now_ms();
+        if admitted.expires_at_ms <= finish as i64 || ctx.jar.native_snapshot(finish) != snapshot {
+            return Err("state_changed");
+        }
         routes::authorize(&matched, admitted, uri)?;
     }
     let live = native

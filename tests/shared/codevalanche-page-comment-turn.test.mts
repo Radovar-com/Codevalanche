@@ -89,3 +89,18 @@ test("a full comment reaches the agent and the draft without cutting a scalar", 
     assert.equal(buildCodevalanchePageCommentDraft(chips).split("\n").at(-1), full)
   }
 })
+
+test("a shared page comment keeps its choices together in both the editable draft and the agent turn", () => {
+  const chart = { tag: "figure", anchor: { ...chip(1).anchor, anchorId: "chart", quote: "Second target", htmlExcerpt: "<figure>Chart</figure>" } }
+  const pair = { ...chip(1), additionalAnchors: [chart] }
+  const [turn] = buildCodevalanchePageCommentTurns([pair], ids())
+  assert.deepEqual(turn!.threadIds, ["t-1"])
+  assert.match(turn!.prompt, /- anchor: rezumat[\s\S]*- anchor: chart/u)
+  assert.deepEqual(parseCodevalanchePreviewAnnotationTurnDisplay(readCodevalanchePreviewAnnotationTurnPromptDisplay(turn!.prompt)), {
+    message: pair.comment, chips: [{ number: 1, label: "p" }, { number: 2, label: "figure" }],
+  })
+  const draft = buildCodevalanchePageCommentDraft([pair])
+  assert.ok(draft.includes(chart.anchor.quote) && draft.includes(pair.anchor.quote!))
+  const turns = buildCodevalanchePageCommentTurns([...Array.from({ length: 7 }, (_, i) => chip(i + 2)), pair], ids())
+  assert.deepEqual(turns.map(t => t.threadIds.length), [7, 1])
+})

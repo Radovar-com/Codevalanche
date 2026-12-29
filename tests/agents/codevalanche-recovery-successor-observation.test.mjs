@@ -23,7 +23,7 @@ const { createAgentChatStopRunActions } = await imp('app/studio/_components/cont
 const { createAgentChatAdmissionCancelLatch } = await imp('app/studio/_components/containers/agentChatRunReceipts.ts');
 const { selectAgentChatOpenRunToHydrate, selectAgentChatUnobservedTerminalRunToHydrate } = await imp('app/studio/_components/containers/agentChatInterruptedRunHydration.ts');
 const { writeStoredDesktopAgentRunId } = await imp('app/studio/_components/containers/codevalancheDesktopAgentRunStorage.ts');
-const { createEmptyCodevalancheAgentRunState, reduceCodevalancheAgentRunState } = await imp('lib/agent/codevalancheAgentRunStateReducer.ts');
+const { windowRunState } = await imp('tests/_helpers/windowRunStates.ts');
 
 function nextRun() {
   const runId = 'run-new';
@@ -33,7 +33,7 @@ function nextRun() {
     { kind: 'tool.requested', payload: { ...tool, cancelPolicy: 'boundary_only', input: { prompt: 'Continue', workspaceRoot: 'C:/synthetic' } } },
     { kind: 'tool.started', payload: { ...tool, startedAt: '2026-10-15T05:00:00.000Z' } },
   ].map((event, index) => ({ ...event, v: 1, runId, seq: index + 1, payloadV: 1, ts: '2026-10-15T05:00:00.000Z' }));
-  return { events, state: events.reduce(reduceCodevalancheAgentRunState, createEmptyCodevalancheAgentRunState()) };
+  return { events, state: windowRunState(events) };
 }
 async function scenario(readFails, takeoverStage = null, hasServerId = true, originalControllerState = 'absent', pressStop = false) {
   const fixture = nextRun();

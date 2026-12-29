@@ -295,6 +295,20 @@ fn the_owners_agent_model_from_project_settings_runs_every_agent_without_its_own
     assert_eq!(views::settings_json(&cleared)["agentModel"], Value::Null);
     assert_eq!(missions.agent_target(&cleared, &fixer.conversation_id), None);
 
+    // A damaged saved value names no model: the agent runs as Project settings shows, on the coordinator's.
+    for damaged in [json!({"modelChoice": {"harnessId": "codex"}}), json!({"selectedModelId": 7}), json!({"selectedModelId": " "}), json!("luna")] {
+        let mut project = cleared.clone();
+        project.settings.agent_default_target = Some(damaged.clone());
+        assert_eq!(views::settings_json(&project)["agentModel"], Value::Null, "{damaged}");
+        assert_eq!(missions.agent_target(&project, &fixer.conversation_id), None, "{damaged}");
+    }
+    // One whose effort alone is damaged keeps its model.
+    let mut project = chosen.clone();
+    project.settings.agent_default_target.as_mut().unwrap()["reasoningEffort"] = json!(3);
+    assert_eq!(views::settings_json(&project)["agentModel"], json!({"modelId": "claude:claude-sonnet-5-5", "effort": null}));
+    let target = missions.agent_target(&project, &fixer.conversation_id).unwrap();
+    assert_eq!((&target["selectedModelId"], target.get("reasoningEffort")), (&json!("claude:claude-sonnet-5-5"), None));
+
     // Older stored settings without it still read.
     let old: Settings = serde_json::from_value(json!({"goal": "Build"})).unwrap();
     assert!(old.agent_default_target.is_none());

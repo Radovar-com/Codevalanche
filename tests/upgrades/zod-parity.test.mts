@@ -3,29 +3,21 @@ import { readFileSync, writeFileSync } from "node:fs"
 import test from "node:test"
 import * as account from "../../lib/desktop/host-contract/codevalancheDesktopHostAccountAuthSchemas.ts"
 import * as settings from "../../lib/codevalanche/studio/studioUiStateDocument.ts"
-import * as workspace from "../../lib/codevalanche/workspace/schemas/manifest.ts"
-import * as conversations from "../../lib/codevalanche/workspace/workspaceConversations.ts"
-import * as operations from "../../lib/codevalanche/workspace/operations/types.ts"
 import * as model from "../../lib/codevalanche/workspace/codevalancheModelChoiceSchema.ts"
-import { CodevalancheWorkspaceAgentLoopRequestSchema } from "../../lib/codevalanche/workspace/workspaceAgentLoopRequest.ts"
 import * as intake from "../../lib/codevalanche/intake/ProjectIntake.ts"
 
+// The project record and the request that creates one are read by the engine: their recorded cases are
+// zod3-workspace-baseline.json, run by codevalanche-projects/src/workspace_zod_baseline_tests.rs.
 const now = "2026-10-25T00:00:00.000Z"
 const definitions = [
   ["account sign in", account.CodevalancheDesktopHostAccountAuthStartRequestSchema, ["signin", "signup", "google", "apple", "github", "other", "", null, {}, 0]],
   ["account switch", account.CodevalancheDesktopHostAccountAuthSwitchAccountRequestSchema, [{ accountRef: `acct_${"a".repeat(43)}` }, { accountRef: "a" }, { accountRef: `acct_${"a".repeat(43)}`, extra: true }]],
   ["settings app", settings.StudioAppUiStateDocumentSchema, [{ schemaVersion: 1, tenantId: "tenant", userId: "user", updatedAt: now }]],
   ["settings workspace", settings.StudioWorkspaceUiStateDocumentSchema, [{ schemaVersion: 1, workspaceId: "ws", updatedAt: now }, { schemaVersion: 1, workspaceId: "ws", updatedAt: now, composerDraftClearedAt: "bad" }, { schemaVersion: 1, workspaceId: "ws", updatedAt: now, composerDrafts: { conversation: { body: "draft", updatedAt: now } } }]],
-  ["workspace create", workspace.CreateCodevalancheWorkspaceRequestSchema, [{ name: "Workspace" }, { name: "  Workspace  " }, { name: "Workspace", templateId: "invalid" }]],
-  ["workspace manifest", workspace.CodevalancheWorkspaceManifestSchema, [{ id: "ws", name: "Workspace", slug: "workspace", createdAt: now, updatedAt: now, rootDir: "workspace", gitInitialized: false }, { id: "ws", name: "Workspace", slug: "workspace", createdAt: now, updatedAt: now, rootDir: "workspace", gitInitialized: false, templateId: "legacy", gitManagement: "creator" }]],
-  ["conversation summary", conversations.CodevalancheWorkspaceConversationSummarySchema, [{ id: "conversation", workspaceId: "ws", title: "New conversation", createdAt: now, updatedAt: now }, { id: "conversation", workspaceId: "ws", title: "My conversation", createdAt: now, updatedAt: now, automationProvenance: { automationId: "a", kind: "dedicated" } }]],
-  ["conversation document", conversations.CodevalancheWorkspaceConversationsDocumentSchema, [{ workspaceId: "ws", conversations: [] }]],
   ["model options record", model.CodevalancheModelChoiceSchema, [{ connectionId: "connection", driverId: "codex", modelId: "model", options: { temperature: 0, nested: { enabled: true } } }]],
-  ["agent defaults and catch", CodevalancheWorkspaceAgentLoopRequestSchema, [{ prompt: "Hello" }, { prompt: "Hello", mode: "invalid" }]],
-  ["operation record", operations.CodevalancheOperationSchema, [{ kind: "EditProps", path: "app/page.tsx", nodeSelector: "id:main", props: { title: "Hello", count: 2, disabled: false, value: null } }]],
 ] as const
-// Exercise exported intake and operation schemas as well as the critical persisted documents.
-const extraSchemas = [...Object.entries(operations), ...Object.entries(intake)].filter((entry): entry is [string, { safeParse: (value: unknown) => unknown }] => typeof (entry[1] as { safeParse?: unknown })?.safeParse === "function")
+// Exercise the exported intake schemas as well as the critical persisted documents.
+const extraSchemas = Object.entries(intake).filter((entry): entry is [string, { safeParse: (value: unknown) => unknown }] => typeof (entry[1] as { safeParse?: unknown })?.safeParse === "function")
 const cases: { name: string; result: unknown }[] = []
 function normalize(schema: { safeParse: (value: unknown) => unknown }, value: unknown) {
   const parsed = schema.safeParse(value) as { success: boolean; data?: unknown; error?: { issues: { path: PropertyKey[] }[] } }

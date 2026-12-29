@@ -57,7 +57,7 @@ async function digest(parts: string[]) {
   return hash && Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("")
 }
 
-async function announce(target: Destination, identity: string, failure: boolean) {
+async function announce(target: Destination, identity: string, failure: boolean, missionResult: boolean, soundStillRelevant: () => boolean, soundRunId?: string) {
   const scope = currentScope()
   const session = getCodevalancheSessionSnapshot().session
   if (!scope || !session) return
@@ -80,6 +80,7 @@ async function announce(target: Destination, identity: string, failure: boolean)
   // (rather than the overview) supplied the destination.
   await notifyCodevalancheDesktopEvent({
     workspaceId: target.workspaceId, conversationId: target.conversationId,
+    missionResult, soundStillRelevant, soundRunId,
     event: failure ? "failure" : "finished", eventId: id, providerTaskId: id,
   })
 }
@@ -146,7 +147,19 @@ function considerMission(target: Destination, view: ProjectsOverviewView, receip
     return
   }
   pending.delete(key)
-  return announce(target, result.identity, !!(totals.failed || totals.stopped || totals.denied))
+  const failure = !!(totals.failed || totals.stopped || totals.denied)
+  return announce(target, result.identity, failure, true, () => {
+    const latest = readStudioEngineWorkspaceOverviews(target.workspaceId)
+      .find(item => item.coordinatorConversationId === target.conversationId)
+    if (!latest || checkUnconfirmed(latest) || pending.has(key) || awaitingRun.has(key)) return false
+    const next = missionWorkResult(latest)
+    if (!next || next.identity !== result.identity || readStudioEngineRunningWork().items.some(row =>
+      row.workspaceId === target.workspaceId && row.conversationId && next.conversations.has(row.conversationId) &&
+      (row.liveness === "live" || row.activeChildCount > 0))) return false
+    const verdict = readWorkerVerdicts(target.workspaceId, next)
+    if (verdict.waiting || verdict.totals.stopped || verdict.totals.denied) return false
+    return failure ? verdict.totals.failed > 0 : verdict.totals.failed === 0 && verdict.totals.done === next.workers.length
+  })
 }
 
 // Called by the existing Studio-lifetime running-work notice. No extra poll.
@@ -214,7 +227,14 @@ export function childCompletion(event: Completion, expected: number, failed = fa
     for (const child of current) known.add(child.childId)
     if (current.length < Math.max(expected, known.size) || current.some(child => child.status === "working")) return
     watching.get(key)?.()
-    return announce(event, key, failed || current.some(child => child.status === "failed" || child.status === "stopped"))
+    const failure = failed || current.some(child => child.status === "failed" || child.status === "stopped")
+    return announce(event, key, failure, false, () => {
+      const latest = summaries(workspaceId, runId)
+      return latest.length >= Math.max(expected, known.size) && latest.every(child => child.status !== "working" && child.status !== "stopped")
+        && (failed || latest.some(child => child.status === "failed")) === failure
+        && !readStudioEngineRunningWork().items.some(row => row.workspaceId === workspaceId &&
+          row.conversationId === event.conversationId && row.liveness === "live")
+    }, runId)
   }
   const ready = check()
   if (ready) return ready

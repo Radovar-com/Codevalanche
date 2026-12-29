@@ -77,7 +77,7 @@ type CodevalancheDesktopFirstRunAction = {
   readonly modelId: string | null
 }
 
-export type CodevalancheDesktopFirstRunStep = {
+type FirstRunAnswer = {
   readonly id: CodevalancheDesktopFirstRunStepId
   /** True when the user can build right now. The UI renders nothing. */
   readonly satisfied: boolean
@@ -167,7 +167,7 @@ export type CodevalancheDesktopFirstRunInput = {
  */
 export function resolveCodevalancheDesktopFirstRunStep(
   input: CodevalancheDesktopFirstRunInput,
-): CodevalancheDesktopFirstRunStep {
+): FirstRunAnswer {
   const step = resolveCodevalancheDesktopFirstRunStepBody(input)
   if (input.launchQualification === undefined) return step
   return {
@@ -181,7 +181,7 @@ export function resolveCodevalancheDesktopFirstRunStep(
 
 function resolveCodevalancheDesktopFirstRunStepBody(
   input: CodevalancheDesktopFirstRunInput,
-): CodevalancheDesktopFirstRunStep {
+): FirstRunAnswer {
   const starterModelId = input.starterModelId ?? CODEVALANCHE_DESKTOP_FIRST_RUN_STARTER_MODEL_ID
   const starter = findCodevalancheDesktopLocalAiCatalogModel(starterModelId)
 
@@ -366,7 +366,7 @@ function findCodevalancheDesktopFirstRunStarterJob(
 function buildCodevalancheDesktopFirstRunDownloadStep(
   job: CodevalancheDesktopFirstRunJob,
   starter: CodevalancheDesktopLocalAiCatalogModel | null,
-): CodevalancheDesktopFirstRunStep {
+): FirstRunAnswer {
   const label = starter?.label ?? "the local model"
   const progress: CodevalancheDesktopFirstRunProgress = {
     status: job.status,

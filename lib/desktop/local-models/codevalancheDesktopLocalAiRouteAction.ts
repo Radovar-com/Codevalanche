@@ -1,7 +1,7 @@
 import type { CodevalancheDesktopLocalAiActionInput } from "./codevalancheDesktopLocalAiRuntime.ts"
 import type { CodevalancheDesktopLocalAiRuntimeLifecycleAction } from "./codevalancheDesktopLocalAiRouteRuntimeLifecycle.ts"
 
-export const CODEVALANCHE_LOCAL_ENGINE_UNINSTALL_CONFIRMATION_TOKEN =
+const CODEVALANCHE_LOCAL_ENGINE_UNINSTALL_CONFIRMATION_TOKEN =
   "CONFIRM_UNINSTALL_CODEVALANCHE_LOCAL_AI_ENGINE"
 export const CODEVALANCHE_LOCAL_ENGINE_INSTALL_CONFIRMATION_TOKEN =
   "CONFIRM_INSTALL_CODEVALANCHE_LOCAL_AI_ENGINE"

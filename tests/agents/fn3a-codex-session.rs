@@ -1,5 +1,8 @@
 #[path = "fn3a-node-support.rs"]
 mod node_support;
+#[cfg(windows)]
+#[path = "fn3a-codex-recorded.rs"]
+mod recorded;
 use codevalanche_agent_process::Launch;
 use codevalanche_codex_adapter::Session;
 use serde_json::{json, Value};
@@ -108,15 +111,20 @@ fn existing_offline_cli_fixture_runs_through_supervisor_and_native_protocol() {
         .collect();
     assert_eq!(json!(actual), expected);
 
-    let timed:Vec<_>=notifications.iter().enumerate().map(|(index,event)|json!({"method":event["method"],"params":event["params"],"at":index*10})).collect();
-    let input = json!({"baseTimeMs":1793188800000i64,"model":"model","connection":"connection","initialThreadId":id,"notifications":timed});
+    // The fixture's ids are random; the recorded answers name them `thread` and `turn`.
+    let turn = notifications.last().unwrap()["params"]["turn"]["id"].as_str().unwrap();
+    let timed: Vec<_> = notifications.iter().enumerate()
+        .map(|(index, event)| json!({"method":event["method"],"params":event["params"],"at":index*10}))
+        .collect();
+    let timed: Value = serde_json::from_str(&json!(timed).to_string().replace(id, "thread").replace(turn, "turn")).unwrap();
+    let input = json!({"baseTimeMs":1793188800000i64,"model":"model","connection":"connection","initialThreadId":"thread","notifications":timed});
     let mut adapter = codevalanche_codex_adapter::CodexEventAdapter::new(
         "model",
         "connection",
         Vec::new(),
         1793188800000,
     );
-    adapter.set_thread_id(id);
+    adapter.set_thread_id("thread");
     for event in input["notifications"].as_array().unwrap() {
         adapter.push(
             event["method"].as_str().unwrap(),
@@ -125,27 +133,7 @@ fn existing_offline_cli_fixture_runs_through_supervisor_and_native_protocol() {
         );
     }
     let actual = adapter.snapshot();
-    let mut child = std::process::Command::new(node_support::node_path())
-        .arg("--experimental-strip-types")
-        .arg(root.join("tests/agents/fn3a-codex-adapter-reference.mts"))
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(serde_json::to_string(&json!([input])).unwrap().as_bytes())
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let expected: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let expected = recorded::expected("offline CLI turn", &json!([input]));
     assert_eq!(actual, expected[0]);
 }
 

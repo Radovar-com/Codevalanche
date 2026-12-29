@@ -29,6 +29,7 @@
  * because it was written once.
  */
 
+import type { UsageAnswer, UsageFields, UsagePart, UsageRow, UsageWindow } from "../../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 import { classifyCodevalancheModelSelection } from "../../../../lib/ai/codevalancheProviderContracts.ts"
 import { CodevalancheUsageDefaultSourceBindingSchema } from "../../../../lib/ai/codevalancheUsageSourceBinding.ts"
 import { isCodevalancheConnectionInstanceId } from "../../../../lib/ai/codevalancheConnectionIdentity.ts"
@@ -296,13 +297,13 @@ function readWindowLimitSignal(
   nowMs: number,
 ): CodevalancheStudioProviderLimitSignal | null {
   if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null
-  const rawWindows = (entry as Record<string, unknown>).rateLimitWindows
+  const rawWindows = (entry as UsageFields<UsageRow>).rateLimitWindows
   if (!Array.isArray(rawWindows)) return null
   let exhausted: CodevalancheStudioProviderLimitSignal | null = null
   let approaching: CodevalancheStudioProviderLimitSignal | null = null
   for (const raw of rawWindows) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue
-    const window = raw as Record<string, unknown>
+    const window = raw as UsageFields<UsageWindow>
     const usedPercent = typeof window.usedPercent === "number" && Number.isFinite(window.usedPercent)
       ? window.usedPercent
       : null
@@ -390,11 +391,11 @@ export type UsageLimitSelection = {
   targets?: readonly AiConnectionsSubscriptionUsageTarget[]
 }
 
-export type UsageLimitSnapshot = {
+export type UsageLimitSnapshot = UsagePart<UsageAnswer, {
   providers: Record<string, unknown> | null | undefined
   connections?: Record<string, Record<string, unknown> | undefined>
   defaultSourceBindings?: Record<string, unknown>
-}
+}>
 
 // The provider row belongs to the machine login. A profile can only use
 // its own reading. Configured ids are aliases supplied by the inventory.
@@ -405,13 +406,13 @@ function usageRows(input: UsageLimitSnapshot & UsageLimitSelection, driver: stri
   }, driver)
   for (const [id, row] of Object.entries(connections)) {
     if (!row || typeof row !== "object") continue
-    const data = row as Record<string, unknown>
+    const data = row as UsageFields<UsageRow>
     if ((data.connectionId == null || data.connectionId === id) && (data.providerId == null || data.providerId === driver)) rows.set(id, row)
   }
   const raw = input.defaultSourceBindings?.[driver]
   const parsed = CodevalancheUsageDefaultSourceBindingSchema.safeParse(raw)
   const binding = parsed.success ? parsed.data : null
-  const primary = provider && typeof provider === "object" ? provider as Record<string, unknown> : null
+  const primary = provider && typeof provider === "object" ? provider as UsageFields<UsageRow> : null
   const catalogId = readCodevalancheProviderConnectionForDriver(input.catalog ?? [], driver)?.connectionId
   const primaryId = binding?.legacyConnectionId ?? (typeof primary?.connectionId === "string" ? primary.connectionId : catalogId)
   if (primary && (primary.providerId == null || primary.providerId === driver)

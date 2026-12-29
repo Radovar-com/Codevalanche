@@ -428,16 +428,9 @@ pub(crate) fn publish(
             | IGNORED_IN_THE_WAY => 409,
             _ => 502,
         };
-        let mut answer = json!({"ok":false,"code":error.code,"error":lifecycle_message(&error),"receipt":receipt});
-        if !in_the_way.is_empty() {
-            answer["files"] = json!(in_the_way);
-        }
-        return Ok(Response::json(status, answer));
+        return pr_reply::failed(status, &error.code, &lifecycle_message(&error), &receipt, &in_the_way);
     }
-    Ok(Response::json(
-        201,
-        json!({"ok":true,"pullRequest":{"url":receipt["pullRequest"]["url"],"template":template},"receipt":receipt}),
-    ))
+    pr_reply::published(&receipt, &template)
 }
 fn lifecycle_message(error: &GithubError) -> String {
     if [
@@ -587,10 +580,7 @@ pub(crate) fn generate(
         model
     };
     if model.is_empty() || model == "auto" {
-        return Ok(Response::json(
-            409,
-            json!({"ok":false,"code":"model_not_configured","error":"Choose a default model in Settings (not Auto) so Codevalanche knows which model writes the message."}),
-        ));
+        return Ok(pr_reply::problem(409, "model_not_configured", "Choose a default model in Settings (not Auto) so Codevalanche knows which model writes the message."));
     }
     let root = workspace_root(m).map_err(boundary::unknown)?;
     let state = activity_state(ctx, m)?;
@@ -604,10 +594,7 @@ pub(crate) fn generate(
     let base = boundary::trim(body["base"].as_str().unwrap_or(""));
     let base = if base.is_empty() { default } else { base };
     if head.is_empty() || head == base {
-        return Ok(Response::json(
-            409,
-            json!({"ok":false,"code":"head_unready","error":"Check out the branch the pull request will come from, or name a head branch."}),
-        ));
+        return Ok(pr_reply::problem(409, "head_unready", "Check out the branch the pull request will come from, or name a head branch."));
     }
     let range = format!("{base}..{head}");
     let diff_range = format!("{base}...{head}");
@@ -641,10 +628,7 @@ pub(crate) fn generate(
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>();
     if commits.is_empty() && patch.trim().is_empty() {
-        return Ok(Response::json(
-            409,
-            json!({"ok":false,"code":"no_commits_ahead","error":format!("{head} has no commits beyond {base}, so there is nothing to describe.")}),
-        ));
+        return Ok(pr_reply::problem(409, "no_commits_ahead", &format!("{head} has no commits beyond {base}, so there is nothing to describe.")));
     }
     let cut = String::from_utf16_lossy(&patch.encode_utf16().take(24000).collect::<Vec<_>>());
     let truncated = patch.encode_utf16().count() > 24000;
@@ -718,13 +702,10 @@ pub(crate) fn generate(
     );
     let body = boundary::trim(&body).to_owned();
     if title.is_empty() {
-        return Ok(Response::json(
-            409,
-            json!({"ok":false,"code":"model_empty_answer","error":"The model returned no title. Try again or write one by hand."}),
-        ));
+        return Ok(pr_reply::problem(409, "model_empty_answer", "The model returned no title. Try again or write one by hand."));
     }
-    Ok(Response::json(
-        200,
-        json!({"ok":true,"suggestion":{"title":title,"body":body,"template":source_template,"modelId":generated.model_id,"instructionsApplied":!instructions.is_empty(),"instructionsSource":settings["sources"]["pullRequestInstructions"]}}),
-    ))
+    pr_reply::suggestion(
+        &title, &body, &source_template, &generated.model_id, !instructions.is_empty(),
+        &settings["sources"]["pullRequestInstructions"],
+    )
 }

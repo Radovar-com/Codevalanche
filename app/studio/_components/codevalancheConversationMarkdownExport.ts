@@ -14,6 +14,7 @@ import type { CodevalancheAgentRunStep, CodevalancheAgentRunStepsSnapshot } from
 import { fetchCodevalancheAgentRunSteps, type CodevalancheAgentRunStepsFetch } from "../../../lib/agent/codevalancheAgentRunStepsClient.ts"
 import type { CodevalancheWorkspaceConversationEntry } from "../../../lib/codevalanche/workspace/schemas/delivery.ts"
 import { redactSecretLikePlainText } from "../../../lib/agent/codevalancheSecretLikeRedaction.ts"
+import { conversationReportAllQuery, readConversationExportEntries } from "../../../lib/generated/contracts/workspace-routes/conversation-report.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 type CodevalancheConversationMarkdownEntry = Readonly<Pick<
@@ -99,24 +100,6 @@ export function codevalancheConversationMarkdownFileName(title: string): string 
   return `${base || "codevalanche-conversation"}.md`
 }
 
-function readEntries(value: unknown): CodevalancheConversationMarkdownEntry[] | null {
-  if (!Array.isArray(value)) return null
-  return value.flatMap((raw): CodevalancheConversationMarkdownEntry[] => {
-    if (!raw || typeof raw !== "object") return []
-    const entry = raw as Record<string, unknown>
-    if (typeof entry.kind !== "string" || typeof entry.body !== "string" || typeof entry.createdAt !== "string") return []
-    return [{
-      kind: entry.kind,
-      title: typeof entry.title === "string" ? entry.title : "",
-      body: entry.body,
-      createdAt: entry.createdAt,
-      relatedId: typeof entry.relatedId === "string" && entry.relatedId ? entry.relatedId : null,
-      changedPaths: Array.isArray(entry.changedPaths) ? entry.changedPaths.filter((path): path is string => typeof path === "string") : [],
-      ...(entry.from === "coordinator" ? { from: "coordinator" } : {}),
-    }]
-  })
-}
-
 /**
  * Reads the report and the steps of each agent turn, and returns the Markdown;
  * throws "conversation_markdown_failed" when the report is unreadable or not
@@ -128,13 +111,19 @@ export async function readCodevalancheConversationMarkdown(input: Pick<Parameter
   readonly fetchImpl: CodevalancheAgentRunStepsFetch
 }): Promise<string> {
   const response = await input.fetchImpl(
-    codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations/:param/report", input.workspaceId, input.conversationId) + "?entries=all",
+    codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations/:param/report", input.workspaceId, input.conversationId) + conversationReportAllQuery,
     { cache: "no-store" },
   )
-  const payload = await response.json().catch(() => null) as { ok?: unknown; report?: { entries?: unknown; entriesTruncated?: unknown } } | null
-  const entries = response.ok && payload?.ok === true && payload.report?.entriesTruncated !== true ? readEntries(payload.report?.entries) : null
-  if (!entries) throw new CodevalancheStudioError("conversation_markdown_failed")
-  const runs = [...new Set(entries.filter(entry => entry.kind === "agent" && entry.relatedId).map(entry => entry.relatedId as string))]
+  const rows = readConversationExportEntries(response.ok, await response.json().catch(() => null), input)
+  if (!rows) throw new CodevalancheStudioError("conversation_markdown_failed")
+  const entries = rows.map((entry): CodevalancheConversationMarkdownEntry => ({
+    kind: entry.kind, title: typeof entry.title === "string" ? entry.title : "",
+    body: entry.body, createdAt: entry.createdAt,
+    relatedId: typeof entry.relatedId === "string" && entry.relatedId ? entry.relatedId : null,
+    changedPaths: Array.isArray(entry.changedPaths) ? entry.changedPaths.filter((path): path is string => typeof path === "string") : [],
+    ...(entry.from === "coordinator" ? { from: "coordinator" } : {}),
+  }))
+  const runs = [...new Set(entries.flatMap(entry => entry.kind === "agent" && entry.relatedId ? [entry.relatedId] : []))]
   const stepsByRun = new Map<string, CodevalancheAgentRunStepsSnapshot | null>()
   // A few at a time: a long conversation must not open hundreds of requests at once.
   for (let index = 0; index < runs.length; index += 6) {

@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use crate::commands::user_browser::UserBrowserAuthority;
+use crate::commands::user_browser::{tab_reply::{TabError, TabReply}, UserBrowserAuthority};
 use crate::host_bridge::{HostAuthorities, HostGroup};
 
 /// Runtime failures after the contract adapter has validated a request.
@@ -256,17 +256,17 @@ impl BoundedMainThreadDispatcher {
 }
 
 impl UserBrowserRuntimeError {
-    fn refusal_code(&self) -> &'static str {
+    fn refusal_code(&self) -> TabError {
         match self {
-            Self::Uninitialized => "host_authority_unavailable",
-            Self::WorkspaceIdInvalid => "user_browser_workspace_id_invalid",
-            Self::TabIdInvalid => "user_browser_tab_id_invalid",
-            Self::UrlDenied => "user_browser_url_denied",
-            Self::BoundsInvalid => "user_browser_bounds_invalid",
-            Self::TabAlreadyExists => "user_browser_tab_already_exists",
-            Self::TabNotFound => "user_browser_tab_not_found",
+            Self::Uninitialized => TabError::Unavailable,
+            Self::WorkspaceIdInvalid => TabError::Workspace,
+            Self::TabIdInvalid => TabError::Tab,
+            Self::UrlDenied => TabError::Url,
+            Self::BoundsInvalid => TabError::Bounds,
+            Self::TabAlreadyExists => TabError::Exists,
+            Self::TabNotFound => TabError::Missing,
             Self::ControllerConstructionFailed | Self::PolicyHookFailed | Self::OperationFailed => {
-                "user_browser_operation_failed"
+                TabError::Failed
             }
         }
     }
@@ -498,7 +498,7 @@ impl UserBrowserRuntime {
                 {
                     return refusal(UserBrowserRuntimeError::Uninitialized);
                 }
-                json!({ "ok": true })
+                TabReply::Applied.emit()
             }
             Err(error) => {
                 let disproves_capability =
@@ -535,7 +535,7 @@ mod native_error;
 use native_error::map_native_error;
 
 fn refusal(error: UserBrowserRuntimeError) -> Value {
-    json!({ "ok": false, "error": error.refusal_code() })
+    TabReply::Refused(error.refusal_code()).emit()
 }
 
 #[cfg(target_os = "windows")]

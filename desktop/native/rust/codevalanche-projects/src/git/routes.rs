@@ -3,7 +3,7 @@ use super::{
     BTreeMap, CopyClaim, ProjectsContext, ProjectsError, ProjectsResult, Value, activity_state,
     branches, commit_arg, commits, compare_base, create_owned_worktree, diff, history, hunks,
     json, mutate_activity, mutate_changes, numstat, path_arg, remove_worktree, run,
-    scoped_to_agent_copy, settings, settings_owner, status, summary, validation,
+    scoped_to_agent_copy, settings, settings_owner, status_read, summary, validation,
 };
 
 /// These existing route operations belong to the native GitHub/AI owners.
@@ -49,8 +49,12 @@ pub(crate) fn handle_with_settings(
     let with_scope = |reply| validation::with_scope(m, reply);
     if method == "GET" {
         return match q.get("view").map(String::as_str) {
-            Some("changes") => Ok(with_scope(json!({"ok":true,"changes":status(&root)?}))),
-            Some("changes-count") => Ok(json!({"ok":true,"changedFileCount":summary::changed_file_count(&root)?})),
+            Some("changes") => Ok(with_scope(json!(super::wire::Changes {
+                ok: true, changes: status_read::snapshot(&root)?,
+            }))),
+            Some("changes-count") => Ok(json!(super::wire::ChangedCount {
+                ok: true, changed_file_count: summary::changed_file_count(&root)?,
+            })),
             Some("branches") => Ok(json!({"ok":true,"branches":branches(&root)?})),
             Some("settings") => Ok(json!({"ok":true,"settings":read_settings()?})),
             Some("activity-git") => Ok(with_scope(json!({"ok":true,"state":activity_state(&root)?}))),
@@ -68,7 +72,7 @@ pub(crate) fn handle_with_settings(
                 let path = path_arg(&json!(q.get("path").map(String::as_str).unwrap_or("")))?;
                 let patch = run(&root, &["diff", "--find-renames", "--binary", &merge, "--", &path])?;
                 let binary = patch.contains("GIT binary patch") || patch.contains("Binary files ");
-                Ok(json!({"ok":true,"diff":{"patch":patch,"binary":binary}}))
+                Ok(json!({"ok":true,"diff":super::wire::PatchText { patch, binary }}))
             }
             // f44b (pas 2, noaptea 20n): the History tab, "diff by commit".
             Some("history") => history::answer(&root, q),
@@ -90,7 +94,7 @@ pub(crate) fn handle_with_settings(
                     None => run(&root, &["diff-tree", "--root", "-r", "--no-commit-id", "-p", "--find-renames", "--binary", &sha, "--", &path])?,
                 };
                 let binary = patch.contains("GIT binary patch") || patch.contains("Binary files ");
-                Ok(json!({"ok":true,"diff":{"patch":patch,"binary":binary}}))
+                Ok(json!({"ok":true,"diff":super::wire::PatchText { patch, binary }}))
             }
             Some("diff") => {
                 let group = q.get("group").map(String::as_str).unwrap_or("");
@@ -102,8 +106,8 @@ pub(crate) fn handle_with_settings(
                     ));
                 }
                 let path = path_arg(&json!(q.get("path").map(String::as_str).unwrap_or("")))?;
-                let ws = crate::compare::whitespace(ctx, q);
-                let ignore = ws["ignoreWhitespace"] == true;
+                let ws = crate::compare::whitespace_options(ctx, q);
+                let ignore = ws.ignore;
                 let patch = diff(&root, &path, group, ignore)?;
                 crate::read_scope::check()?;
                 // A raw display already is the exact patch for hunk numbering.
@@ -119,10 +123,28 @@ pub(crate) fn handle_with_settings(
                 };
                 let (_, hs) = hunks::hunks(raw.as_bytes());
                 let binary = raw.contains("GIT binary patch") || raw.contains("Binary files ");
-                let control = json!({"label":"Ignore whitespace","pressed":ws["ignoreWhitespace"],"nextOverrideParam":if ws["ignoreWhitespace"]==true{"0"}else{"1"},"overrideNotice":if ws["source"]=="override"{Some(format!("{} whitespace for this diff only. The saved default stays {}.",if ws["ignoreWhitespace"]==true{"Ignoring"}else{"Showing"},if ws["persistedDefault"]==true{"on"}else{"off"}))}else{None}});
-                let mut result = json!({"ok":true,"diff":{"patch":null,"whitespace":ws,"whitespaceControl":control,"binary":binary,"hunksShown":!ignore || raw == patch,"hunks":hs.iter().enumerate().map(|(i,h)|json!({"index":i,"header":h.0,"added":h.2,"deleted":h.3})).collect::<Vec<_>>()}});
-                result["diff"]["patch"] = Value::String(patch);
-                Ok(result)
+                let control = super::wire::DiffControl {
+                    label: "Ignore whitespace",
+                    pressed: ignore,
+                    next_override_param: if ignore { "0" } else { "1" },
+                    override_notice: (ws.source.text() == "override").then(|| format!(
+                        "{} whitespace for this diff only. The saved default stays {}.",
+                        if ignore { "Ignoring" } else { "Showing" },
+                        if ws.persisted { "on" } else { "off" },
+                    )),
+                };
+                let hunks_shown = !ignore || raw == patch;
+                let hunks = hs.iter().enumerate().map(|(i, h)| super::wire::HunkSummary {
+                    index: i, header: &h.0, added: h.2, deleted: h.3,
+                }).collect();
+                let diff = super::wire::FilePatchView {
+                    patch: &patch,
+                    whitespace: super::wire::DiffWhitespace {
+                        ignore_whitespace: ignore, source: ws.source.text(), persisted_default: ws.persisted,
+                    },
+                    whitespace_control: control, binary, hunks_shown, hunks,
+                };
+                Ok(json!(super::wire::FileDiffReply { ok: true, diff }))
             }
             _ => Ok(
                 json!({"ok":true,"git":{"initialized":m["gitInitialized"].as_bool().unwrap_or(false),"latestCommitSha":m["latestCommitSha"],"commits":if m["gitInitialized"]==true{commits(&root)}else{vec![]}}}),

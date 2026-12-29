@@ -15,7 +15,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS } from "../../lib/client-runtime/codevalancheRouteRequest.ts"
-import { createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateReducer.ts"
+import { createEmptyCodevalancheChatKernelState } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
 
 import { CODEVALANCHE_STUDIO_QUEUE_RUN_DID_NOT_FINISH_NOTICE } from "../../app/studio/_components/codevalancheStudioComposerFollowUpNoticeModel.ts"
 import {
@@ -889,7 +889,7 @@ test("ledger: binding a run changes only that conversation's record, and clear()
 function runningQueueRead(status: "running" | "finished" = "running") {
   return Response.json({
     ok: true, requestId: "fixture-queue-read", runId: QUEUED_RUN, events: [],
-    state: { ...createEmptyCodevalancheAgentRunState(), runId: QUEUED_RUN, status,
+    state: { ...createEmptyCodevalancheChatKernelState(), runId: QUEUED_RUN, status,
       workspace: { id: "ws", conversationId: "conv", rootRef: "local:C:/fixture/ws" } },
   })
 }

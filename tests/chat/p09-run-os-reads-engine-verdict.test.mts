@@ -2,8 +2,8 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import type { CodevalancheAgentEvent, CodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
-import { replayCodevalancheAgentRun } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
-import { buildCodevalancheAgentRunOsProjectionBundle } from "../../lib/agent/codevalancheAgentRunOsProjection.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
+import { buildCodevalancheChatProjection } from "../../lib/agent/codevalancheChatProjection.ts"
 
 // P09 P10: Run-OS (the third client reducer) takes the run's lifecycle from the
 // engine's state -- the run read the projection is built from -- never from the
@@ -25,10 +25,10 @@ const tool = event(2, "tool.requested", {
 })
 
 function project(events: CodevalancheAgentEvent[], engine: Partial<CodevalancheAgentRunState>) {
-  const state = { ...replayCodevalancheAgentRun(events), ...engine }
-  const bundle = buildCodevalancheAgentRunOsProjectionBundle({ state, events, generatedAt: "2026-12-06T00:00:09.000Z" })
-  assert.ok(bundle, "Run-OS projects the run")
-  return bundle.projection as typeof bundle.projection & { lifecycle?: { status: string; outcome: string | null } }
+  const state = { ...recordedRunState(events), ...engine }
+  const { runOs, receipts } = buildCodevalancheChatProjection({ state, events, generatedAt: "2026-12-06T00:00:09.000Z", view: "run-os" })
+  assert.ok(runOs && receipts, "Run-OS projects the run")
+  return runOs as typeof runOs & { lifecycle?: { status: string; outcome: string | null } }
 }
 
 /** What Run-OS says about the run's end: its lifecycle reading, or the lifecycle line it adds to the message parts. */

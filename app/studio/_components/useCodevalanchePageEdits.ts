@@ -1,4 +1,5 @@
 "use client"
+import { readPageDraftReceipt, readPageEditReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { useMemo, useEffect, useRef, useState, type RefObject } from "react"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
@@ -56,7 +57,7 @@ export function useCodevalanchePageEdits({ workspaceId, doc, active, control, on
     const next = queue.current.catch(() => {}).then(async () => {
       const response = await postStudioPage({action:"savePageDraft", expectedWorkspaceId:workspaceId,
         pageId:doc.pageId,version:doc.version,requestId,source})
-      await pageResult(response)
+      if (!readPageDraftReceipt(await pageResult(response), workspaceId, doc.pageId, doc.version, response.status)) throw Error()
     })
     queue.current = next
     return next
@@ -202,9 +203,8 @@ export function useCodevalanchePageEdits({ workspaceId, doc, active, control, on
       if (source !== request.current?.source) request.current = { source, id: newPageRequestId() }
       const response = await postStudioPage({ action: "editPageVersion", expectedWorkspaceId: workspaceId, pageId: doc.pageId,
         version: doc.version, requestId: request.current.id, source }, { timeoutMs: 45_000 })
-      const receipt = await pageResult(response, "editPageVersion")
-      if (receipt.workspaceId !== workspaceId || receipt.pageId !== doc.pageId ||
-        typeof receipt.version !== "number" || !Number.isSafeInteger(receipt.version) || receipt.version < doc.version) throw Error()
+      const receipt = readPageEditReceipt(await pageResult(response, "editPageVersion"), workspaceId, doc.pageId, doc.version)
+      if (!receipt) throw Error()
       setErrorKey(null)
       setHistory({ past: [], current: empty(), future: [] })
       onDraft?.(null)

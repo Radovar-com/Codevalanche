@@ -16,18 +16,13 @@
  * Builds with this notice ship `resources\build-info\capabilities\update-rollback-notice`;
  * the installer shows its own MessageBox only for a restored build without it.
  */
+import { readDisplayInstall, readUpdateNotice } from "../../generated/contracts/desktop-host/update-display.ts"
 import { announceCodevalancheDurableRendererPreference } from "../../ui/codevalancheDurableRendererPreferenceEvents.ts"
 import { resolveCodevalancheWindowWebStorage, type CodevalancheRenamedWebStorage } from "../../ui/codevalancheRenamedWebStorage.ts"
 
 export const CODEVALANCHE_DESKTOP_UPDATE_ROLLBACK_NOTICE_DISMISSED_KEY = "codevalanche-studio:update-rollback-notice-dismissed"
 
-export type CodevalancheDesktopLastInstall = {
-  readonly outcome: "succeeded" | "rolled_back" | "incomplete"
-  readonly targetVersion: string
-  readonly restoredVersion: string
-  readonly reason: string
-  readonly attemptId: string
-}
+export type CodevalancheDesktopLastInstall = NonNullable<ReturnType<typeof readDisplayInstall>>
 
 export type CodevalancheDesktopUpdateRollbackNoticeView = {
   readonly attemptId: string
@@ -94,32 +89,13 @@ type UpdatesStateBridgeLike = {
   codevalancheDesktop?: { updates?: { getState?: () => Promise<unknown> } }
 }
 
-// The host contract's bounds (codevalancheDesktopHostUpdateSchemas.ts), restated
-// so the renderer bundle never loads the update schemas.
-const VERSION = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/u
-const ATTEMPT_ID = /^(?:journal|journal-[0-9A-Za-z._-]{1,120}|audit-[0-9]{1,20})$/u
-const OUTCOMES = new Set(["succeeded", "rolled_back", "incomplete"])
+export const normalizeCodevalancheDesktopLastInstall = readDisplayInstall
 
-export function normalizeCodevalancheDesktopLastInstall(value: unknown): CodevalancheDesktopLastInstall | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null
-  const raw = value as Record<string, unknown>
-  if (typeof raw.outcome !== "string" || !OUTCOMES.has(raw.outcome)) return null
-  if (typeof raw.targetVersion !== "string" || !VERSION.test(raw.targetVersion)) return null
-  if (typeof raw.restoredVersion !== "string" || (raw.restoredVersion !== "" && !VERSION.test(raw.restoredVersion))) return null
-  if (typeof raw.attemptId !== "string" || !ATTEMPT_ID.test(raw.attemptId)) return null
-  return {
-    outcome: raw.outcome as CodevalancheDesktopLastInstall["outcome"],
-    targetVersion: raw.targetVersion,
-    restoredVersion: raw.restoredVersion,
-    reason: typeof raw.reason === "string" ? raw.reason.slice(0, 256) : "",
-    attemptId: raw.attemptId,
-  }
-}
-
-/** `undefined` while there is no answer yet: a refusal carries no `lastInstall`. */
+/** Only an absent answer retries. A present but malformed notice was always terminal. */
 export function readCodevalancheDesktopLastInstallAnswer(state: unknown): CodevalancheDesktopLastInstall | null | undefined {
-  if (!state || typeof state !== "object" || Array.isArray(state) || !("lastInstall" in state)) return undefined
-  return normalizeCodevalancheDesktopLastInstall((state as { lastInstall: unknown }).lastInstall)
+  const answer = readUpdateNotice(state)
+  if (answer.kind === "state") return answer.lastInstall
+  return answer.kind === "invalidNotice" ? null : undefined
 }
 
 /** Spaced, then given up: the native answer needs the sidecar, which a cold boot starts late. */

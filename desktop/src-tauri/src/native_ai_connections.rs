@@ -5,7 +5,7 @@ use crate::proxy::http_ingress::extensions::{
 use codevalanche_ai_connections::qualification::CliActivity;
 use codevalanche_ai_connections::{
     domain::AiConnections, native_custody::NativeCustody, routes, secrets::CredentialSnapshot,
-    transport::NativeTransport, wire::WireRequest, Context, SecretCustody,
+    wire::WireRequest, Context, SecretCustody,
 };
 use http::Method;
 use std::{
@@ -184,7 +184,10 @@ pub fn prepare(values: &HashMap<&str, &str>) -> Option<Arc<NativeAiConnections>>
             env.insert((*name).into(), value);
         }
     }
-    let transport = NativeTransport::from_environment(&env).ok()?;
+    #[cfg(not(all(feature = "account-idle-probe", debug_assertions)))]
+    let transport = codevalanche_ai_connections::transport::NativeTransport::from_environment(&env).ok()?;
+    #[cfg(all(feature = "account-idle-probe", debug_assertions))]
+    let transport = crate::fn7_auth::idle_probe::OfflineProviders;
     let mut context = Context::new(
         profile.clone(),
         env,
@@ -392,5 +395,19 @@ mod playlist_mission_tests {
         ] {
             assert_eq!(playlist_mission_route(&method, path), PlaylistMissionRoute::Refused, "{method} {path}");
         }
+    }
+}
+
+#[cfg(test)]
+mod custody_tests {
+    use super::{ProfileCustody, SecretCustody};
+
+    /// An unavailable custody would let the stores write a secret in the clear.
+    #[test]
+    fn a_profile_whose_key_cannot_be_opened_refuses_and_is_never_counted_as_without_custody() {
+        let custody = ProfileCustody("relative-profile".into());
+        assert!(custody.available());
+        assert_eq!(custody.encrypt("synthetic"), Err("profile_path_invalid".into()));
+        assert_eq!(custody.decrypt(b"synthetic"), Err("profile_path_invalid".into()));
     }
 }

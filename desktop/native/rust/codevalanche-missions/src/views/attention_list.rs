@@ -1,7 +1,7 @@
 //! An attention list may contain gaps. A native decision must still see
 //! every pending card or none, so the two projections cannot be interchanged.
-use super::{attention_item, attention_limits, event_card, Agent};
-use serde_json::{json, Value};
+use super::{attention_limits, event_card, panel, panel_item, Agent};
+use serde_json::Value;
 
 pub(super) fn pending_events<'a>(
     events: &'a [Value],
@@ -69,30 +69,30 @@ impl AttentionRows {
         Self(cards.into_iter().map(Row::Card).collect())
     }
 
-    pub(super) fn items(&self, agent: &Agent, block: &str) -> Vec<Value> {
+    pub(super) fn items(&self, agent: &Agent, block: &str) -> Vec<panel::AttentionItem> {
         if self.0.is_empty() {
-            return vec![attention_item(agent, None)];
+            return vec![panel_item(agent, None)];
         }
         self.0.iter().enumerate().map(|(index, row)| {
             let mut item = match row {
-                Row::Card(card) => attention_item(agent, Some(card)),
+                Row::Card(card) => panel_item(agent, Some(card)),
                 Row::Unavailable(seq) => {
                     // Older readers reject an unknown request kind. Retain the
                     // identity, but never send a made-up request or command.
-                    let mut item = attention_item(agent, None);
+                    let mut item = panel_item(agent, None);
                     if !agent.title.trim().is_empty() {
-                        item["label"] = json!(agent.title.chars().take(attention_limits::ITEM_LABEL_SCALARS).collect::<String>());
+                        item.label = agent.title.chars().take(attention_limits::ITEM_LABEL_SCALARS).collect();
                     }
                     if let (Some(seq), Some(run)) = (seq, agent.run_id.as_deref()) {
-                        item["requestRevision"] = json!(seq);
-                        item["requestEventRef"] = json!(format!("native-request:{run}:{seq}"));
+                        item.request_revision = *seq;
+                        item.request_event_ref = Some(format!("native-request:{run}:{seq}"));
                     }
                     item
                 }
             };
             match row.sequence() {
-                Some(seq) if index > 0 => item["itemId"] = json!(format!("{block}:{seq}")),
-                None => item["itemId"] = json!(format!("{block}:unavailable:{index}")),
+                Some(seq) if index > 0 => item.item_id = format!("{block}:{seq}"),
+                None => item.item_id = format!("{block}:unavailable:{index}"),
                 _ => {}
             }
             item

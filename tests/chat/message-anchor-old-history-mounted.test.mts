@@ -12,8 +12,8 @@ const entry = `
   window.__asked=0;window.__revealed=[];onReveal(request=>window.__revealed.push(request.conversationKey+'/'+request.messageId));
   function App(){const[state,setState]=React.useState({rows:['recent-9'],older:3,loading:false,incomplete:false});
     window.__answer=change=>setState(current=>({...current,loading:false,...change}));
-    useReader({messageOfRun:run=>state.folded?.[run]??null,workspaceId:'w1',conversationId:'chat-a',olderRemaining:state.older,loading:state.loading,incomplete:state.incomplete,requestWhole(){window.__asked++;setState(current=>({...current,loading:true}))}});
-    return <main data-codevalanche-chat-workspace="w1" data-codevalanche-chat-conversation="chat-a"><Notice conversationId={state.at??"chat-a"}/>{state.rows.map(id=><div key={id} data-message-id={id} data-message-run-id={id.startsWith('of-')?id.slice(3):undefined}>{id}</div>)}</main>}
+    useReader({messageOfRun:(run,owner)=>state.folded?.[owner?"user:"+run:run]??null,workspaceId:'w1',conversationId:'chat-a',olderRemaining:state.older,loading:state.loading,incomplete:state.incomplete,requestWhole(){window.__asked++;setState(current=>({...current,loading:true}))}});
+    return <main data-codevalanche-chat-workspace="w1" data-codevalanche-chat-conversation="chat-a"><Notice conversationId={state.at??"chat-a"}/>{state.rows.map(id=><div key={id} data-message-id={id} data-chat-speaker={id.startsWith("by-")?"user":"assistant"} data-owner-run-id={id.startsWith("by-")?id.slice(3):undefined} data-message-run-id={id.startsWith('of-')?id.slice(3):undefined}>{id}</div>)}</main>}
   window.__done=false;window.__follow=(timeoutMs,ref='message:old-1')=>{window.__done=false;follow({workspaceId:'w1',conversationId:'chat-a',requestEventRef:ref,timeoutMs,onDone:()=>{window.__done=true}})};
   createRoot(document.getElementById('root')).render(<App/>);window.__ready=true;`
 
@@ -117,4 +117,23 @@ test("someone who scrolled before the link said that its question closed stays w
   await page.getByTestId("closed-request").waitFor()
   assert.equal(await page.evaluate(() => document.activeElement === document.body), true)
   assert.equal(await reads(), 1)
+})
+
+test("a request reaches the owner's folded historical row, never the answer or the next user", async t => {
+  const { page, answer, asked, errors } = await mount(t, "owner-run:r1")
+  await answer({ rows: ["of-r1", "by-r2", "of-r2"], older: 0, folded: { "user:r1": "by-r1", r1: "of-r1" } })
+  await page.waitForFunction(() => (window as any).__revealed.includes("chat-a/by-r1"))
+  assert.equal(await page.evaluate(() => (window as any).__done), false)
+  await answer({ rows: ["by-r1", "of-r1", "by-r2", "of-r2"] })
+  await page.waitForFunction(() => (document.activeElement as HTMLElement).dataset.messageId === "by-r1")
+  assert.equal(await asked(), 1)
+  assert.deepEqual(errors, [])
+})
+
+test("missing owner words never fall back to the assistant", async t => {
+  const { page, answer } = await mount(t, "owner-run:r1")
+  await answer({ rows: ["of-r1", "by-r2"], older: 0 })
+  await page.clock.runFor(700)
+  await page.locator(notice).waitFor()
+  assert.equal(await page.locator('[data-message-id="of-r1"]:focus').count(), 0)
 })

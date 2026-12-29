@@ -375,6 +375,12 @@ fn classify(snapshot: &Snapshot, now: &str) -> &'static str {
         _ => "unknown",
     }
 }
+/// Whether another process that is not provably gone holds the run's worker lease.
+pub(crate) fn held_by_another_process(root: &Path, run: &str, now: &str) -> bool {
+    let snapshot = read_snapshot(&root.join("worker-leases").join(format!("{run}.worker.json")));
+    matches!(&snapshot, Snapshot::Valid(lease) if lease["processId"] != std::process::id())
+        && classify(&snapshot, now) != "dead"
+}
 fn same_owner(current: &Value, expected: &Value) -> bool {
     [
         "token",

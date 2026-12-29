@@ -184,7 +184,7 @@ fn the_contract_decides_which_methods_are_commands_and_which_are_events() {
     }
     assert_eq!(
         contract_subscriptions.len(),
-        9,
+        8,
         "contract subscription count moved"
     );
 

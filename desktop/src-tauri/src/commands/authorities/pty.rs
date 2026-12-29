@@ -52,6 +52,9 @@ use super::host_process::{
     resolve_host_executable, HostFrameReceiver, HostProcess, HostProcessError,
     DEFAULT_REPLY_TIMEOUT,
 };
+use super::pty_plan::fields::{failure, No, RefusedRoute, Writer, Yes};
+pub mod wire;
+
 use super::pty_env::{build_environment, current_environment};
 use super::pty_plan::{
     build_spawn_plan, clamp_viewport, is_retained_plan_still_contained, resolve_shell_executable,
@@ -387,20 +390,13 @@ impl Drop for PendingStart {
 }
 
 fn unauthorized() -> Value {
-    json!({ "ok": false, "error": "codevalanche_pty_unauthorized_sender" })
-}
-
-/// `failure(code)` in `pty-ipc.cjs`: three keys, message always null.
-fn failure(code: &str) -> Value {
-    json!({ "ok": false, "error": code, "message": Value::Null })
+    Writer::<RefusedRoute>::send(wire::Unauthorized { ok: No, error: wire::UnauthorizedSender })
 }
 
 fn host_failure(error: HostProcessError) -> Value {
     match error {
-        HostProcessError::StartupOrderingUnavailable => json!({
-            "ok": false, "error": "codevalanche_pty_start_failed",
-            "reason": "startup_ordering_unavailable",
-            "message": Value::Null,
+        HostProcessError::StartupOrderingUnavailable => Writer::<wire::Start>::send(wire::OrderingFailure {
+            ok: No, error: wire::StartFailed, reason: wire::OrderingReason, message: (),
         }),
         HostProcessError::Unavailable => {
             failure("codevalanche_pty_native_unavailable")
@@ -506,7 +502,9 @@ impl PtyAuthorityImpl {
                 },
             );
         }
-        json!({ "ok": true, "sessionId": session_id, "plan": plan })
+        Writer::<wire::Plan>::send(wire::Planned {
+            ok: Yes, session_id: &session_id, plan: (&plan).into(),
+        })
     }
 
     /// The start gate, after the owner decision of 7 Oct 2026 (`pty_plan`'s
@@ -694,19 +692,15 @@ impl PtyAuthorityImpl {
         // Subsequent frames stay in the bounded FIFO until this pump owns them.
         let frames = host.take_frames();
         state.plans.remove(&session_id);
-        let response = json!({
-            "ok": true,
-            "sessionId": session_id,
-            "pid": opened.1,
-            "startedAt": started_at,
-            "owner": plan.owner,
-            // Names only — the counts let a UI say "18 passed, 47 withheld"
-            // without a value ever crossing the boundary (Law A4).
-            "environment": {
-                "allowedNames": environment.receipt.allowed_names,
-                "withheldCount": environment.receipt.withheld_names.len(),
-                "refusedNames": environment.receipt.refused_names,
-            }
+        let response = Writer::<wire::Start>::send(wire::Started {
+            ok: Yes, session_id: &session_id, pid: opened.1,
+            started_at: &started_at, owner: wire::Stamp(&plan.owner),
+            // Environment names and counts only. No value crosses this boundary.
+            environment: wire::Environment {
+                allowed_names: &environment.receipt.allowed_names,
+                withheld_count: environment.receipt.withheld_names.len(),
+                refused_names: &environment.receipt.refused_names,
+            },
         });
         state.sessions.insert(
             session_id.clone(),
@@ -790,3 +784,6 @@ mod start_gate_tests;
 #[cfg(test)]
 #[path = "pty/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod wire_tests;

@@ -184,7 +184,7 @@
         // when the vault holds nothing — so it publishes what it found and
         // nothing before it. The session store turns this `success` into a
         // re-read for every reader on screen.
-        assert_eq!(frames.len(), 1, "{frames:?}");
+        assert_eq!(frames.len(), 1);
         assert_eq!(frames[0]["phase"], json!("success"));
         assert_eq!(frames[0]["mode"], json!("restore"));
         assert_eq!(frames[0]["user"]["userId"], json!("user-1"));
@@ -207,7 +207,7 @@
             1,
         );
         assert_eq!(backend.calls(), 1);
-        assert!(frames.is_empty(), "a Guest was signed out by a restart: {frames:?}");
+        assert!(frames.is_empty(), "a Guest was signed out by a restart");
 
         // The boot keeps saying it, unchanged.
         let boot = ScriptedRestoreBackend::repeating(Ok(None));
@@ -456,7 +456,7 @@
         let machine = machine.lock().unwrap();
         assert!(machine.operation.is_none(), "boot restore did not settle");
         let state = machine.state.clone();
-        assert_eq!(state["phase"], json!("success"), "{state}");
+        assert_eq!(state["phase"], json!("success"));
         assert_eq!(state["user"]["tenantId"], json!("acct-1"));
         assert_eq!(state["offline"]["active"], json!(true));
         assert_eq!(state["offline"]["graceUntil"], json!("2026-09-19T00:00:00.000Z"));

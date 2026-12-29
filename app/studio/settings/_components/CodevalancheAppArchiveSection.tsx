@@ -153,7 +153,10 @@ export function CodevalancheAppArchiveSection(input: {
       setEntries((current) => current.filter((entry) =>
         !restored.has(`${entry.workspace.id}:${entry.conversation.id}`)))
       setSelectedKeys((current) => current.filter((key) => !restored.has(key)))
-      if (result.failed.length > 0) setMutationError({ key: "archive.list.unarchiveFailed" })
+      // The project was removed after this list was read: trying again cannot help, and the page has a sentence for it.
+      const removed = result.failed.filter(({ error }) => error === "archive_project_removed").length
+      if (removed > 0) setRefusedCount(plan.refused.length + removed)
+      if (result.failed.length > removed) setMutationError({ key: "archive.list.unarchiveFailed" })
       window.dispatchEvent(new Event("codevalanche-conversations-changed"))
     } finally {
       mutationPending.current = false

@@ -64,16 +64,6 @@ export function isCodevalancheStartupWorkObservationOpen(): boolean {
   } catch { return false }
 }
 
-/**
- * Counts one occurrence of work that was NOT performed because it was shared.
- *
- * A saving has to be as visible as the cost, or the next candidate can only
- * report that a number went down and not that the sharing is what took it down.
- */
-export function countCodevalancheStartupWork(name: Work): void {
-  measureCodevalancheStartupWork(name, () => undefined)
-}
-
 function begin(name: Work): ((failed: boolean) => void) | null {
   try {
     const state = globals.__codevalancheStartupWork
@@ -102,8 +92,3 @@ export function measureCodevalancheStartupWork<T>(name: Work, work: () => T): T 
   try { const result = work(); failed = false; return result } finally { finish?.(failed) }
 }
 
-export async function measureCodevalancheStartupWorkAsync<T>(name: Work, work: () => Promise<T>): Promise<T> {
-  const finish = begin(name)
-  let failed = true
-  try { const result = await work(); failed = false; return result } finally { finish?.(failed) }
-}

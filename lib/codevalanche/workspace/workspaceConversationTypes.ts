@@ -12,7 +12,7 @@ export function isDraftWorkspaceConversationId(conversationId?: string | null) {
  * them: storage keeps the later copy of an id, so a client copy would replace
  * the server's own row.
  */
-export const CODEVALANCHE_RUNTIME_OWNED_MESSAGE_ID_PREFIX = "desktop-run-"
+const CODEVALANCHE_RUNTIME_OWNED_MESSAGE_ID_PREFIX = "desktop-run-"
 export function isCodevalancheRuntimeOwnedConversationMessageId(messageId: string) {
   return messageId.startsWith(CODEVALANCHE_RUNTIME_OWNED_MESSAGE_ID_PREFIX)
 }
@@ -27,7 +27,7 @@ import type { CodevalancheModelPreference } from "../../ai/codevalancheModelPref
 import type { CodevalancheWorkspaceConversationAutomationProvenance } from "./schemas/workspaceConversationAutomationSchema.ts"
 
 /** The title every conversation is born with when nobody named it. */
-export const WORKSPACE_CONVERSATION_DEFAULT_TITLE = "New conversation"
+const WORKSPACE_CONVERSATION_DEFAULT_TITLE = "New conversation"
 
 /**
  * WHERE A CONVERSATION'S TITLE CAME FROM (owner, 14 Oct 2026: short real
@@ -48,11 +48,6 @@ export type CodevalancheWorkspaceConversationTitleSource = typeof WORKSPACE_CONV
 /** A row written before `titleSource` existed: only the untouched placeholder is provably not somebody's choice. */
 export function resolveLegacyWorkspaceConversationTitleSource(title: string): CodevalancheWorkspaceConversationTitleSource {
   return title === WORKSPACE_CONVERSATION_DEFAULT_TITLE ? "default" : "user"
-}
-
-/** May a harness-generated title replace this one? */
-export function isWorkspaceConversationTitleReplaceableByHarness(source: CodevalancheWorkspaceConversationTitleSource): boolean {
-  return source === "default" || source === "prompt"
 }
 
 export type {
@@ -84,7 +79,7 @@ export type CodevalancheWorkspaceConversationSummary = {
   // Model identity inherited by this conversation (today: stamped at fork
   // time from the source conversation's last run). Null means "no recorded
   // preference": the client falls back to the workspace preference, then the
-  // model default. Values mirror CodevalancheWorkspaceAgentReasoningEffort.
+  // model default. Read by CodevalancheWorkspaceAgentReasoningEffortSchema.
   modelId: string | null
   modelPreference?: CodevalancheModelPreference | null
   /** Owner-created coordinator conversation; admission stamps its real run before run.started. */

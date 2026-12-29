@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Esperando tu respuesta",
   "desktop.terminal.stale": "Sin señal reciente",
   "desktop.terminal.stopping": "Deteniéndose",
-  "desktop.terminal.unknown": "Estado no disponible"
+  "desktop.terminal.unknown": "Estado no disponible",
+  "desktop.tray.background": "Tus agentes siguen trabajando. Abre Codevalanche desde la bandeja del sistema."
 }

@@ -741,7 +741,10 @@ impl BridgeRuntime {
 
     pub fn list_devices(&self) -> Value {
         match self.registry() {
-            Some(bridge) => json!({ "ok": true, "devices": bridge.registry.list_devices() }),
+            Some(bridge) => json!(crate::registry::host::DevicesListed {
+                ok: true,
+                devices: bridge.registry.list_devices(),
+            }),
             None => json!({ "ok": false, "error": "bridge_not_ready" }),
         }
     }
@@ -785,9 +788,11 @@ impl BridgeRuntime {
             None => false,
         };
         if already_revoked {
-            json!({ "ok": true, "deviceCount": device_count, "accessAlreadyRevoked": true, "pushTokenRemoved": push_token_removed })
+            json!(crate::registry::host::DeviceAlreadyRemoved {
+                ok: true, device_count, access_already_revoked: true, push_token_removed,
+            })
         } else {
-            json!({ "ok": true, "deviceCount": device_count, "pushTokenRemoved": push_token_removed })
+            json!(crate::registry::host::DeviceRemoved { ok: true, device_count, push_token_removed })
         }
     }
 
@@ -835,11 +840,11 @@ impl BridgeRuntime {
                 }
             }
         }
-        json!({
-            "ok": true,
-            "deviceCount": outcome.device_count,
-            "revokedCount": outcome.revoked_device_ids.len(),
-            "pushTokensRemoved": push_tokens_removed,
+        json!(crate::registry::host::DevicesRemoved {
+            ok: true,
+            device_count: outcome.device_count,
+            revoked_count: outcome.revoked_device_ids.len(),
+            push_tokens_removed,
         })
     }
 

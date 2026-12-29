@@ -35,8 +35,8 @@ test("the picker trigger, its rows, the favorites and project defaults all draw 
   assert.match(read("app/studio/settings/_components/CodevalancheFavoriteModelMenu.tsx"), /ProviderOptionLabel provider=\{getCodevalancheStudioModelBrandDriverId/u)
   assert.doesNotMatch(read("app/studio/_components/project-settings/ProjectSettingsAgentDefaults.tsx"), /provider=\{getCodevalancheStudioModelDriverId/u)
   // 1.1.72.17 on Maintainer's PC: "All models" listed Antigravity's own rows (the configured agent) with no mark at all.
-  assert.match(read("app/studio/_components/CodevalancheStudioNativeDefaultModelOptions.tsx"),
-    /<ProviderOptionLabel provider=\{getCodevalancheStudioModelBrandDriverId\(\{ provider: row\.choice\.driverId, id: row\.modelId, label: row\.modelLabel \}\)\}/u)
+  assert.match(read("app/studio/_components/codevalancheStudioModelPickerCarbonModel.ts"),
+    /brandDriverId: getCodevalancheStudioModelBrandDriverId\(\{ provider: row\.choice\.driverId, id: row\.modelId \?\? undefined, label: row\.modelLabel \}\)/u)
   assert.equal(getCodevalancheStudioModelBrandDriverId({ provider: "acp", id: "acp:gemini-4-neon-high", label: "Gemini 4 Neon (High)" }), "gemini")
   assert.equal(getCodevalancheStudioModelBrandDriverId({ provider: "acp", id: undefined, label: "" }), "acp", "Automatic keeps the agent's glyph")
 })

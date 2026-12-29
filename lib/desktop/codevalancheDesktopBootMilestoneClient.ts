@@ -25,22 +25,25 @@
  * recorded is a missing line in a log, and the log is not worth the page.
  */
 import {
-  CODEVALANCHE_DESKTOP_BOOT_MILESTONE_NAMES,
+  readCodevalancheDesktopBootMilestoneRequest,
   type CodevalancheDesktopBootMilestoneDetail,
   type CodevalancheDesktopBootMilestoneName,
 } from "./codevalancheDesktopHostContract.ts"
 
+import { desktopAppearanceUnavailable } from "./codevalancheDesktopAppearanceContract.ts"
+import { readDesktopBootReceipt } from "../generated/contracts/desktop-host/index.ts"
+
 type CodevalancheDesktopBootMilestoneBridge = {
   reportMilestone(
-    event: string,
+    event: CodevalancheDesktopBootMilestoneName,
     extra?: CodevalancheDesktopBootMilestoneDetail | null,
-  ): unknown
+  ): Promise<ReturnType<typeof readDesktopBootReceipt> | typeof desktopAppearanceUnavailable> | null
 }
 
 type CodevalancheDesktopBootMilestoneGlobalLike = {
   readonly codevalancheDesktop?: {
     readonly capabilities?: { readonly bootMilestones?: unknown } | null
-    readonly boot?: Partial<CodevalancheDesktopBootMilestoneBridge> | null
+    readonly boot?: { reportMilestone?: (event: string, extra: CodevalancheDesktopBootMilestoneDetail | null) => unknown } | null
   } | null
 }
 
@@ -57,7 +60,7 @@ type CodevalancheDesktopBootMilestoneGlobalLike = {
 const reported = new Set<CodevalancheDesktopBootMilestoneName>()
 
 /**
- * The bridge, or null when there is no host that keeps a boot timeline.
+ * The bridge or an unavailable outcome when the host has no timeline.
  *
  * Gated on the capability flag AND on the function, the same way every other
  * client in this directory is: a host that advertises the capability without
@@ -66,17 +69,27 @@ const reported = new Set<CodevalancheDesktopBootMilestoneName>()
  */
 export function readCodevalancheDesktopBootMilestoneBridge(
   globalLike: unknown = globalThis,
-): CodevalancheDesktopBootMilestoneBridge | null {
+): CodevalancheDesktopBootMilestoneBridge | typeof desktopAppearanceUnavailable {
   try {
     const host = (globalLike as CodevalancheDesktopBootMilestoneGlobalLike | null | undefined)
       ?.codevalancheDesktop
-    if (!host || host.capabilities?.bootMilestones !== true) return null
+    if (!host || host.capabilities?.bootMilestones !== true) return desktopAppearanceUnavailable
     const report = host.boot?.reportMilestone
-    return typeof report === "function"
-      ? { reportMilestone: (event, extra) => report.call(host.boot, event, extra) }
-      : null
+    if (typeof report !== "function") return desktopAppearanceUnavailable
+    return {
+      reportMilestone(event, extra) {
+        const request = readCodevalancheDesktopBootMilestoneRequest({ event, extra })
+        if (!request) return null
+        try {
+          const answer = report.call(host.boot, request.event, request.extra)
+          return Promise.resolve(answer).then(readDesktopBootReceipt).catch(() => desktopAppearanceUnavailable)
+        } catch {
+          return Promise.resolve(desktopAppearanceUnavailable)
+        }
+      },
+    }
   } catch {
-    return null
+    return desktopAppearanceUnavailable
   }
 }
 
@@ -98,22 +111,16 @@ export function reportCodevalancheDesktopBootMilestone(
   extra?: CodevalancheDesktopBootMilestoneDetail | null,
   globalLike: unknown = globalThis,
 ): boolean {
-  // An unknown name never reaches the host: the shell would refuse it, and a
-  // refusal the page could have prevented is noise in a boot log.
-  if (!(CODEVALANCHE_DESKTOP_BOOT_MILESTONE_NAMES as readonly string[]).includes(event)) return false
   if (reported.has(event)) return false
   const bridge = readCodevalancheDesktopBootMilestoneBridge(globalLike)
-  if (bridge === null) return false
+  if ("kind" in bridge) return false
   // Latched BEFORE the call. A host that throws synchronously must not leave
   // the milestone unlatched and get called again on the next render.
   reported.add(event)
-  try {
-    const answer = bridge.reportMilestone(event, extra ?? null)
-    if (answer && typeof (answer as { catch?: unknown }).catch === "function") {
-      ;(answer as Promise<unknown>).catch(() => {})
-    }
-  } catch {
-    // Deliberate: see the module comment. A log line is not worth the page.
+  if (bridge.reportMilestone(event, extra ?? null) === null) {
+    // Invalid detail has not reached the host and can be corrected.
+    reported.delete(event)
+    return false
   }
   return true
 }

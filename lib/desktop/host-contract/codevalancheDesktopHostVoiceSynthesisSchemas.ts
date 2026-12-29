@@ -1,3 +1,6 @@
+import type { VoiceSpeakRequest as CodevalancheDesktopHostVoiceSynthesisSpeakRequest } from "../../generated/contracts/desktop-host/index.ts"
+import { hostVoiceRules, type VoiceReplies } from "../../generated/contracts/native-voice.ts"
+
 /**
  * Raw voice synthesis contract characterized from `voice_synthesis.rs` under
  * `desktop/src-tauri/src/commands`. The host only returns audio bytes; playback
@@ -7,38 +10,10 @@
 
 export type CodevalancheDesktopHostVoiceSynthesisListRequest = undefined
 
-export type CodevalancheDesktopHostVoiceSynthesisSpeakRequest = {
-  readonly text: string
-  readonly voiceId?: string | null
-  readonly rate?: number | null
-}
+export type { CodevalancheDesktopHostVoiceSynthesisSpeakRequest }
 
-export type CodevalancheDesktopHostVoiceSynthesisVoice = {
-  readonly id: string
-  readonly displayName: string
-  readonly language: string
-  readonly gender: "female" | "male" | "unknown"
-}
-
-export type CodevalancheDesktopHostVoiceSynthesisFailure =
-  | {
-      readonly ok: false
-      readonly error: "unauthorized_sender" | "voice_synthesis_worker_failed" | "voice_synthesis_unsupported_platform"
-    }
-  | { readonly ok: false; readonly error: "voice_synthesis_unavailable"; readonly detail: string }
-
-export type CodevalancheDesktopHostVoiceSynthesisListResult =
-  | {
-      readonly ok: true
-      readonly voices: readonly CodevalancheDesktopHostVoiceSynthesisVoice[]
-      readonly defaultVoiceId: string
-    }
-  | CodevalancheDesktopHostVoiceSynthesisFailure
-
-export type CodevalancheDesktopHostVoiceSynthesisSpeakResult =
-  | { readonly ok: true; readonly voiceId: string; readonly bytes: number; readonly wavBase64: string }
-  | CodevalancheDesktopHostVoiceSynthesisFailure
-  | { readonly ok: false; readonly error: "voice_synthesis_request_invalid" }
+export type CodevalancheDesktopHostVoiceSynthesisListResult = VoiceReplies["voice_synthesis_list_voices"]
+export type CodevalancheDesktopHostVoiceSynthesisSpeakResult = VoiceReplies["voice_synthesis_speak"]
 
 export const CODEVALANCHE_DESKTOP_HOST_VOICE_SYNTHESIS_SCHEMA_IDS = Object.freeze({
   "voiceSynthesis.listVoices": Object.freeze([
@@ -51,13 +26,16 @@ export const CODEVALANCHE_DESKTOP_HOST_VOICE_SYNTHESIS_SCHEMA_IDS = Object.freez
   ]),
 })
 
-function readRecord(value: unknown, required: readonly string[], optional: readonly string[] = []): Record<string, unknown> | null {
+function readRecord<const Required extends string, const Optional extends string = never>(
+  value: unknown, required: readonly Required[], optional: readonly Optional[] = [],
+): (Record<Required, unknown> & Partial<Record<Optional, unknown>>) | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null
   try {
     const prototype = Object.getPrototypeOf(value)
     if (prototype !== Object.prototype && prototype !== null) return null
     const keys = Reflect.ownKeys(value)
-    if (keys.some(key => typeof key !== "string" || (!required.includes(key) && !optional.includes(key)))) return null
+    const known: readonly string[] = [...required, ...optional]
+    if (keys.some(key => typeof key !== "string" || !known.includes(key))) return null
     if (required.some(key => !keys.includes(key))) return null
     const descriptors = Object.getOwnPropertyDescriptors(value)
     const record: Record<string, unknown> = {}
@@ -66,7 +44,7 @@ function readRecord(value: unknown, required: readonly string[], optional: reado
       if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) return null
       record[key as string] = descriptor.value
     }
-    return record
+    return record as Record<Required, unknown> & Partial<Record<Optional, unknown>>
   } catch {
     return null
   }
@@ -101,32 +79,28 @@ export function isCodevalancheDesktopHostVoiceSynthesisSpeakRequest(value: unkno
   return true
 }
 
-function isFailure(value: unknown, allowInvalidRequest: boolean): boolean {
+function isFailure(value: unknown, command: "list" | "speak"): boolean {
   const failure = readRecord(value, ["ok", "error"], ["detail"])
   if (failure?.ok !== false) return false
-  if (failure.error === "voice_synthesis_unavailable") return isWireString(failure.detail)
-  return !Object.hasOwn(failure, "detail") && (
-    failure.error === "unauthorized_sender"
-    || failure.error === "voice_synthesis_worker_failed"
-    || failure.error === "voice_synthesis_unsupported_platform"
-    || (allowInvalidRequest && failure.error === "voice_synthesis_request_invalid")
-  )
+  const rules = hostVoiceRules[command]
+  if (rules.detailed.some(code => code === failure.error)) return isWireString(failure.detail)
+  return !Object.hasOwn(failure, "detail") && rules.simple.some(code => code === failure.error)
 }
 
 export function isCodevalancheDesktopHostVoiceSynthesisListResult(value: unknown): value is CodevalancheDesktopHostVoiceSynthesisListResult {
-  if (isFailure(value, false)) return true
-  const result = readRecord(value, ["ok", "voices", "defaultVoiceId"])
+  if (isFailure(value, "list")) return true
+  const result = readRecord(value, hostVoiceRules.list.fields)
   if (result?.ok !== true || !isWireString(result.defaultVoiceId) || !Array.isArray(result.voices)) return false
   return result.voices.every(value => {
-    const voice = readRecord(value, ["id", "displayName", "language", "gender"])
+    const voice = readRecord(value, hostVoiceRules.voice)
     return voice !== null && isWireString(voice.id) && isWireString(voice.displayName) && isWireString(voice.language)
-      && (voice.gender === "female" || voice.gender === "male" || voice.gender === "unknown")
+      && hostVoiceRules.genders.some(gender => gender === voice.gender)
   })
 }
 
 export function isCodevalancheDesktopHostVoiceSynthesisSpeakResult(value: unknown): value is CodevalancheDesktopHostVoiceSynthesisSpeakResult {
-  if (isFailure(value, true)) return true
-  const result = readRecord(value, ["ok", "voiceId", "bytes", "wavBase64"])
+  if (isFailure(value, "speak")) return true
+  const result = readRecord(value, hostVoiceRules.speak.fields)
   if (result?.ok !== true || !isWireString(result.voiceId) || typeof result.wavBase64 !== "string") return false
   if (typeof result.bytes !== "number" || !Number.isInteger(result.bytes) || result.bytes < 0) return false
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(result.wavBase64)) return false

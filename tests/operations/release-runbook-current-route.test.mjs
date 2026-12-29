@@ -96,8 +96,6 @@ test("the nightly run prepares its machine as the pull request jobs whose suites
 test("the nightly run builds every Rust program its suites read from CARGO_TARGET_DIR", () => {
   const nightly = read(".github/workflows/codevalanche-canonical-nightly.yml")
   const wanted = [
-    ["tests/agents/fn3a-secret-stream.test.mts", "fn3a-secret-stream-probe"],
-    ["tests/agents/fn3a-durable-writer.test.mts", "journal-probe"],
     ["tests/adapters/fn3b-deepseek-runtime.test.mts", "deepseek_run"],
   ]
   for (const [file, program] of wanted) {

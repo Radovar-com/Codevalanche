@@ -1,15 +1,7 @@
 //! The `appShell` group authority: native activity notifications.
 //!
-//! ## What was broken
-//!
-//! `HANDOFF-EXE-DEEP-BUGHUNT-20260902` item 12. The bridge declared
-//! `notifications.publish`, the renderer published approval/finished/failure
-//! events through it, and `register_all` never registered
-//! [`HostGroup::AppShell`](crate::host_bridge::HostGroup::AppShell) at all — so
-//! every publish came back `host_authority_unavailable` and
-//! `codevalancheDesktopNotificationsClient.ts` swallowed it, by design ("delivery
-//! is best-effort and must never break a run"). The feature was advertised in
-//! Settings, wired end to end in the renderer, and silently dead.
+//! `register_all` must register AppShell even on platforms without a presenter.
+//! Delivery errors are best-effort and cannot interrupt a run.
 //!
 //! ## What decides what
 //!
@@ -21,7 +13,7 @@
 //! * each event has its own frequency — `never`, `unfocused`, `always`;
 //! * `unfocused` means exactly that: nothing is shown while the Studio has
 //!   focus, because the user is already looking at it;
-//! * `sound` is a completion-only channel, still under the master toggle; and
+//! * `sound` is a separate opt-in channel, still under the master toggle; and
 //! * `hideSensitiveDetails` (ON by default) keeps the copy generic. With it off
 //!   the ONLY extra context is the workspace name — prompts, paths, commands,
 //!   diffs and terminal output are refused by shape in
@@ -54,6 +46,7 @@ use codevalanche_desktop_domain_api::settings::{SettingsEnvironment, SettingsSto
 use serde_json::{json, Value};
 
 use crate::commands::app_shell::NotificationAuthority;
+use crate::commands::appearance::{write, Notification, Publish};
 
 /// How many recent event identities are remembered for deduplication.
 ///
@@ -147,7 +140,7 @@ pub struct AppShellAuthorityImpl {
 
 /// `normalizeCodevalancheNotificationSettings`, with the same defaults.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct NotificationSettings {
+pub(crate) struct NotificationSettings {
     pub enabled: bool,
     pub approval_requests: Frequency,
     pub agent_finished: Frequency,
@@ -157,11 +150,15 @@ pub struct NotificationSettings {
     /// owner 11 Oct 2026: a paired phone is a full remote and hears about its runs).
     pub phone_notifications: bool,
     pub sound: bool,
+    pub sound_decision: bool,
+    pub sound_blocked: bool,
+    pub sound_finished: bool,
+    pub sound_mission: bool,
     pub hide_sensitive_details: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Frequency {
+enum Frequency {
     Never,
     Unfocused,
     Always,
@@ -178,6 +175,10 @@ impl Default for NotificationSettings {
             system_notifications: true,
             phone_notifications: true,
             sound: false,
+            sound_decision: true,
+            sound_blocked: true,
+            sound_finished: true,
+            sound_mission: false,
             hide_sensitive_details: true,
         }
     }
@@ -193,11 +194,8 @@ impl NotificationSettings {
         }
     }
 
-    /// `shouldShowCodevalancheNotification`.
-    pub fn should_show(&self, event: &str, focused: bool) -> bool {
-        if !self.enabled || !self.system_notifications {
-            return false;
-        }
+    /// The event's own frequency, the same for every channel.
+    fn due(&self, event: &str, focused: bool) -> bool {
         match self.frequency_for(event) {
             Frequency::Never => false,
             Frequency::Unfocused => !focused,
@@ -205,9 +203,19 @@ impl NotificationSettings {
         }
     }
 
-    /// `shouldPlayCodevalancheNotificationSound` — completion only.
-    pub fn should_play_sound(&self, event: &str) -> bool {
-        self.enabled && self.sound && event == "finished"
+    /// `shouldShowCodevalancheNotification`.
+    pub fn should_show(&self, event: &str, focused: bool) -> bool {
+        self.enabled && self.system_notifications && self.due(event, focused)
+    }
+
+    /// Authorize the channel here. The renderer rechecks the exact result kind before playback.
+    pub fn should_play_sound(&self, event: &str, focused: bool) -> bool {
+        self.enabled && self.sound && self.due(event, focused) && match event {
+            "finished" => self.sound_finished || self.sound_mission,
+            "approval" | "question" => self.sound_decision,
+            "failure" => self.sound_blocked,
+            _ => false,
+        }
     }
 
     /// The phone channel: the same master toggle and per-event frequency as
@@ -215,14 +223,7 @@ impl NotificationSettings {
     /// `systemNotifications`. `unfocused` still means unfocused — a person
     /// looking at the Studio does not need the phone to buzz about it.
     pub fn should_push_phone(&self, event: &str, focused: bool) -> bool {
-        if !self.enabled || !self.phone_notifications {
-            return false;
-        }
-        match self.frequency_for(event) {
-            Frequency::Never => false,
-            Frequency::Unfocused => !focused,
-            Frequency::Always => true,
-        }
+        self.enabled && self.phone_notifications && self.due(event, focused)
     }
 }
 
@@ -242,7 +243,7 @@ fn settings_store(settings_path: &std::path::Path) -> Option<SettingsStore> {
 
 /// Reads the normalized notification preferences. Unavailable settings use the
 /// shipped defaults so a fresh profile can still receive notifications.
-pub fn read_notification_settings(settings_path: &std::path::Path) -> NotificationSettings {
+pub(crate) fn read_notification_settings(settings_path: &std::path::Path) -> NotificationSettings {
     let defaults = NotificationSettings::default();
     let Some(block) =
         settings_store(settings_path).and_then(|store| store.shell_notifications_compat())
@@ -259,6 +260,10 @@ pub fn read_notification_settings(settings_path: &std::path::Path) -> Notificati
         system_notifications: boolean("systemNotifications", defaults.system_notifications),
         phone_notifications: boolean("phoneNotifications", defaults.phone_notifications),
         sound: boolean("sound", defaults.sound),
+        sound_decision: boolean("soundDecision", false),
+        sound_blocked: boolean("soundBlocked", false),
+        sound_finished: boolean("soundFinished", true),
+        sound_mission: boolean("soundMission", false),
         hide_sensitive_details: boolean("hideSensitiveDetails", defaults.hide_sensitive_details),
     }
 }
@@ -266,7 +271,7 @@ pub fn read_notification_settings(settings_path: &std::path::Path) -> Notificati
 /// The notification for `event` (n10 F5): in `locale`'s language; the
 /// project's name is its title only when the owner turned "Hide sensitive
 /// details" off.
-pub fn build_payload(
+fn build_payload(
     settings: &NotificationSettings,
     event: &str,
     workspace_name: &str,
@@ -349,56 +354,39 @@ impl AppShellAuthorityImpl {
         copy: (&str, &str), target: (&str, &str), run_id: &str) -> Value {
         let href = studio_href(target.0, target.1);
         if mission_turn(event, run_id) {
-            return json!({ "ok": true, "delivered": false, "deduplicated": false,
-                "muted": true, "playSound": false, "href": href });
+            return write::<Publish>(Notification::Muted { sound: false, href });
         }
-        let play_sound = settings.should_play_sound(event);
-        let result = identity.starts_with("work-result:") && identity == run_id;
         let focused = (self.config.focused)();
+        let play_sound = settings.should_play_sound(event, focused);
+        let result = identity.starts_with("work-result:") && identity == run_id;
 
         // MUTED IS NOT AN ERROR. The user asked for silence and got it, and the
         // renderer distinguishes "muted" from "failed" precisely so a disabled
         // channel does not look like a broken one.
         if !settings.should_show(event, focused) {
-            return json!({
-                "ok": true,
-                "delivered": false,
-                "deduplicated": false,
-                "muted": true,
-                // A muted event still plays completion audio when the user
-                // asked for sound: they are separate channels in Settings.
-                "playSound": play_sound && (!result || !self.claim_identity(identity)),
-                "href": href,
+            // Completion audio and visual notifications are independent settings.
+            return write::<Publish>(Notification::Muted {
+                sound: play_sound && (!result || !self.claim_identity(identity)),
+                href,
             });
         }
 
         if self.claim_identity(identity) {
-            return json!({
-                "ok": true,
-                "delivered": false,
-                "deduplicated": true,
-                "muted": false,
-                "playSound": play_sound && !result,
-                "href": href,
+            return write::<Publish>(Notification::Duplicate {
+                sound: play_sound && !result,
+                href,
             });
         }
 
         let destination = (is_routing_id(target.0, 160) && is_routing_id(target.1, 160))
             .then(|| format!("{href}{}", request_fragment(identity)));
         match (self.config.presenter)(copy.0, copy.1, destination.as_deref()) {
-            Ok(()) => json!({
-                "ok": true,
-                "delivered": true,
-                "deduplicated": false,
-                "muted": false,
-                "playSound": play_sound,
-                "href": href,
-            }),
+            Ok(()) => write::<Publish>(Notification::Delivered { sound: play_sound, href }),
             // Nobody saw it: the other lane, or a retry, may still show it.
             // The failure keeps the href, so the renderer knows where it pointed.
             Err(()) => {
                 self.recent.lock().unwrap_or_else(std::sync::PoisonError::into_inner).retain(|seen| seen != identity);
-                json!({ "ok": false, "error": "native_notification_delivery_failed", "playSound": false, "href": href })
+                write::<Publish>(Notification::Failed { href })
             }
         }
     }
@@ -417,7 +405,7 @@ impl NotificationAuthority for AppShellAuthorityImpl {
         };
         let locale = read_ui_locale(&self.config.settings_path).unwrap_or_else(|| (self.config.system_locale)());
         let Some((title, body)) = build_payload(&settings, event, field("workspaceName"), &locale) else {
-            return json!({ "ok": false, "error": "activity_notification_request_invalid" });
+            return write::<Publish>(Notification::Invalid {});
         };
         self.present_system(&settings, event, &identity, (&title, &body),
             (field("workspaceId"), field("conversationId")), field("providerTaskId"))
@@ -455,6 +443,11 @@ impl AppShellAuthorityImpl {
     /// toggle, `phoneNotifications`, the event's frequency and focus, and one
     /// push per event id however often the sidecar retries it.
     pub fn publish_run_notification(&self, notification: &Value) -> Value {
+        self.publish_on_channels(notification, false, true)
+    }
+
+    /// The native journal can wake the desktop without enabling the phone channel.
+    pub(super) fn publish_on_channels(&self, notification: &Value, background: bool, phone: bool) -> Value {
         let text = |key: &str| notification.get(key).and_then(Value::as_str);
         let optional_id = |key: &str| match notification.get(key) {
             None | Some(Value::Null) => Some(None),
@@ -488,7 +481,7 @@ impl AppShellAuthorityImpl {
             Some(approval) => format!("{event_id}::{approval}"),
             None => event_id.to_owned(),
         };
-        let mut system = if notification.get("projectsRun").and_then(Value::as_bool) == Some(true) {
+        let mut system = if background || notification.get("projectsRun").and_then(Value::as_bool) == Some(true) {
             self.present_system(&settings, event, &identity, (title, body),
                 (workspace_id.unwrap_or_default(), conversation_id.unwrap_or_default()), run_id)
         } else { json!({ "ok": true, "delivered": false, "reason": "ordinary_run" }) };
@@ -496,7 +489,7 @@ impl AppShellAuthorityImpl {
         // Preserve the phone reply fields. Its switch never mutes the OS;
         // a refused OS presenter never prevents the independent phone push.
         let mut answer = (|| {
-        if !settings.should_push_phone(event, (self.config.focused)()) {
+        if !phone || !settings.should_push_phone(event, (self.config.focused)()) {
             return json!({ "ok": true, "pushed": false, "muted": true });
         }
         if self.config.phone_notifier.is_none() {
@@ -559,6 +552,12 @@ impl AppShellAuthorityImpl {
 #[cfg(test)]
 #[path = "app_shell_phone_tests.rs"]
 mod phone_tests;
+#[cfg(test)]
+#[path = "app_shell_appearance_tests.rs"]
+mod appearance_tests;
+#[cfg(test)]
+#[path = "app_shell_sound_tests.rs"]
+mod sound_tests;
 
 #[cfg(test)]
 mod tests {
@@ -566,17 +565,17 @@ mod tests {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use tempfile::tempdir;
 
-    struct Harness {
+    pub(super) struct Harness {
         _directory: tempfile::TempDir,
         settings_path: PathBuf,
         shown: Arc<Mutex<Vec<(String, String)>>>,
         calls: Arc<AtomicUsize>,
-        focused: Arc<AtomicBool>,
-        fail: Arc<AtomicBool>,
+        pub(super) focused: Arc<AtomicBool>,
+        pub(super) fail: Arc<AtomicBool>,
     }
 
     impl Harness {
-        fn new(settings: Option<&str>) -> (Self, AppShellAuthorityImpl) {
+        pub(super) fn new(settings: Option<&str>) -> (Self, AppShellAuthorityImpl) {
             let directory = tempdir().expect("tempdir");
             let settings_path = directory.path().join("settings.json");
             if let Some(body) = settings {
@@ -636,7 +635,7 @@ mod tests {
         }
     }
 
-    fn request(event: &str) -> Value {
+    pub(super) fn request(event: &str) -> Value {
         json!({
             "event": event,
             "eventId": "evt_1",
@@ -848,7 +847,7 @@ mod tests {
     }
 
     #[test]
-    fn sound_is_a_completion_only_channel_under_the_master_toggle() {
+    fn legacy_sound_is_a_completion_only_channel_under_the_master_toggle() {
         let (_harness, authority) = Harness::new(Some(r#"{"notifications":{"sound":true}}"#));
         assert_eq!(
             authority.invoke("notifications.publish", &request("finished"))["playSound"],

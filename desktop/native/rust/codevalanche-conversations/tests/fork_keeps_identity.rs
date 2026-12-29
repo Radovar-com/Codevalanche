@@ -283,3 +283,47 @@ fn many_messages_of_one_moment_open_and_copy() {
     }
     assert_eq!(words(&copy(&ctx, &wid, &source, json!({}))), shown);
 }
+
+#[test]
+fn edit_sent_message_copies_only_earlier_turns() {
+    let (_temp, ctx, wid) = profile();
+    let source = conversation(&ctx, &wid);
+    let next = "run_edit_2";
+    write(&ctx, &wid, &source, &[
+        prompt("First", 0), answer(1000),
+        row("desktop-run-user:run_edit_2", "user", "Second", 2000, Some(next)),
+        row("desktop-run-assistant:run_edit_2", "assistant", "Later", 3000, Some(next)),
+    ]);
+    let original = entries(&ctx, &wid, &source);
+    let edit = |id: &str| projection::fork(&ctx, &wid, &source, &json!({
+        "sourceMessageId": format!("message:{id}"), "beforeSourceMessage": true
+    }), &Owner);
+    let first = edit(&format!("desktop-run-user:{RUN}")).unwrap();
+    assert_eq!(first["forkedFromConversationId"], source);
+    assert!(first["forkedFromRunId"].is_null());
+    assert!(first["forkedFromMessageId"].is_null());
+    assert!(messages::list(&ctx, &wid, first["id"].as_str().unwrap()).unwrap().is_empty());
+
+    let middle = edit("desktop-run-user:run_edit_2").unwrap();
+    assert_eq!(middle["forkedFromMessageId"], format!("desktop-run-assistant:{RUN}"));
+    assert_eq!(middle["forkedFromRunId"], RUN);
+    let rows = messages::list(&ctx, &wid, middle["id"].as_str().unwrap()).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|m| m.origin_conversation_id.as_deref() == Some(source.as_str())
+        && m.run_id.as_deref() == Some(RUN)));
+    assert_eq!(entries(&ctx, &wid, &source), original);
+}
+
+#[test]
+fn edit_sent_message_refuses_an_ambiguous_cut() {
+    let (_temp, ctx, wid) = profile();
+    let source = conversation(&ctx, &wid);
+    write(&ctx, &wid, &source, &[prompt("First", 0), steer(500), answer(1000)]);
+    for id in ["", " ", "missing", &format!("desktop-run-assistant:{RUN}"),
+               &format!("desktop-run-steer:{RUN}:intent_1")] {
+        assert!(projection::fork(&ctx, &wid, &source, &json!({
+            "sourceMessageId": id, "beforeSourceMessage": true
+        }), &Owner).is_err());
+    }
+    assert!(projection::fork(&ctx, &wid, &source, &json!({"beforeSourceMessage":true}), &Owner).is_err());
+}

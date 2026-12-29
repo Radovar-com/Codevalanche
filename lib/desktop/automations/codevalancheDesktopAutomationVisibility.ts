@@ -190,13 +190,6 @@ export function buildCodevalancheAutomationThreadOwnership(input: {
   return ownership
 }
 
-export function readCodevalancheAutomationThreadOwnership(
-  ownership: ReadonlyMap<string, CodevalancheAutomationThreadOwnership>,
-  conversationId: string,
-): CodevalancheAutomationThreadOwnership {
-  return ownership.get(conversationId) ?? { kind: "none" }
-}
-
 /**
  * Keyed by workspace AND conversation, because conversation ids are only unique
  * within a workspace. A conversation-only key would hide an unrelated row in

@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button"
 import { readCodevalancheStudioFormattingLocale, translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { SETTINGS_ROW_DESCRIPTION_CLASS } from "@/lib/ui/settings-layout-styles"
-import type { ProjectsMemorySeen } from "../../../lib/codevalanche/workspace/workspaceProjectsMemory.ts"
+import type { ProjectsMemorySeen } from "../../../lib/codevalanche/workspace/workspaceProjectsMemoryTypes.ts"
 
 const FOUND_SHOWN = 3
 /** A file name keeps its own direction inside a sentence of another. */

@@ -1,8 +1,8 @@
 import type { CodevalancheComputerUseObservation, CodevalancheComputerUseSession } from "./codevalancheDesktopComputerUseProtocol.ts"
 import { projectComputerUseObservation, type ComputerUseObservationProjection } from "./computerUseObservationAdapter.ts"
+import { COMPUTER_APPLIED_STATES, type ComputerAppliedState as ComputerUseUiState } from "../generated/contracts/computer-applied-state.ts"
 
 export type ComputerUseAuthorityCursor = Readonly<{ authorityEpoch: number; seq: number }>
-type ComputerUseUiState = "starting" | "active" | "yielded" | "stopping" | "stopped" | "unknown"
 /** Read-only UI projection of the canonical W01 blob 755d30c2, never an admission or grant. */
 export type ComputerUseAuthorityUiSnapshot = ComputerUseAuthorityCursor & Readonly<{
   /** Runtime instance whose epoch/seq these are; null when the source does not name one. */
@@ -43,13 +43,12 @@ export function readComputerUseAuthorityUiSnapshot(value: unknown): ComputerUseA
   const v = value as Record<string, unknown>
   if (!counter(v.authorityEpoch) || !counter(v.seq)
     || !nullableBoolean(v.preferenceEnabled)
-    || typeof v.appliedState !== "string"
-    || !["starting", "active", "yielded", "stopping", "stopped", "unknown"].includes(v.appliedState)
+    || !appliedState(v.appliedState)
     || !counter(v.pendingAdmissions) || !counter(v.pendingApprovals) || !counter(v.inFlightEffects)
     || !nullableString(v.stopError)
     || (v.instanceId != null && (typeof v.instanceId !== "string" || !v.instanceId))) return null
   return { instanceId: v.instanceId ?? null, authorityEpoch: v.authorityEpoch, seq: v.seq, preferenceEnabled: v.preferenceEnabled,
-    appliedState: v.appliedState as ComputerUseUiState, pendingAdmissions: v.pendingAdmissions,
+    appliedState: v.appliedState, pendingAdmissions: v.pendingAdmissions,
     pendingApprovals: v.pendingApprovals, inFlightEffects: v.inFlightEffects, stopError: v.stopError }
 }
 
@@ -154,6 +153,7 @@ export function compareComputerUseCursor(left: ComputerUseAuthorityCursor, right
   return left.authorityEpoch === right.authorityEpoch ? left.seq - right.seq : left.authorityEpoch - right.authorityEpoch
 }
 function counter(value: unknown): value is number { return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 }
+function appliedState(value: unknown): value is ComputerUseUiState { return COMPUTER_APPLIED_STATES.some(state => state === value) }
 function validCursor(value: ComputerUseAuthorityCursor): boolean { return counter(value.authorityEpoch) && counter(value.seq) }
 function unavailableProjection(): ComputerUseUiProjection {
   return { authority: null, session: null, sessionId: null, sessionTitle: null, targetId: null, sessionState: "unknown",

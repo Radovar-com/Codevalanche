@@ -1,5 +1,20 @@
 //! Local model HTTP service and action admission.
 use super::*;
+use serde::Serialize;
+
+#[path = "browse_views.rs"]
+mod browse_views;
+#[path = "status_display.rs"]
+mod status_display;
+#[path = "action_view.rs"]
+mod action_view;
+
+const CONTINUE_OK: u16 = 200;
+
+#[derive(Serialize)]
+pub struct ContinueLocalGate {
+    pub enabled: bool,
+}
 
 pub(super) const ENGINE_SETUP_CONFIRMATION: &str = "Codevalanche Local AI Engine setup requires explicit confirmation.";
 pub(super) const DOWNLOAD_CONFIRMATION: &str = "Local model download requires explicit confirmation.";
@@ -51,17 +66,17 @@ impl LocalAiService {
         }
         if path == format!("{ROOT}/continue") {
             return Some(Response::json(
-                200,
-                json!({"enabled":continue_enabled(ctx)}),
+                CONTINUE_OK,
+                json!(ContinueLocalGate { enabled: continue_enabled(ctx) }),
             ));
         }
         if path == format!("{ROOT}/browse") {
             let cancel = client_gone.map(crate::Cancellation::from_client_gone).unwrap_or_default();
-            return Some(public_payload::response(browse::handle(ctx, req, cancel, || self.loaded_model_vram(ctx))));
+            return Some(browse_views::reply(browse::handle(ctx, req, cancel, || self.loaded_model_vram(ctx))));
         }
         let response = if req.method == "GET" {
             vision_backfill::kick(ctx);
-            match self.status(ctx) {
+            let answer = match self.status(ctx) {
                 Ok(mut v) => {
                     let (entries, pending) = self.availability.read(ctx, false);
                     v["availabilityPending"] = json!(pending);
@@ -71,7 +86,8 @@ impl LocalAiService {
                     Response::json(200, v)
                 }
                 Err(e) => local_error(e, None),
-            }
+            };
+            return Some(status_display::reply(answer));
         } else {
             let normalized = normalize_action(&req.body);
             let action = normalized["action"].as_str().unwrap_or("unsupported");
@@ -150,7 +166,7 @@ impl LocalAiService {
             if let Some(entries) = entries {
                 response["availability"] = entries;
             }
-            response["action"] = json!({"ok":true,"action":action,"message":"Refreshed model availability.","modelId":null,"role":null});
+            response["action"] = action_view::notice(action, "Refreshed model availability.", None, Value::Null, None);
             return Ok(response);
         }
 
@@ -213,7 +229,12 @@ impl LocalAiService {
                     receipt.as_ref(),
                 )?;
                 return Ok(
-                    json!({"ok":true,"action":{"ok":true,"action":action,"message":"Local model runtime settings saved. Model load settings apply on the next load when supported; the idle-unload timer updates automatically.","modelId":null,"role":null},"runtimeSettings":runtime,"defaults":original["localAiRoleDefaults"]}),
+                    json!(action_view::LocalRoleReceipt {
+                        ok: true,
+                        action: action_view::notice(action, "Local model runtime settings saved. Model load settings apply on the next load when supported; the idle-unload timer updates automatically.", None, Value::Null, None),
+                        runtime_settings: Some(runtime),
+                        defaults: &original["localAiRoleDefaults"],
+                    }),
                 );
             }
             "import_model" => {
@@ -237,7 +258,7 @@ impl LocalAiService {
                 }
                 let record =
                     registry::registry_import_file(&store, source, body["label"].as_str(), None)?;
-                json!({"ok":true,"action":action,"message":format!("{} is installed and ready to select ({}).",record.label,record.tag),"modelId":record.model_id,"role":null})
+                action_view::notice(action, &format!("{} is installed and ready to select ({}).",record.label,record.tag), Some(&record.model_id), Value::Null, None)
             }
             "remove" if model_id != "codevalanche-engine" => {
                 if let Some(record) = registry::registry_list(&store)
@@ -245,7 +266,7 @@ impl LocalAiService {
                     .find(|r| r.model_id == model_id || r.tag == model_id)
                 {
                     let record = registry::registry_remove(&store, &record.installation_id)?;
-                    json!({"ok":true,"action":action,"message":format!("{} was removed from the local model store.",record.label),"modelId":record.model_id,"role":null})
+                    action_view::notice(action, &format!("{} was removed from the local model store.",record.label), Some(&record.model_id), Value::Null, None)
                 } else {
                     self.runtime.execute(ctx, action, model, body)?
                 }
@@ -284,7 +305,7 @@ impl LocalAiService {
                     );
                     orphans::orphans_reclaim(&reclaim_store, &claimed, name)?
                 };
-                json!({"ok":true,"action":action,"message":format!("Removed the unclaimed model folder {name}."),"modelId":null,"role":null,"reclaimedBytes":reclaimed})
+                action_view::notice(action, &format!("Removed the unclaimed model folder {name}."), None, Value::Null, Some(reclaimed))
             }
             "set_default" => {
                 let _settings_guard = self.settings_lock.lock().map_err(|_| {
@@ -302,7 +323,7 @@ impl LocalAiService {
                     )
                 })?;
                 desktop_settings::set_default(ctx, &settings, &model.model_id)?;
-                json!({"ok":true,"action":action,"message":format!("{} is now the default model for new conversations.",model.label),"modelId":model.model_id,"role":body.get("role").cloned().unwrap_or(Value::Null)})
+                action_view::notice(action, &format!("{} is now the default model for new conversations.",model.label), Some(&model.model_id), body.get("role").cloned().unwrap_or(Value::Null), None)
             }
             "reveal_model" => {
                 let path = engine::reveal_target(ctx, model_id)?;
@@ -311,12 +332,16 @@ impl LocalAiService {
                 ).map_err(|_| LocalError::new(
                     400, "local_models_unavailable", "The model folder could not be opened.",
                 ))?;
-                json!({"ok":true,"action":action,"message":"Opened the model's folder.","modelId":model_id,"role":null})
+                action_view::notice(action, "Opened the model's folder.", Some(model_id), Value::Null, None)
             }
             _ => self.runtime.execute(ctx, action, model, body)?,
         };
-        let mut response =
-            json!({"ok":true,"action":value,"defaults":original["localAiRoleDefaults"]});
+        let mut response = json!(action_view::LocalRoleReceipt {
+            ok: true,
+            action: value,
+            runtime_settings: None,
+            defaults: &original["localAiRoleDefaults"],
+        });
         if let Some(job) = response["action"].get("job").cloned() {
             response["job"] = job;
             response["action"].as_object_mut().unwrap().remove("job");

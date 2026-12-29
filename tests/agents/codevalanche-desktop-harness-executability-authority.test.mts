@@ -10,13 +10,8 @@ import {
   isCodevalancheHarnessExecutable,
   listExecutableCodevalancheHarnesses,
   type CodevalancheHarnessAvailability,
+  type CodevalancheHarnessExecutabilityProjection,
 } from "../../lib/ai/codevalancheHarnessExecutability.ts"
-import {
-  resolveCodevalancheDesktopHarnessExecutability,
-} from "../../lib/desktop/codevalancheDesktopHarnessExecutabilityAuthority.ts"
-import {
-  resolveCodevalancheDesktopDeepseekHarnessEntry,
-} from "../../lib/desktop/deepseekHarnessExternalAgentProvider.ts"
 import {
   applyCodevalancheStudioModelHarnessSelections,
   listCodevalancheStudioModelHarnessChoices,
@@ -34,35 +29,30 @@ import {
 // travel to the renderer as data — the same shape the account `connections`
 // projection already uses.
 //
-// These tests pin the whole path: the host authority, the path-free projection,
-// the pure reader, all three picker call sites, and the source of the real
+// These tests pin the screen's half: the pure reader, all three picker call sites, and the source of the real
 // components — so a call site that forgets the authority fails here.
 // ---------------------------------------------------------------------------
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const read = (relative: string) => fs.readFileSync(path.join(repoRoot, relative), "utf8")
 
-/** A qualification row shaped like the runtime inventory publishes it. */
-const cli = (
-  cliId: "claude" | "codex" | "zcode" | "gemini",
-  state: "missing" | "installed" | "unsupported" | "auth_required" | "ready" | "error",
-  overrides: {
-    readonly executablePath?: string | null
-    readonly compatibility?: { readonly kind: string } | null
-  } = {},
-) => ({
-  cliId,
-  state,
-  executablePath: overrides.executablePath === undefined
-    ? (state === "missing" ? null : `/usr/local/bin/${cliId}`)
-    : overrides.executablePath,
-  compatibility: overrides.compatibility === undefined ? { kind: "supported" } : overrides.compatibility,
+/** The host's answer as the shell sends it: which harness runs, and why another does not. */
+const hostAnswer = (
+  packaged: boolean,
+  executable: readonly string[],
+  reasons: Readonly<Record<string, string>> = {},
+): CodevalancheHarnessExecutabilityProjection => ({
+  packaged,
+  entries: (["claude-code", "codex", "deepseek-harness", "gemini-cli", "zcode"] as const).map((harnessId) => ({
+    harnessId,
+    executable: executable.includes(harnessId),
+    reason: executable.includes(harnessId) ? null : reasons[harnessId] ?? "absent",
+  })) as CodevalancheHarnessExecutabilityProjection["entries"],
 })
 
-const READY_CLIS = [cli("claude", "ready"), cli("codex", "ready")]
-
 // ---------------------------------------------------------------------------
-// 1. The host authority
+// 1. The host's answer, as the screen reads it. What the host answers for each
+// app it finds is proven in codevalanche-ai-connections/src/models/harness_proof_tests.rs.
 // ---------------------------------------------------------------------------
 
 test("the reason vocabulary is closed, and every reason is a real subtraction", () => {
@@ -82,170 +72,20 @@ test("the reason vocabulary is closed, and every reason is a real subtraction", 
   ])
 })
 
-test("a ready CLI makes its harness executable; the projection is path-free", () => {
-  const projection = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: true,
-    cliQualifications: READY_CLIS,
-    resolveDeepseekHarnessEntry: () => null,
-  })
+test("the reader offers a harness only on the host's yes", () => {
+  const projection = hostAnswer(true, ["claude-code"], { codex: "stale" })
   assert.equal(isCodevalancheHarnessExecutable(projection, "claude-code"), true)
-  assert.equal(isCodevalancheHarnessExecutable(projection, "codex"), true)
-
-  // PATH-FREE. The renderer must never receive a filesystem path: it cannot use
-  // one, and shipping it into the DOM leaks the user's home directory layout.
-  const serialized = JSON.stringify(projection)
-  assert.equal(serialized.includes("/usr/local/bin"), false, "no executable path may reach the renderer")
-  assert.equal(/[A-Za-z]:\\\\|\/(usr|home|Users)\//.test(serialized), false, "no path-shaped value may reach the renderer")
-  assert.deepEqual(JSON.parse(serialized), projection, "the projection must be plain serializable data")
-})
-
-test("absent, non-executable, wrong-platform and stale each SUBTRACT the harness", () => {
-  const cases = [
-    { name: "absent", qualification: cli("claude", "missing"), reason: "absent" },
-    {
-      name: "present but not executable",
-      qualification: cli("claude", "installed", { executablePath: null }),
-      reason: "not_executable",
-    },
-    { name: "wrong platform", qualification: cli("claude", "unsupported"), reason: "unsupported_platform" },
-    {
-      name: "stale build",
-      qualification: cli("claude", "ready", { compatibility: { kind: "unsupported" } }),
-      reason: "stale",
-    },
-    { name: "errored probe", qualification: cli("claude", "error"), reason: "not_executable" },
-  ] as const
-
-  for (const scenario of cases) {
-    const projection = resolveCodevalancheDesktopHarnessExecutability({
-      packaged: true,
-      cliQualifications: [scenario.qualification, cli("codex", "ready")],
-      resolveDeepseekHarnessEntry: () => null,
-    })
-    assert.equal(
-      isCodevalancheHarnessExecutable(projection, "claude-code"),
-      false,
-      `${scenario.name} must subtract claude-code`,
-    )
-    const entry = projection.entries.find((candidate) => candidate.harnessId === "claude-code")
-    assert.equal(entry?.reason, scenario.reason, `${scenario.name} must say WHY, by name`)
-    // The subtraction must be exact: a neighbour harness is untouched.
-    assert.equal(isCodevalancheHarnessExecutable(projection, "codex"), true, `${scenario.name} must not touch codex`)
-  }
-})
-
-test("unreadable and unknown compatibility verdicts subtract rather than inventing executability", () => {
-  for (const kind of ["version_unreadable", "future_compatibility_kind"] as const) {
-    const projection = resolveCodevalancheDesktopHarnessExecutability({
-      packaged: true,
-      cliQualifications: [
-        cli("claude", "ready", { compatibility: { kind } }),
-        cli("codex", "ready"),
-      ],
-      resolveDeepseekHarnessEntry: () => null,
-    })
-    const entry = projection.entries.find((candidate) => candidate.harnessId === "claude-code")
-    assert.equal(entry?.executable, false, `${kind} must not be treated as runnable`)
-    assert.equal(entry?.reason, "not_executable", `${kind} has no compatibility admission`)
-  }
-})
-
-test("an UNKNOWN qualification state fails closed rather than reading as executable", () => {
-  const projection = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: true,
-    // A future runtime inventory may grow a state this build has never seen.
-    cliQualifications: [{ ...cli("claude", "ready"), state: "some_state_invented_later" as never }],
-    resolveDeepseekHarnessEntry: () => null,
-  })
-  assert.equal(isCodevalancheHarnessExecutable(projection, "claude-code"), false)
-})
-
-test("a harness with NO qualification at all is not executable", () => {
-  const projection = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: true,
-    cliQualifications: [],
-    resolveDeepseekHarnessEntry: () => null,
-  })
-  assert.equal(isCodevalancheHarnessExecutable(projection, "claude-code"), false)
   assert.equal(isCodevalancheHarnessExecutable(projection, "codex"), false)
-})
-
-test("the DEV-ONLY DeepSeek harness cannot appear in an INSTALLED build, whatever is on disk", () => {
-  // Even with its checkout fully provisioned, an installed build must not offer
-  // it: those ~1.6 GB are deliberately never staged into the installer, so a
-  // packaged app that offered it would refuse every run it advertised.
-  const installed = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: true,
-    cliQualifications: READY_CLIS,
-    resolveDeepseekHarnessEntry: () => ({ harnessRoot: "/anything" }),
-  })
-  assert.equal(isCodevalancheHarnessExecutable(installed, "deepseek-harness"), false)
-  assert.equal(
-    installed.entries.find((entry) => entry.harnessId === "deepseek-harness")?.reason,
-    "not_packaged",
-  )
-
-  // In a development tree it is offered only when its checkout resolves.
-  const devProvisioned = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: false,
-    cliQualifications: READY_CLIS,
-    resolveDeepseekHarnessEntry: () => ({ harnessRoot: "/checkout" }),
-  })
-  assert.equal(isCodevalancheHarnessExecutable(devProvisioned, "deepseek-harness"), true)
-
-  const devUnprovisioned = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: false,
-    cliQualifications: READY_CLIS,
-    resolveDeepseekHarnessEntry: () => null,
-  })
-  assert.equal(isCodevalancheHarnessExecutable(devUnprovisioned, "deepseek-harness"), false)
-  assert.equal(
-    devUnprovisioned.entries.find((entry) => entry.harnessId === "deepseek-harness")?.reason,
-    "absent",
-  )
-})
-
-test("the DeepSeek entry requires an exact clean checkout attested to the registry pin", () => {
-  const exact = "99f6f02fecdb7dff40c3fbc9470f5907c29f74ca"
-  const shared = { repoRoot: "C:/repo", exists: () => true }
-  assert.equal(
-    resolveCodevalancheDesktopDeepseekHarnessEntry({
-      ...shared,
-      inspectCheckout: () => ({ commit: "not-the-registry-pin", clean: true }),
-      verifyClosure: () => true,
-    } as never),
-    null,
-    "a path-shaped unrelated checkout must not become executable",
-  )
-  assert.equal(
-    resolveCodevalancheDesktopDeepseekHarnessEntry({
-      ...shared,
-      inspectCheckout: () => ({ commit: exact, clean: false }),
-      verifyClosure: () => true,
-    } as never),
-    null,
-    "a dirty checkout must not become executable",
-  )
-  assert.ok(
-    resolveCodevalancheDesktopDeepseekHarnessEntry({
-      ...shared,
-      inspectCheckout: () => ({ commit: exact, clean: true }),
-      verifyClosure: () => true,
-    } as never),
-    "only an exact clean checkout with the required artifacts is executable",
-  )
+  assert.equal(isCodevalancheHarnessExecutable(projection, "never-heard-of"), false)
+  assert.equal(isCodevalancheHarnessExecutable(null, "claude-code"), false)
 })
 
 test("the projection subtracts from the registry's offer and can never ADD to it", () => {
-  const projection = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: false,
-    cliQualifications: READY_CLIS,
-    resolveDeepseekHarnessEntry: () => ({ harnessRoot: "/checkout" }),
-  })
+  const projection = hostAnswer(false, ["claude-code", "codex", "deepseek-harness"])
   // Everything executable, yet a driver the registry refuses stays refused.
   assert.deepEqual(listExecutableCodevalancheHarnesses(projection, "lmstudio"), ["claude-code", "codex"])
   assert.deepEqual(listExecutableCodevalancheHarnesses(projection, "openai-compatible-local"), ["claude-code", "codex"])
-  assert.deepEqual(listExecutableCodevalancheHarnesses(projection, "openrouter"), [], "an executable native harness cannot add an undeclared driver")
+  assert.deepEqual(listExecutableCodevalancheHarnesses(projection, "groq"), [], "an executable native harness cannot add an undeclared driver")
   // `zai` (API key) is declared since the API-key gateway table bound it to Claude Code.
   assert.deepEqual(listExecutableCodevalancheHarnesses(projection, "zai"), ["claude-code"])
   // Both wired local harnesses, plus the dev-only one in a dev tree.
@@ -444,11 +284,7 @@ test("the renderer never probes the filesystem for this answer", () => {
 test("an INSTALLED build offers no development-only harness, end to end", () => {
   // The host verdict and the per-option projection composed, which is the path
   // the product actually takes.
-  const installed = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: true,
-    cliQualifications: READY_CLIS,
-    resolveDeepseekHarnessEntry: () => ({ harnessRoot: "/provisioned/anyway" }),
-  })
+  const installed = hostAnswer(true, ["claude-code", "codex", "deepseek-harness"])
   const option = {
     id: "creator-local:qwen3.8:27b",
     modelChoice: {
@@ -471,81 +307,9 @@ test("an INSTALLED build offers no development-only harness, end to end", () => 
   )
 })
 
-// ---------------------------------------------------------------------------
-// 6. THE GEMINI CLI IS OFFERED ONLY WHERE THE BINARY IS.
-//
-// The `gemini` qualification row has existed for months and nothing consumed
-// it, so before the harness binding the Gemini CLI could only ever have fallen
-// through resolveHarnessReason to its final `return "absent"` — permanently
-// unexecutable even on a machine with the CLI installed and signed in. These
-// four rows are the whole gate: no row means absent, a ready row means
-// executable, an old CLI means stale, and a driver's offer is subtracted
-// accordingly.
-// ---------------------------------------------------------------------------
-
-test("the Gemini CLI harness follows the gemini qualification row, and nothing else", () => {
-  const withoutGemini = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: true,
-    cliQualifications: READY_CLIS,
-    resolveDeepseekHarnessEntry: () => null,
-  })
-  assert.equal(isCodevalancheHarnessExecutable(withoutGemini, "gemini-cli"), false)
-  assert.equal(
-    withoutGemini.entries.find((entry) => entry.harnessId === "gemini-cli")?.reason,
-    "absent",
-    "no evidence about the binary is a refusal, never a default yes",
-  )
-  assert.deepEqual(
-    listExecutableCodevalancheHarnesses(withoutGemini, "gemini"),
-    [],
-    "a machine without the CLI must be offered no Gemini harness at all",
-  )
-
-  const withGemini = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: true,
-    cliQualifications: [...READY_CLIS, cli("gemini", "ready")],
-    resolveDeepseekHarnessEntry: () => null,
-  })
-  assert.equal(isCodevalancheHarnessExecutable(withGemini, "gemini-cli"), true)
-  assert.deepEqual(listExecutableCodevalancheHarnesses(withGemini, "gemini"), ["gemini-cli"])
-
-  // Signed out still counts as executable: the harness EXISTS and can be
-  // launched, and signing in is the user's next step inside it.
-  const signedOut = resolveCodevalancheDesktopHarnessExecutability({
-    packaged: true,
-    cliQualifications: [...READY_CLIS, cli("gemini", "auth_required")],
-    resolveDeepseekHarnessEntry: () => null,
-  })
-  assert.equal(isCodevalancheHarnessExecutable(signedOut, "gemini-cli"), true)
-
-  for (const [name, qualification, reason] of [
-    ["missing", cli("gemini", "missing"), "absent"],
-    ["no resolved executable", cli("gemini", "installed", { executablePath: null }), "not_executable"],
-    ["too old for the contract", cli("gemini", "ready", { compatibility: { kind: "unsupported" } }), "stale"],
-    ["a verdict this build cannot read", cli("gemini", "ready", { compatibility: null }), "not_executable"],
-  ] as const) {
-    const projection = resolveCodevalancheDesktopHarnessExecutability({
-      packaged: true,
-      cliQualifications: [...READY_CLIS, qualification],
-      resolveDeepseekHarnessEntry: () => null,
-    })
-    assert.equal(isCodevalancheHarnessExecutable(projection, "gemini-cli"), false, name)
-    assert.equal(
-      projection.entries.find((entry) => entry.harnessId === "gemini-cli")?.reason,
-      reason,
-      name,
-    )
-    assert.deepEqual(listExecutableCodevalancheHarnesses(projection, "gemini"), [], name)
-  }
-})
-
 test("a Gemini model row carries the Gemini CLI chip only where the host says the binary is", () => {
   const present: CodevalancheHarnessAvailability = buildCodevalancheHarnessAvailability(
-    resolveCodevalancheDesktopHarnessExecutability({
-      packaged: true,
-      cliQualifications: [...READY_CLIS, cli("gemini", "ready")],
-      resolveDeepseekHarnessEntry: () => null,
-    }),
+    hostAnswer(true, ["claude-code", "codex", "gemini-cli"]),
     "gemini",
   )
   assert.deepEqual(
@@ -554,11 +318,7 @@ test("a Gemini model row carries the Gemini CLI chip only where the host says th
   )
 
   const absent: CodevalancheHarnessAvailability = buildCodevalancheHarnessAvailability(
-    resolveCodevalancheDesktopHarnessExecutability({
-      packaged: true,
-      cliQualifications: READY_CLIS,
-      resolveDeepseekHarnessEntry: () => null,
-    }),
+    hostAnswer(true, ["claude-code", "codex"]),
     "gemini",
   )
   assert.deepEqual(

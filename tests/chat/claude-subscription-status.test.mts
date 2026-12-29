@@ -4,7 +4,7 @@ import test from "node:test"
 import { describeCodevalancheStudioFailureText } from "../../app/studio/_components/codevalancheStudioFailureMessage.ts"
 import { formatAgentChatDesktopProtocolFailure } from "../../app/studio/_components/containers/agentChatDesktopProtocolLifecycle.ts"
 import { describeCodevalancheStudioRunFailureDetail } from "../../app/studio/_components/codevalancheStudioRunFailureDetail.ts"
-import { applyCodevalancheChatKernelEvent, createEmptyCodevalancheChatKernelState } from "../../lib/agent/codevalancheChatKernelState.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { translateCodevalancheStudio } from "../../lib/localization/codevalancheStudioLocalization.ts"
 
@@ -13,7 +13,6 @@ const detail = { subscriptionStatus: "unconfirmed" }
 
 test("an unconfirmed subscription check fails the turn without claiming the session expired", () => {
   const runId = "run_example"
-  const state = { ...createEmptyCodevalancheChatKernelState(), runId }
   const recorded = [
     { kind: "tool.failed", payload: {
       toolCallId: "tool", capabilityId: "external_agent.run", providerId: "external-agent",
@@ -21,9 +20,8 @@ test("an unconfirmed subscription check fails the turn without claiming the sess
     } },
     { kind: "run.failed", payload: { reason } },
   ]
-  for (const [index, item] of recorded.entries()) {
-    applyCodevalancheChatKernelEvent(state, JSON.parse(JSON.stringify({ runId, seq: index + 1, payloadV: 1, ...item })))
-  }
+  const events = recorded.map((item, index) => JSON.parse(JSON.stringify({ runId, seq: index + 1, payloadV: 1, ...item })))
+  const state = { ...recordedRunState(events), runId }
   const projection = buildCodevalancheAgentStudioProjection({ state })
   assert.equal(projection.status, "failed")
   assert.equal(projection.failedReason, reason)

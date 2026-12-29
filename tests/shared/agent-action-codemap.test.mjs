@@ -46,7 +46,7 @@ test('the live Stop proof follows renamed imports in both modules', () => {
   accepted(check(new Map([[client, aliased], [actions, projected]])))
 })
 
-const decoder = 'return read(response, body => inspectCancelResponse(runId, body, response.ok === true))'
+const decoder = 'return read("runs.cancel", response, body => inspectCancelResponse(runId, body, response.ok === true))'
 const inner = 'const receipt = inspectCancel(runId, body)'
 const success = 'if (!receipt || httpOk) return receipt'
 const effect = 'values.targetStartedAfterPress.some(code => receipt.error === code)) return null'
@@ -56,7 +56,7 @@ test('the Stop edge reaches the HTTP-aware decoder through the live response bin
   const signature = 'async function readCancelRun(runId: string, response: ResponseLike)'
   for (const anchor of [signature, decoder, inner, success, effect]) assert.equal(original.split(anchor).length, 2, anchor)
   const renamed = original.replace(signature, 'async function readCancelRun(id: string, reply: ResponseLike)')
-    .replace(decoder, 'return read(reply, data => inspectCancelResponse(id, data, reply.ok === true))')
+    .replace(decoder, 'return read("runs.cancel", reply, data => inspectCancelResponse(id, data, reply.ok === true))')
   accepted(check(new Map([[actions, renamed]])))
 })
 
@@ -88,10 +88,13 @@ const cases = [
   [actions, 'divergent route method', 'path: route.path(runId), method: route.method', 'path: route.path(runId), method: other.method'],
   [actions, 'different serialized input', 'const body = JSON.stringify(input)', 'const body = JSON.stringify(other)'],
   [actions, 'wrong reader', 'read: readCancelRun,', 'read: readApproveRun,'],
-  [actions, 'detached decoder', decoder, 'return read(response, body => inspectCancelResponse(runId, other, response.ok === true))'],
-  [actions, 'legacy direct decoder', decoder, 'return read(response, body => inspectCancel(runId, body))'],
-  [actions, 'wrong decoder run', decoder, 'return read(response, body => inspectCancelResponse(other, body, response.ok === true))'],
-  [actions, 'foreign response payload', decoder, 'return read(other, body => inspectCancelResponse(runId, body, response.ok === true))'],
+  [actions, 'detached decoder', decoder, 'return read("runs.cancel", response, body => inspectCancelResponse(runId, other, response.ok === true))'],
+  [actions, 'legacy direct decoder', decoder, 'return read("runs.cancel", response, body => inspectCancel(runId, body))'],
+  [actions, 'wrong decoder run', decoder, 'return read("runs.cancel", response, body => inspectCancelResponse(other, body, response.ok === true))'],
+  [actions, 'foreign response payload', decoder, 'return read("runs.cancel", other, body => inspectCancelResponse(runId, body, response.ok === true))'],
+  [actions, 'foreign final status', decoder, decoder.replace('"runs.cancel"', '"runs.approve"')],
+  [actions, 'unverified final status', '(response.ok && !finalStatus)', '(response.ok && false)'],
+  [actions, 'foreign final status policy', 'operationContracts[id].policy.successStatus', 'operationContracts["runs.approve"].policy.successStatus'],
   [actions, 'foreign HTTP status', decoder, decoder.replace('response.ok', 'other.ok')],
   [actions, 'shadowed status', decoder, decoder.replace('body =>', '(body, response) =>')],
   [actions, 'wrapped payload', decoder, decoder.replace('body =>', '(...body) =>')],
@@ -115,7 +118,8 @@ const cases = [
   [actions, 'success on HTTP failure', 'if (receipt.ok || receipt.state', 'if (false || receipt.state'],
   ...['state', 'queuePause', 'answerKept', 'stoppedRunId', 'successorKept'].map(key =>
     [actions, 'unverified HTTP effect ' + key, 'receipt.' + key + ' !== undefined ||', 'false ||']),
-  [actions, 'ignored terminal prefix', 'receipt.error?.startsWith(prefix)', 'other.error?.startsWith(prefix)'],
+  [actions, 'ignored terminal prefix', 'receipt.error?.startsWith(prefix)) ||\n      values.targetStartedAfterPress',
+    'other.error?.startsWith(prefix)) ||\n      values.targetStartedAfterPress'],
   [actions, 'ignored target refusal', effect, effect.replace('=== code', '=== other')],
   [actions, 'preserved HTTP effect', effect, effect.replace('return null', 'return receipt')],
   [actions, 'discarded HTTP refusal', effect + '\n  return receipt', effect + '\n  return other'],
@@ -123,6 +127,9 @@ const cases = [
   [actions, 'unrelated decoded payload', 'const receipt = decode(payload)', 'const receipt = decode(other)'],
   [actions, 'fabricated JSON fallback', 'payload = null\n  }\n  const receipt = decode(payload)',
     'payload = other\n  }\n  const receipt = decode(payload)'],
+  [actions, 'foreign operation status', decoder, decoder.replace('runs.cancel', 'runs.approve')],
+  [actions, 'accepted wrong final status', '(response.ok && !finalStatus)', '(response.ok && finalStatus)'],
+  [actions, 'fabricated final status', 'operationContracts[id].policy.successStatus', '200'],
   [actions, 'disabled common HTTP guard', 'receipt.ok && response.ok !== true', 'receipt.ok && false'],
   [actions, 'successful common fallback', 'ok: false, requestId: "unknown", error: "invalid_agent_protocol_response"',
     'ok: true, requestId: "unknown", error: "invalid_agent_protocol_response"'],

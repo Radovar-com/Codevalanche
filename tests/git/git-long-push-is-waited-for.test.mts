@@ -8,10 +8,10 @@ test("a push that takes more than five minutes is waited for", async t => {
       import React from "react"
       import {createRoot} from "react-dom/client"
       import {useCodevalancheStudioActivityGit} from "@/app/studio/_components/useCodevalancheStudioActivityGit"
-      const state={initialized:true,branches:[],remotes:["origin"]}
+      const state={initialized:true,repositoryRoot:"/demo",headSha:"a".repeat(40),currentBranch:"main",detached:false,upstream:"origin/main",ahead:1,behind:0,staged:0,unstaged:0,untracked:0,conflicted:0,dirty:false,defaultBranch:"main",branches:[],remotes:["origin"]}
       window.fetch=(url,init)=>init?.method!=="POST"?Promise.resolve(Response.json({ok:true,state,settings:{}})):new Promise((resolve,reject)=>{
         init.signal?.addEventListener("abort",()=>reject(init.signal.reason))
-        window.answer=()=>resolve(Response.json({ok:true,result:{ok:true,state,message:"Pushed."}}))
+        window.answer=()=>resolve(Response.json({ok:true,result:{ok:true,code:"complete",state,message:"Pushed."}}))
       })
       function Git(){
         const git=useCodevalancheStudioActivityGit({workspaceId:"demo",readPullRequest:false})

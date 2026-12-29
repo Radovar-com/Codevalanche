@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "กำลังรอคุณ",
   "desktop.terminal.stale": "ล้าสมัย — ไม่มีสัญญาณล่าสุด",
   "desktop.terminal.stopping": "กำลังหยุด",
-  "desktop.terminal.unknown": "ดูสถานะไม่ได้"
+  "desktop.terminal.unknown": "ดูสถานะไม่ได้",
+  "desktop.tray.background": "เอเจนต์ของคุณยังทำงานอยู่ เปิด Codevalanche จากถาดระบบ"
 }

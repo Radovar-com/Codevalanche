@@ -511,3 +511,8 @@ function readMarkdownFence(line: string, inContainer = false): RegExpExecArray |
 export function readChatMessageCopyText(body: string): string {
   return hideCodevalancheAutomationDecisionLine(hideCodevalancheVoiceBlockMarkers(stripCodevalancheVoiceTurnInstruction(body)))
 }
+
+/** Copy of a person's own message: only the hidden voice instruction goes, their literal words stay. */
+export function readChatPersonCopyText(body: string): string {
+  return stripCodevalancheVoiceTurnInstruction(body)
+}

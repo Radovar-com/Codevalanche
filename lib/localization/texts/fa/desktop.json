@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "در انتظار شما",
   "desktop.terminal.stale": "کهنه — سیگنال تازه‌ای نیست",
   "desktop.terminal.stopping": "در حال توقف",
-  "desktop.terminal.unknown": "وضعیت در دسترس نیست"
+  "desktop.terminal.unknown": "وضعیت در دسترس نیست",
+  "desktop.tray.background": "عامل‌های شما هنوز مشغول کارند. Codevalanche را از سینی سیستم باز کنید."
 }

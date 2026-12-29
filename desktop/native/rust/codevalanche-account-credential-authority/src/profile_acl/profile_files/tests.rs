@@ -191,11 +191,13 @@ fn every_name_is_the_one_its_writer_uses() {
     for (file, needle) in [
         ("desktop/bridge/durable-file-io.mjs", "PRIVATE_STAGING_DIRECTORY_NAME = \".tmp-private\""),
         ("desktop/bridge/durable-file-io.mjs", "`${path.basename(filePath)}.tmp.${process.pid}.${randomUUID()}`"),
+        ("desktop/domains/settings/src/store.rs", "parent.join(\".tmp-private\")"),
+        ("desktop/native/rust/browser-data/src/data.rs", "parent.join(\".tmp-private\")"),
         ("desktop/native/rust/browser-data/src/data.rs", "\"browser-history.json\""),
         ("desktop/native/rust/browser-data/src/data.rs", "\"browser-downloads.json\""),
-        ("lib/desktop/chat/codevalancheDesktopCodexThreadStore.ts", "\"codex-threads.json\""),
-        ("lib/desktop/codevalancheDesktopSettingsLoader.ts", "\"settings.json\""),
-        ("lib/codevalanche/studio/studioUiStateStore.ts", "STUDIO_TENANT_PRIVATE_DIRECTORY = \".creator-private\""),
+        ("desktop/native/rust/codevalanche-agent-runtime/src/runtime/plan_stores/codex_threads.rs", "STORE_FILE_NAME: &str = \"codex-threads.json\""),
+        ("desktop/domains/settings/src/store.rs", "PROFILE_FILE: &'static str = \"settings.json\""),
+        ("desktop/native/rust/codevalanche-desktop-route-domains/src/studio_app_ui_state.rs", "PRIVATE_DIRECTORY: &str = \".creator-private\""),
     ] {
         let source = fs::read_to_string(repository.join(file)).unwrap_or_else(|_| panic!("{file}"));
         assert!(source.contains(needle), "{file} no longer writes {needle}");

@@ -427,9 +427,9 @@ impl WebSignIn {
         // `z.string().max(32).optional().catch(undefined)`.
         let requested = value_of(&query, "mode").filter(|mode| units(mode) <= 32);
         let mode = match requested {
-            Some("signup") => "signup",
-            Some(broker @ ("google" | "apple" | "github")) => broker,
-            _ => "signin",
+            Some(ENTRY_SIGNUP) => ENTRY_SIGNUP,
+            Some(broker @ (ENTRY_GOOGLE | ENTRY_APPLE | ENTRY_GITHUB)) => broker,
+            _ => ENTRY_SIGNIN,
         };
         let reauthenticate = value_of(&query, "reauthenticate") == Some("1");
         let return_to_account = value_of(&query, "returnTo") == Some("account");
@@ -605,3 +605,9 @@ impl ExtensionHandler for WebSignIn {
         }
     }
 }
+
+const ENTRY_SIGNIN: &str = "signin";
+const ENTRY_SIGNUP: &str = "signup";
+const ENTRY_GOOGLE: &str = "google";
+const ENTRY_APPLE: &str = "apple";
+const ENTRY_GITHUB: &str = "github";

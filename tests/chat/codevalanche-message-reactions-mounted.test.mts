@@ -5,6 +5,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { motionRegressionCss } from "../_helpers/codevalancheMotionRegression.mts"
+import { shotsFolder } from "../_helpers/shotsFolder.mts"
 
 const bundle = () => buildCodevalancheChromiumBundle({
   stubsByModule: {
@@ -25,7 +26,7 @@ const bundle = () => buildCodevalancheChromiumBundle({
   import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
   import {ChatMessage} from '@/app/studio/_components/CodevalancheStudioChatTimeline';
   import {CodevalancheStudioMessageReactionsProvider} from '@/app/studio/_components/CodevalancheStudioMessageReactions';
-  const no=()=>{};const base={title:'',workspaceId:'w1',conversationId:'c1',copied:false,onCopy:no,onBranch:no,changedPaths:[],changedFiles:[],changedFileDiffs:[],
+  const no=()=>{};const base={createdAt:"2026-12-27T15:33:00.000Z",title:'',workspaceId:'w1',conversationId:'c1',copied:false,onCopy:no,onBranch:no,changedPaths:[],changedFiles:[],changedFileDiffs:[],
     changedFilesCollapsed:true,onToggleChangedFiles:no,onUndoChangedFiles:no,onReviewFileDecision:no,onReviewHunkDecision:no,onApplyHunkChoices:no,onReviewHunkComment:no,
     onReviewHunkCommentEdit:no,onReviewHunkCommentDelete:no,aiReviewDecisions:{},aiReviewComments:{}};
   function App(){const[run,setRun]=useState(null);const[visit,setVisit]=useState(0);window.__setRun=setRun;window.__reopen=()=>setVisit(v=>v+1);
@@ -117,4 +118,40 @@ test("an answer with an emoji at the cut sends a whole excerpt", async t => {
   assert.equal(excerpts.length, 1)
   assert.ok(excerpts[0].isWellFormed(), "the excerpt ends with half of an emoji")
   assert.equal(excerpts[0], "abcd ".repeat(80).slice(0, 399))
+})
+
+// Maintainer, 27 Dec 2026: the emoji comes first and the time and buttons stand on its line, not under it.
+for (const [direction, width] of [["ltr", 720], ["rtl", 720], ["ltr", 320]] as const) test(`the emoji leads one line with the time and buttons: ${direction}, ${width} px`, async t => {
+  const { page } = await openCodevalancheChromiumBundle(t, await bundle(), {
+    initialCss: await motionRegressionCss(), language: "en", theme: "dark", viewport: { width: width + 48, height: 720 },
+  })
+  await page.evaluate(([dir, size]) => {
+    document.documentElement.dir = dir as string
+    ;(document.querySelector("#root > div") as HTMLElement).style.width = `${size}px`
+    ;(window as any).__stored.push({ target: "answer:run-1", emoji: "celebrate", by: "agent", at: "x" })
+    ;(window as any).__reopen()
+  }, [direction, width] as const)
+  await page.getByTestId("answer-row").getByRole("img", { name: "From the agent: Celebrate" }).waitFor()
+  const read = () => page.evaluate(() => ["user-row", "answer-row"].map(id => {
+    const row = document.querySelector(`[data-testid='${id}']`)!
+    const slot = row.querySelector("[data-testid='studio-chat-message-actions-slot']")!, actions = row.querySelector("[data-testid='studio-chat-message-actions']")!
+    const edge = (node: Element) => { const box = node.getBoundingClientRect(); return [box.left, box.right, box.top + box.height / 2].map(Math.round) }
+    const frame = row.getBoundingClientRect()
+    return { emoji: edge(slot.querySelector("[data-reaction]")!), actions: edge(actions), inside: slot.scrollWidth <= slot.clientWidth + 1 && frame.right <= innerWidth,
+      height: Math.round(frame.height), shown: getComputedStyle(actions).opacity }
+  }))
+  // The rows fade when the emoji arrive: read them settled.
+  await page.waitForFunction(() => ["user-row", "answer-row"].map(id => getComputedStyle(document.querySelector(`[data-testid='${id}'] [data-testid='studio-chat-message-actions']`)!).opacity).join() === "1,0")
+  const idle = await read()
+  for (const row of idle) {
+    assert.ok(Math.abs(row.emoji[2]! - row.actions[2]!) <= 1, JSON.stringify(row))
+    assert.ok(direction === "ltr" ? row.emoji[1]! <= row.actions[0]! : row.emoji[0]! >= row.actions[1]!, JSON.stringify(row))
+    assert.ok(row.inside, JSON.stringify(row))
+  }
+  assert.deepEqual(idle.map(row => row.shown), ["1", "0"], "the person's time and Copy stay beside the emoji; an answer's buttons wait for the pointer")
+  await page.getByTestId("answer-row").hover()
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-testid='answer-row'] [data-testid='studio-chat-message-actions']")!).opacity === "1")
+  if (shotsFolder) await page.screenshot({ path: `${shotsFolder}/reactions-line-${direction}-${width}.png` })
+  const hovered = await read()
+  assert.deepEqual(hovered.map(({ shown: _, ...row }) => row), idle.map(({ shown: _, ...row }) => row), "nothing moves when the buttons show")
 })

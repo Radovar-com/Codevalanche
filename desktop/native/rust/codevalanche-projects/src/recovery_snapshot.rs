@@ -258,7 +258,11 @@ impl RecoveryStore {
                 &self.directory.join(".session.lock"),
                 "codevalanche_session_snapshot_lock_held",
             )?;
-            if let Ok((stored, _)) = generation(&self.directory.join("current.json")) {
+            // With the newest record lost, the one before it is what the person was
+            // shown, so it is guarded the same way.
+            if let Ok((stored, _)) = generation(&self.directory.join("current.json"))
+                .or_else(|_| generation(&self.directory.join("previous.json")))
+            {
                 let held = stored["revision"].as_f64();
                 let same_writer = stored["writerId"] == snapshot["writerId"];
                 let claimed = take_over["writerId"] == stored["writerId"]

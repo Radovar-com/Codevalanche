@@ -1,7 +1,8 @@
 import "../_helpers/codevalancheTestSandboxIsolate.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
-import { SteerReceiptSchema, steerBodyHash, steerIntentKey, type SteerReceipt } from "../../lib/agent/codevalancheSteerDeliveryContracts.ts"
+import { SteerReceiptSchema, type SteerReceipt } from "../../lib/agent/codevalancheSteerWire.ts"
+import { steerBodyHash, steerIntentKey } from "../_helpers/steerReceiptHash.mts"
 import type { SteerClientRecord } from "../../lib/agent/codevalancheSteerClientOutboxContract.ts"
 
 const codec = await import("../../lib/agent/codevalancheSteerClientReceipt.ts").catch(() => null)

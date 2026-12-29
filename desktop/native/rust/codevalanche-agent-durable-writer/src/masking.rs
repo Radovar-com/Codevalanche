@@ -3,6 +3,8 @@ use crate::encoding::{hash, hex, hmac};
 use fancy_regex::Regex;
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
+#[path = "masking_failure.rs"]
+mod failure;
 
 const PATTERNS: &[&str] = &[
     // Index 0 is the PEM private key. Its body is found by `private_key_blocks`
@@ -48,13 +50,20 @@ pub const LARGE_TEXT_BACKTRACK_LIMIT: usize = 4_000_000_000;
 struct Compiled {
     limit: Option<usize>,
     slots: [OnceLock<Result<Regex, String>>; PATTERNS.len()],
+    named: OnceLock<Result<Regex, String>>,
 }
 impl Compiled {
     fn new(limit: Option<usize>) -> Self {
-        Self { limit, slots: [const { OnceLock::new() }; PATTERNS.len()] }
+        Self { limit, slots: [const { OnceLock::new() }; PATTERNS.len()], named: OnceLock::new() }
     }
     fn get(&self, i: usize) -> Result<&Regex, String> {
         let (slot, pattern) = self.slots.get(i).zip(PATTERNS.get(i)).ok_or("journal_mask_pattern_unknown")?;
+        self.once(slot, pattern)
+    }
+    fn named(&self) -> Result<&Regex, String> {
+        self.once(&self.named, failure::NAMED)
+    }
+    fn once<'a>(&self, slot: &'a OnceLock<Result<Regex, String>>, pattern: &str) -> Result<&'a Regex, String> {
         slot.get_or_init(|| {
             let mut builder = fancy_regex::RegexBuilder::new(pattern);
             if let Some(limit) = self.limit {
@@ -375,7 +384,26 @@ pub fn mask_event(value: &Value, secret: &str) -> Result<Value, String> {
             out["payload"]["output"][field] = json!(mask_answer(answer, secret)?);
         }
     }
+    // What a failure says can quote what the provider answered. An error made
+    // from plain words carries them as its code too, and the run's reason.
+    // Here a secret is also known by the name before it.
+    if matches!(value["kind"].as_str(), Some("tool.failed" | "run.failed")) {
+        for field in ["error", "reason"] {
+            if let Some(said) = out["payload"].get_mut(field) {
+                mask_strings(said, secret)?;
+            }
+        }
+    }
     Ok(out)
+}
+fn mask_strings(value: &mut Value, secret: &str) -> Result<(), String> {
+    match value {
+        Value::String(text) => *text = mask_text(&failure::mask_named(text, secret)?, secret)?,
+        Value::Array(items) => items.iter_mut().try_for_each(|item| mask_strings(item, secret))?,
+        Value::Object(fields) => fields.values_mut().try_for_each(|item| mask_strings(item, secret))?,
+        _ => {}
+    }
+    Ok(())
 }
 pub(crate) fn mask_event_with(value: &Value, secret: &str, patterns: &Patterns) -> Result<Value, String> {
     mask_event_by(value, &|text| mask_text_with(text, secret, patterns))
@@ -694,6 +722,7 @@ mod older_lines {
             tool("evidence.added", json!({"kind":"stream_json","content": chunk})),
             tool("evidence.added", json!({"kind":"native_event","content": answer})),
             tool("tool.requested", json!({"input":{"prompt": answer}})),
+            tool("tool.failed", json!({"error":{"code":"refused","message": answer}})),
             tool("tool.resolved", json!({"output":{"assistantMessage": answer,"assistantTranscript": answer}})),
         ] {
             assert_eq!(mask_event_with(&event, "k", &Patterns::default()).unwrap(), event);

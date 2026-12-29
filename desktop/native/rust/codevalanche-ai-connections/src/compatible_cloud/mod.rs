@@ -23,7 +23,7 @@ use std::{
     },
 };
 pub mod endpoint;
-mod project;
+pub(crate) mod project;
 pub mod sse;
 pub(crate) mod stream;
 use endpoint::js_trim;

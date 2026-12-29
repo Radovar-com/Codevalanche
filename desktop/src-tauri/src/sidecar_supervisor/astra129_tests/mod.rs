@@ -1,5 +1,4 @@
-//! Node residency on demand (Astra 129), moved from the
-//! tests/rust/astra129-demand harness into the shell.
+//! Node residency on demand (Astra 129).
 use std::{sync::Arc, time::Instant};
 
 mod demand;

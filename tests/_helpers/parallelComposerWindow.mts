@@ -33,7 +33,7 @@ const buildScript = () => buildCodevalancheChromiumBundle({ stubsBySpec: {
   import{AgentChatContainer}from'@/app/studio/_components/containers/AgentChatContainer';
   import{TooltipProvider}from'@/components/ui/tooltip';
   import{refreshCodevalancheSession}from'@/lib/codevalanche/session/codevalancheSessionStore';
-  import{replayCodevalancheAgentRunState as replay}from'@/lib/agent/codevalancheAgentRunStateReducer';
+  import{windowRunState as replay}from'@/tests/_helpers/windowRunStates';
   import{writeStoredAppModelPreference,readStoredComposerRunDraftState}from'@/app/studio/_components/containers/studioComposerDraftStorage';
   import{deliverPullRequestFixToConversation}from'@/app/studio/_components/codevalancheStudioPullRequestFixDelivery';
   window.codevalancheDesktop={enabled:true,source:'local-sidecar',platform:'windows'};
@@ -134,7 +134,7 @@ class Engine {
       ...(status === "finished" ? [entry(`message:desktop-run-assistant:${runId}`, "The long task is done.", at, runId, "agent")] : [])])
   }
   private snapshot(conversationId: string): Json {
-    return { workspaceId: WORKSPACE, conversationId, queueGeneration: "pqg_fixture", sequence: this.rows.length, rows: conversationId === CONVERSATION ? this.rows : [],
+    return { workspaceId: WORKSPACE, conversationId, queueGeneration: "pqg_f1", sequence: this.rows.length, rows: conversationId === CONVERSATION ? this.rows : [],
       claims: [], steering: [], dispatchPaused: false, migration: null, capabilities: { liveInterjection: true } }
   }
   private answerSteer(runId: string, body: Json): Json {

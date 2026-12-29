@@ -280,6 +280,7 @@ fn f7_m14_reconnect_r3_through_settings_and_send() {
             window: agents_owners_history::window_sources(&env),
             read_history: true,
             tools: Default::default(),
+            threads_read: Default::default(),
             plugins: None,
         }),
     ));

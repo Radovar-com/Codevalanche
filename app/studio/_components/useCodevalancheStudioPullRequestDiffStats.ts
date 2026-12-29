@@ -1,4 +1,5 @@
 "use client"
+import { readPrStatistics } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
@@ -119,8 +120,8 @@ export function useCodevalancheStudioPullRequestDiffStats(input: Input) {
       try {
         const data = async () => {
           const response = await readCodevalancheStudioPullRequestFileStatsResponse({ ...identity, signal: controller.signal })
-          const payload = await response.json() as { ok?: boolean; statistics?: unknown; code?: string }
-          if (!response.ok || payload.ok !== true) throw Object.assign(new Error(studioT("studio.diffStats.unavailable")), { code: payload.code })
+          const payload = await readPrStatistics(response)
+          if (!payload.ok) throw Object.assign(new Error(studioT("studio.diffStats.unavailable")), { code: payload.code })
           return payload.statistics
         }
         const statistics = await Promise.race([data(), new Promise<never>((_resolve, reject) => {

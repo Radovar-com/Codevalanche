@@ -27,8 +27,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import ts from "typescript"
 import { registerRepositoryImportResolution } from "./_helpers/sessionTestHelpers.mts"
 registerRepositoryImportResolution()
-
-import { replayCodevalancheAgentRun, type CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
+import type { CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { recordedRunState } from "./_helpers/recordedRunStates.mts"
 import {
   buildCodevalancheAgentStudioRunHistoryRow,
   type CodevalancheAgentStudioProjection,
@@ -111,7 +111,7 @@ function olderFinishedRunEvents(): CodevalancheAgentEvent[] {
 }
 
 function historyItem(events: CodevalancheAgentEvent[]): CodevalancheAgentStudioRunHistoryItem {
-  const row = buildCodevalancheAgentStudioRunHistoryRow(events, replayCodevalancheAgentRun(events))
+  const row = buildCodevalancheAgentStudioRunHistoryRow(events, recordedRunState(events))
   assert.ok(row)
   return row.item
 }
@@ -172,7 +172,7 @@ function createDesktopRoutes(input: { journal: Record<string, CodevalancheAgentE
       if (failEventsOnce.delete(runId)) return respond({ ok: false, requestId: "req_events", error: "event_log_busy" })
       const events = journal[runId]
       if (!events) return respond({ ok: false, requestId: "req_events", error: "run_not_found" })
-      return respond({ ok: true, requestId: "req_events", runId, state: replayCodevalancheAgentRun(events), events })
+      return respond({ ok: true, requestId: "req_events", runId, state: recordedRunState(events), events })
     }
     if (runPath && method === "POST" && runPath[2] === "run" && input.refuseRun?.[decodeURIComponent(runPath[1]!)]) {
       // What `POST .../run` answers when the run executor throws (its route's catch: 500, the code, no run).
@@ -184,13 +184,13 @@ function createDesktopRoutes(input: { journal: Record<string, CodevalancheAgentE
       const events = journal[runId]!
       const decision = (body as { decision: string }).decision
       const seq = events.length + 1
-      // What `recoverInterruptedRun` appends (lib/agent/codevalancheAgentRunOwner.ts).
+      // What `recoverInterruptedRun` appends (the engine, at start).
       events.push(journalEvent(runId, seq, 40, "run.recovery.decision", { decision, uncertainToolCallId: external.toolCallId, verification: decision === "verify" ? "inconclusive" : "required" }))
       if (decision === "stop") {
         events.push(journalEvent(runId, seq + 1, 40, "run.cancel.requested", { reason: "user_stopped_after_recovery" }))
         events.push(journalEvent(runId, seq + 2, 40, "run.cancelled", { reason: "safe_boundary_reached" }))
       }
-      return respond({ ok: true, requestId: "req_recover", runId, state: replayCodevalancheAgentRun(events) })
+      return respond({ ok: true, requestId: "req_recover", runId, state: recordedRunState(events) })
     }
     throw new Error(`unexpected desktop request ${method} ${url}`)
   }
@@ -722,7 +722,7 @@ test("the selector only ever names the conversation's newest run, and never disp
   const select = (projection: CodevalancheAgentStudioProjection | null, runHistory = [older, lost], conversationId = CONVERSATION_ID) =>
     selectAgentChatOpenRunToHydrate({ conversationId, projection, runHistory, isAlreadyAttempted: never })
   const projectionOf = (events: CodevalancheAgentEvent[]) =>
-    buildCodevalancheAgentStudioProjection({ state: replayCodevalancheAgentRun(events), events })
+    buildCodevalancheAgentStudioProjection({ state: recordedRunState(events), events })
 
   assert.equal(select(null), LOST_RUN)
   assert.equal(select(null, [older, lost], "another-conversation"), null)
@@ -907,7 +907,7 @@ for (const change of ["history", "entries", "projection"] as const) {
     assert.equal(eventRequests(routes, LOST_RUN).length, 1)
     if (change === "history") await opened.refreshHistory()
     if (change === "entries") await opened.rerenderWith([...promptOnlyEntries])
-    if (change === "projection") await opened.adoptProjection(buildCodevalancheAgentStudioProjection({ state: replayCodevalancheAgentRun(events), events }))
+    if (change === "projection") await opened.adoptProjection(buildCodevalancheAgentStudioProjection({ state: recordedRunState(events), events }))
     assert.equal(eventRequests(routes, LOST_RUN).length, 1, "the replacement must wait for the cancelled read")
     held.resolve()
     await opened.settle()
@@ -934,7 +934,7 @@ for (const guard of ["model", "writer", "unmount", "newer-run", "answer"] as con
     if (guard === "model") opened.revokeModel()
     if (guard === "writer") opened.attachWriter()
     if (guard === "unmount") opened.unmount()
-    if (guard === "newer-run") await opened.adoptProjection({ ...buildCodevalancheAgentStudioProjection({ state: replayCodevalancheAgentRun(events), events }), runId: "unlisted-newer-run" })
+    if (guard === "newer-run") await opened.adoptProjection({ ...buildCodevalancheAgentStudioProjection({ state: recordedRunState(events), events }), runId: "unlisted-newer-run" })
     else if (guard === "answer") await opened.rerenderWith(persistedTurnEntries)
     else if (guard !== "unmount") await opened.refreshHistory()
     held.resolve()
@@ -1016,7 +1016,7 @@ test("B6: terminal hydration requires the exact native prompt, workspace, conver
     { runHistory: [{ ...finished, status: "running_external_agent" as const }] },
     { runHistory: [{ ...finished, status: "interrupted" as const }] },
   ]) assert.equal(select({ ...input, ...change }), null)
-  const running = buildCodevalancheAgentStudioProjection({ state: replayCodevalancheAgentRun(lostRunEvents().slice(0, 3)), events: lostRunEvents().slice(0, 3) })
+  const running = buildCodevalancheAgentStudioProjection({ state: recordedRunState(lostRunEvents().slice(0, 3)), events: lostRunEvents().slice(0, 3) })
   assert.equal(select({ ...input, projection: running }), null)
   const runningHistory = { ...input, runHistory: [{ ...finished, status: "running_external_agent" as const }] }
   for (const status of ["finished", "failed", "cancelled"] as const) {
@@ -1031,7 +1031,7 @@ test("B6: terminal hydration requires the exact native prompt, workspace, conver
   }
   assert.equal(select({ ...runningHistory, projection: null }), null, "running history alone does not attach a run")
   assert.equal(select({ ...runningHistory, projection: running }), null, "an already live observer remains the owner")
-  const interrupted = buildCodevalancheAgentStudioProjection({ state: replayCodevalancheAgentRun(lostRunEvents()), events: lostRunEvents() })
+  const interrupted = buildCodevalancheAgentStudioProjection({ state: recordedRunState(lostRunEvents()), events: lostRunEvents() })
   assert.equal(select({ ...input, projection: interrupted }), null, "existing recovery owner is preserved")
   assert.equal(select({ ...input, projection: { ...running, runId: "unlisted-new-run", status: "finished" } }), null)
   const newer = { ...finished, runId: "newer-run", lastTs: "2026-09-23T03:00:00.000Z" }
@@ -1128,7 +1128,7 @@ test("N28: a paused run whose protection data is missing reopens as its refusal,
       details: { provider: "claude", modelId: "fixture-model", authRoute: "subscription" },
     } } }),
   ]
-  assert.equal(replayCodevalancheAgentRun(events).status, "running", "the journal holds a run paused on its usage limit")
+  assert.equal(recordedRunState(events).status, "running", "the journal holds a run paused on its usage limit")
   writeStoredDesktopAgentRunId(WORKSPACE_ID, CONVERSATION_ID, WORKSPACE_ROOT, PAUSED_RUN, IDENTITY)
   const routes = createDesktopRoutes({ journal: { [PAUSED_RUN]: events }, refuseRun: { [PAUSED_RUN]: code } })
   const opened = await openConversation({ routes, entries: [reportEntry({ kind: "user", body: PROMPT, runId: PAUSED_RUN, second: 5 })] })

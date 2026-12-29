@@ -81,3 +81,59 @@ fn js_number_prints_as_ecmascript() {
         assert_eq!(runtime::js_number(value), text);
     }
 }
+
+/// Every registry function over every harness, driver, CLI and model id the
+/// tables can name, plus unknown ids: the answers of the screen's own registry, written by
+/// scripts/fn3/harness-registry-oracle.mts; run it again when the tables change. (`blocked` has
+/// no counterpart here: only the screen lists the blocked combinations.)
+#[test]
+fn every_function_answers_as_node_recorded() {
+    let node: Value = host_json::from_str(include_str!("../../../../../tests/fixtures/fn3-agent-runtime/harness-registry-node.json")).unwrap();
+    let rows = |name: &str| node[name].as_object().unwrap().iter().map(|(k, v)| (k.clone(), v.clone())).collect::<Vec<_>>();
+    for (id, want) in rows("find") {
+        assert_eq!(opt(harness::find(&id).map(|d| d.id.as_str())), want, "find {id:?}");
+    }
+    for (id, want) in rows("assertSelectable") {
+        let got = match harness::assert_selectable(&id) {
+            Ok(d) => json!({"ok": d.id}),
+            Err(code) => json!({"error": code}),
+        };
+        assert_eq!(got, want, "assertSelectable {id:?}");
+    }
+    for (id, want) in rows("forCliId") {
+        assert_eq!(opt(harness::for_cli_id(&id).map(|d| d.id.as_str())), want, "forCliId {id:?}");
+    }
+    let codex_or_claude = |id: &str| ["codex", "claude-code"].contains(&id);
+    let by_driver = rows("byDriver");
+    assert_eq!((by_driver.len(), rows("models").len()), (31, 25));
+    for (driver, want) in by_driver {
+        assert_eq!(json!(harness::is_provider_driver_id(&driver)), want["isDriverId"], "isDriverId {driver:?}");
+        assert_eq!(opt(harness::driver_alias(&driver)), want["alias"], "alias {driver:?}");
+        assert_eq!(opt(harness::persisted_driver_id(&driver)), want["persisted"], "persisted {driver:?}");
+        assert_eq!(opt(harness::for_dispatch(&driver)), want["forDispatch"], "forDispatch {driver:?}");
+        assert_eq!(opt(harness::default_for_driver(&driver)), want["defaultHarness"], "defaultHarness {driver:?}");
+        assert_eq!(json!(harness::selectable_for_driver(&driver, None)), want["selectable"], "selectable {driver:?}");
+        assert_eq!(json!(harness::selectable_for_driver(&driver, Some(&codex_or_claude))), want["selectableCodexClaudeOnly"], "selectable (two executables) {driver:?}");
+        assert_eq!(json!(harness::packaged_selectable_for_driver(&driver, None)), want["packagedSelectable"], "packagedSelectable {driver:?}");
+        assert_eq!(harness::api_key_gateway(&driver).map_or(Value::Null, |g| g.raw.clone()), want["gateway"], "gateway {driver:?}");
+        for (id, compatible) in want["cloudCompatible"].as_object().unwrap() {
+            assert_eq!(json!(harness::cloud_driver_compatible(id, &driver)), *compatible, "cloudCompatible {id} {driver:?}");
+        }
+    }
+    for (id, want) in rows("gatewayDriversForHarness") {
+        assert_eq!(json!(harness::gateway_driver_ids_for_harness(&id)), want, "gatewayDriversForHarness {id}");
+    }
+    for (driver, wires) in rows("gatewayWireModelIds") {
+        let gateway = harness::api_key_gateway(&driver).unwrap();
+        for (model, want) in wires.as_object().unwrap() {
+            assert_eq!(json!(harness::gateway_wire_model_id(gateway, model)), *want, "wireModelId {driver} {model:?}");
+        }
+    }
+    for (model, want) in rows("models") {
+        assert_eq!(harness::classify_selection(&model).to_json(), want["selection"], "selection {model:?}");
+        assert_eq!(opt(harness::model_provider_driver_id(&model)), want["modelProviderDriverId"], "modelProviderDriverId {model:?}");
+        for (id, catalog) in want["catalogHarness"].as_object().unwrap() {
+            assert_eq!(opt(harness::native_permission_catalog_harness(&model, id)), *catalog, "catalogHarness {id:?} {model:?}");
+        }
+    }
+}

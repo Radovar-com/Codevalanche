@@ -5,11 +5,10 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 pub(super) fn group(
-    ctx: &ProjectsContext,
     manifest: &Value,
-    ws: &str,
     rows: Vec<Record>,
     active: &str,
+    load: impl Fn(&str) -> ProjectsResult<ConversationFiles>,
 ) -> ProjectsResult<Vec<(Record, FilePlace)>> {
     let mut cache = BTreeMap::new();
     let mut groups: BTreeMap<String, Vec<Record>> = BTreeMap::new();
@@ -22,7 +21,7 @@ pub(super) fn group(
             let chat = match cache.entry(row.conversation_id.clone()) {
                 std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
                 std::collections::btree_map::Entry::Vacant(e) => {
-                    e.insert(ConversationFiles::load(ctx, manifest, ws, &row.conversation_id)?)
+                    e.insert(load(&row.conversation_id)?)
                 }
             };
             if chat.place(&path).copy {

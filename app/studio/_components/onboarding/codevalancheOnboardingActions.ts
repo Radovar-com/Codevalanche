@@ -1,5 +1,7 @@
 "use client"
 
+import { readCodevalancheDesktopLocalAiReply } from "@/lib/ui/settings/codevalancheDesktopLocalAiReply.ts"
+import { readCreatedProject, readSampleProject, sampleProjectRequest } from "../../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import {
   CODEVALANCHE_ONBOARDING_INVENTORY_DEADLINE_MS,
   CODEVALANCHE_ONBOARDING_READ_DEADLINE_MS,
@@ -36,6 +38,7 @@ import {
   normalizeCodevalancheDesktopImportRunResponse,
   normalizeCodevalancheDesktopImportSourcesPayload,
   normalizeCodevalancheDesktopImportStatusPayload,
+  readImportOverview,
 } from "@/app/studio/settings/_components/codevalancheDesktopImportSectionModel"
 import { withCodevalancheLinkedClaudeSignIn, withCodevalancheLinkedCodexSignIn } from "@/lib/desktop/onboarding/codevalancheOnboardingLinkedAccounts"
 import type {
@@ -51,8 +54,11 @@ import { translateCodevalancheSettings as settingsT } from "@/lib/localization/c
 import { presentCodevalancheDesktopLocalAiError } from "../../../../lib/ui/settings/codevalancheDesktopLocalAiErrorPresentation.ts"
 
 import { seedCodevalancheStudioFirstRunComposerDraft } from "../codevalancheStudioFirstRunPromptSeed"
+import { fetchStudioWorkspaceComposerDraft } from "../containers/studioDurableUiStateClient.ts"
+import { isEmptyStudioUiComposerDraft } from "../../../../lib/codevalanche/studio/studioUiStateDocument.ts"
 import type { CodevalancheStudioFirstRunModelBinding } from "../codevalancheStudioComposerFirstRun.ts"
 import type { StudioComposerDraftStorageSubject } from "../containers/studioComposerDraftStorage"
+import { readSignInCommand } from "../../../../lib/generated/contracts/cli-account-display.ts"
 import { codevalancheDesktopLocalAiRequests, codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 /**
@@ -128,16 +134,15 @@ export async function startCodevalancheOnboardingHarnessSignIn(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ action: "login" }),
     })
-    const body = await response.json().catch(() => null) as
-      { ok?: boolean; message?: string; error?: string; authUrl?: unknown } | null
-    if (!response.ok || body?.ok === false) {
-      return { ...FAILED(describeCodevalancheOnboardingSignInFailure(tool, body?.message || body?.error)), authUrl: null }
+    const body = readSignInCommand(await response.json().catch(() => null))
+    if (!response.ok || body.ok === false) {
+      return { ...FAILED(describeCodevalancheOnboardingSignInFailure(tool, body.message || body.error)), authUrl: null }
     }
     // Codex answers with the ChatGPT sign-in page it opened. The walk used to
     // drop it and rely on a hidden, detached process opening the browser by
     // itself (R3 F6); Settings has always opened it. Only the OpenAI authorize
     // page is accepted — the one guard Settings applies too.
-    return { ...DONE, authUrl: readCodevalancheCodexSignInLink(body?.authUrl) }
+    return { ...DONE, authUrl: readCodevalancheCodexSignInLink(body.authUrl) }
   } catch {
     return { ...FAILED(studioT("studio.remaining.onboarding.actionFailedWithoutReason")), authUrl: null }
   }
@@ -180,7 +185,7 @@ export function describeCodevalancheOnboardingSignInFailure(tool: string, raw: s
  */
 export async function startCodevalancheOnboardingLocalModelInstall(
   fetchImpl: typeof fetch = codevalancheRouteFetch,
-  options: { readonly engineAvailable?: boolean } = {},
+  options: { readonly engineAvailable?: boolean; readonly modelId?: string } = {},
 ): Promise<CodevalancheOnboardingActionResult> {
   try {
     if (options.engineAvailable !== true) {
@@ -192,7 +197,7 @@ export async function startCodevalancheOnboardingLocalModelInstall(
     }
     const pull = await postCodevalancheOnboardingLocalAiAction(fetchImpl, {
       action: "pull",
-      modelId: CODEVALANCHE_DESKTOP_FIRST_RUN_STARTER_MODEL_ID,
+      modelId: options.modelId ?? CODEVALANCHE_DESKTOP_FIRST_RUN_STARTER_MODEL_ID,
       confirmationToken: CODEVALANCHE_LOCAL_MODEL_DOWNLOAD_CONFIRMATION_TOKEN,
     })
     if (!pull.ok) return FAILED(describeCodevalancheOnboardingLocalAiRefusal(pull.body))
@@ -213,7 +218,7 @@ export function describeCodevalancheOnboardingDownloadStarted(): string {
   })
 }
 
-type CodevalancheOnboardingLocalAiBody = { ok?: boolean; error?: string; action?: { ok?: boolean; message?: string } } | null
+type CodevalancheOnboardingLocalAiBody = ReturnType<typeof readCodevalancheDesktopLocalAiReply>
 
 async function postCodevalancheOnboardingLocalAiAction(
   fetchImpl: typeof fetch,
@@ -225,8 +230,8 @@ async function postCodevalancheOnboardingLocalAiAction(
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   })
-  const parsed = await response.json().catch(() => null) as CodevalancheOnboardingLocalAiBody
-  return { ok: response.ok && parsed?.ok !== false && parsed?.action?.ok !== false, body: parsed }
+  const parsed = readCodevalancheDesktopLocalAiReply(await response.json().catch(() => null))
+  return { ok: response.ok && parsed.ok !== false && parsed.action?.ok !== false, body: parsed }
 }
 
 /** The same localized refusal as the Local Models settings surface. */
@@ -445,8 +450,8 @@ export async function registerCodevalancheOnboardingWorkspace(
         rootDir,
       }),
     })
-    const payload = await response.json().catch(() => ({})) as { workspace?: { id?: string }; error?: string }
-    if (!response.ok || !payload.workspace?.id) {
+    const payload = await readCreatedProject(response)
+    if (!payload.ok) {
       // R3-9 (lane B4): with no reason from the server this read "The folder
       // could not be added: HTTP 500". A status code is not a reason.
       return {
@@ -464,7 +469,7 @@ export async function registerCodevalancheOnboardingWorkspace(
 
 export type CodevalancheOnboardingSampleProjectResult =
   | { readonly ok: true; readonly path: string; readonly created: boolean }
-  | { readonly ok: false; readonly message: string }
+  | { readonly ok: false; readonly kind: "refused" | "unavailable" | "invalid"; readonly message: string }
 
 /**
  * The writer runs on the server, where there is no user language, so it names
@@ -497,19 +502,22 @@ export async function createCodevalancheOnboardingSampleProject(
   fetchImpl: typeof fetch = codevalancheRouteFetch,
 ): Promise<CodevalancheOnboardingSampleProjectResult> {
   try {
-    const response = await fetchImpl(codevalancheRoutePath("/api/codevalanche-desktop/onboarding"), {
-      method: "POST",
+    const response = await fetchImpl(codevalancheRoutePath(sampleProjectRequest.path), {
+      method: sampleProjectRequest.method,
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "create_sample_project" }),
+      body: JSON.stringify(sampleProjectRequest.body),
     })
-    const body = await response.json().catch(() => null) as
-      { ok?: boolean; path?: string; created?: boolean; reason?: string; detail?: string } | null
-    if (!response.ok || body?.ok !== true || typeof body.path !== "string") {
-      return { ok: false, message: describeCodevalancheOnboardingSampleFailure(body) }
+    const body = await readSampleProject(response)
+    if (!body.ok) {
+      return {
+        ok: false,
+        kind: body.kind,
+        message: describeCodevalancheOnboardingSampleFailure("reason" in body ? body : null),
+      }
     }
-    return { ok: true, path: body.path, created: body.created === true }
+    return body
   } catch {
-    return { ok: false, message: studioT("studio.remaining.onboarding.actionFailedWithoutReason") }
+    return { ok: false, kind: "unavailable", message: studioT("studio.remaining.onboarding.actionFailedWithoutReason") }
   }
 }
 
@@ -530,9 +538,15 @@ export async function readCodevalancheOnboardingImportEvidence(
       fetchImpl(CODEVALANCHE_DESKTOP_IMPORT_SOURCES_ENDPOINT, { cache: "no-store" }),
       fetchImpl(CODEVALANCHE_DESKTOP_IMPORT_STATUS_ENDPOINT, { cache: "no-store" }),
     ])
-    const sources = normalizeCodevalancheDesktopImportSourcesPayload(await sourcesResponse.json().catch(() => null))
+    // One unreadable app or past run hides only itself; a refusal keeps its own reason.
+    const read = async (response: Response, operation: "ImportSources" | "ImportStatus") => {
+      const body: unknown = await response.json().catch(() => null)
+      const overview = await readImportOverview({ ok: response.ok, status: response.status, json: async () => body }, operation)
+      return overview?.data ?? body
+    }
+    const sources = normalizeCodevalancheDesktopImportSourcesPayload(await read(sourcesResponse, "ImportSources"))
     if (!sources.ok) return { ...createEmptyCodevalancheOnboardingImportEvidence(), state: "failed", error: describeCodevalancheOnboardingCause(sources.error) }
-    const status = normalizeCodevalancheDesktopImportStatusPayload(await statusResponse.json().catch(() => null))
+    const status = normalizeCodevalancheDesktopImportStatusPayload(await read(statusResponse, "ImportStatus"))
     return {
       state: "read",
       error: null,
@@ -593,7 +607,7 @@ export async function setCodevalancheOnboardingImportAutosync(
       body: JSON.stringify({ enabled }),
       cache: "no-store",
     })
-    const normalized = normalizeCodevalancheDesktopImportAutosyncResponse(await response.json().catch(() => null))
+    const normalized = normalizeCodevalancheDesktopImportAutosyncResponse(await response.json().catch(() => null), enabled)
     return normalized.ok ? DONE : FAILED(studioT("studio.onboarding.import.syncFailed", { reason: describeCodevalancheOnboardingCause(normalized.error) }))
   } catch (error) {
     return FAILED(studioT("studio.onboarding.import.syncFailed", { reason: describeCodevalancheOnboardingCause(error) }))
@@ -612,13 +626,21 @@ export async function setCodevalancheOnboardingImportAutosync(
  * own gate opens, rather than waiting for a second press (R3 F7). The walk
  * only offers the button when a model can run (R3 F4).
  */
-export function seedCodevalancheOnboardingFirstTask(input: {
+export async function seedCodevalancheOnboardingFirstTask(input: {
   readonly subject: StudioComposerDraftStorageSubject
   readonly workspaceId: string
   readonly prompt: string
   readonly modelBinding: CodevalancheStudioFirstRunModelBinding
-}): CodevalancheOnboardingActionResult {
+  readonly isCurrent: () => boolean
+}): Promise<CodevalancheOnboardingActionResult> {
   if (typeof input.modelBinding?.catalogGeneration !== "string" || !input.modelBinding.catalogGeneration) return FAILED(studioT("studio.composer.submit.chooseModelAgain"))
+  // After restart the project's saved New task may not have reached this window yet.
+  // The reader also returns null on failure. Only a confirmed empty slot is free.
+  let confirmed = false
+  const saved = await fetchStudioWorkspaceComposerDraft({
+    workspaceId: input.workspaceId, conversationId: DRAFT_WORKSPACE_CONVERSATION_ID,
+  }, () => { confirmed = true })
+  if (!confirmed || (saved && !isEmptyStudioUiComposerDraft(saved)) || !input.isCurrent()) return FAILED(studioT("studio.onboarding.task.seedFailed"))
   const seeded = seedCodevalancheStudioFirstRunComposerDraft({
     subject: input.subject,
     workspaceId: input.workspaceId,
@@ -647,7 +669,7 @@ function describeError(error: unknown): string {
  * failure's type instead: Codevalanche could not be reached, the answer took
  * too long, or something else went wrong on this computer.
  */
-export function describeCodevalancheOnboardingCause(failure: unknown): string {
+function describeCodevalancheOnboardingCause(failure: unknown): string {
   const name = failure instanceof Error ? failure.name : ""
   if (name === "TypeError") return studioT("studio.onboarding.cause.unreachable")
   if (name === "AbortError" || name === "TimeoutError") return studioT("studio.onboarding.cause.timedOut")

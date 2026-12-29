@@ -8,8 +8,8 @@
 //!
 //! * The shell holds it (FN-7 custody, `fn7_auth::custody`): the cookie gets
 //!   the custody's own verdict, the very function Node asks the shell for,
-//!   with its recheck, strikes and stale-while-revalidate; only where Node
-//!   would wait for a first confirmation does the request relay.
+//!   sharing an expired confirmation's recheck on a blocking worker.
+//!   Passive reads can opt into a stricter, cache-only admission.
 //! * Node holds it: Node publishes its entries to the proxy's live-state
 //!   register (`LiveKey::SupabaseSessions`), fencing every removal of one the
 //!   shell could still admit before applying it. The shell admits such a cookie
@@ -192,37 +192,33 @@ pub fn admit_with(
     live: Option<&LiveStateRegister>,
     custody: Option<&std::sync::Arc<crate::fn7_auth::custody::SupabaseCustody>>,
 ) -> Admission {
-    if !cfg.profile_ok {
-        return Admission::Relay("profile_non_canonical");
-    }
-    let Some(envelope) = verified_envelope(&cfg.secret, cookie) else {
-        return Admission::Relay("session_non_canonical");
+    let session = match checked_cookie(cfg, cookie, now_ms) {
+        Ok(session) => session,
+        Err(reason) => return Admission::Relay(reason),
     };
-    let Some((session, source_version)) = admitted_session(&envelope) else {
-        return Admission::Relay("session_invalid");
-    };
-    if session.expires_at_ms <= now_ms as i64 || !serves_tenant(&session) {
-        return Admission::Relay("session_invalid");
-    }
-    if let Err(reason) = revocation::check(
-        cfg.user_data_dir.as_deref(),
-        &session.user_id,
-        &session.jti,
-        session.issued_at_ms,
-        now_ms,
-    ) {
-        return Admission::Relay(reason);
-    }
+    let source_version = session.source_version.as_deref();
     // After the identity checks, as Node's entitlements step runs after its
     // identity provider: with the shell's custody the check has effects (it may
     // start a recheck), which a cookie Node refuses earlier must never cause.
     if session.source == SessionSource::SupabaseAccount {
         let verdict = match custody {
             // The shell holds the custody: `verifySupabaseDesktopSession` itself.
-            Some(custody) => custody
-                .verify_without_waiting(source_version, session.account_subject())
+            Some(custody) => {
+                if let Some((key, (actual, epoch, false))) = source_version.zip(
+                    crate::fn7_auth::installed_jar().and_then(|jar| jar.native_snapshot(now_ms))
+                ) {
+                    if actual == cookie {
+                        custody.bind_cookie(key, session.account_subject(), epoch.opaque_id());
+                    }
+                }
+                custody.verify(source_version, session.account_subject())
                 .map(|_| ())
-                .map_err(|_| "online_session_unverified"),
+                .map_err(|reason| match reason {
+                    crate::fn7_auth::custody::DEFERRED => "background_deferred",
+                    crate::fn7_auth::custody::codes::STATUS_UNAVAILABLE => "online_session_pending",
+                    _ => "online_session_unverified",
+                })
+            }
             // Node holds it: only what Node published for the cookie.
             None => {
                 let held = live.and_then(|register| register.read(LiveKey::SupabaseSessions, Instant::now()));
@@ -234,6 +230,74 @@ pub fn admit_with(
         }
     }
     Admission::Admit(session)
+}
+
+fn checked_cookie(cfg: &SessionConfig, cookie: &str, now_ms: u64) -> Result<AdmittedSession, &'static str> {
+    if !cfg.profile_ok {
+        return Err("profile_non_canonical");
+    }
+    let Some(envelope) = verified_envelope(&cfg.secret, cookie) else {
+        return Err("session_non_canonical");
+    };
+    let Some((session, _)) = admitted_session(&envelope) else {
+        return Err("session_invalid");
+    };
+    if session.expires_at_ms <= now_ms as i64 || !serves_tenant(&session) {
+        return Err("session_invalid");
+    }
+    if let Err(reason) = revocation::check(
+        cfg.user_data_dir.as_deref(),
+        &session.user_id,
+        &session.jti,
+        session.issued_at_ms,
+        now_ms,
+    ) {
+        return Err(reason);
+    }
+    Ok(session)
+}
+
+/// Only the local sign-out handler may consume this withdrawal target.
+pub(super) fn withdrawal(cfg: &SessionConfig, cookie: &str, now: u64) -> Result<AdmittedSession, &'static str> {
+    checked_cookie(cfg, cookie, now)
+}
+
+/// A local observation cannot be converted into a request principal.
+#[derive(PartialEq, Eq)]
+pub(crate) struct Continuity(AdmittedSession);
+
+impl Continuity {
+    pub(crate) fn owner(&self) -> (String, String) {
+        (self.0.tenant_id.clone(), self.0.user_id.clone())
+    }
+    pub(crate) fn matches(&self, current: &AdmittedSession) -> bool { self.0 == *current }
+
+    pub(crate) fn watch(&self, active: impl FnOnce() -> bool) {
+        if self.0.source != SessionSource::SupabaseAccount { return }
+        if let Some((store, key)) = crate::fn7_auth::installed()
+            .and_then(|authority| authority.custody.clone())
+            .zip(self.0.source_version.as_deref()) {
+            store.watch(key, self.0.account_subject(), active);
+        }
+    }
+}
+
+pub(crate) fn observe(
+    cfg: &SessionConfig, cookie: &str, now: u64, live: Option<&LiveStateRegister>, ready: bool,
+) -> Option<Continuity> {
+    let identity = checked_cookie(cfg, cookie, now).ok()?;
+    if identity.source == SessionSource::SupabaseAccount {
+        let key = identity.source_version.as_deref()?;
+        let subject = identity.account_subject();
+        if let Some(store) = crate::fn7_auth::installed().and_then(|a| a.custody.clone()) {
+            let ok = if ready { store.ready_for_delivery(key, subject) } else { store.present(key, subject) };
+            if !ok { return None }
+        } else {
+            let published = live?.read(LiveKey::SupabaseSessions, Instant::now())?;
+            online_session_confirmed(Some(&published.value), Some(key), subject, now).ok()?;
+        }
+    }
+    Some(Continuity(identity))
 }
 
 /// The canonical `base64url(payload).base64url(hmac)` form, its signature

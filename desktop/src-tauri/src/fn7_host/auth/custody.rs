@@ -12,12 +12,11 @@
 //!   admitted session under a fresh random reference, after the account service
 //!   confirmed it.
 //! * `verify` answers from the last confirmation for 15 s; afterwards it
-//!   rechecks, single-flight. A session that was confirmed keeps answering
-//!   from that confirmation while the recheck runs (stale while revalidate).
+//!   rechecks once per generation and shares the answer with waiting readers.
 //!   An identity answer (`subject_mismatch`, `email_verification_required`)
 //!   ends the session at once; `account_session_revoked` ends it only when two
-//!   consecutive rechecks, a window apart, both say so. A failed recheck backs
-//!   off for one window. The access token's own expiry is the ceiling
+//!   consecutive rechecks, a window apart, both say so. Service outages keep the local session usable
+//!   while the next attempt is deferred. The access token's own expiry is the ceiling
 //!   (`prune`).
 //! * The store holds at most 128 entries when a new credential is parked: the
 //!   oldest gives way.
@@ -344,8 +343,16 @@ pub fn system_clock() -> Clock {
     Arc::new(|| crate::proxy::cookies::now_ms() as f64)
 }
 
+#[path = "custody_schedule.rs"]
+mod schedule;
+pub(crate) use schedule::{with_background, with_reconnect, DEFERRED, IDLE_RECHECK};
+#[cfg(test)]
+pub(crate) use schedule::RENEWAL_LEAD_MS;
+use schedule::Timing;
 #[path = "custody_recheck.rs"]
 mod recheck;
+#[path = "custody_traffic.rs"]
+pub(crate) mod traffic;
 #[cfg(test)]
 pub use recheck::REFUSE_RECHECK_THREAD;
 use recheck::Recheck;
@@ -354,6 +361,7 @@ pub use recheck::thread_spawner;
 /// (`entry.checking ??= …`).
 #[derive(Default)]
 struct Flight {
+    interrupted: std::sync::atomic::AtomicBool,
     outcome: Mutex<Option<Result<Value, &'static str>>>,
     done: Condvar,
 }
@@ -387,6 +395,8 @@ struct Entry {
     last_verified_at: Option<f64>,
     strikes: u32,
     checking: Option<Arc<Flight>>,
+    timing: Timing,
+    cookie: Option<uuid::Uuid>,
 }
 
 impl Entry {
@@ -402,6 +412,8 @@ impl Entry {
             last_verified_at: None,
             strikes: 0,
             checking: None,
+            timing: Timing::default(),
+            cookie: None,
         }
     }
 }
@@ -511,9 +523,11 @@ pub struct EntryView {
 }
 
 pub struct SupabaseCustody {
+    pub(crate) traffic: traffic::Traffic,
     config: ServiceConfig,
     service: Arc<dyn AccountService>,
     clock: Clock,
+    elapsed: Clock,
     spawner: Spawner,
     state: Mutex<State>,
     /// Node's relayed requests being served (`custody_relay::MAX_IN_FLIGHT`).
@@ -522,14 +536,23 @@ pub struct SupabaseCustody {
 
 impl SupabaseCustody {
     pub fn new(config: ServiceConfig, service: Arc<dyn AccountService>, clock: Clock, spawner: Spawner) -> Arc<Self> {
-        Arc::new(Self { config, service, clock, spawner, state: Mutex::new(State::default()), relay_slots: Default::default() })
+        Self::with_clocks(config, service, clock.clone(), clock, spawner)
+    }
+
+    pub(crate) fn realtime(config: ServiceConfig, service: Arc<dyn AccountService>) -> Arc<Self> {
+        let start = std::time::Instant::now();
+        Self::with_clocks(config, service, system_clock(), Arc::new(move || start.elapsed().as_secs_f64() * 1000.), thread_spawner())
+    }
+
+    pub(super) fn with_clocks(config: ServiceConfig, service: Arc<dyn AccountService>, clock: Clock, elapsed: Clock, spawner: Spawner) -> Arc<Self> {
+        Arc::new(Self { config, service, clock, elapsed, spawner, state: Mutex::new(State::default()), relay_slots: Default::default(), traffic: Default::default() })
     }
 
     /// The production custody: the governed door, the system clock and a
     /// background thread per recheck. `None` when no TLS connector can be built.
     pub fn system(values: &HashMap<String, String>) -> Option<Arc<Self>> {
         let door = ServiceDoor::system()?;
-        Some(Self::new(ServiceConfig::from_values(values), Arc::new(door), system_clock(), thread_spawner()))
+        Some(Self::realtime(ServiceConfig::from_values(values), Arc::new(door)))
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -569,10 +592,12 @@ impl SupabaseCustody {
     /// `verifySupabaseDesktopAccess`: the service's user for `token`, or the
     /// code Node throws.
     pub fn verify_access(&self, token: &str, subject: &str) -> Result<Value, &'static str> {
+        self.check_access(token, subject, &mut None)
+    }
+
+    fn check_access(&self, token: &str, subject: &str, retry: &mut Option<u64>) -> Result<Value, &'static str> {
         let target = self.config.access_target()?;
-        let response = self
-            .service
-            .send(&ServiceRequest {
+        let response = self.traffic.send(traffic::current(), self.service.as_ref(), &ServiceRequest {
                 method: "GET",
                 url: target.url.as_str(),
                 bearer: token,
@@ -584,6 +609,9 @@ impl SupabaseCustody {
             })
             .map_err(|_| codes::STATUS_UNAVAILABLE)?;
         if !(200..300).contains(&response.status) {
+            if matches!(response.status, 429 | 500..=599) {
+                *retry = super::accounts::retry_after_ms(response.retry_after.as_deref(), self.now());
+            }
             return Err(if self.session_ended(&response, token, &target) { codes::SESSION_REVOKED } else { codes::STATUS_UNAVAILABLE });
         }
         // `response.json()`: UTF-8 decoded with replacement, a leading BOM dropped.
@@ -602,9 +630,7 @@ impl SupabaseCustody {
             Ok(target) if !access_token.is_empty() => target,
             _ => return Err(codes::SERVICE_UNCONFIGURED),
         };
-        let response = self
-            .service
-            .send(&ServiceRequest {
+        let response = self.traffic.send(traffic::Reason::Logout, self.service.as_ref(), &ServiceRequest {
                 method: "POST",
                 url: target.url.as_str(),
                 bearer: access_token,
@@ -643,6 +669,7 @@ impl SupabaseCustody {
             verified_until: Some(now + RECHECK_WINDOW_MS),
             last_verified_at: Some(now),
             checking: None,
+            timing: Timing::confirmed((self.elapsed)()),
             ..entry
         };
         let mut state = self.lock();
@@ -667,7 +694,7 @@ impl SupabaseCustody {
             state.prune(now);
             state.entries.remove(key)
         };
-        self.admit_entry(entry.ok_or(codes::ACCESS_TOKEN_MISSING)?, subject)
+        traffic::during(traffic::Reason::Admission, || self.admit_entry(entry.ok_or(codes::ACCESS_TOKEN_MISSING)?, subject))
     }
 
     /// `admitSupabaseDesktopRefresh`: the entry parked under a `refresh:`
@@ -679,7 +706,7 @@ impl SupabaseCustody {
             state.prune(now);
             if refresh_reference.starts_with("refresh:") { state.entries.remove(refresh_reference) } else { None }
         };
-        self.admit_entry(entry.ok_or(codes::ACCESS_TOKEN_MISSING)?, subject)
+        traffic::during(traffic::Reason::Refresh, || self.admit_entry(entry.ok_or(codes::ACCESS_TOKEN_MISSING)?, subject))
     }
 
     /// `verifySupabaseDesktopSession` for a cookie's `sourceVersion` and
@@ -688,10 +715,7 @@ impl SupabaseCustody {
         self.verify_with(reference, subject, true)
     }
 
-    /// [`Self::verify`] for a caller that must not block (the ingress): where
-    /// Node would wait for a recheck (an entry with no confirmation), the
-    /// recheck starts in the background and this answers
-    /// [`UNCONFIRMED`], so the caller relays and Node's own wait joins it.
+    /// Start or join the shared check without blocking its caller.
     pub fn verify_without_waiting(self: &Arc<Self>, reference: Option<&str>, subject: &str) -> Result<Value, &'static str> {
         self.verify_with(reference, subject, false)
     }
@@ -706,8 +730,9 @@ impl SupabaseCustody {
             .get_mut(&key)
             .filter(|entry| entry.subject.as_deref() == Some(subject))
             .ok_or(codes::SESSION_EXPIRED)?;
-        if let Some(user) = entry.user.as_ref().filter(|_| entry.verified_until.unwrap_or(0.0) > now) {
-            return Ok(user.clone());
+        if let Some(answer) = entry.cached_answer(now, (self.elapsed)()) {
+            if answer.is_ok() { self.traffic.cached(); }
+            return answer;
         }
         let started = match &entry.checking {
             Some(flight) => (flight.clone(), false),
@@ -718,76 +743,36 @@ impl SupabaseCustody {
             }
         };
         let (flight, owner) = started;
+        if !owner { self.traffic.joined(); }
+        let unreached = entry.unreached_answer(now, (self.elapsed)());
+        let generation = entry.generation;
         let job = owner.then(|| Recheck {
+            reason: traffic::current(),
             custody: self.clone(),
-            key,
+            key: key.clone(),
             subject: subject.to_owned(),
             token: entry.token.clone(),
             generation: entry.generation,
             flight: flight.clone(),
             settled: false,
         });
-        let stale = entry.user.clone().filter(|_| entry.last_verified_at.is_some());
         drop(state);
-        match stale {
-            // Stale while revalidate: answer from the confirmation, recheck behind it.
-            Some(user) => {
-                if let Some(job) = job {
-                    (self.spawner)(Box::new(move || job.run()));
-                }
-                Ok(user)
+        if !wait || unreached.is_some() {
+            if let Some(job) = job {
+                (self.spawner)(Box::new(move || job.run()));
             }
-            None if !wait => {
-                if let Some(job) = job {
-                    (self.spawner)(Box::new(move || job.run()));
-                }
-                Err(UNCONFIRMED)
-            }
-            None => {
-                if let Some(job) = job {
-                    job.run();
-                }
-                flight.wait()
-            }
+            return unreached.ok_or(UNCONFIRMED);
         }
-    }
-
-    /// A recheck's answer, applied to the entry it was started for.
-    fn settle_recheck(&self, key: &str, generation: u64, outcome: Result<Value, &'static str>, flight: &Flight) {
-        let now = self.now();
-        let mut state = self.lock();
-        let mut definitive = false;
-        if let Some(entry) = state.entries.get_mut(key).filter(|entry| entry.generation == generation) {
-            entry.checking = None;
-            match &outcome {
-                Ok(user) => {
-                    entry.user = Some(user.clone());
-                    entry.verified_until = Some(now + RECHECK_WINDOW_MS);
-                    entry.last_verified_at = Some(now);
-                    entry.strikes = 0;
-                }
-                Err(reason) => {
-                    // An answer about the identity ends the session at once; one
-                    // about the token only when a second recheck repeats it, unless
-                    // nothing was ever confirmed under this entry.
-                    definitive = identity_failure(reason)
-                        || (*reason == codes::SESSION_REVOKED
-                            && (entry.user.is_none() || {
-                                entry.strikes += 1;
-                                entry.strikes >= TOKEN_FAILURE_STRIKES
-                            }));
-                    // Otherwise a failed recheck backs off for a window.
-                    if !definitive && entry.user.is_some() {
-                        entry.verified_until = Some(now + RECHECK_WINDOW_MS);
-                    }
-                }
-            }
+        if let Some(job) = job { job.run(); }
+        flight.wait()?;
+        let state = self.lock();
+        let held = state.entries.get(&key)
+            .filter(|entry| entry.generation == generation && entry.expires > self.now())
+            .ok_or(codes::SESSION_EXPIRED)?;
+        if held.strikes != 0 || !held.usable(self.now(), (self.elapsed)()) {
+            return Err(codes::STATUS_UNAVAILABLE);
         }
-        if definitive {
-            state.entries.remove(key);
-        }
-        drop(state);
-        flight.finish(outcome);
+        held.user.clone().ok_or(codes::STATUS_UNAVAILABLE)
     }
 
     /// The token-free view Node reads where it held the entry itself (account
@@ -832,9 +817,7 @@ impl SupabaseCustody {
             }
             state.entries.get(reference).map(|entry| entry.token.clone()).unwrap_or_default()
         };
-        let response = self
-            .service
-            .send(&ServiceRequest {
+        let response = self.traffic.send(traffic::Reason::Account, self.service.as_ref(), &ServiceRequest {
                 method: call.method,
                 url: call.url,
                 bearer: &token,
@@ -924,7 +907,7 @@ impl SupabaseCustody {
                 continue;
             }
             let verified_until = entry.verified_until.unwrap_or(0.0);
-            if verified_until > now && entry.expires > now {
+            if entry.fresh(now, (self.elapsed)()) && entry.expires > now {
                 sessions.insert(reference.clone(), json!({"subject": subject, "verifiedUntil": verified_until, "expires": entry.expires}));
             }
         }

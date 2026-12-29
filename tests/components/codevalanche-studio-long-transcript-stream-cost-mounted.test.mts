@@ -3,9 +3,11 @@ import test from "node:test"
 
 import { chromium, type Page } from "@playwright/test"
 
-import { replayCodevalancheAgentRun, type CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
 import {
+  requestTextsWhenLoaded,
   buildCodevalancheChromiumBundle,
   CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
   CODEVALANCHE_ICON_STUB,
@@ -50,7 +52,7 @@ function runningProjection() {
     }),
     event(3, "tool.started", { toolCallId: "external_live", capabilityId: "external_agent.run", providerId: "external-agent" }),
   ]
-  const state = replayCodevalancheAgentRun(events)
+  const state = recordedRunState(events)
   return JSON.parse(JSON.stringify(buildCodevalancheAgentStudioProjection({ state, events })))
 }
 
@@ -332,7 +334,7 @@ async function mount(page: Page, bundle: string, config: Record<string, unknown>
   page.on("pageerror", (error) => errors.push(error.message))
   await page.setContent("<!doctype html><html><body style=\"margin:0;height:100vh\"><div id=\"root\" style=\"height:100vh\"></div></body></html>")
   await page.evaluate((value) => { (globalThis as Record<string, unknown>).__longTranscriptConfig = value }, config)
-  await page.addScriptTag({ content: bundle })
+  await page.addScriptTag({ content: requestTextsWhenLoaded(bundle) })
   page.on("console", (message) => { if (message.type() === "error") errors.push(`console: ${message.text().slice(0, 600)}`) })
   await page.waitForFunction(() => (globalThis as { __ready?: boolean }).__ready === true)
   try {

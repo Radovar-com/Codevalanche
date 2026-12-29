@@ -104,7 +104,7 @@ test("dropped large text goes through the paste model, not around it", () => {
   // A drop only fires on the container when the dragover allowed it.
   assert.match(panel, /Array\.from\(event\.dataTransfer\.types\)\.includes\("text\/plain"\)/)
   // Small text dropped off the textarea must not be swallowed.
-  assert.match(panel, /buildStudioLargePasteRecoveryPrompt\(currentPrompt, droppedText\)/)
+  assert.match(read("useComposerTextInsertion.ts"), /buildStudioLargePasteRecoveryPrompt\(currentPrompt, droppedText\)/)
   // The drop path must not re-derive the threshold.
   assert.doesNotMatch(panel, /droppedText\.length\s*[<>]/)
 })
@@ -116,7 +116,8 @@ test("reference chips are labelled by the reference model", () => {
   assert.match(attachments, /formatStudioComposerReferenceChipLabel\(chip\.reference\)/)
   assert.match(attachments, /data-reference-stale=/)
   assert.match(panel, /<CodevalancheStudioComposerReferenceChips/)
-  assert.match(panel, /revalidateStudioComposerQuoteReferences\(\[parsed\.reference\], composerQuoteSources\)/)
+  assert.match(panel, /readStudioComposerReferences\(composerReferences, composerQuoteSources\)/)
+  assert.match(read("codevalancheStudioComposerReferences.ts"), /revalidateStudioComposerQuoteReferences\(\[answer\.reference\], sources\)/)
   assert.match(panel, /formatStudioComposerReferenceRefusalNotice\(composerReferenceRefusals\)/)
 })
 

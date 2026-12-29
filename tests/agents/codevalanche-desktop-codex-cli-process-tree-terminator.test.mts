@@ -4,8 +4,7 @@ import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import test from "node:test"
 
-import { terminateCodevalancheDesktopCodexCliAppServerTree } from "../../lib/desktop/codevalancheDesktopCodexCliProcessTree.ts"
-import { createDefaultClaudeCliSpawn, terminateClaudeCliChildProcessTree } from "../../compat/motor-node/retained-claude/lib/desktop/claudeCliRunHelpers.ts"
+import { terminateCodevalancheDesktopCodexCliAppServerTree } from "../../tools/codex-pack/codevalancheDesktopCodexCliProcessTree.ts"
 
 const isWindows = process.platform === "win32"
 
@@ -60,42 +59,21 @@ test("Unix Stop deadline remains bounded when the wall clock stops", async (t) =
     "an exit after the monotonic deadline must not count as timely confirmed Stop")
 })
 
-test("Claude Unix cancellation uses the default group terminator before direct fallback", async (t) => {
-  const signals: Array<NodeJS.Signals | number | undefined> = []
-  t.mock.method(process, "kill", (pid: number, signal?: NodeJS.Signals | number) => {
-    assert.equal(pid, -43214)
-    signals.push(signal)
-    if (signal === 0) throw Object.assign(new Error("gone"), { code: "ESRCH" })
-    return true
+test("Codex real Unix Stop removes a live root and its descendant", { skip: isWindows }, async () => {
+  const script = "const c=require('node:child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});process.stdout.write(c.pid+'\\n');setInterval(()=>{},1000)"
+  const child = spawn(process.execPath, ["-e", script], { detached: true, stdio: ["pipe", "pipe", "pipe"] })
+  const pid = child.pid!
+  const descendant = await new Promise<number>((resolve, reject) => {
+    let output = ""
+    child.stdout.on("data", (chunk: Buffer) => { output += chunk.toString(); if (output.includes("\n")) resolve(Number(output.split("\n")[0])) })
+    child.once("exit", () => reject(new Error("root exited before reporting descendant")))
   })
-  let directKills = 0
-  assert.equal(await terminateClaudeCliChildProcessTree({ pid: 43214, kill: () => { directKills++; return true } }, { platform: "linux" }), true)
-  assert.deepEqual(signals, ["SIGKILL", 0])
-  assert.equal(directKills, 0)
+  try {
+    assert.ok(processExists(pid) && processExists(descendant))
+    assert.equal(await terminateCodevalancheDesktopCodexCliAppServerTree({ env: {}, pid, platform: process.platform }), true)
+    await waitUntil(() => !processExists(pid) && !processExists(descendant), "Unix root and descendant exit")
+  } finally { for (const target of [descendant, pid]) try { process.kill(target, "SIGKILL") } catch {} }
 })
-
-for (const provider of ["Codex", "Claude"] as const) {
-  test(`${provider} real Unix Stop removes a live root and its descendant`, { skip: isWindows }, async () => {
-    const script = "const c=require('node:child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});process.stdout.write(c.pid+'\\n');setInterval(()=>{},1000)"
-    const child = provider === "Claude"
-      ? createDefaultClaudeCliSpawn()(process.execPath, ["-e", script], { cwd: process.cwd(), env: {}, stdin: "", keepStdinOpen: true })
-      : spawn(process.execPath, ["-e", script], { detached: true, stdio: ["pipe", "pipe", "pipe"] })
-    const pid = child.pid!
-    const descendant = await new Promise<number>((resolve, reject) => {
-      let output = ""
-      child.stdout!.on("data", (chunk: Buffer) => { output += chunk.toString(); if (output.includes("\n")) resolve(Number(output.split("\n")[0])) })
-      child.once!("exit", () => reject(new Error("root exited before reporting descendant")))
-    })
-    try {
-      assert.ok(processExists(pid) && processExists(descendant))
-      const closed = provider === "Claude"
-        ? await terminateClaudeCliChildProcessTree(child)
-        : await terminateCodevalancheDesktopCodexCliAppServerTree({ env: {}, pid, platform: process.platform })
-      assert.equal(closed, true)
-      await waitUntil(() => !processExists(pid) && !processExists(descendant), "Unix root and descendant exit")
-    } finally { for (const target of [descendant, pid]) try { process.kill(target, "SIGKILL") } catch {} }
-  })
-}
 
 function processExists(pid: number): boolean {
   try {

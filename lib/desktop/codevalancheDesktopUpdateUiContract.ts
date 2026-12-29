@@ -1,3 +1,5 @@
+import { isRecord } from "../isRecord.ts"
+import type { ActionResult as ProgressAction, ProgressReply } from "../generated/contracts/update-progress.ts"
 import { formatCodevalancheBytes as formatSharedBytes } from "../localization/codevalancheDisplayFormat.ts"
 import { translateCodevalancheStudio as studioT } from "../localization/codevalancheStudioLocalization.ts"
 import type { CodevalancheStudioLocaleKey } from "../localization/codevalancheStudioLocaleKeys.ts"
@@ -87,9 +89,7 @@ export function isCodevalancheDesktopUpdateInstalledOnClose(state: Pick<Codevala
 export type CodevalancheDesktopUpdateCommand =
   | "check" | "download" | "pause" | "resume" | "cancel" | "recover" | "clear"
 
-export type CodevalancheDesktopUpdateCommandResult = {
-  readonly ok: boolean
-  readonly error?: string
+export type CodevalancheDesktopUpdateCommandResult = ProgressAction & {
   readonly errorInfo?: ApplicationErrorInfo
   readonly state: CodevalancheDesktopUpdateState
 }
@@ -142,12 +142,19 @@ export function isCodevalancheDesktopUpdateStateActive(state: CodevalancheDeskto
   return ["checking", "downloading", "verifying"].includes(state.status)
 }
 
+type UnreadProgress<T> = { readonly [Key in keyof T]?: unknown }
+
+// The members stay unknown for the normalizer. A body that is not an object is a failed reply.
+function progressRecord(body: unknown): Record<string, unknown> {
+  return isRecord(body) ? body : { error: "update_bridge_failed" }
+}
+
 export async function readCodevalancheDesktopUpdateState(
   fetchImpl: typeof fetch = fetch,
 ): Promise<CodevalancheDesktopUpdateState> {
   try {
     const response = await fetchImpl(CODEVALANCHE_DESKTOP_UPDATE_ENDPOINT, { cache: "no-store" })
-    const body = await response.json() as { ok?: unknown; state?: unknown }
+    const body: UnreadProgress<ProgressReply> = progressRecord(await response.json())
     const state = normalizeCodevalancheDesktopUpdateState(body.state)
     const raw = body.state as { status?: unknown; currentVersion?: unknown } | null
     return markUpdateObservation(state, response.ok && body.ok === true && raw !== null
@@ -169,7 +176,7 @@ export async function sendCodevalancheDesktopUpdateCommand(
       headers: { "content-type": "application/json" },
       body: JSON.stringify(automatic ? { action, automatic } : { action }),
     })
-    const body = await response.json() as { ok?: unknown; error?: unknown; state?: unknown }
+    const body: UnreadProgress<ProgressAction & Pick<ProgressReply, "state">> = progressRecord(await response.json())
     const result = body.ok === true
       ? { ok: true, ...(typeof body.error === "string" ? { error: body.error } : {}) }
       : applicationErrorResponse(toCodevalancheDesktopUpdateError(body.error))

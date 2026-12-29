@@ -85,11 +85,8 @@ const VERTICALS = [
     id: "durable-state",
     crate: "codevalanche-durable-core",
     state: STATE.CUT,
-    note: "CUT: the unkeyed Rust chain was deleted; the HMAC-keyed TypeScript durable state remains the approved authority.",
-    incumbent: [
-      "lib/agent/codevalancheAgentDurableEventLogCache.ts",
-      "lib/codevalanche/workspace/codevalancheThreadRetention.ts",
-    ],
+    note: "CUT: the unkeyed Rust chain was deleted; the keyed journal is owned by codevalanche-agent-durable-writer.",
+    incumbent: ["lib/codevalanche/workspace/codevalancheThreadRetention.ts"],
   },
   {
     id: "account-credentials",
@@ -216,14 +213,14 @@ const VERTICALS = [
     crate: "codevalanche-net-core",
     state: STATE.CUT,
     note: "CUT 2026-08-15. codevalancheOutboundHttpClient is stronger on address policy, redirects, budgets, streaming and encoding.",
-    incumbent: ["lib/desktop/local-models/codevalancheDesktopManagedLocalEngineHttp.ts"],
+    incumbent: ["tools/runtime-packs/codevalancheDesktopManagedLocalEngineHttp.ts"],
   },
   {
     id: "config",
     crate: "codevalanche-config-core",
     state: STATE.CUT,
     note: "CUT 2026-08-15. A Rust hop reads a few KB and hands it back for TypeScript to re-validate: measured loss (1.34ms vs 0.62ms), and the crate schema cannot describe the document. Torn-write defect harvested instead.",
-    incumbent: ["lib/desktop/codevalancheDesktopSettings.ts", "lib/desktop/codevalancheDesktopAutomationStore.ts"],
+    incumbent: ["lib/desktop/codevalancheDesktopSettings.ts"],
   },
 ];
 

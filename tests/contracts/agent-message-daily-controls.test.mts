@@ -58,8 +58,6 @@ const HAND_WRITTEN = [
   "/api/codevalanche/workspaces/[workspaceId]/activity/computer-use",
   "/api/codevalanche/workspaces/[workspaceId]/agent-coordination",
   "/api/codevalanche/workspaces/[workspaceId]/agent-tools",
-  "/api/codevalanche/workspaces/[workspaceId]/agent-tools/history",
-  "/api/codevalanche/workspaces/[workspaceId]/agent-tools/manifest",
   "/api/codevalanche/workspaces/[workspaceId]/agent-turns",
   "/api/codevalanche/workspaces/[workspaceId]/agent-undo",
   "/api/codevalanche/workspaces/[workspaceId]/ai-review-decisions",
@@ -72,7 +70,7 @@ function recorder() {
   const calls: Call[] = []
   const fetchImpl = (async (target: string, init?: { method?: string; body?: string }) => {
     calls.push({ path: String(target), method: init?.method ?? "GET", body: JSON.parse(init?.body ?? "{}") })
-    return { ok: true, status: 200, json: async () => ({ ok: true, runId: RUN, requestId: "fixture", runs: [] }) }
+    return Response.json({ ok: true, runId: RUN, requestId: "fixture", runs: [] })
   }) as never
   return { calls, fetchImpl }
 }
@@ -129,7 +127,7 @@ test("the Studio's daily calls send what the contract describes", async () => {
   await fetchQueueSnapshot({ workspaceId: WORKSPACE, conversationId: "conv", observedGeneration: "pqg_1", fetchImpl })
   await submitQueueIntent({ workspaceId: WORKSPACE, conversationId: "conv", expected: { queueGeneration: "pqg_1", sequence: 2 },
     intent: { kind: "move", rowId: "pqr_1", targetIndex: 0 } as never, idempotencyKey: "key_1", fetchImpl })
-  await submitQueuedSteerIntent({ workspaceId: WORKSPACE, conversationId: "conv", rowId: "pqr_1", runId: RUN, promptId: "p", deliveryId: "d", fetchImpl })
+  await submitQueuedSteerIntent({ workspaceId: WORKSPACE, conversationId: "conv", rowId: "pqr_1", runId: "run_fixture", promptId: "p", deliveryId: "d", fetchImpl })
 
   const order = [
     "runs.approve", "runs.approve", "runs.question", "runs.question", "runs.effort", "runs.permissionMode", "runs.steer",

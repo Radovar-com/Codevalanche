@@ -122,6 +122,29 @@ fn map_io(e: std::io::Error) -> ProjectsError {
         ),
     }
 }
+/// The record says the project is the app's own, but the folder it names is not
+/// one the app makes: those always end in the project's id, also after the
+/// storage moved. The project is the person's and its link is missing. Words
+/// that are no full path, of this system or another, name no folder at all.
+/// Files beside the records mean the project does live here, whatever its record says.
+pub fn names_another_folder(record: &Value, id: &str, registry: &Path) -> bool {
+    let folder = text(record, "rootDir").trim_end_matches(['/', '\\']);
+    let full = folder.starts_with(['/', '\\']) || folder.as_bytes().get(1) == Some(&b':');
+    full && folder.rsplit(['/', '\\']).next() != Some(id) && holds_only_records(registry)
+}
+/// The app keeps nothing else in the folder of a project that lives elsewhere.
+fn holds_only_records(registry: &Path) -> bool {
+    fs::read_dir(registry).is_ok_and(|entries| {
+        entries.into_iter().all(|entry| entry.is_ok_and(|entry| {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            entry.file_type().is_ok_and(|kind| {
+                (name == ".creator" && kind.is_dir())
+                    || (name.starts_with("registry-") && name.ends_with(".json") && kind.is_file())
+            })
+        }))
+    })
+}
 #[cfg(windows)]
 fn file_identity(root: &Path, _: &fs::Metadata) -> ProjectsResult<(String, String, String)> {
     use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
@@ -157,4 +180,18 @@ fn file_identity(_: &Path, m: &fs::Metadata) -> ProjectsResult<(String, String, 
         .unwrap_or_default()
         .as_millis();
     Ok((m.dev().to_string(), m.ino().to_string(), birth.to_string()))
+}
+#[cfg(test)]
+#[test]
+fn a_folder_the_system_refuses_is_told_in_plain_words_without_its_path() {
+    use std::io::{Error, ErrorKind};
+    for (kind, status, code) in [
+        (ErrorKind::PermissionDenied, 423, "folder_access_denied"),
+        (ErrorKind::NotFound, 409, "folder_unavailable"),
+        (ErrorKind::Other, 500, "folder_open_failed"),
+    ] {
+        let told = map_io(Error::new(kind, "EACCES: lstat '/home/person/private'"));
+        assert_eq!((told.status, told.code.as_str()), (status, code));
+        assert!(!told.message.contains("EACCES") && !told.message.contains("private"), "{}", told.message);
+    }
 }

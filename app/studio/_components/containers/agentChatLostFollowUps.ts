@@ -23,6 +23,8 @@ import { captureAgentChatAttachmentSnapshot } from "./agentChatAttachmentSnapsho
 export type AgentChatLostFollowUpSend = Readonly<{
   /** Exactly what was handed to the queue (may carry the Figma block after the words). */
   sentMessage: string
+  /** Words captured before the open page was attached to the outgoing message. */
+  composerBody?: string
   reason: string
   retryOf: string | null
   fastModeSubmission: unknown

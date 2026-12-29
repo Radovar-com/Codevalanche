@@ -16,14 +16,5 @@
 /** Codevalanche's qualified selection id. */
 export const MOONSHOT_KIMI_K3_MODEL_ID = "moonshot:kimi-k3"
 
-/** The id sent as `model` on the wire. */
-export const MOONSHOT_KIMI_K3_API_MODEL_ID = "kimi-k3"
-
-/** Vendor-documented 1M context window. */
-export const MOONSHOT_KIMI_K3_CONTEXT_WINDOW_TOKENS = 1_048_576
-
-/** Vendor-documented `max_completion_tokens` ceiling (server default 131072). */
-export const MOONSHOT_KIMI_K3_MAX_COMPLETION_TOKENS_CEILING = 1_048_576
-
 /** Picker label for the single attested Moonshot route. */
 export const MOONSHOT_KIMI_K3_DISPLAY_NAME = "Kimi K3"

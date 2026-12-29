@@ -252,24 +252,13 @@ fn first_choice(payload: &Value) -> Option<&Value> {
     }
 }
 
-/// `extract<Provider>VisibleText`: a string, or the text of every part; a null part is a TypeError.
-fn visible_text(payload: &Value) -> Result<String, Failure> {
+/// `extract<Provider>VisibleText`: a string, or the text of every part that has one.
+fn visible_text(payload: &Value) -> String {
     let content = first_choice(payload).and_then(|choice| object(choice.get("message")).get("content"));
     match content {
-        Some(Value::String(text)) => Ok(text.clone()),
-        Some(Value::Array(parts)) => {
-            let mut text = String::new();
-            for part in parts {
-                if part.is_null() {
-                    return Err(Failure::Other);
-                }
-                if let Some(Value::String(piece)) = object(Some(part)).get("text") {
-                    text.push_str(piece);
-                }
-            }
-            Ok(text)
-        }
-        _ => Ok(String::new()),
+        Some(Value::String(text)) => text.clone(),
+        Some(Value::Array(parts)) => parts.iter().filter_map(|part| part.get("text").and_then(Value::as_str)).collect(),
+        _ => String::new(),
     }
 }
 
@@ -290,7 +279,7 @@ fn buffered(family: &Family, model: &Model, model_id: &str, raw: &[u8]) -> Resul
         Some(Value::String(wire)) => identity.check(Some(wire))?,
         Some(other) => return Err(Failure::Code(family.message("terminal_model_mismatch", &family.terminal_mismatch(&template(other), model)))),
     }
-    let text = visible_text(&payload)?;
+    let text = visible_text(&payload);
     if trim_ecma(&text).is_empty() {
         let reasoning = match first_choice(&payload).and_then(|choice| object(choice.get("message")).get("reasoning_content")) {
             Some(Value::String(text)) => text.as_str(),

@@ -6,7 +6,7 @@
 //! the target workspace is re-authorized, image input is checked for the
 //! target model and the accepted bytes are materialized for the target run.
 //! Anything else is refused per material with its reason. Replayed against
-//! scripts/fn3/handoff-materials-oracle.mts.
+//! the retired handoff-materials oracle.
 use super::handoff_materials::{capture_scope, matches_receipt, MaterialIdentity};
 use crate::runtime::native_plans::{HistoricalMaterials, HistoricalRefusal, NativeAttachment};
 use crate::AgentResult;

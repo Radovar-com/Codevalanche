@@ -359,6 +359,13 @@ fn publish_inner(
 mod person;
 pub use person::{edit_version, keep_file_as_page, keep_file_as_page_from, read_draft, restore_version, restore_version_at, write_draft};
 
+#[path = "pages_replies.rs"]
+mod replies;
+
+#[path = "pages_board_read.rs"]
+mod board_read;
+pub use board_read::{BoardFiles, BoardRead};
+
 #[path = "pages_catalog.rs"]
 mod catalog;
 pub use catalog::{
@@ -375,7 +382,7 @@ mod threads;
 pub use threads::{agent_reply as page_agent_reply, person_action as page_thread_action, threads as page_threads};
 #[path = "pages_file_scopes.rs"]
 mod file_scopes;
-pub use file_scopes::{file_scopes, files_left, is_result_file, record_file_scopes, ConversationFiles, FilePlace};
+pub use file_scopes::{file_scope_revisions, file_scopes, files_left, is_result_file, record_file_scopes, ConversationFiles, FilePlace};
 
 #[path = "pages_boards.rs"]
 mod boards;

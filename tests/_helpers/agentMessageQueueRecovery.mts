@@ -128,7 +128,7 @@ export async function exerciseQueueRecovery(t: TestContext, browser: Browser, bu
     assert.deepEqual(result.rows, [["after-outage", "queued"]])
     assert.ok(await signal.isVisible(), "without a pause the warning must remain visible")
   } else {
-    assert.deepEqual(result.writes, [["pause", "coordinator", "pqg_fixture", 1]])
+    assert.deepEqual(result.writes, [["pause", "coordinator", "pqg_f1", 1]])
     assert.deepEqual(result.rows, [["after-outage", "paused"]])
   }
   await checkDraft()

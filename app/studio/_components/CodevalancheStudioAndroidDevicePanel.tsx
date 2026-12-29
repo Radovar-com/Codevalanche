@@ -28,7 +28,8 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
     [imageId, setImageId] = useState(""),
     [apk, setApk] = useState(""),
     [url, setUrl] = useState(""),
-    [text, setText] = useState("")
+    [draft, setDraft] = useState({ text: "" })
+  const { text } = draft
   const pointer = useRef<{ x: number; y: number } | null>(null)
   const running = model.status.phase === "running",
     preparing = model.status.phase === "installing" || model.status.phase === "starting"
@@ -81,6 +82,7 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
         className={[
           "flex min-h-0 flex-1 flex-col overflow-y-auto bg-[var(--cv-surface)]",
           "p-6 text-platform-label text-[var(--cv-fg)]",
+          running ? "[container-type:size]" : "",
         ].join(" ")}
         data-testid="android-device-pane"
       >
@@ -108,7 +110,8 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
                 className="mt-3"
                 variant="secondary"
                 onClick={() => {
-                  if (["catalogue", "download", "checksum", "archive", "licence"].includes(model.error!)) {
+                  if (model.readError) void model.request()
+                  else if (["catalogue", "download", "checksum", "archive", "licence"].includes(model.error!)) {
                     setAccepted([])
                     void model.request({ action: "plan" })
                   } else if (model.status.phase === "error" && (model.status.images?.length ?? 0) > 0)
@@ -124,7 +127,9 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
             )}
           </Banner>
         )}
-        {preparing ? (
+        {model.readError && !preparing && !running && !model.plan ? (
+          <ul>{model.knownImages.map(image => <li key={image.id}>{image.id}</li>)}</ul>
+        ) : preparing ? (
           <div role="status">
             <div className="mb-6 flex items-center gap-3">
               <Spinner className="motion-reduce:animate-none" />
@@ -152,7 +157,7 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
           </div>
         ) : running ? (
           <>
-            <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">
+            <div className="mb-4 flex min-h-[var(--cv-control-md)] min-w-0 flex-wrap items-center gap-2">
               {(model.status.images?.length ?? 0) > 1 ? (
                 <Select
                   value={model.status.imageId ?? model.status.images?.[0]?.id}
@@ -165,7 +170,7 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
                   </SelectTrigger>
                   <SelectContent>
                     {model.status.images!.map((image) => (
-                      <SelectItem key={image.id} value={image.id}>{`Pixel 8 · Android ${image.api - 20}`}</SelectItem>
+                      <SelectItem key={image.id} value={image.id}>{`Android API ${image.api}`}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -178,7 +183,7 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
                 </Button>
               )}
             </div>
-            <div className="mb-4 flex flex-wrap justify-center gap-1">
+            <div className="mb-4 flex min-h-[var(--cv-control-md)] flex-wrap justify-center gap-1">
               {!model.pending &&
                 [
                   ["rotate", RotateCw],
@@ -236,7 +241,7 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
                     draggable={false}
                     tabIndex={0}
                     className={[
-                      "max-h-[60vh] max-w-full touch-none rounded-[var(--ui-radius-lg)]",
+                      "max-h-[var(--cv-size-android-screen-max-h)] max-w-full touch-none rounded-[var(--ui-radius-lg)]",
                       "object-contain outline-offset-4",
                     ].join(" ")}
                     style={{ aspectRatio: `${model.frame.width}/${model.frame.height}`, width: "auto", height: "auto" }}
@@ -294,17 +299,18 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
               className="mt-4 flex gap-2"
               onSubmit={(event) => {
                 event.preventDefault()
-                if (text)
-                  void model.input({ action: "type", text }).then((answer) => {
-                    if (answer) setText("")
-                  })
+                if (!text || model.pending) return
+                void model.input({ action: "type", text }).then((answer) => {
+                  // A fresh edit can have the same words as the text just sent.
+                  if (answer) setDraft(current => current === draft ? { text: "" } : current)
+                })
               }}
             >
               <Input
                 aria-label={t("studio.android.typeText")}
                 placeholder={t("studio.android.typeText")}
                 value={text}
-                onChange={(event) => setText(event.target.value)}
+                onChange={(event) => setDraft({ text: event.target.value })}
                 maxLength={4096}
               />
               {text && !model.pending && (
@@ -373,7 +379,7 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
                     </SelectTrigger>
                     <SelectContent>
                       {model.status.images!.map((image) => (
-                        <SelectItem key={image.id} value={image.id}>{`Pixel 8 · Android ${image.api - 20}`}</SelectItem>
+                        <SelectItem key={image.id} value={image.id}>{`Android API ${image.api}`}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>

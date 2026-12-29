@@ -295,3 +295,6 @@ fn the_summary_row_reads_the_store_shape() {
     assert_eq!(read_timestamp("2026-10-29T10:00:00.123Z"), Some(1_793_268_000_123));
     assert_eq!(read_timestamp("not a date"), None);
 }
+
+#[path = "frozen_mutation_audit_tests.rs"]
+mod frozen_answers;

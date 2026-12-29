@@ -26,10 +26,7 @@ import "./_helpers/codevalancheTestSandboxIsolate.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import {
-  createEmptyCodevalancheAgentRunState,
-  reduceCodevalancheAgentRunState,
-} from "../lib/agent/codevalancheAgentRunStateReducer.ts"
+import { recordedRunState } from "./_helpers/recordedRunStates.mts"
 import { buildCodevalancheAgentStudioProjection } from "../lib/agent/codevalancheAgentStudioProjection.ts"
 import { buildCodevalancheResponseTimelineParts } from "../app/studio/_components/codevalancheResponseTimelineModel.ts"
 import {
@@ -86,8 +83,7 @@ function observedJournal(): CodevalancheAgentEvent[] {
 }
 
 function project(events: readonly CodevalancheAgentEvent[]) {
-  let state = createEmptyCodevalancheAgentRunState()
-  for (const event of events) state = reduceCodevalancheAgentRunState(state, event)
+  const state = recordedRunState(events)
   return { state, projection: buildCodevalancheAgentStudioProjection({ state, events: [...events] }) }
 }
 

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict"
-import path from "node:path"
 import test from "node:test"
 import { ClaudeCliModelIdValidationError } from "../lib/desktop/claudeCliInvocationIdentity.ts"
 
@@ -20,7 +19,6 @@ import {
   createDefaultCodevalancheDesktopProfileSettings,
   normalizeCodevalancheDesktopProfileSettings,
 } from "../lib/desktop/codevalancheDesktopSettings.ts"
-import { executeCodevalancheDesktopSettingsPut } from "../compat/motor-node/workspace-activity-git/codevalancheDesktopSettingsApiContract.mts"
 import { listPublishedCodevalancheDesktopProviderRemovals } from "../lib/desktop/settings/codevalancheDesktopSettingsChanges.ts"
 
 import type { CodevalancheDesktopSettings } from "../lib/desktop/codevalancheDesktopSettings.ts"
@@ -732,29 +730,17 @@ test("mergeCodevalancheDesktopSettingsBackup does not duplicate providers", () =
 // Audit
 // ---------------------------------------------------------------------------
 
-test("P4906 SC-006: Settings change-kind publication omits provider_removed", async () => {
+test("P4906 SC-006: Settings change-kind publication omits provider_removed", () => {
   const before = createDefaultCodevalancheDesktopSettings()
   const submitted: CodevalancheDesktopSettings = {
     ...before,
     providers: before.providers.filter((provider) => provider.providerId !== "openai"),
   }
-  let persistedText = `${exportCodevalancheDesktopSettingsForBackup(before)}\n`
+  const settings = mergeCodevalancheDesktopSettingsBackup(before, submitted)
 
-  const result = await executeCodevalancheDesktopSettingsPut({
-    env: {
-      CODEVALANCHE_DESKTOP_SETTINGS_PATH: path.join(process.cwd(), "settings.json"),
-    },
-    readText: async () => persistedText,
-    writeText: async (_filePath, text) => {
-      persistedText = text
-    },
-    body: submitted,
-  })
-
-  assert.equal(result.ok, true)
   assert.ok(
-    !result.settings.providers.some((provider) => provider.providerId === "openai")
-      || listPublishedCodevalancheDesktopProviderRemovals(result.settings).includes("openai"),
+    !settings.providers.some((provider) => provider.providerId === "openai")
+      || listPublishedCodevalancheDesktopProviderRemovals(settings).includes("openai"),
   )
 })
 

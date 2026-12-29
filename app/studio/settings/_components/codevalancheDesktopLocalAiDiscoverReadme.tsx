@@ -1,14 +1,18 @@
-import { parseCodevalancheDiscoverReadmeTable } from "./codevalancheDesktopLocalAiSectionHelpers"
+import { parseCodevalancheDiscoverReadmeTable, removeCodevalancheReadmeComments } from "./codevalancheDesktopLocalAiSectionHelpers"
 
 /**
  * Minimal, dependency-free README rendering: headings, emphasis, inline code,
  * fenced code, lists and paragraphs. Deliberately NO images and NO raw HTML —
  * a model card must not make this settings pane load third-party content, so
  * anything beyond text formatting degrades to plain text.
+ *
+ * Every expression here takes time in proportion to the text, whatever the card holds: a mark that never closes
+ * takes the rest in one match ("|$") and stays as written, instead of being looked for again from each mark.
  */
 export function renderCodevalancheDiscoverReadme(markdown: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = []
-  const normalizedMarkdown = markdown.replace(/<!--[\s\S]*?-->/g, "").replace(/<table\b[\s\S]*?<\/table>/gi, (tableMarkup) => {
+  const normalizedMarkdown = removeCodevalancheReadmeComments(markdown).replace(/<table\b[\s\S]*?(<\/table>|$)/gi, (tableMarkup, end: string) => {
+    if (!end) return tableMarkup
     const table = parseCodevalancheDiscoverReadmeTable(tableMarkup)
     if (!table) return tableMarkup.replace(/<[^>]+>/g, "")
     const rows = [table.header, ...table.rows]
@@ -105,7 +109,7 @@ export function renderCodevalancheDiscoverReadme(markdown: string): React.ReactN
     }
     if (/^```/.test(trimmed)) { flushParagraph(); flushList(); codeBlock = []; continue }
     if (trimmed === "") { flushParagraph(); flushList(); continue }
-    const heading = trimmed.match(/^(#{1,6})\s+(.*)$/)
+    const heading = trimmed.match(/^(#{1,6})\s+(\S.*)$/)
     if (heading) {
       flushParagraph(); flushList()
       const level = heading[1].length
@@ -123,7 +127,7 @@ export function renderCodevalancheDiscoverReadme(markdown: string): React.ReactN
       )
       continue
     }
-    const listItem = trimmed.match(/^[-*+]\s+(.*)$/) ?? trimmed.match(/^\d+\.\s+(.*)$/)
+    const listItem = trimmed.match(/^[-*+]\s+(\S.*)$/) ?? trimmed.match(/^\d+\.\s+(\S.*)$/)
     if (listItem) { flushParagraph(); list = list ?? []; list.push(listItem[1]); continue }
     if (/^\|/.test(trimmed) || /^>/.test(trimmed)) {
       // Tables and quotes degrade to monospace lines — readable, never broken.
@@ -167,7 +171,7 @@ const README_HTML_ENTITIES: Readonly<Record<string, string>> = {
 export function stripCodevalancheDiscoverReadmeHtml(line: string): string {
   if (!line.includes("<") && !line.includes("&")) return line
   return line
-    .replace(/<(img|picture|source|video|audio|iframe|svg)\b[^>]*\/?>/gi, "")
+    .replace(/<(?:img|picture|source|video|audio|iframe|svg)\b[^>]*(>|$)/gi, (tag, end: string) => end ? "" : tag)
     .replace(/<\/(picture|video|audio|iframe|svg)>/gi, "")
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>/g, "")
@@ -176,8 +180,8 @@ export function stripCodevalancheDiscoverReadmeHtml(line: string): string {
 
 function renderInline(text: string): React.ReactNode[] {
   // Strip link/image syntax down to its text; render code/bold/italic spans.
-  const withoutImages = text.replace(/!\[([^\]]*)\]\(([^)]*)\)/g, "$1")
-  const withPlainLinks = withoutImages.replace(/\[([^\]]+)\]\(([^)]*)\)/g, "$1")
+  const withoutImages = text.replace(/!\[([^\]]*)(?:\]\([^)]*(\)|$)|\]|$)/g, (all, label: string, end?: string) => end ? label : all)
+  const withPlainLinks = withoutImages.replace(/\[([^\]]+)(?:\]\([^)]*(\)|$)|\]|$)/g, (all, label: string, end?: string) => end ? label : all)
   const parts = withPlainLinks.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g)
   return parts.map((part, index) => {
     if (/^`[^`]+`$/.test(part)) {

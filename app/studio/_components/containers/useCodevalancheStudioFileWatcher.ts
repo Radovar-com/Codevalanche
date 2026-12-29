@@ -1,5 +1,6 @@
 "use client"
 
+import { readResponseBody } from "../../../../lib/client-runtime/codevalancheResponseBody.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
@@ -16,6 +17,7 @@ const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL
 
 import { useEffect, useRef } from "react"
 
+import { readWorkspaceFileProbe } from "../codevalancheStudioWorkspaceRequest.ts"
 import { scopeCodevalancheAgentCopyUrl } from "../codevalancheStudioAgentCopyScope.ts"
 import { digestCodevalancheStudioFileContentSha256 } from "../CodevalancheStudioCodeWorkspace.helpers.ts"
 import { observeStateWithQuietFallback } from "../../../../lib/desktop/notifications/observeStateWithQuietFallback.ts"
@@ -125,10 +127,11 @@ export function useCodevalancheStudioFileWatcher(input: {
         { method, cache: "no-store", signal },
       )
       if (!response.ok || signal.aborted) return
-      const payload = await response.json().catch(() => null)
-      const status = parseCodevalancheStudioFileWatchStatus(payload?.probe)
-      if (!status || signal.aborted) return
-      if ((payload.agentCopy ?? null) !== agentCopy) {
+      const payload = readWorkspaceFileProbe(await readResponseBody(response), path)
+      if (!payload || signal.aborted) return
+      const status = parseCodevalancheStudioFileWatchStatus(payload.probe)
+      if (!status) return
+      if (payload.agentCopy !== agentCopy) {
         onFolderChangeRef.current()
         return
       }

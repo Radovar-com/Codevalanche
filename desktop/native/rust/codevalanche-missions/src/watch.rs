@@ -150,6 +150,9 @@ pub(crate) fn is_app_note(item: &InboxItem) -> bool {
 
 /// The last lines of a wake: the watch's, the app's notes', or the agents'.
 pub(crate) fn trailer_for(pending: &[InboxItem]) -> &'static str {
+    if pending.iter().any(crate::project_messages::is_message) {
+        return crate::project_messages::TRAILER;
+    }
     if !pending.iter().all(is_notice) {
         return text::WAKE_TRAILER;
     }
@@ -165,6 +168,9 @@ fn parsed(item: &InboxItem) -> Value {
 
 /// A notice's section of the wake, or the item's body as it is.
 pub(crate) fn section(item: &InboxItem) -> String {
+    if crate::project_messages::is_message(item) {
+        return crate::project_messages::section(item);
+    }
     match parsed(item)["text"].as_str() {
         Some(text) if is_notice(item) => text.to_owned(),
         _ => item.body.clone(),

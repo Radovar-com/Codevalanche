@@ -375,6 +375,24 @@ fn unrelated_provider_change_preserves_a_subscription_run() {
     }
 }
 
+/// The plan reads the selected key to log Codex in; the process and the
+/// commands it runs start without it.
+#[test]
+fn the_selected_openai_key_logs_codex_in_and_never_reaches_its_process() {
+    let world = world();
+    let home = world.profile.join("providers").join("codex-subscription");
+    std::fs::create_dir_all(&home).unwrap();
+    let mut run = codex_reservation(&world, &home);
+    run.facts.choice.driver_id = "openai".into();
+    run.environment.insert("OPENAI_API_KEY".into(), "synthetic".into());
+    run.environment.insert("DEEPSEEK_API_KEY".into(), "the-persons-own".into());
+    assert_eq!(run.planned_launch(&[]).unwrap().environment["OPENAI_API_KEY"], "synthetic");
+    let started = run.launch_material(&["app-server".into()]).unwrap().environment;
+    assert!(!started.contains_key("OPENAI_API_KEY"), "a command Codex runs could read the key");
+    assert_eq!(started["DEEPSEEK_API_KEY"], "the-persons-own");
+    assert!(started.contains_key("CODEX_HOME"));
+}
+
 #[test]
 fn own_provider_revocation_still_invalidates_a_run() {
     let world = world();
@@ -410,4 +428,54 @@ fn gateway_watches_the_vendor_key_behind_the_harness_alias() {
     runtime.apply("deepseek", "").unwrap();
     assert_eq!(run.idle_revocation().unwrap().unwrap_err().code, "native_credentials_stale");
     assert_eq!(run.assert_current().unwrap_err().code, "native_credentials_stale");
+}
+
+/// The plan's limits on the usage page belong to the signed-in Claude account:
+/// a run on the person's own API key writes nothing there.
+#[test]
+fn a_run_on_an_own_api_key_never_changes_the_subscriptions_usage() {
+    let world = world();
+    let home = Provider::Claude.home(&world.context).unwrap();
+    std::fs::write(home.join(".claude.json"), r#"{"oauthAccount":{"emailAddress":"primary@example.test"}}"#).unwrap();
+    let mut run = codex_reservation(&world, &world.profile);
+    run.facts.choice.harness_id = "claude-code".into();
+    run.facts.choice.driver_id = "anthropic-cli".into();
+    run.facts.choice.connection_id = "cvconn_main".into();
+    run.environment.insert("CLAUDE_CONFIG_DIR".into(), home.to_string_lossy().into_owned());
+    run.account_binding = Some(accounts::AccountBinding::observe(Provider::Claude, home, &run.environment));
+    run.record_subscription_usage(&json!({"fiveHourStatus":"allowed","rateLimitObservedAt":5,"lastTurnInputTokens":23}));
+    let filed = |field: &str| fn2::usage::read_snapshot(&world.context)["anthropic-cli"][field].clone();
+    assert_eq!(filed("lastTurnInputTokens"), 23);
+    assert!(filed("credentialFingerprint").is_string(), "the row names whose limits it holds");
+
+    run.facts.choice.driver_id = "anthropic".into();
+    run.record_subscription_usage(&json!({"fiveHourStatus":"rejected","lastTurnInputTokens":700}));
+    // Without the account the run started with, there is no one to file it for.
+    run.facts.choice.driver_id = "anthropic-cli".into();
+    run.account_binding = None;
+    run.record_subscription_usage(&json!({"fiveHourStatus":"rejected","lastTurnInputTokens":700}));
+    assert_eq!((filed("lastTurnInputTokens"), filed("fiveHourStatus")), (fn2::json::json!(23), fn2::json::json!("allowed")));
+}
+
+/// An account chosen through its own slot keeps its limits under the account's
+/// id: the run must find that row, and never another account's.
+#[test]
+fn a_run_finds_the_limits_of_its_own_codex_account_only() {
+    let world = world();
+    let logins: Value = serde_json::from_str(include_str!("../../../../../tests/fixtures/fn3-agent-runtime/codex-home-node.json")).unwrap();
+    let home = Provider::Codex.home(&world.context).unwrap();
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::write(home.join("auth.json"), logins["auth"]["ready-a"].as_str().unwrap()).unwrap();
+    let own = fn2::accounts::profiles::connection_id("codex", "acct-a");
+    let login = fn2::usage::current_fingerprints(&world.context)[&format!("codex@{own}")].clone().expect("the account is signed in");
+    let patch = fn2::json::json!({"connectionId":own,"credentialFingerprint":login,"rateLimitObservedAt":1,
+        "rateLimitWindows":[{"windowName":"primary","windowMinutes":300,"resetsAt":2,"usedPercent":100,"observedAt":1}]});
+    let options = fn2::usage::WriteOptions { connection_row_only: true, ..Default::default() };
+    assert!(fn2::usage::write_provider_usage(&world.context, "codex", &patch, options));
+    let mut choice = codex_reservation(&world, &world.profile).facts.choice;
+    choice.connection_id = "63f2ebec-1c63-4e09-a1fc-10d73f9a2d71".into();
+    let read = |physical: &str| usage::bound(&world.context, &choice, Some(physical));
+    assert!(matches!(read(&own), crate::ports::BoundUsage::Observed(row) if row["rateLimitWindows"][0]["usedPercent"] == 100));
+    let other = fn2::accounts::profiles::connection_id("codex", "acct-b");
+    assert_eq!(read(&other), crate::ports::BoundUsage::Unknown);
 }

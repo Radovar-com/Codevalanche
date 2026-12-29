@@ -8,7 +8,9 @@ import { InfinityLoop, Zap } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import { EffortFlow } from "@/components/ui/effort-flow"
 import { EFFORT_FLOW_LEAD } from "@/components/ui/effort-flow-renderer"
-import { ChoiceList, ChoiceListItem } from "@/components/ui/choice-list"
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Range } from "@/components/ui/range"
 import { Switch } from "@/components/ui/switch"
 
@@ -19,6 +21,8 @@ import {
   type CodevalancheChatModelPolicyOption,
 } from "./codevalancheChatModelPolicy"
 import { listCodevalancheNativeSpeedTiers, type CodevalancheComposerFastModeAvailability } from "@/lib/ai/codevalancheComposerFastModeCapability"
+import type { CodevalancheNativeSpeedTier } from "@/lib/ai/codevalancheNativeSpeedTypes"
+import { CODEVALANCHE_COMPOSER_FAST_COMMAND_EVENT } from "./codevalancheStudioNavigationEvents"
 import { cn } from "@/lib/utils"
 import {
   codevalancheStudioSpeedUsesMore,
@@ -53,9 +57,12 @@ import {
  * the boost is on. The row bolt (`codevalanche-effort-picker-boost`) is gone;
  * `CODEVALANCHE_FAST_MODE_TOGGLE_TEST_ID` is the one toggle.
  *
- * SPEEDS (22 Dec 2026, as in the ChatGPT app). A model that declares one
- * faster speed keeps the pill, a switch between it and Standard. A model that
- * declares several lists them all, Standard first. The list is the harness's.
+ * SPEEDS (27 Dec 2026). The speed is one small bolt in the header's end corner,
+ * never a list inside the panel. A model that declares one faster speed gets a
+ * switch between it and Standard; one that declares several gets a small menu
+ * of them all, Standard first. The speeds are the harness's. The bolt is an
+ * outline at Standard, filled and tinted at any other speed, and says which
+ * one in its name.
  *
  * THE STREAM (23 Dec 2026). The filled part of the rail is a stream that runs
  * into the knob, at EVERY step and not only the top one: slow round bubbles at
@@ -155,6 +162,16 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
     if (input.selected && input.selected !== PERSISTENT_EFFORT) lastStep.current = input.selected
   }, [input.selected])
 
+  // The /fast command: on is the primary speed, off is Standard.
+  const { onFastModeChange } = input
+  useEffect(() => {
+    const trigger = triggerRef.current
+    if (!trigger || !fastModeAvailable) return
+    const change = (event: Event) => onFastModeChange?.((event as CustomEvent<{ enabled: boolean }>).detail.enabled)
+    trigger.addEventListener(CODEVALANCHE_COMPOSER_FAST_COMMAND_EVENT, change)
+    return () => trigger.removeEventListener(CODEVALANCHE_COMPOSER_FAST_COMMAND_EVENT, change)
+  }, [fastModeAvailable, onFastModeChange])
+
   // A model with nothing to choose between renders nothing. An effort control
   // showing one immovable option is a button that lies about being a choice.
   //
@@ -202,7 +219,7 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
     // "Fast mode is on" is true of Fast alone; another speed is already named in the label.
     fastModeAvailable && (!activeSpeed || activeSpeed.value === speedCapability?.parameterValue) ? fastModeEnabled : null,
   )
-  // Several speeds say theirs on their own row; the single one says it here.
+  // Several speeds say theirs in the bolt's menu; the single one says it here.
   const note = [
     speeds.length === 1 ? formatCodevalancheStudioSpeedDetail(activeSpeed) : "",
     usesMore ? studioT("studio.control.usageFaster") : "",
@@ -247,12 +264,12 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
           className={cn("cv-effort-panel cv-surface-enter absolute right-0 z-40 max-w-[calc(100vw-var(--cv-space-8))] rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-3 shadow-[var(--shadow-lg)]", input.side === "bottom" ? "top-full mt-2" : "bottom-full mb-2", !hasEffortScale && "min-h-10")}
         >
           {/* Header row (Carbon, 25 Nov 2026): Effort and the level on the
-              start side, Fast as a labelled pill on the end side. The pill
+              start side, the speed's bolt in the end corner. The bolt
               renders ONLY when the binding is real: a verified harness with a
               native parameter writer, a live-discovered model that declares a
               fast-mode parameter, and a connection to write it through (the
               seven conditions in `resolveCodevalancheComposerFastModeAvailability`),
-              so a lit pill means a parameter will actually be sent. */}
+              so a lit bolt means a parameter will actually be sent. */}
           <div data-testid="codevalanche-effort-picker-header" className="flex items-center justify-between gap-2">
             {hasEffortScale ? (
               <div className="flex min-w-0 flex-wrap items-baseline gap-2">
@@ -266,55 +283,18 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
             ) : (
               <span className="text-platform-caption text-[var(--cv-fg-muted)]">{studioT("studio.core.fastMode")}</span>
             )}
-            {fastModeAvailable && speeds.length === 1 ? (
-              <Switch variant="icon"
-                type="button"
-                checked={fastModeEnabled}
-                aria-label={studioT("studio.core.fastMode")}
-                title={studioT("studio.core.fastMode")}
-                data-testid={CODEVALANCHE_FAST_MODE_TOGGLE_TEST_ID}
+            {speeds.length > 0 ? (
+              <SpeedBolt
+                speeds={speeds}
+                active={activeSpeed}
                 disabled={input.disabled === true}
-                onCheckedChange={(enabled) => input.onFastModeChange?.(enabled)}
-                className={cn(
-                  "cv-effort-switch ui-hover-surface ui-hover-tone inline-flex h-[var(--cv-control-sm)] shrink-0 items-center gap-1 rounded-full border px-2 text-platform-caption font-medium",
-                  "disabled:cursor-not-allowed disabled:opacity-50",
-                )}
-              >
-                <Zap
-                  aria-hidden="true"
-                  className="size-[var(--cv-icon)] shrink-0"
-                  {...(fastModeEnabled ? { fill: "currentColor" } : {})}
-                />
-                <span>{formatCodevalancheStudioSpeedName(speeds[0] ?? null)}</span>
-              </Switch>
+                onChange={(speed) => {
+                  if (speed) input.onFastModeChange?.(true, speed.value)
+                  else input.onFastModeChange?.(false)
+                }}
+              />
             ) : null}
           </div>
-
-          {speeds.length > 1 ? (
-            <ChoiceList label={studioT("studio.control.speed")} className="mt-2">
-              {[null, ...speeds].map((speed) => {
-                const selected = (speed?.value ?? null) === (activeSpeed?.value ?? null)
-                const detail = formatCodevalancheStudioSpeedDetail(speed)
-                return (
-                  <ChoiceListItem
-                    key={speed?.value ?? "standard"}
-                    data-testid="codevalanche-speed-option"
-                    data-speed={speed?.value ?? ""}
-                    data-fast-command={speed === null ? "off" : speed.value === speedCapability?.parameterValue ? "on" : undefined}
-                    disabled={input.disabled === true}
-                    label={formatCodevalancheStudioSpeedName(speed)}
-                    description={detail || undefined}
-                    selected={selected}
-                    onSelect={() => {
-                      if (selected) return
-                      if (speed) input.onFastModeChange?.(true, speed.value)
-                      else input.onFastModeChange?.(false)
-                    }}
-                  />
-                )
-              })}
-            </ChoiceList>
-          ) : null}
 
           {/* Only where there is a scale to draw. With Fast available and a
               one-step contract the popover is the toggle alone. */}
@@ -416,6 +396,82 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
         </div></DialogSurface>
       ) : null}
     </div>
+  )
+}
+
+/** The menu's value for Standard, which has no native value of its own. */
+const STANDARD_SPEED = ""
+const SPEED_BOLT_CLASS = "cv-effort-bolt ui-hover-surface ui-hover-tone inline-flex size-[var(--cv-control-md)] shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-50"
+
+/** The speed: a switch when the model declares one faster speed, a small menu when it declares several. */
+function SpeedBolt(input: {
+  readonly speeds: readonly CodevalancheNativeSpeedTier[]
+  readonly active: CodevalancheNativeSpeedTier | null
+  readonly disabled: boolean
+  readonly onChange: (speed: CodevalancheNativeSpeedTier | null) => void
+}) {
+  const fast = input.active !== null
+  const icon = <Zap aria-hidden="true" className="size-[var(--cv-icon)] shrink-0" {...(fast ? { fill: "currentColor" } : {})} />
+  if (input.speeds.length === 1) {
+    return (
+      <Switch variant="icon"
+        type="button"
+        checked={fast}
+        aria-label={studioT("studio.core.fastMode")}
+        title={studioT("studio.core.fastMode")}
+        data-testid={CODEVALANCHE_FAST_MODE_TOGGLE_TEST_ID}
+        data-fast={fast}
+        disabled={input.disabled}
+        onCheckedChange={(enabled) => input.onChange(enabled ? input.speeds[0] ?? null : null)}
+        className={SPEED_BOLT_CLASS}
+      >
+        {icon}
+      </Switch>
+    )
+  }
+  const name = `${studioT("studio.control.speed")} · ${formatCodevalancheStudioSpeedName(input.active)}`
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="native" size="unstyled"
+          type="button"
+          aria-label={name}
+          title={name}
+          data-testid={CODEVALANCHE_FAST_MODE_TOGGLE_TEST_ID}
+          data-fast={fast}
+          disabled={input.disabled}
+          className={SPEED_BOLT_CLASS}
+        >
+          {icon}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent presentation="compact" align="end" collisionPadding={12} aria-label={studioT("studio.control.speed")}>
+        <DropdownMenuRadioGroup
+          value={input.active?.value ?? STANDARD_SPEED}
+          onValueChange={(value) => {
+            // Radix reports the row already chosen too; choosing it again changes nothing.
+            if (value !== (input.active?.value ?? STANDARD_SPEED)) input.onChange(input.speeds.find((speed) => speed.value === value) ?? null)
+          }}
+        >
+          {[null, ...input.speeds].map((speed) => {
+            const detail = formatCodevalancheStudioSpeedDetail(speed)
+            return (
+              <DropdownMenuRadioItem
+                key={speed?.value ?? STANDARD_SPEED}
+                value={speed?.value ?? STANDARD_SPEED}
+                data-testid="codevalanche-speed-option"
+                data-speed={speed?.value ?? STANDARD_SPEED}
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-medium text-[var(--cv-fg)]">{formatCodevalancheStudioSpeedName(speed)}</span>
+                  {detail ? <span className="text-[var(--cv-fg-muted)]">{detail}</span> : null}
+                </span>
+              </DropdownMenuRadioItem>
+            )
+          })}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

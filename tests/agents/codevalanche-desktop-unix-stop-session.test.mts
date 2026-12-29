@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { EventEmitter } from "node:events"
 import { PassThrough } from "node:stream"
 import test from "node:test"
-import { CodevalancheDesktopCodexCliAppServerSession, type CodevalancheDesktopCodexCliAppServerChild } from "../../lib/desktop/codevalancheDesktopCodexCliAppServerProcess.ts"
+import { CodevalancheDesktopCodexCliAppServerSession, type CodevalancheDesktopCodexCliAppServerChild } from "../../tools/codex-pack/codevalancheDesktopCodexCliAppServerProcess.ts"
 
 class Root extends EventEmitter implements CodevalancheDesktopCodexCliAppServerChild {
   pid = 43214
@@ -15,7 +15,7 @@ class Root extends EventEmitter implements CodevalancheDesktopCodexCliAppServerC
 function session(child: Root, stopGroup: () => Promise<boolean>) {
   return new CodevalancheDesktopCodexCliAppServerSession({
     executablePath: "/fixture/cli", args: [], cwd: "/fixture/project", env: {}, platform: "linux",
-    child, terminateProcessTree: stopGroup, onNotification() {}, purpose: "metadata", installApplyPatchShim: false,
+    child, terminateProcessTree: stopGroup,
   })
 }
 

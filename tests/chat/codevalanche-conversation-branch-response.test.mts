@@ -111,3 +111,29 @@ test("a branch response cannot seed a draft after the model authority changes du
   assert.deepEqual(h.errors, [])
   assert.equal(h.actions.at(-1), null)
 })
+
+test("a run of an older version without files, attachments and checks can be shown, branched and tried again", async () => {
+  const { readConversationHistoryResponse } = await import("../../lib/generated/contracts/workspace-routes/conversation-report.ts")
+  const target = { workspaceId: "w", conversationId: "c" }
+  const read = readConversationHistoryResponse(true, { ok: true, report: { workspaceId: "w", conversationId: "c", entries: [] },
+    agentLoopHistory: [{ id: "old", conversationId: "c", status: "completed" }] }, target, "side")
+  assert.ok(read.ok)
+  const run = read.agentLoopHistory[0]!
+  assert.equal(run.id, "old")
+
+  const draft = await import("../../app/studio/_components/containers/agentChatLifecycleDraft.ts")
+  const base = { run, selectedWorkspaceId: "w", selectedChatModelId: "m", selectedChatModelIntelligence: null, workspaceRevision: "1" }
+  const branched = draft.buildAgentChatBranchPromptDraft({ ...base, body: "text", requestedMode: "write" as const })
+  assert.equal(branched.attachments.length, 0)
+  assert.match(branched.body, /Source run: old/u)
+  assert.doesNotMatch(branched.body, /undefined/u)
+
+  const { buildAgentRunVerdict } = await import("../../app/studio/_components/generationResultCardModel.ts")
+  const review = studioT("studio.generation.reviewNeeded")
+  // How many files it changed is not known, so the line does not say "No files changed".
+  assert.equal(buildAgentRunVerdict(run).line, review)
+  assert.equal(buildAgentRunVerdict({ ...run, changedPaths: [] }).line, `${studioT("studio.count.noFilesChanged")}. ${review}`)
+
+  const { buildCodevalancheStudioPreviewEvidencePresentation } = await import("../../app/studio/_components/codevalancheStudioPreviewEvidenceModel.ts")
+  assert.equal(buildCodevalancheStudioPreviewEvidencePresentation(run), null)
+})

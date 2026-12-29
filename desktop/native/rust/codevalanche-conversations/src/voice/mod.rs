@@ -9,6 +9,7 @@ pub mod media_focus;
 mod natural;
 mod neural;
 mod outbound;
+pub mod replies;
 mod transcription;
 mod transport;
 use crate::{
@@ -186,16 +187,4 @@ impl VoiceHost {
 }
 pub(crate) fn text<'a>(v: &'a Value, key: &str) -> &'a str {
     v.get(key).and_then(Value::as_str).unwrap_or("")
-}
-pub(crate) fn response(value: &Value, status: u16, cache: &str) -> Result<Response> {
-    let mut r = Response::json(status, value)?;
-    r.headers.insert("cache-control".into(), cache.into());
-    Ok(r)
-}
-pub(crate) fn failure(message: &str, status: u16, cache: &str) -> Result<Response> {
-    response(
-        &serde_json::json!({"ok":false,"error":message}),
-        status,
-        cache,
-    )
 }

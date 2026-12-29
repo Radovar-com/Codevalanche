@@ -1,5 +1,5 @@
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
-import type { CodevalancheWorkspaceActivityEnvironmentSnapshot } from "../../../lib/codevalanche/workspace/workspaceActivityEnvironment.ts"
+import type { CodevalancheWorkspaceActivityEnvironmentSnapshot } from "../../../lib/codevalanche/workspace/workspaceActivityReadContract.ts"
 import type {
   CodevalancheWorkspaceConversationReport,
   CodevalancheWorkspacePreviewSession,

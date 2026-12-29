@@ -176,6 +176,10 @@ impl NativeParkedLedger {
             Err(e) => Err(e.into()),
         }
     }
+    /// The session guard must not wait while a parked note is being persisted.
+    pub fn has_session_work(&self) -> bool {
+        self.parked.try_lock().map_or(true, |rows| rows.values().any(|(_, count, _)| *count > 0))
+    }
     pub fn count(&self) -> usize {
         self.parked
             .lock()

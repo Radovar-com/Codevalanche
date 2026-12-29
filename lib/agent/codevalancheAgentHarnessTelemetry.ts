@@ -1,3 +1,5 @@
+import type { BackgroundWorkLine, BackgroundWorkState, BackgroundWorkTask } from "../generated/contracts/agent-message/run-notices.ts"
+import type { MeasuredTiming } from "../generated/contracts/engine-measurements.ts"
 /**
  * Two provider-neutral envelopes a native harness runtime may put on the run's
  * stdout stream, and the readers the Studio working row uses.
@@ -79,11 +81,7 @@ type CodevalancheHarnessTransportErrorOptionalField = "maxAttempts" | "retryDela
 export type CodevalancheHarnessGenerationSpeed = {
   readonly format: typeof CODEVALANCHE_HARNESS_GENERATION_SPEED_FORMAT
   readonly source: CodevalancheHarnessTransportErrorSource
-  readonly promptTokens: number
-  readonly promptMs: number
-  readonly predictedTokens: number
-  readonly predictedMs: number
-}
+} & Required<MeasuredTiming>
 
 /**
  * W2-H48: the turn is alive and the model has not spoken yet.
@@ -173,12 +171,7 @@ function readPositiveInteger(value: unknown): number | null {
  * pair a rate can be divided by. A partial extension yields `null` — half a
  * measurement is not a slower measurement, it is no measurement.
  */
-export function readCodevalancheEngineUsageExtension(usage: unknown): {
-  readonly promptTokens: number
-  readonly promptMs: number
-  readonly predictedTokens: number
-  readonly predictedMs: number
-} | null {
+export function readCodevalancheEngineUsageExtension(usage: unknown): Required<MeasuredTiming> | null {
   if (!isRecord(usage)) return null
   const extension = isRecord(usage.codevalanche) ? usage.codevalanche : null
   if (!extension) return null
@@ -393,27 +386,16 @@ export function readCodevalancheHarnessGenerationSpeedValue(value: unknown): Cod
  * DESCRIPTIVE, like every other envelope here: nothing in this file decides a
  * run's outcome.
  */
-const CODEVALANCHE_HARNESS_BACKGROUND_WORK_FORMAT = "codevalanche.harness_background_work.v1"
+const CODEVALANCHE_HARNESS_BACKGROUND_WORK_FORMAT: BackgroundWorkLine["format"] = "codevalanche.harness_background_work.v1"
 
-export type CodevalancheHarnessBackgroundWorkState = "foreground_command" | "foreground_command_ended" | "held" | "released" | "stopped"
-
-type CodevalancheHarnessBackgroundWorkTask = {
-  /** The harness's own task id, so a later notification can be joined to it. */
-  readonly id: string
-  /** The harness's one-line description, when it gave one. Never invented. */
-  readonly description: string | null
+/** `taskCount` is what the harness still counts as running; a task keeps the harness's own id and one-line description. */
+export type CodevalancheHarnessBackgroundWork = Omit<BackgroundWorkLine, "source" | "state"> & {
+  readonly source: BackgroundWorkLine["source"] | CodevalancheHarnessTransportErrorSource
+  /** The last three are read from saved runs only: the engine no longer writes them. */
+  readonly state: BackgroundWorkState | "held" | "released" | "stopped"
 }
 
-export type CodevalancheHarnessBackgroundWork = {
-  readonly format: typeof CODEVALANCHE_HARNESS_BACKGROUND_WORK_FORMAT
-  readonly source: CodevalancheHarnessTransportErrorSource
-  readonly state: CodevalancheHarnessBackgroundWorkState
-  /** How many tasks the harness still counts as running. */
-  readonly taskCount: number
-  readonly tasks: readonly CodevalancheHarnessBackgroundWorkTask[]
-}
-
-const BACKGROUND_WORK_STATES: readonly CodevalancheHarnessBackgroundWorkState[] = [
+const BACKGROUND_WORK_STATES: readonly CodevalancheHarnessBackgroundWork["state"][] = [
   "foreground_command",
   "foreground_command_ended",
   "held",
@@ -424,9 +406,9 @@ const BACKGROUND_WORK_STATES: readonly CodevalancheHarnessBackgroundWorkState[] 
 const MAX_BACKGROUND_WORK_TASKS = 16
 const MAX_BACKGROUND_WORK_DESCRIPTION = 160
 
-function normalizeBackgroundWorkTasks(value: unknown): CodevalancheHarnessBackgroundWorkTask[] | null {
+function normalizeBackgroundWorkTasks(value: unknown): BackgroundWorkTask[] | null {
   if (!Array.isArray(value)) return null
-  const tasks: CodevalancheHarnessBackgroundWorkTask[] = []
+  const tasks: BackgroundWorkTask[] = []
   for (const entry of value.slice(0, MAX_BACKGROUND_WORK_TASKS)) {
     if (!isRecord(entry)) return null
     const id = typeof entry.id === "string" ? entry.id.trim() : ""
@@ -705,7 +687,7 @@ export function readCodevalancheHarnessSteerPickedUpValue(value: unknown): Codev
   }
 }
 
-export type CodevalancheSteerPickup = {
+type CodevalancheSteerPickup = {
   readonly messageId: string
   readonly deliveredTurnId: string | null
   readonly turnId: string | null

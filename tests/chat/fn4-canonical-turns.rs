@@ -1,9 +1,12 @@
+use codevalanche_conversation_import::JsString;
 use codevalanche_conversations::{
     canonical_turns::{self, Domains, Identity, Limits},
     imports::raw::Json,
 };
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
+#[path = "fn4-frozen-node.rs"]
+mod node;
 fn owned() -> PathBuf {
     for key in ["CARGO_TARGET_DIR", "FN4_TEST_ROOT", "FN4_NODE_EXECUTABLE"] {
         assert!(
@@ -24,47 +27,77 @@ fn owned() -> PathBuf {
     assert!(root.starts_with(tools));
     root
 }
+/// The journals, snapshots and refusals the Node ledger gave for this identity.
 fn oracle(temp: &Path) -> Value {
-    oracle_mode(temp, false)
+    node::rooted(&node::json("canonical-turns.json"), &temp.join("oracle"))
 }
-fn oracle_mode(temp: &Path, large: bool) -> Value {
-    oracle_at(temp, &temp.join("oracle"), None, large)
+fn set(record: &mut Json, key: &str, value: Json) {
+    let Json::Object(map) = record else { panic!("a journal line is an object") };
+    map.insert(key.into(), value);
 }
-fn oracle_at(temp: &Path, root: &Path, identity: Option<&Identity>, large: bool) -> Value {
-    #[derive(serde::Serialize)]
-    struct Input<'a> {
-        root: &'a Path,
-        large: bool,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        identity: Option<&'a Identity>,
+fn lines(journal: &str) -> Vec<Json> {
+    journal.lines().map(|line| serde_json::from_str(line).unwrap()).collect()
+}
+/// Chains `records` after each other the way the ledger does: revision, previous
+/// digest and the head each turn was reserved on.
+fn journal(records: impl IntoIterator<Item = Json>, identity: &Identity) -> String {
+    let named: Json = serde_json::from_str(&serde_json::to_string(identity).unwrap()).unwrap();
+    let hash = canonical_turns::identity_hash(identity, Domains::Canonical).unwrap();
+    let text = |s: String| Json::String(s.as_str().into());
+    let (mut head, mut previous, mut out) = ((0, Json::Null), Json::Null, String::new());
+    for (index, mut record) in records.into_iter().enumerate() {
+        let revision = index + 1;
+        set(&mut record, "rev", Json::Number(revision as f64));
+        set(&mut record, "prevDigest", previous);
+        set(&mut record, "identity", named.clone());
+        set(&mut record, "identityHash", text(hash.clone()));
+        let kind = record.get("type").text().unwrap();
+        if head.0 > 0 && (kind == "reserved" || kind == "accepted") {
+            let mark = format!("ctv1:{}:{}", head.0, head.1.text().unwrap());
+            set(&mut record, "baseRevision", Json::Number(head.0 as f64));
+            set(&mut record, "baseDigest", head.1.clone());
+            set(&mut record, if kind == "reserved" { "baseWatermark" } else { "parentWatermark" }, text(mark));
+        }
+        if let Json::Object(map) = &mut record {
+            map.shift_remove(&JsString::from("digest"));
+        }
+        previous = text(canonical_turns::record_digest(&record, Domains::Canonical));
+        set(&mut record, "digest", previous.clone());
+        if kind == "accepted" {
+            head = (revision, previous.clone());
+        }
+        out.push_str(&canonical_turns::stable_json(&record));
+        out.push('\n');
     }
-    let input = temp.join("input.json");
-    std::fs::write(
-        &input,
-        serde_json::to_vec(&Input {
-            root,
-            large,
-            identity,
+    out
+}
+/// The Node ledger's 1,202-turn journal: the frozen one up to its second answer,
+/// then that turn 1,200 times under new names.
+fn large_journal(canonical: &str, identity: &Identity) -> String {
+    let rows = lines(canonical);
+    let turn = |index: usize| {
+        rows[6..8].iter().map(move |row| {
+            let mut row: Json = serde_json::from_str(
+                &row.stringify(false)
+                    .replace("\"r3\"", &format!("\"large-r-{index}\""))
+                    .replace("\"d3\"", &format!("\"large-d-{index}\""))
+                    .replace("\"t3\"", &format!("\"large-t-{index}\""))
+                    .replace("run3", &format!("large-run-{index}")),
+            )
+            .unwrap();
+            if row.get("type").eq("accepted") {
+                let hashes = canonical_turns::build_hashes(
+                    row.get("userMessage"),
+                    row.get("assistantMessage"),
+                    row.get("replayFacts"),
+                )
+                .unwrap();
+                set(&mut row, "hashes", hashes);
+            }
+            row
         })
-        .unwrap(),
-    )
-    .unwrap();
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let output = std::process::Command::new(std::env::var_os("FN4_NODE_EXECUTABLE").unwrap())
-        .current_dir(root)
-        .args([
-            "--experimental-transform-types",
-            "tests/chat/fn4-canonical-turns-oracle.mjs",
-        ])
-        .arg(input)
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    serde_json::from_slice(&output.stdout).unwrap()
+    };
+    journal(rows[..8].iter().cloned().chain((0..1200).flat_map(turn)), identity)
 }
 #[test]
 fn journal_hash_state_and_errors_match_actual_ts() {
@@ -357,14 +390,15 @@ fn streaming_read_keeps_more_than_1000_turns_and_a_fresh_process_reopens_exact_v
         return;
     }
     let temp = tempfile::tempdir_in(owned()).unwrap();
-    let fixture = oracle_mode(temp.path(), true);
+    let fixture = oracle(temp.path());
     let identity: Identity = serde_json::from_value(fixture["identity"].clone()).unwrap();
     let root = temp.path().join("native-large");
     std::fs::create_dir_all(&root).unwrap();
     let path = canonical_turns::paths(&root, &identity, Domains::Canonical).unwrap();
     std::fs::create_dir_all(path.ledger_file.parent().unwrap()).unwrap();
-    let bytes = fixture["canonical"].as_str().unwrap();
-    std::fs::write(&path.ledger_file, bytes).unwrap();
+    let bytes = large_journal(fixture["canonical"].as_str().unwrap(), &identity);
+    assert_eq!(node::sha256(&bytes), fixture["large"]["canonicalSha256"].as_str().unwrap());
+    std::fs::write(&path.ledger_file, &bytes).unwrap();
     let result = canonical_turns::read_at(&root, &identity, Limits::default()).unwrap();
     assert_eq!(
         result.version,
@@ -380,10 +414,9 @@ fn streaming_read_keeps_more_than_1000_turns_and_a_fresh_process_reopens_exact_v
             .len(),
         1202
     );
-    let expected: Json = serde_json::from_str(fixture["snapshotRaw"].as_str().unwrap()).unwrap();
     assert_eq!(
-        canonical_turns::stable_json(result.snapshot.as_ref().unwrap()),
-        canonical_turns::stable_json(&expected)
+        node::sha256(&canonical_turns::stable_json(result.snapshot.as_ref().unwrap())),
+        fixture["large"]["snapshotSha256"].as_str().unwrap()
     );
     let probe = temp.path().join("probe.json");
     std::fs::write(
@@ -441,18 +474,16 @@ fn context_profile_scope_reads_context_os_and_never_the_wrong_sibling_ledger() {
         conversation_id: cid.into(),
     };
     let root = ctx.projects.profile_dir.join("context-os");
-    let fixture = oracle_at(temp.path(), &root, Some(&identity), false);
+    let canonical = journal(lines(oracle(temp.path())["canonical"].as_str().unwrap()), &identity);
+    let correct = canonical_turns::paths(&root, &identity, Domains::Canonical).unwrap();
+    std::fs::create_dir_all(correct.ledger_file.parent().unwrap()).unwrap();
+    std::fs::write(&correct.ledger_file, &canonical).unwrap();
     let wrong =
         canonical_turns::paths(&ctx.projects.profile_dir, &identity, Domains::Canonical).unwrap();
     std::fs::create_dir_all(wrong.ledger_file.parent().unwrap()).unwrap();
     let wrong_bytes = format!(
         "{}\n",
-        fixture["canonical"]
-            .as_str()
-            .unwrap()
-            .lines()
-            .next()
-            .unwrap()
+        canonical.lines().next().unwrap()
     );
     std::fs::write(&wrong.ledger_file, &wrong_bytes).unwrap();
     let result = canonical_turns::read_existing(&ctx, wid, cid).unwrap();
@@ -464,7 +495,6 @@ fn context_profile_scope_reads_context_os_and_never_the_wrong_sibling_ledger() {
         std::fs::read_to_string(wrong.ledger_file).unwrap(),
         wrong_bytes
     );
-    let correct = canonical_turns::paths(&root, &identity, Domains::Canonical).unwrap();
     std::fs::remove_file(&correct.ledger_file).unwrap();
     let mut denied = ctx.clone();
     denied.projects.owner_id = "other-user".into();

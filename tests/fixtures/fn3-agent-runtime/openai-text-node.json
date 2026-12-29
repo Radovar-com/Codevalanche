@@ -7156,16 +7156,17 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "payload.output?.flatMap is not a function",
-     "code": null,
+     "name": "TextModelProviderError",
+     "message": "openai provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
      "status": null,
-     "failureClass": null,
-     "retryable": null,
-     "providerId": null,
-     "causeCode": null
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "openai",
+     "causeCode": "empty_response"
     }
-   }
+   },
+   "changed": "An unreadable part is left out instead of refusing the whole answer, as the TypeScript readers do; nothing else was in this answer, so it is an empty one."
   },
   {
    "name": "responses item null",
@@ -7223,16 +7224,90 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "Cannot read properties of null (reading 'content')",
-     "code": null,
+     "name": "TextModelProviderError",
+     "message": "openai provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
      "status": null,
-     "failureClass": null,
-     "retryable": null,
-     "providerId": null,
-     "causeCode": null
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "openai",
+     "causeCode": "empty_response"
     }
-   }
+   },
+   "changed": "An unreadable part is left out instead of refusing the whole answer, as the TypeScript readers do; nothing else was in this answer, so it is an empty one."
+  },
+  {
+   "name": "responses item null beside text",
+   "options": {
+    "modelId": "openai:gpt-5",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4d0001",
+    "reasoningEffort": "high"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": null,
+     "body": "{\"id\":\"resp_1\",\"object\":\"response\",\"output\":[null,{\"content\":[null,{\"type\":\"output_text\",\"text\":\"kept\"}]}],\"usage\":{\"input_tokens\":11,\"output_tokens\":3,\"total_tokens\":14}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://api.openai.com/v1/responses",
+     "method": "POST",
+     "headers": {
+      "authorization": "Bearer $key",
+      "content-type": "application/json"
+     },
+     "body": {
+      "model": "gpt-5",
+      "input": [
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "input_text",
+          "text": "literal prompt"
+         }
+        ]
+       }
+      ],
+      "reasoning": {
+       "effort": "high"
+      },
+      "temperature": 0.1,
+      "max_output_tokens": 4096
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "kept",
+     "usage": {
+      "provider": "openai",
+      "modelId": "openai:gpt-5",
+      "providerRequestId": "resp_1",
+      "inputTokens": 11,
+      "outputTokens": 3,
+      "totalTokens": 14,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   },
+   "changed": "Added with the native reader: the words beside an unreadable part stay."
   },
   {
    "name": "responses content entry null",
@@ -7290,16 +7365,17 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "Cannot read properties of null (reading 'text')",
-     "code": null,
+     "name": "TextModelProviderError",
+     "message": "openai provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
      "status": null,
-     "failureClass": null,
-     "retryable": null,
-     "providerId": null,
-     "causeCode": null
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "openai",
+     "causeCode": "empty_response"
     }
-   }
+   },
+   "changed": "An unreadable part is left out instead of refusing the whole answer, as the TypeScript readers do; nothing else was in this answer, so it is an empty one."
   },
   {
    "name": "responses blank text",
@@ -9723,8 +9799,8 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "Cannot read properties of null (reading 'error')",
+     "name": "Error",
+     "message": "OpenAI stream returned invalid JSON: frame is not an object",
      "code": null,
      "status": null,
      "failureClass": null,
@@ -9732,7 +9808,8 @@
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The same refusal in the product's own words instead of the JavaScript engine's."
   },
   {
    "name": "chat stream null choice",
@@ -9785,8 +9862,8 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "Cannot read properties of null (reading 'delta')",
+     "name": "Error",
+     "message": "OpenAI stream ended before the [DONE] terminal event.",
      "code": null,
      "status": null,
      "failureClass": null,
@@ -9794,7 +9871,78 @@
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "An unreadable choice is left out, as the TypeScript reader does; this stream then ends without its end marker."
+  },
+  {
+   "name": "chat stream null choice beside text",
+   "options": {
+    "modelId": "openai:gpt-5",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4d0001"
+   },
+   "observe": true,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": [
+    {
+     "status": 200,
+     "headers": null,
+     "body": "data: {\"choices\":[null,{\"index\":0,\"delta\":{\"content\":\"kept\"}}]}\n\ndata: [DONE]\n\n",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "abort": false
+    }
+   ],
+   "requests": [
+    {
+     "url": "https://api.openai.com/v1/chat/completions",
+     "method": "POST",
+     "headers": {
+      "authorization": "Bearer $key",
+      "content-type": "application/json"
+     },
+     "body": {
+      "model": "gpt-5",
+      "messages": [
+       {
+        "role": "user",
+        "content": "literal prompt"
+       }
+      ],
+      "temperature": 0.1,
+      "max_completion_tokens": 4096,
+      "stream": true,
+      "stream_options": {
+       "include_usage": true
+      }
+     }
+    }
+   ],
+   "deltas": [
+    "kept"
+   ],
+   "outcome": {
+    "ok": {
+     "text": "kept",
+     "usage": {
+      "provider": "openai",
+      "modelId": "openai:gpt-5",
+      "providerRequestId": null,
+      "inputTokens": null,
+      "outputTokens": null,
+      "totalTokens": null,
+      "cacheReadInputTokens": null,
+      "cacheCreationInputTokens": null,
+      "reasoningOutputTokens": null,
+      "source": "unavailable"
+     }
+    }
+   },
+   "changed": "Added with the native reader: the words beside an unreadable part stay."
   },
   {
    "name": "chat stream blank text",
@@ -10705,12 +10853,10 @@
      }
     }
    ],
-   "deltas": [
-    5
-   ],
+   "deltas": [],
    "outcome": {
     "ok": {
-     "text": "5",
+     "text": "answer",
      "usage": {
       "provider": "openai",
       "modelId": "openai:gpt-5",
@@ -10724,7 +10870,8 @@
       "source": "provider"
      }
     }
-   }
+   },
+   "changed": "A fragment that is not text is left out instead of being shown as its JavaScript spelling, as the TypeScript readers do. The finished answer then gives the text."
   },
   {
    "name": "responses stream with done marker",
@@ -11485,8 +11632,8 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "Cannot read properties of null (reading 'type')",
+     "name": "Error",
+     "message": "OpenAI Responses stream returned invalid JSON: frame is not an object",
      "code": null,
      "status": null,
      "failureClass": null,
@@ -11494,7 +11641,8 @@
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The same refusal in the product's own words instead of the JavaScript engine's."
   },
   {
    "name": "responses stream blank text",
@@ -11827,40 +11975,21 @@
      "abort": false
     }
    ],
-   "requests": [
-    {
-     "url": "https://api.openai.com/v1/chat/completions",
-     "method": "POST",
-     "headers": {
-      "authorization": "Bearer $key",
-      "content-type": "application/json"
-     },
-     "body": {
-      "model": "gpt-5",
-      "messages": [
-       {
-        "role": "user",
-        "content": "literal prompt"
-       }
-      ],
-      "temperature": 0.1,
-      "max_completion_tokens": 4096
-     }
-    }
-   ],
+   "requests": [],
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TextModelProviderError",
-     "message": "openai provider returned an empty response.",
-     "code": "text_model_provider_response_invalid",
+     "name": "Error",
+     "message": "connection_run_lease_stale",
+     "code": null,
      "status": null,
-     "failureClass": "schema_validation",
-     "retryable": true,
-     "providerId": "openai",
-     "causeCode": "empty_response"
+     "failureClass": null,
+     "retryable": null,
+     "providerId": null,
+     "causeCode": null
     }
-   }
+   },
+   "changed": "The old client called the provider with a connection revoked on the way; the native one refuses it."
   }
  ]
 }

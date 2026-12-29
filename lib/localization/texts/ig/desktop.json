@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Na-eche gị",
   "desktop.terminal.stale": "Adịghịzi ọhụrụ — o nweghị akara na-adịbeghị anya",
   "desktop.terminal.stopping": "Na-akwụsị",
-  "desktop.terminal.unknown": "Ọnọdụ adịghị"
+  "desktop.terminal.unknown": "Ọnọdụ adịghị",
+  "desktop.tray.background": "Agent gị ka na-arụ ọrụ. Mepee Codevalanche site na system tray."
 }

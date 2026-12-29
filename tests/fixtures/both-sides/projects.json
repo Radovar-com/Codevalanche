@@ -1,0 +1,89 @@
+{
+  "fileKinds": [
+    ["app/orders/page.tsx", "route", "Route"],
+    ["app/API/Route.TS", "route", "Route"],
+    ["app/orders/pages.tsx", "source", "Source"],
+    ["src/app/page.tsx", "source", "Source"],
+    ["components/theme.css", "component", "Component"],
+    ["lib/contracts/order.ts", "contract", "Contract"],
+    ["src/contracts/order.md", "contract", "Contract"],
+    ["db/schema.sql", "contract", "Contract"],
+    ["lib/orderValidation.ts", "contract", "Contract"],
+    ["styles/site.scss", "style", "Style"],
+    ["README.md", "docs", "Docs"],
+    ["docs/config.json", "docs", "Docs"],
+    ["public/robots.txt", "asset", "Asset"],
+    ["img/logo.SVG", "asset", "Asset"],
+    ["package.json", "config", "Config"],
+    [".gitignore", "config", "Config"],
+    ["src/config/ports.ts", "config", "Config"],
+    ["config/ports.ts", "source", "Source"],
+    ["src/main.rs", "source", "Source"]
+  ],
+  "artifactKinds": [
+    ["notes.MD", "markdown"],
+    ["notes.markdown", "markdown"],
+    ["site/index.htm", "html"],
+    ["report.html", "html"],
+    ["a.png", "image"], ["a.jpg", "image"], ["a.jpeg", "image"], ["a.gif", "image"], ["a.webp", "image"], ["a.svg", "image"],
+    ["rows.csv", "table"], ["rows.tsv", "table"],
+    ["log.txt", "text"],
+    ["a.pdf", "external"], ["a.docx", "external"], ["a.xlsx", "external"], ["a.pptx", "external"],
+    ["main.rs", null],
+    ["archive.csv.zip", null],
+    ["folder.md/file", null],
+    ["noextension", null]
+  ],
+  "inspectorFrames": [
+    [{ "type": "ready" }, true],
+    [{ "type": "toggle_annotate" }, true],
+    [{ "type": "element_hovered" }, true],
+    [{ "type": "element_selected" }, true],
+    [{ "type": "selection_cleared" }, true],
+    [{ "type": "runtime_error" }, true],
+    [{ "type": "preview_diagnostic" }, true],
+    [{ "type": "pin_screenshot", "requestId": "r", "pinId": "p", "dataUrl": null }, true],
+    [{ "type": "pin_screenshot", "requestId": "r", "pinId": "p", "dataUrl": "data:image/png;base64,AA==" }, true],
+    [{ "type": "pin_screenshot", "requestId": "r", "pinId": "p" }, false],
+    [{ "type": "pin_screenshot", "requestId": "r", "dataUrl": null }, false],
+    [{ "type": "pin_screenshots_done", "requestId": "r" }, true],
+    [{ "type": "pin_screenshots_done" }, false],
+    [{ "type": "quiet_ready", "requestId": "r" }, true],
+    [{ "type": "quiet_ready", "requestId": "" }, false],
+    [{ "type": "quiet_ready" }, false],
+    [{ "type": "script_blocked", "src": null }, true],
+    [{ "type": "script_blocked", "src": "https://example.com/a.js" }, true],
+    [{ "type": "script_blocked" }, false],
+    [{ "type": "element_source", "pickId": "p", "sourceLocation": "a.tsx" }, false],
+    [{ "type": "element_source", "sourceLocation": {} }, false],
+    [{ "type": "unknown" }, false],
+    [{}, false]
+  ],
+  "coordinationSummaries": [
+    {
+      "recovery": { "action": "run_rebased", "changedPaths": ["other.ts"], "overlappingPaths": ["src/a.ts", "src/b.ts"], "promptPreview": "Add the total" },
+      "summary": "User chose to retry the paused draft on the latest project state. Relevant paths: src/a.ts, src/b.ts. Draft: Add the total.",
+      "relevantPaths": ["src/a.ts", "src/b.ts"], "promptPreview": "Add the total", "label": "Retry paused draft"
+    },
+    {
+      "recovery": { "action": "continue_on_latest", "changedPaths": ["1.ts", "2.ts", "3.ts", "4.ts", "5.ts", "6.ts", "7.ts"], "overlappingPaths": [] },
+      "summary": "User chose to continue the paused draft on the latest project state. Relevant paths: 1.ts, 2.ts, 3.ts, 4.ts, 5.ts and 2 more.",
+      "relevantPaths": ["1.ts", "2.ts", "3.ts", "4.ts", "5.ts"], "promptPreview": null, "label": "Continue on latest"
+    },
+    {
+      "recovery": { "action": "refresh_context", "changedPaths": [], "overlappingPaths": [] },
+      "summary": "User refreshed context after a stale workspace pause.",
+      "relevantPaths": [], "promptPreview": null, "label": "Context refreshed"
+    },
+    {
+      "recovery": { "action": "answer_in_draft", "changedPaths": [], "overlappingPaths": [], "promptPreview": "Keep it short." },
+      "summary": "User chose to revise the paused draft before another write run. Draft: Keep it short..",
+      "relevantPaths": [], "promptPreview": "Keep it short.", "label": "Answer in draft"
+    },
+    {
+      "recovery": { "action": "stale_revision_advisory", "changedPaths": [".env", "src/a.ts"], "overlappingPaths": [] },
+      "summary": "Workspace revision changed before execution; the agent continued with the latest context. Relevant paths: src/a.ts.",
+      "relevantPaths": ["src/a.ts"], "promptPreview": null, "label": "Revision advisory"
+    }
+  ]
+}

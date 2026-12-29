@@ -32,6 +32,33 @@ fn discovery_rejects_an_unqualified_script_even_when_it_exists() -> std::io::Res
 }
 
 #[test]
+fn discovery_refuses_a_program_reached_through_a_link() -> std::io::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let home = fs::canonicalize(dir.path())?;
+    let folder = home.join("real");
+    fs::create_dir(&folder)?;
+    let image = folder.join("fixture.exe");
+    fs::write(&image, b"fixture")?;
+    assert!(NativeExecutable::from_discovery(image.clone()).is_some());
+    let (file_link, folder_link) = (home.join("link.exe"), home.join("linked"));
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(&image, &file_link)?;
+        std::os::unix::fs::symlink(&folder, &folder_link)?;
+    }
+    #[cfg(windows)]
+    {
+        std::os::windows::fs::symlink_file(&image, &file_link)?;
+        std::os::windows::fs::symlink_dir(&folder, &folder_link)?;
+    }
+    for path in [file_link, folder_link.join("fixture.exe")] {
+        assert!(path.is_file(), "the link was not staged");
+        assert!(NativeExecutable::from_discovery(path).is_none());
+    }
+    Ok(())
+}
+
+#[test]
 fn command_in_keeps_the_selected_program_environment_and_working_directory() -> std::io::Result<()> {
     use codevalanche_local_ai::executable::command_in;
     use std::ffi::OsStr;

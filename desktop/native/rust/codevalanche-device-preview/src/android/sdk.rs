@@ -168,12 +168,15 @@ pub fn image_parts(id: &str) -> Option<(&str, &str, &str)> {
 }
 
 /// `detectAndroidSdk`: the first root (the pane's own, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, then
-/// Android Studio's `%LOCALAPPDATA%\Android\Sdk`) with an emulator, adb and a system image; when
+/// Android Studio's own folder: `%LOCALAPPDATA%\Android\Sdk` on Windows, `~/Android/Sdk` on
+/// Linux, `~/Library/Android/sdk` on macOS) with an emulator, adb and a system image; when
 /// none has an image, the first with an emulator and adb.
 pub fn detect(options: &DetectOptions) -> Option<Sdk> {
     let env = |key: &str| options.env.get(key).filter(|value| !value.is_empty()).map(PathBuf::from);
     let fallback = if options.windows {
         env("LOCALAPPDATA").unwrap_or_else(|| options.home.join("AppData").join("Local")).join("Android").join("Sdk")
+    } else if cfg!(target_os = "linux") {
+        options.home.join("Android").join("Sdk")
     } else {
         options.home.join("Library").join("Android").join("sdk")
     };

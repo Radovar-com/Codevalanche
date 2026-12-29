@@ -11,13 +11,13 @@ import type { CodevalancheDesktopPowerClaimInput } from "./codevalancheDesktopPo
  * heavy Local AI status route would not be an honest replacement for one.
  */
 
-export type CodevalancheDesktopAutomationPowerSource = {
+type CodevalancheDesktopWakingAutomation = {
   readonly running: boolean
   readonly runningRunId: string | null
 }
 
 export function buildCodevalancheDesktopAutomationPowerClaims(
-  items: readonly CodevalancheDesktopAutomationPowerSource[],
+  items: readonly CodevalancheDesktopWakingAutomation[],
 ): readonly CodevalancheDesktopPowerClaimInput[] {
   const runIds = new Set<string>()
   for (const item of items) {

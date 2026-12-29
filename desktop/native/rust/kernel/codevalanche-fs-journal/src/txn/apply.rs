@@ -517,3 +517,66 @@ pub(super) fn custody_expectations(
 pub(super) fn is_applied(outcome: &OpOutcome) -> bool {
     matches!(outcome, OpOutcome::Applied { .. })
 }
+
+/// Refuses an operation whose file is no longer the one prepare captured. Another
+/// program, or the person's own editor, does not take this root's lock, and
+/// what it saved after the capture is in no pre-image: publishing over it
+/// would lose it for good.
+///
+/// Paths an earlier operation of the same plan changes are its own work, and so
+/// is everything under a folder it moved. A folder it only made may already hold
+/// someone else's file. A custodied replacement keeps the file it moves aside, so it checks for itself.
+pub(super) fn refuse_later_edits(
+    limits: &FsLimits,
+    ops: &[FileOp],
+    prepared: &[Prepared],
+    index: usize,
+) -> FsResult<()> {
+    if matches!(ops[index], FileOp::CustodiedReplace { .. }) {
+        return Ok(());
+    }
+    let (earlier, rest) = prepared.split_at(index);
+    let ours = |rel: &SafeRelPath| {
+        earlier.iter().zip(ops).any(|(done, op)| {
+            let moved = matches!(op, FileOp::Move { .. });
+            done.resolved.iter().chain(done.undo.iter().map(|target| &target.rel))
+                .any(|path| rel == path || (moved && rel.as_path().starts_with(path.as_path())))
+        })
+    };
+    for target in &rest[0].undo {
+        // A folder on the way that appeared meanwhile takes nothing from anyone.
+        let named = rest[0].resolved.contains(&target.rel);
+        if target.prior.kind == FileKind::Directory || (target.blob.is_none() && !named) {
+            continue;
+        }
+        let now = FileMeta::read(&target.absolute)?;
+        if now == target.prior || ours(&target.rel) {
+            continue;
+        }
+        let same = match (&target.blob, now.kind) {
+            // The bytes decide: a clock or a permission alone is not an edit.
+            (Some(blob), FileKind::File) => hash_file(&target.absolute, limits)? == *blob,
+            // A file that went away leaves nothing to lose, and a folder made
+            // meanwhile is what `CreateDir` was asked for.
+            (Some(_), FileKind::Absent) | (None, FileKind::Directory) => true,
+            _ => false,
+        };
+        if !same {
+            return Err(FsError::stale_baseline(
+                target.rel.as_str(),
+                "the file changed while the operation was being prepared",
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Whether a folder this operation made still has something in it once its own
+/// files are gone. What is left belongs to someone else or to an earlier
+/// operation that is undone next, so the folder stays. A moved folder is no
+/// such case: its contents have to go back.
+pub(super) fn holds_other_files(op: &FileOp, target: &UndoTarget) -> bool {
+    target.prior.kind == FileKind::Absent
+        && !matches!(op, FileOp::Move { .. })
+        && fs::read_dir(&target.absolute).is_ok_and(|mut entries| entries.next().is_some())
+}

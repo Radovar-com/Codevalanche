@@ -29,7 +29,7 @@ import test from "node:test"
 import { runAgentChatDesktopProtocolLifecycle } from "../app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts"
 import { createStudioActiveRunRegistry, type StudioActiveRunRegistry } from "../app/studio/_components/containers/useStudioRunController.ts"
 import { formatCodevalancheAgentPlanEnvelope } from "../lib/agent/codevalancheAgentPlanEnvelope.ts"
-import { createEmptyCodevalancheAgentRunState } from "../lib/agent/codevalancheAgentRunStateReducer.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import {
   buildCodevalancheAgentStudioProjection,
   type CodevalancheAgentStudioProjection,

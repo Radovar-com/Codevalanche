@@ -73,7 +73,7 @@ export type CodevalancheOutboundFetchInit = {
   readonly beforeDispatch?: () => void
 }
 
-export type CodevalancheOutboundHttpPolicy = {
+type CodevalancheOutboundHttpPolicy = {
   readonly maxConcurrent: number
   readonly maxQueue: number
   readonly queueTimeoutMs: number
@@ -88,7 +88,7 @@ export type CodevalancheOutboundHttpPolicy = {
 
 type CodevalancheOutboundHttpPolicyOverrides = Partial<CodevalancheOutboundHttpPolicy>
 
-export type CodevalancheOutboundHttpClient = {
+type CodevalancheOutboundHttpClient = {
   fetch(
     kind: CodevalancheOutboundHttpClass,
     url: string,

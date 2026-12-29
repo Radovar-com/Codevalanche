@@ -1,11 +1,13 @@
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
+import { execFileSync, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { gunzipSync, gzipSync } from "node:zlib"
-import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import type { CodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { foldCodevalancheAgentRunSteps } from "../../lib/agent/codevalancheAgentRunSteps.ts"
+import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { collectCorpusSources } from "./corpus-sources.mts"
 import { generateConversations, type Conversation } from "./conversations.mts"
 export { collectCorpusSources, generateConversations }
@@ -23,7 +25,7 @@ export const DEFAULT_BANK = fileURLToPath(new URL("./bank", import.meta.url))
 export const TEST_DERIVED_BANK = fileURLToPath(new URL("./bank-tests", import.meta.url))
 const ROOT = path.resolve(fileURLToPath(new URL("../..", import.meta.url)))
 const sha = (value: string | Buffer) => createHash("sha256").update(value).digest("hex")
-export type Reference = { seq: number; state: string; projection: string; steps: string; runOs: string }
+export type Reference = { seq: number; state: string; projection: string; steps: string }
 type Manifest = { format: "astra123.chat-replay.v1"; baseline: string; oracleLibTree?: string; conversations: { id: string; provider: string; provenance: string; conversationSha256: string; referenceSha256: string; prefixes: number; referenceOrigin?: string }[] }
 function child(bank: string, name: string): string {
   if (path.basename(name) !== name || name === "." || name === "..") throw new Error("bank_path")
@@ -52,22 +54,60 @@ export function readBank(bank = DEFAULT_BANK): Conversation[] {
     return value
   })
 }
-async function projector(root = ROOT) {
-  const load = (file: string) => import(pathToFileURL(path.join(root, "lib/agent", file)).href)
-  const [reducer, projection, steps, runOs] = await Promise.all([
-    load("codevalancheAgentRunStateReducer.ts"), load("codevalancheAgentStudioProjection.ts"), load("codevalancheAgentRunSteps.ts"), load("codevalancheAgentRunOsProjection.ts"),
-  ])
-  return (events: CodevalancheAgentEvent[]) => {
-    const state = reducer.replayCodevalancheAgentRunState(events)
-    const generatedAt = events.at(-1)?.ts ?? "2026-10-01T00:00:00.000Z"
-    return { state, projection: projection.buildCodevalancheAgentStudioProjection({ state, events }), steps: steps.foldCodevalancheAgentRunSteps(events, { workspaceRoot: "/fixture" }), runOs: runOs.buildCodevalancheAgentRunOsProjectionBundle({ state, events, generatedAt }) }
-  }
+const ENGINE = ["--quiet", "--locked", "-p", "codevalanche-agent-runtime", "--example", "chat_replay_states"], ENGINE_DIRECTORY = path.join(ROOT, "desktop/native/rust")
+/** Builds the engine program ahead of time, so a missing toolchain shows before a turn is paid for, not after. */
+export function prepareEngine(): void {
+  const built = spawnSync("cargo", ["build", ...ENGINE], { cwd: ENGINE_DIRECTORY, encoding: "utf8", windowsHide: true })
+  if (built.error || built.status !== 0) throw new Error(`engine_unavailable:${built.stderr ?? built.error}`)
 }
-export async function referenceFor(conversation: Conversation, oracleRoot?: string): Promise<Reference[]> {
-  const project = await projector(oracleRoot)
-  return conversation.events.map((event, index) => {
-    const value = project(conversation.events.slice(0, index + 1))
-    return { seq: event.seq, state: sha(JSON.stringify(value.state)), projection: sha(JSON.stringify(value.projection)), steps: sha(JSON.stringify(value.steps)), runOs: sha(JSON.stringify(value.runOs)) }
+/** The state after every event of each conversation, read by the engine itself (codevalanche-agent-runtime/examples/chat_replay_states.rs). */
+function engineStates(conversations: readonly Conversation[]): unknown[][] {
+  const answer = spawnSync("cargo", ["run", ...ENGINE], {
+    cwd: ENGINE_DIRECTORY, encoding: "utf8", windowsHide: true, maxBuffer: 1024 ** 3,
+    input: conversations.map(item => JSON.stringify(item.events) + "\n").join(""),
+  })
+  if (answer.error || answer.status !== 0) throw new Error(`engine_unavailable:${answer.stderr ?? answer.error}`)
+  const rows = answer.stdout.trimEnd().split("\n").map(line => JSON.parse(line) as { states?: unknown[]; error?: string })
+  if (rows.length !== conversations.length) throw new Error("engine_answer_count")
+  return rows.map(({ states, error }, index) => {
+    if (!states || states.length !== conversations[index]!.events.length) throw new Error(`engine_refused:${conversations[index]!.id}:${error}`)
+    return states.map(inReferenceKeyOrder)
+  })
+}
+/** The references hash JSON text in which a tool call says `cancelPolicy` right after `status`. The order of keys carries no meaning. */
+function inReferenceKeyOrder(value: unknown): unknown {
+  const state = value as { toolCalls?: Record<string, unknown>[] }
+  for (const call of state.toolCalls ?? []) {
+    if (!("cancelPolicy" in call)) continue
+    const entries = Object.entries(call).filter(([key]) => key !== "cancelPolicy")
+    entries.splice(entries.findIndex(([key]) => key === "status") + 1, 0, ["cancelPolicy", call.cancelPolicy])
+    for (const key of Object.keys(call)) delete call[key]
+    Object.assign(call, Object.fromEntries(entries))
+  }
+  return state
+}
+/** Older records also hold `runOs`, a view that no screen has shown since the engine moved to Rust. They stay as recorded. */
+function recordedReference(bytes: Buffer): Reference[] {
+  return (JSON.parse(bytes.toString("utf8")) as (Reference & { runOs?: string })[]).map(({ runOs: _retired, ...row }) => row)
+}
+type Built = { state: unknown; projection: unknown; steps: unknown }
+const reference = (seq: number, value: Built): Reference => ({ seq, state: sha(JSON.stringify(value.state)), projection: sha(JSON.stringify(value.projection)), steps: sha(JSON.stringify(value.steps)) })
+function referencesFor(conversations: readonly Conversation[]): Reference[][] {
+  const states = engineStates(conversations)
+  return conversations.map((conversation, index) => conversation.events.map((event, at) => {
+    const events = conversation.events.slice(0, at + 1), state = states[index]![at] as CodevalancheAgentRunState
+    return reference(event.seq, { state, projection: buildCodevalancheAgentStudioProjection({ state, events }), steps: foldCodevalancheAgentRunSteps(events, { workspaceRoot: "/fixture" }) })
+  }))
+}
+/** The first public commit answered with its own TypeScript reducer; that checkout still has it. */
+async function oracleReferencesFor(conversation: Conversation, oracleRoot: string): Promise<Reference[]> {
+  const load = (file: string) => import(pathToFileURL(path.join(oracleRoot, "lib/agent", file)).href)
+  const [reducer, projection, steps] = await Promise.all([
+    load("codevalancheAgentRunStateReducer.ts"), load("codevalancheAgentStudioProjection.ts"), load("codevalancheAgentRunSteps.ts"),
+  ])
+  return conversation.events.map((event, at) => {
+    const events = conversation.events.slice(0, at + 1), state = reducer.replayCodevalancheAgentRunState(events)
+    return reference(event.seq, { state, projection: projection.buildCodevalancheAgentStudioProjection({ state, events }), steps: steps.foldCodevalancheAgentRunSteps(events, { workspaceRoot: "/fixture" }) })
   })
 }
 export async function writeBank(bank: string, conversations: Conversation[], options: { captureReferences: boolean; oracleRoot?: string }): Promise<void> {
@@ -79,7 +119,7 @@ export async function writeBank(bank: string, conversations: Conversation[], opt
     if (!/^[a-z][a-z0-9-]+$/u.test(conversation.id)) throw new Error("conversation_id")
     if (data.conversations.some(entry => entry.id === conversation.id)) throw new Error("duplicate_conversation")
     const bytes = gzipSync(JSON.stringify(conversation), { level: 9 })
-    const reference = JSON.stringify(await referenceFor(conversation, options.oracleRoot))
+    const reference = JSON.stringify(options.oracleRoot ? await oracleReferencesFor(conversation, options.oracleRoot) : referencesFor([conversation])[0])
     const file = child(bank, `${conversation.id}.json.gz`)
     const refFile = child(bank, `${conversation.id}.reference.json`)
     if (existsSync(file) || existsSync(refFile)) throw new Error("bank_orphan_collision")
@@ -93,12 +133,13 @@ export async function writeBank(bank: string, conversations: Conversation[], opt
 export async function verifyBank(bank = DEFAULT_BANK): Promise<{ conversations: number; prefixes: number; real: number; semiSynthetic: number; testDerived: number }> {
   const data = manifest(bank)
   const entries = readBank(bank)
+  const references = referencesFor(entries)
   let prefixes = 0
   for (const [index, conversation] of entries.entries()) {
     const entry = data.conversations[index]
     const bytes = readFileSync(child(bank, `${conversation.id}.reference.json`))
     if (sha(bytes) !== entry.referenceSha256) throw new Error(`reference_digest:${conversation.id}`)
-    assert.deepEqual(await referenceFor(conversation), JSON.parse(bytes.toString("utf8")), `replay_changed:${conversation.id}`)
+    assert.deepEqual(references[index], recordedReference(bytes), `replay_changed:${conversation.id}`)
     prefixes += conversation.events.length
   }
   return { conversations: entries.length, prefixes, real: entries.filter(entry => entry.provenance === "recorded-anonymized").length, semiSynthetic: entries.filter(entry => entry.provenance === "semi-synthetic").length, testDerived: entries.filter(entry => entry.provenance === "test-derived").length }

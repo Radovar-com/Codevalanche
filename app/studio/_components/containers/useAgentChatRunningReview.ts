@@ -12,13 +12,14 @@ import { delayWithAbort } from "@/lib/ai/abort.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, CODEVALANCHE_ROUTE_WRITE_TIMEOUT_MS, requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest.ts"
 import { studioRequest, type StudioRequestResult } from "@/lib/client-runtime/studioRequest.ts"
 import { observeStateWithQuietFallback } from "@/lib/desktop/notifications/observeStateWithQuietFallback"
+import { readUndoPlan, readUndoReport, undoRead } from "@/lib/generated/contracts/workspace-routes/agent-undo.ts"
+import { readRunningReview } from "@/lib/codevalanche/workspace/readRunningReview.ts"
 import { codevalancheRoutePath } from "@/lib/generated/contracts/workspace-routes/index.ts"
 import { createCodevalancheStudioRequestError, displayCodevalancheStudioFailure } from "../codevalancheStudioFailureMessage.ts" // #155 (b), #191
 import { localizeCodevalancheStudioComposerQueueNotice } from "../codevalancheStudioComposerFollowUpNoticeModel.ts"
 import type {
   CodevalancheWorkspaceCompareResult,
   CodevalancheWorkspaceRunningReview,
-  CodevalancheWorkspaceRunningReviewSummary,
   CodevalancheWorkspaceSnapshotConflictAuthority,
 } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import {
@@ -32,7 +33,6 @@ import {
   readCodevalancheStudioUndoFiles,
   type CodevalancheStudioReviewedUndoSelection,
   type CodevalancheStudioUndoCardIdentity,
-  type CodevalancheStudioUndoPlanPayload,
   type CodevalancheStudioUndoRecovery,
 } from "./agentChatUndoSelection"
 
@@ -103,14 +103,9 @@ export function useAgentChatRunningReview(input: UseAgentChatRunningReviewInput)
         lastReadSucceeded = true
         return
       }
-      const payload = JSON.parse(answer) as {
-        ok?: boolean
-        runningReview?: CodevalancheWorkspaceRunningReviewSummary
-        compare?: CodevalancheWorkspaceCompareResult
-      }
-      // Engines that predate the view still return a full comparison.
-      const compare = payload.runningReview ?? payload.compare
-      if (payload.ok && compare) {
+      const compare = await readRunningReview(JSON.parse(answer))
+      if (signal.aborted) return
+      if (compare) {
         lastReadSucceeded = true
         lastAnswer = answer
         setReview({ scope: reviewScope, compare })
@@ -148,21 +143,22 @@ export function useAgentChatRunningReview(input: UseAgentChatRunningReviewInput)
    */
   async function handleUndoChangedFiles(card?: CodevalancheStudioUndoCardIdentity) {
     try {
-      const route = codevalancheRoutePath("/api/codevalanche/workspaces/:param/agent-undo", input.workspaceId)
-      const runQuery = card?.runId ? `?runId=${encodeURIComponent(card.runId)}` : ""
-      const planResponse = await studioRequest<{ ok?: boolean; plan?: CodevalancheStudioUndoPlanPayload } | null>(`${route}${runQuery}`, {
+      const route = codevalancheRoutePath(undoRead.path, input.workspaceId)
+      const runQuery = card?.runId ? `?${undoRead.query}=${encodeURIComponent(card.runId)}` : ""
+      const planResponse = await studioRequest<unknown>(`${route}${runQuery}`, {
         cache: "no-store",
         timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
       })
       // A refusal or unreadable plan gives the renderer no authority to restore a snapshot.
-      if (!planResponse.ok || planResponse.body?.ok !== true || !isUndoPlan(planResponse.body.plan)) {
+      const inspection = readUndoPlan(planResponse)
+      if (inspection.kind !== "read") {
         throw codevalancheUndoRequestError(planResponse, studioT("studio.undo.failed"))
       }
       const attempt = planCodevalancheStudioUndoRequest({
         card: card ?? null,
         currentWorkspaceId: input.workspaceId,
         fallbackSnapshotId: input.baselineSnapshotId,
-        plan: planResponse.body.plan,
+        plan: inspection.plan,
       })
       if (attempt.kind === "unavailable") {
         // A key is Codevalanche's own reason; text is the server's or an English
@@ -211,9 +207,12 @@ export function useAgentChatRunningReview(input: UseAgentChatRunningReviewInput)
           return
         }
       }
-      const accepted = result.ok ? confirmedUndoBody(result.body) : null
+      const operation = reviewedSelection ? readUndoReport(result) : null
+      const accepted = operation ? (operation.kind === "confirmed" ? operation.value : null)
+        : result.ok ? confirmedUndoBody(result.body) : null
       // A failure after the files changed still answers with what they hold.
-      const confirmation = accepted ?? (result.ok ? null : changedUndoBody(result))
+      const confirmation = accepted ?? (operation ? (operation.kind === "changed" ? operation.value : null)
+        : result.ok ? null : changedUndoBody(result))
       if (!confirmation) {
         // An answer that never came says nothing about the files: read them again.
         input.refresh()
@@ -341,13 +340,6 @@ function confirmedUndoBody(payload: AgentUndoReply | null): AgentUndoReply | nul
 function changedUndoBody(result: StudioRequestResult<AgentUndoReply | null>): AgentUndoReply | null {
   const body = result.body as AgentUndoReply | null
   return body && typeof body === "object" && readCodevalancheStudioUndoFiles(false, body.result) !== "unchanged" ? body : null
-}
-
-function isUndoPlan(plan: CodevalancheStudioUndoPlanPayload | undefined): plan is CodevalancheStudioUndoPlanPayload {
-  if (plan?.mode === "none" || plan?.mode === "refused") return true
-  return plan?.mode === "operation" && typeof plan.operationRunId === "string" && Boolean(plan.operationRunId) &&
-    typeof plan.operationRevision === "string" && Boolean(plan.operationRevision) &&
-    Array.isArray(plan.affectedPaths) && plan.affectedPaths.length > 0 && plan.affectedPaths.every(path => typeof path === "string")
 }
 
 function postUndoChange(workspaceId: string, json: object) {

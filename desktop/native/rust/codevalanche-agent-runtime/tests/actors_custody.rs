@@ -135,10 +135,17 @@ fn full_transport_queue_stop_drains_and_closes_real_containment() {
     std::thread::sleep(Duration::from_millis(200));
     let tail = child.stop_and_drain().unwrap();
     assert!(child.closure_confirmed());
-    assert!(tail
+    // The pipe may hand over the same lines in few or many pieces.
+    let lines: usize = tail
         .iter()
-        .any(|e| matches!(e, codevalanche_agent_process::ProcessEvent::Stdout(_))));
-    assert!(tail.len() >= 64);
+        .map(|event| match event {
+            codevalanche_agent_process::ProcessEvent::Stdout(bytes) => {
+                bytes.iter().filter(|byte| **byte == b'\n').count()
+            }
+            _ => 0,
+        })
+        .sum();
+    assert_eq!(lines, 102);
 }
 #[test]
 fn refused_capture_cannot_release_setup_or_start_target() {

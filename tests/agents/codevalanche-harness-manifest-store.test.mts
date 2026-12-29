@@ -4,7 +4,7 @@ import fs from "node:fs"
 import path from "node:path"
 import os from "node:os"
 import { test } from "node:test"
-import { createCodevalancheHarnessManifestStore } from "../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts"
+import { createCodevalancheHarnessManifestStore } from "../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts"
 import { createCodevalancheOutboundFetch, createCodevalancheOutboundHttpClient, type CodevalancheOutboundDispatchPlan } from "../../lib/runtime/codevalancheOutboundHttpClient.ts"
 const pins=JSON.parse(fs.readFileSync(new URL("../../desktop/native/rust/codevalanche-cli-update/qualified-cli-pins.json",import.meta.url),"utf8"))
 const key=crypto.generateKeyPairSync("ed25519"),pem=key.publicKey.export({type:"spki",format:"pem"}).toString()

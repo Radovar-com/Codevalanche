@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useId, useLayoutEffect, type ClipboardEvent, type KeyboardEvent, type RefObject } from "react"
+import { memo, useId, useLayoutEffect, useRef, type ClipboardEvent, type KeyboardEvent, type RefObject } from "react"
 import { invalidateCodevalancheLiveDictationOverlayForValue } from './codevalancheComposerLiveDictationOverlay.ts'
 import { isSameTranscriptRowValue } from "./transcript/transcriptTurnRowMemo"
 import { useComposerPrediction, type ComposerPredictionContext } from "./useComposerPrediction"
@@ -32,12 +32,63 @@ type Props = {
   handlersRef: RefObject<CodevalancheStudioComposerTextareaHandlers>
 }
 
+type DraftSelection = { text: string; start: number; end: number; direction: HTMLTextAreaElement["selectionDirection"] }
+
+// A chat session owns its input ref even while the pane is closed. Let the
+// positions go with that ref, even when another session opens the same draft.
+const draftSelections = new WeakMap<Props["inputRef"], Map<string, DraftSelection>>()
+
 export const CodevalancheStudioComposerTextarea = memo(function CodevalancheStudioComposerTextarea({
   inputRef, value, disabled, readOnlyReason, label, placeholder, predictionContext,
   slashCommandMenuOpen, slashMenuId = CODEVALANCHE_STUDIO_SLASH_COMMAND_MENU_ID, activeSlashCommandDescendant, handlersRef,
 }: Props) {
   useCodevalancheStudioLocalization()
   const prediction = useComposerPrediction(predictionContext, value)
+  // A tab switch can reuse the same textarea. Remember only the most recent
+  // drafts in this editor, and never move focus or select inside changed text.
+  const previousScope = useRef<string | undefined>(undefined)
+  const scope = predictionContext?.scope
+  useLayoutEffect(() => {
+    const field = inputRef.current
+    if (!scope || !field) return
+    let positions = draftSelections.get(inputRef)
+    if (!positions) {
+      positions = new Map<string, DraftSelection>()
+      draftSelections.set(inputRef, positions)
+    }
+    const returning = scope !== previousScope.current
+    previousScope.current = scope
+    // On navigation the first render can be empty, before the draft arrives.
+    // Clearing the open draft, on the other hand, must forget its selection.
+    if (returning && !value) return
+    const saved = positions.get(scope)
+    positions.delete(scope)
+    if (!value || disabled || readOnlyReason !== null) return
+    if (saved?.text === value && field.value === value) {
+      field.setSelectionRange(saved.start, saved.end, saved.direction)
+    } else if (returning && field.value === value) {
+      // Equal draft strings do not trigger a native value change. Never leave
+      // the previous conversation's selection over the new draft.
+      field.setSelectionRange(value.length, value.length)
+    }
+    const remember = () => {
+      if (!field || !scope || field.value !== value) return
+      if (field.selectionStart === value.length) {
+        positions.delete(scope)
+        return
+      }
+      positions.set(scope, { text: value, start: field.selectionStart, end: field.selectionEnd, direction: field.selectionDirection })
+      const oldest = positions.keys().next().value
+      if (positions.size > 8 && oldest !== undefined) positions.delete(oldest)
+    }
+    remember()
+    field.addEventListener("selectionchange", remember)
+    field.addEventListener("select", remember)
+    return () => {
+      field.removeEventListener("selectionchange", remember)
+      field.removeEventListener("select", remember)
+    }
+  }, [inputRef, scope, value, disabled, readOnlyReason])
   const predictionId = useId()
   const suggestion = prediction.action ? studioT(`studio.prediction.${prediction.action}`) : null
   const predictionHint = suggestion ? studioT("studio.prediction.hint", { suggestion }) : ""

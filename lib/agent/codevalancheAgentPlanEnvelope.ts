@@ -1,3 +1,4 @@
+import * as limits from "../generated/contracts/wire-constants/wire-constants.ts"
 import { isRecord } from "../isRecord.ts"
 /**
  * `codevalanche.agent_plan.v1` — the live plan snapshot a running external
@@ -31,7 +32,7 @@ import { isRecord } from "../isRecord.ts"
 
 export const CODEVALANCHE_AGENT_PLAN_FORMAT = "codevalanche.agent_plan.v1" as const
 
-export type CodevalancheAgentPlanStepState = "pending" | "in_progress" | "done"
+type CodevalancheAgentPlanStepState = "pending" | "in_progress" | "done"
 
 export type CodevalancheAgentPlanStep = Readonly<{
   id: string
@@ -74,13 +75,13 @@ export type CodevalancheAgentPlan = Readonly<{
 }>
 
 /** A step line is one sentence, not a paragraph. */
-export const AGENT_PLAN_STEP_TITLE_MAX = 200
+export const AGENT_PLAN_STEP_TITLE_MAX = limits.AGENT_PLAN_STEP_TITLE_MAX
 /** Enough for a file path, a short command, or a search query — never a transcript. */
-export const AGENT_PLAN_ACTIVITY_TARGET_MAX = 200
+export const AGENT_PLAN_ACTIVITY_TARGET_MAX = limits.AGENT_PLAN_ACTIVITY_TARGET_MAX
 /** A tool's own name; short by construction. */
-export const AGENT_PLAN_ACTIVITY_TOOL_NAME_MAX = 80
+export const AGENT_PLAN_ACTIVITY_TOOL_NAME_MAX = limits.AGENT_PLAN_ACTIVITY_TOOL_NAME_MAX
 /** A plan a human can scan; a harness that emits more is spamming, not planning. */
-export const AGENT_PLAN_MAX_STEPS = 60
+export const AGENT_PLAN_MAX_STEPS = limits.AGENT_PLAN_MAX_STEPS
 
 const AGENT_PLAN_SOURCES = new Set<CodevalancheAgentPlan["source"]>(["claude_cli", "codex_app_server", "acp_agent"])
 const AGENT_PLAN_STEP_STATES = new Set<CodevalancheAgentPlanStepState>(["pending", "in_progress", "done"])
@@ -95,7 +96,7 @@ export function formatCodevalancheAgentPlanEnvelope(plan: Omit<CodevalancheAgent
   } satisfies CodevalancheAgentPlan)}\n`
 }
 
-function readActivity(value: unknown): { ok: true; activity: CodevalancheAgentPlanActivity | null } | { ok: false } {
+export function readActivity(value: unknown): { ok: true; activity: CodevalancheAgentPlanActivity | null } | { ok: false } {
   if (value === null || value === undefined) return { ok: true, activity: null }
   if (!isRecord(value)) return { ok: false }
   if (typeof value.kind !== "string" || !AGENT_PLAN_ACTIVITY_KINDS.has(value.kind as CodevalancheAgentPlanActivityKind)) {
@@ -158,35 +159,6 @@ export function parseCodevalancheAgentPlanEnvelope(value: unknown): Codevalanche
     activity: activityResult.activity,
     updatedAt: parsed.updatedAt,
   }
-}
-
-function activitiesEqual(
-  left: CodevalancheAgentPlanActivity | null,
-  right: CodevalancheAgentPlanActivity | null,
-): boolean {
-  if (left === right) return true
-  if (!left || !right) return false
-  return left.kind === right.kind && left.target === right.target && left.toolName === right.toolName
-}
-
-/**
- * True when two plan snapshots would render identically, so a collector can
- * skip re-emitting an envelope that changes only `updatedAt`.
- */
-export function codevalancheAgentPlansEqual(
-  left: Pick<CodevalancheAgentPlan, "steps" | "currentStepId" | "activity">,
-  right: Pick<CodevalancheAgentPlan, "steps" | "currentStepId" | "activity"> | null,
-): boolean {
-  if (!right) return false
-  if (left.currentStepId !== right.currentStepId) return false
-  if (!activitiesEqual(left.activity, right.activity)) return false
-  if (left.steps.length !== right.steps.length) return false
-  for (let index = 0; index < left.steps.length; index += 1) {
-    const a = left.steps[index]
-    const b = right.steps[index]
-    if (a.id !== b.id || a.title !== b.title || a.state !== b.state) return false
-  }
-  return true
 }
 
 function isIsoTimestamp(value: unknown): value is string {

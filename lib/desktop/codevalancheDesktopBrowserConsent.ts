@@ -1,28 +1,13 @@
+import type { ConsentDecision, ConsentRequest } from "../generated/contracts/consent-views.ts"
+
 /** Public types for the native Browser Consent route. */
 
 export type CodevalancheDesktopBrowserConsentKind = "open_website" | "download"
 
-export type CodevalancheDesktopBrowserConsentDecision =
-  | "allow_once"
-  | "allow_always"
-  | "block_once"
-  | "block_always"
+export type CodevalancheDesktopBrowserConsentDecision = ConsentDecision
 
-export type CodevalancheDesktopBrowserConsentRequest = {
-  readonly id: string
+export type CodevalancheDesktopBrowserConsentRequest = ConsentRequest & {
   readonly kind: CodevalancheDesktopBrowserConsentKind
-  readonly workspaceId: string
-  readonly origin: string
-  readonly url: string
-  /** Suggested filename for a download prompt; empty otherwise. */
-  readonly filename: string
-  readonly requestedAt: string
-  /** When the question stops waiting; null while it waits as long as its run (#198). */
-  readonly expiresAt: string | null
-  /** The download prompt offers a folder when the user asked to be asked. */
-  readonly askWhereToSave: boolean
-  readonly defaultDirectory: string
-  readonly runKey: string | null
 }
 
 /**

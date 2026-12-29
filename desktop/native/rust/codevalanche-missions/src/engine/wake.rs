@@ -102,6 +102,9 @@ impl Missions {
         if crate::watch::is_notice(first) {
             return Ok(crate::watch::heading_of(first));
         }
+        if let Some(heading) = crate::project_messages::heading(first, &project.coordinator_conversation_id) {
+            return Ok(Some(heading));
+        }
         if let Some(heading) = crate::questions::heading(first, &project.coordinator_conversation_id) {
             return Ok(Some(heading));
         }
@@ -202,7 +205,7 @@ impl Missions {
         if self.only_given_back(project, &pending)? {
             return Ok(());
         }
-        let Some(pending) = self.events_due(project, pending)? else { return Ok(()) };
+        let Some(pending) = self.events_due(project, crate::project_messages::apart(pending, false))? else { return Ok(()) };
         let first = self.heading(project, &pending[0])?;
         let Some((title, conversation_id)) = first else {
             self.store.mark_delivered(vec![pending[0].id], Some("orphan".into()))?;
@@ -271,7 +274,11 @@ impl Missions {
             return Ok(());
         }
         let pending = self.store.pending_inbox(ws, COORDINATOR)?;
-        let pending = self.watch_gate(project, pending)?;
+        let pending = crate::project_messages::apart(self.watch_gate(project, pending)?, true);
+        // Keep local work out of a project message turn, too.
+        if pending.is_empty() || self.message_in_turn(ws, &run)?.is_some() {
+            return Ok(());
+        }
         // Round 4 (1.1.69.8): the owner's own choices never wake the
         // Coordinator, but a turn already running takes them, as the CLI takes
         // a message at its next step. Its first answer after the owner's

@@ -1,4 +1,6 @@
 "use client"
+import { readEffectiveGitSettings } from "../../../lib/codevalanche/workspace/git/readGitPreferences.ts"
+import { gitReadMethod, gitViews } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 
 import { Spinner } from "@/app/_components/Spinner"
 import { Input } from "@/components/ui/input"
@@ -116,10 +118,9 @@ function ActivityGitControls({ workspaceId, enabled = true }: ActivityGitProps) 
   useEffect(() => {
     if (!enabled || !workspaceId || !state?.initialized) return
     let cancelled = false
-    void requestCodevalancheWorkspace(workspaceId, `/git?view=settings`, { cache: "no-store" })
-      .then((response) => response.json().catch(() => null))
-      .then((payload: { settings?: { effective?: { branchPrefix?: string; forcePushWithLease?: boolean } } } | null) => {
-        const effective = payload?.settings?.effective
+    void requestCodevalancheWorkspace(workspaceId, `/git?view=${gitViews.settings}`, { method: gitReadMethod, cache: "no-store" })
+      .then(async response => readEffectiveGitSettings(await response.json().catch(() => null), response.ok))
+      .then(effective => {
         if (cancelled || !effective) return
         setGitSettings({ branchPrefix: effective.branchPrefix || null, forcePush: effective.forcePushWithLease === true })
       }).catch(() => {})

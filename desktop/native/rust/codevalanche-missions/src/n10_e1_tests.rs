@@ -372,6 +372,7 @@ fn n10_e1_15_priority_table() {
         (EvidenceStale, Priority::Decide),
         (DeliveryProblem, Priority::Decide),
         (PossiblyStuck, Priority::Decide),
+        (ProjectMessage, Priority::Decide),
         (AgentFinished, Priority::Inform),
         (QuestionAnswered, Priority::Inform),
         (Delivered, Priority::Inform),

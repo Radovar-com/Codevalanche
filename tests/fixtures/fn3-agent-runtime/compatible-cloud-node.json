@@ -2631,7 +2631,7 @@
    "deltas": [],
    "outcome": {
     "ok": {
-     "text": "plain line\n{\"password\":\"visible-2\",\"note\":\"[REDACTED]\"}\n[1, \"token=[REDACTED]\"]",
+     "text": "plain line\n{\"password\":\"[REDACTED]\",\"note\":\"[REDACTED]\"}\n[1, \"token=[REDACTED]\"]",
      "usage": {
       "provider": "openai-compatible-cloud",
       "modelId": "openai-compatible-cloud:Exact/Model.Case",
@@ -2645,7 +2645,8 @@
       "source": "provider"
      }
     }
-   }
+   },
+   "changed": "Now hidden here too."
   },
   {
    "name": "request reasoning",
@@ -19614,7 +19615,8 @@
     }
    ],
    "deltas": [
-    "Authorization: Bearer abc123def456 and AIzaSyA1234567890123456789012345"
+    "Authorization: Bearer abc123def456 and ",
+    "AIzaSyA1234567890123456789012345"
    ],
    "outcome": {
     "partial": {
@@ -19634,7 +19636,8 @@
      },
      "code": "TEXT_MODEL_PARTIAL_OUTPUT"
     }
-   }
+   },
+   "changed": "The same text in two pieces: the native reader holds back only the tail that could still grow into the key."
   },
   {
    "name": "stream key reflected then fail",
@@ -19949,7 +19952,8 @@
    {
     "text": "{\"a\":\"line1\\nSECRET=multi333\\nline3\"}",
     "lines": "{\"a\":\"line1\\nSECRET=[REDACTED]\\nline3\"}",
-    "plain": "{\"a\":\"line1\\nSECRET=multi333\\nline3\"}"
+    "plain": "{\"a\":\"line1\\nSECRET=[REDACTED]\\nline3\"}",
+    "changed": "Now hidden here too."
    },
    {
     "text": "{\"uni\":\"\\u0041PI_KEY=esc12345\"}",
@@ -19968,8 +19972,9 @@
    },
    {
     "text": "  {\"password\" : \"spaced-value-1\"}  ",
-    "lines": "  {\"password\" : \"spaced-value-1\"}  ",
-    "plain": "  {\"password\" : \"[REDACTED]\"}  "
+    "lines": "  {\"password\" : \"[REDACTED]\"}  ",
+    "plain": "  {\"password\" : \"[REDACTED]\"}  ",
+    "changed": "Now hidden here too."
    },
    {
     "text": "{\"a\":1,\"b\":null,\"c\":true,\"d\":\"API_KEY=num12345\"}",

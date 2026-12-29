@@ -93,7 +93,8 @@ fn a_waiting_poll_wakes_on_the_first_byte_and_never_delays_a_write_or_a_close() 
 
 #[test]
 fn an_exit_ends_a_wait_within_a_slice_while_a_grandchild_keeps_the_pipes_open() {
-    let script="const c=require('node:child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'inherit'});c.on('spawn',()=>{process.stdout.write('spawned\\n');setTimeout(()=>process.exit(0),120)})";
+    // Detached: otherwise Node ends the grandchild together with the root, and nothing keeps the pipes open.
+    let script="const c=require('node:child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'inherit',detached:true});c.on('spawn',()=>{process.stdout.write('spawned\\n');setTimeout(()=>process.exit(0),120)})";
     let child=owned(script,OutputWaitSlots::new(OUTPUT_WAITERS_MAX));let mut output=Lane::output();
     read_until(&child,&mut output,"spawned\n");
     let (reply,took)=output.poll(&child,OUTPUT_WAIT_MAX_MS);
@@ -112,7 +113,7 @@ fn an_exit_ends_a_wait_within_a_slice_while_a_grandchild_keeps_the_pipes_open() 
 /// watcher (`resume`), the same exit empties the job without any poll.
 #[test]
 fn n10_s40_02_a_poll_after_the_root_exit_never_stops_the_job() {
-    let script="const c=require('node:child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'inherit'});c.on('spawn',()=>{process.stdout.write('spawned\\n');setTimeout(()=>process.exit(0),120)})";
+    let script="const c=require('node:child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'inherit',detached:true});c.on('spawn',()=>{process.stdout.write('spawned\\n');setTimeout(()=>process.exit(0),120)})";
     let env=std::collections::BTreeMap::from([("SystemRoot".to_owned(),std::env::var("SystemRoot").unwrap())]);
     let piped=crate::contained_process::create_contained_suspended_piped(&node(),&["-e".into(),script.into()],&std::env::temp_dir(),&env).unwrap();
     let process=BackendOwnedProcess::with_output_wait_slots(piped,Arc::new(AtomicBool::new(false)),OutputWaitSlots::new(OUTPUT_WAITERS_MAX));

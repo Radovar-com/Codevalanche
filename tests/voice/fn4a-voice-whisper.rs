@@ -5,7 +5,7 @@ use codevalanche_voice::transcription::{
 };
 use serde_json::{json, Value};
 use std::{
-    io::{BufRead, BufReader, Read, Write},
+    io::{Read, Write},
     net::{SocketAddr, TcpListener, TcpStream},
     path::PathBuf,
     process::{Child, Command, Stdio},
@@ -13,17 +13,6 @@ use std::{
     time::{Duration, Instant},
 };
 static WHISPER_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-#[cfg(windows)]
-#[path = "fn4a-voice-asr-control.rs"]
-mod asr_control;
-#[cfg(windows)]
-#[cfg_attr(not(feature = "voice-measurements"), allow(dead_code))]
-#[path = "fn4a-voice-asr-qualification.rs"]
-mod asr_qualification;
-#[cfg(windows)]
-#[cfg_attr(not(feature = "voice-measurements"), allow(dead_code))]
-#[path = "fn4a-voice-process-control.rs"]
-mod process_control;
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..")
 }
@@ -44,42 +33,6 @@ struct HttpBodyObservation {
     content_length: Option<usize>,
     response_headers: Option<String>,
     received_body_bytes: usize,
-}
-#[derive(Default)]
-struct MeasuredTransport {
-    post_ms: f64,
-}
-impl Transport for MeasuredTransport {
-    fn post(
-        &mut self,
-        request: &PreparedRequest,
-        cancel: &AtomicBool,
-    ) -> Result<HttpResponse, TransportFailure> {
-        let started = Instant::now();
-        let response = LoopbackTransport.post(request, cancel);
-        self.post_ms = started.elapsed().as_secs_f64() * 1000.;
-        response
-    }
-}
-struct MemoryTransport<'a> {
-    body: &'a [u8],
-}
-impl Transport for MemoryTransport<'_> {
-    fn post(
-        &mut self,
-        request: &PreparedRequest,
-        _cancel: &AtomicBool,
-    ) -> Result<HttpResponse, TransportFailure> {
-        std::hint::black_box(
-            request
-                .encode_multipart("----formdata-undici-fn4alatency")
-                .map_err(|_| TransportFailure::Unavailable)?,
-        );
-        Ok(HttpResponse {
-            status: 200,
-            body: self.body.to_vec(),
-        })
-    }
 }
 impl Transport for LoopbackTransport {
     fn post(
@@ -242,42 +195,6 @@ fn diagnose_one_real_whisper_response_body_completion_against_connection_eof() {
     assert_eq!(observed.content_length, Some(response.body.len()));
     assert!(!payload["text"].as_str().unwrap().trim().is_empty());
 }
-fn node() -> PathBuf {
-    std::env::var_os("FN4A_NODE_EXE").map_or_else(
-        || root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"),
-        PathBuf::from,
-    )
-}
-fn ts(target: &Target, input: &Request) -> Value {
-    oracle(json!({"op":"transcribe","realHttp":true,"target":target,"input":input}))
-}
-fn oracle(request: Value) -> Value {
-    let mut child =
-        Command::new(node())
-            .arg("tests/voice/fn4a-voice-adapter-oracle.mts")
-            .current_dir(root())
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(
-            request.to_string().as_bytes(),
-        )
-        .unwrap();
-    let output = child.wait_with_output().unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    serde_json::from_slice(&output.stdout).unwrap()
-}
-
 fn load_whisper_server() -> (OwnedServer, Target, f64, Value) {
     let test_root = root().join("scratchpad/fn4a-whisper-test");
     let receipt: Value = serde_json::from_slice(
@@ -344,8 +261,14 @@ fn load_whisper_server() -> (OwnedServer, Target, f64, Value) {
     };
     (server, target, load_ms, receipt)
 }
+fn words(text: &str) -> Vec<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
+        .collect()
+}
 #[test]
-fn real_pinned_whisper_transcribes_the_generated_corpus_identically_through_ts_and_rust() {
+fn real_pinned_whisper_transcribes_the_generated_corpus_as_the_engine_answers_it() {
     let _lock = WHISPER_LOCK
         .lock()
         .unwrap_or_else(|poison| poison.into_inner());
@@ -355,8 +278,18 @@ fn real_pinned_whisper_transcribes_the_generated_corpus_identically_through_ts_a
         &std::fs::read(root().join("scratchpad/fn4a-voice-corpus/manifest.json")).unwrap(),
     )
     .unwrap();
+    // The Windows voice reads a known English sentence: that is what must be heard.
+    let sentence = manifest
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|clip| clip["language"] == "en" && clip["reference"].is_string());
+    assert!(
+        sentence.is_some() || !cfg!(windows),
+        "Generate the corpus on a computer with a Windows voice: it has no English sentence"
+    );
     let mut results = vec![];
-    for (index, clip) in manifest.as_array().unwrap().iter().enumerate() {
+    for clip in manifest.as_array().unwrap() {
         let input = Request {
             wav: std::fs::read(clip["wav"].as_str().unwrap()).unwrap(),
             language_tag: clip["language"]
@@ -370,69 +303,61 @@ fn real_pinned_whisper_transcribes_the_generated_corpus_identically_through_ts_a
                 temperature_increment: Some(0.),
             }),
         };
-        let mut rust = None;
-        let mut want = None;
-        let mut rust_ms = 0.;
-        let mut ts_ms = 0.;
-        for side in 0..2 {
-            if (side + index) % 2 == 0 {
-                let started = Instant::now();
-                want = Some(ts(&target, &input));
-                ts_ms = started.elapsed().as_secs_f64() * 1000.;
-            } else {
-                let started = Instant::now();
-                rust = Some(transcription::transcribe(
-                    &mut LoopbackTransport,
-                    &target,
-                    &input,
-                    &AtomicBool::new(false),
-                ));
-                rust_ms = started.elapsed().as_secs_f64() * 1000.;
-            }
-        }
-        let actual = match rust.unwrap() {
-            Ok(value) => {
-                let mut result = serde_json::to_value(&value).unwrap();
-                // The engine puts a line end between segments. The page joins them, TypeScript did it itself.
-                result["text"] = oracle(json!({"op":"join","text":value.text}));
-                // Only the native side reads the segment scores.
-                for score in ["noSpeechProbability", "avgLogprob"] {
-                    let removed = result.as_object_mut().unwrap().remove(score);
-                    assert!(removed.is_some_and(|score| score.is_f64()), "{score} missing: {}", clip["name"]);
-                }
-                json!({"ok":true,"result":result})
-            }
-            Err(error) => json!({"ok":false,"error":error}),
-        };
-        let want = want.unwrap();
-        let expected = if want["ok"] == true {
-            json!({"ok":true,"result":want["result"]})
-        } else {
-            json!({"ok":false,"error":want["error"]})
-        };
+        // What the engine itself puts on the wire for this clip.
+        let raw = LoopbackTransport
+            .post(&transcription::prepare(&target, &input), &AtomicBool::new(false))
+            .unwrap();
+        assert_eq!(raw.status, 200, "{}", clip["name"]);
+        let raw: Value = serde_json::from_slice(&raw.body).unwrap();
+        let heard = raw["text"].as_str().unwrap().trim();
+        let result = transcription::transcribe(
+            &mut LoopbackTransport,
+            &target,
+            &input,
+            &AtomicBool::new(false),
+        );
         if clip["language"] != "auto" {
-            assert_eq!(
-                actual["ok"], true,
-                "A spoken corpus clip must reach actual Whisper decoding: {} -> {actual}",
+            assert!(
+                result.is_ok(),
+                "A spoken corpus clip must reach actual Whisper decoding: {}",
                 clip["name"]
             );
         }
-        assert_eq!(actual, expected, "{}", clip["name"]);
-        results.push(json!({"name":clip["name"],"result":actual,"exact":true,"rustMs":rust_ms,"tsIncludingOracleStartupMs":ts_ms}));
-        println!("Whisper parity {}", clip["name"]);
+        match &result {
+            Ok(value) => {
+                assert_eq!(value.text, heard, "{}", clip["name"]);
+                assert_eq!(value.engine, target.label);
+                assert!(value.no_speech_probability.is_some(), "{}", clip["name"]);
+                assert!(value.avg_logprob.is_some(), "{}", clip["name"]);
+            }
+            Err(error) => {
+                assert_eq!(error.kind, "empty", "{}", clip["name"]);
+                assert!(heard.is_empty(), "{}", clip["name"]);
+            }
+        }
+        if sentence == Some(clip) {
+            // The words are judged on the request the app sends for a finished phrase: the whole window,
+            // with the fallback on. The short window above is quick, but this model mishears in it.
+            let patient = Target { timeout_ms: Some(300_000), ..target.clone() };
+            let phrase = Request {
+                decoding: Some(Decoding {
+                    response_format: Some("verbose_json".into()),
+                    audio_ctx: None,
+                    temperature_increment: None,
+                }),
+                ..input
+            };
+            let heard = transcription::transcribe(&mut LoopbackTransport, &patient, &phrase, &AtomicBool::new(false)).unwrap();
+            assert_eq!(words(&heard.text), words(clip["reference"].as_str().unwrap()));
+            assert_eq!(heard.detected_language.as_deref(), Some("en"));
+        }
+        results.push(json!({"name":clip["name"],"result":result.as_ref().ok(),"error":result.as_ref().err()}));
+        println!("Whisper heard {}", clip["name"]);
     }
-    let result = json!({"platform":std::env::consts::OS,"engine":receipt["engine"],"commit":receipt["commit"],"modelSha256":receipt["model"]["sha256"],"loadUntilListenMs":load_ms,"results":results,"limits":"Correctness qualification. TS timings include per-clip process startup, so these values are not a fair TS/Rust latency comparison. Silence/noise are raw transport probes; product activity gating is qualified separately."});
+    let result = json!({"platform":std::env::consts::OS,"engine":receipt["engine"],"commit":receipt["commit"],"modelSha256":receipt["model"]["sha256"],"loadUntilListenMs":load_ms,"results":results,"limits":"Silence/noise are raw transport probes; product activity gating is qualified separately."});
     std::fs::write(
-        test_root.join("transcription-parity.json"),
+        test_root.join("transcription-corpus.json"),
         serde_json::to_vec_pretty(&result).unwrap(),
     )
     .unwrap();
-}
-
-// A measurement: it times both sides on four physical cores, and compares with
-// audit/FN-4a/voice-transcription-windows.json, which is not in this repository.
-#[cfg(all(windows, feature = "voice-measurements"))]
-#[test]
-fn retained_transcription_peers_measure_the_same_whisper_without_oracle_startup() {
-    asr_qualification::run_predeclared_comparison();
 }

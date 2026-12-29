@@ -56,6 +56,56 @@
           "declaredContextWindowTokens": 262144
         },
         {
+          "id": "codevalanche-local-qwen3-5-9b",
+          "providerId": "creator-local",
+          "tag": "qwen3.5:9b",
+          "architecture": "qwen35",
+          "emitsReasoningChannel": true,
+          "modelId": "creator-local:qwen3.5:9b",
+          "label": "Qwen3.5 9B",
+          "role": "quick",
+          "roleLabel": "Quick Assistant",
+          "category": "recommended",
+          "hardwareLabel": "16GB RAM recommended",
+          "contextLabel": "Long-context text model",
+          "approximateSizeLabel": "About 5.7GB",
+          "downloadable": true,
+          "cloudOnly": false,
+          "gguf": {
+            "repo": "unsloth/Qwen3.5-9B-GGUF",
+            "file": "Qwen3.5-9B-Q4_K_M.gguf",
+            "quant": "Q4_K_M",
+            "sizeBytes": 5680522464,
+            "gpuLayerCount": 33,
+            "kvHeader": {
+              "blockCount": 32,
+              "contextLength": 262144,
+              "embeddingLength": 4096,
+              "headCount": 16,
+              "headCountKv": 4,
+              "keyLength": 256,
+              "valueLength": 256
+            },
+            "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+            "license": {
+              "id": "apache-2.0",
+              "sourceRepo": "unsloth/Qwen3.5-9B-GGUF",
+              "link": "https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE"
+            },
+            "sourceRevision": {
+              "commit": "3885219b6810b007914f3a7950a8d1b469d598a5",
+              "ref": "main",
+              "capturedAt": "2026-12-27T17:45:00.000Z"
+            },
+            "quantProvenance": {
+              "producer": "unsloth",
+              "baseModel": "Qwen/Qwen3.5-9B",
+              "relationship": "third-party"
+            }
+          },
+          "declaredContextWindowTokens": 262144
+        },
+        {
           "id": "codevalanche-local-deepseek-r1-14b",
           "providerId": "creator-local",
           "tag": "deepseek-r1:14b",

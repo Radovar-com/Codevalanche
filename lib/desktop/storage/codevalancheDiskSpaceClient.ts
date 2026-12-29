@@ -9,63 +9,62 @@
 import { studioRequest, type StudioRequestFetch } from "../../client-runtime/studioRequest.ts"
 import { codevalancheRoutePath } from "../../generated/contracts/workspace-routes/index.ts"
 
-const ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/storage/space")
+import {
+  diskRead, diskReport, diskRowId, diskRequest, diskCleared, diskRefusal, diskPost, storageFailure,
+  type DiskReport, type DiskRow, type DiskCleared, type StorageFailure,
+} from "../../generated/contracts/workspace-routes/settings-reads.ts"
+const ENDPOINT = codevalancheRoutePath(diskRead.path)
 
-const CODEVALANCHE_DISK_SPACE_ROWS = ["undo", "journals", "worktrees"] as const
-export type CodevalancheDiskSpaceRowId = typeof CODEVALANCHE_DISK_SPACE_ROWS[number]
-
-export type CodevalancheDiskSpaceRow = {
-  readonly id: CodevalancheDiskSpaceRowId
-  readonly bytes: number
-  /** What "Delete" would free now; 0 hides the button. */
-  readonly reclaimableBytes: number
-  readonly revision?: string
+export type CodevalancheDiskSpaceRowId = DiskRow["id"]
+export type CodevalancheDiskSpaceRow = DiskRow
+export type CodevalancheDiskSpaceReport = DiskReport & {
+  readonly cleared?: DiskCleared
 }
 
-export type CodevalancheDiskSpaceReport = {
-  readonly rows: readonly CodevalancheDiskSpaceRow[]
-  /** After a delete: the row and the bytes it freed. */
-  readonly cleared?: { readonly row: CodevalancheDiskSpaceRowId; readonly freedBytes: number }
-}
-
-const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0
-const isRow = (value: unknown): value is CodevalancheDiskSpaceRowId => typeof value === "string" && (CODEVALANCHE_DISK_SPACE_ROWS as readonly string[]).includes(value)
-
-function parseCodevalancheDiskSpaceReport(value: unknown): CodevalancheDiskSpaceReport | null {
-  if (!value || typeof value !== "object") return null
-  const body = value as Record<string, unknown>
-  if (body.ok !== true || !Array.isArray(body.rows)) return null
-  const rows: CodevalancheDiskSpaceRow[] = []
-  for (const raw of body.rows) {
-    const row = raw as Record<string, unknown> | null
-    if (!row || !isRow(row.id) || !isCount(row.bytes)) continue
-    const revision = row.id === "worktrees" && typeof row.revision === "string" && /^[a-f0-9]{64}$/.test(row.revision)
-      ? row.revision : undefined
-    const free = isCount(row.reclaimableBytes) ? Math.min(row.reclaimableBytes, row.bytes) : 0
-    rows.push({ id: row.id, bytes: row.bytes, reclaimableBytes: row.id === "worktrees" && !revision ? 0 : free, ...(revision ? { revision } : {}) })
-  }
-  rows.sort((a, b) => CODEVALANCHE_DISK_SPACE_ROWS.indexOf(a.id) - CODEVALANCHE_DISK_SPACE_ROWS.indexOf(b.id))
-  const cleared = isRow(body.row) && isCount(body.freedBytes) ? { row: body.row, freedBytes: body.freedBytes } : undefined
-  return cleared ? { rows, cleared } : { rows }
+function parseCodevalancheDiskSpaceReport(page: DiskReport): CodevalancheDiskSpaceReport | null {
+  const rows = diskRowId.options.flatMap(id => {
+    const row = page.rows.find(entry => entry.id === id)
+    if (!row) return []
+    const reclaimableBytes = id === "worktrees" && !row.revision ? 0 : Math.min(row.reclaimableBytes, row.bytes)
+    return [{ ...row, reclaimableBytes }]
+  })
+  if (rows.length !== diskRowId.options.length) return null
+  return { rows }
 }
 
 // The renderer's one request door (studioRequest): same-origin and an answer
 // that never throws. No time limit (RV5 C1): measuring and freeing working
 // copies can take longer than 15 s, and a cut answer would hide the section
 // or say "Couldn't finish deleting" while the shell is still deleting.
-export async function readCodevalancheDiskSpace(fetchImpl?: StudioRequestFetch): Promise<CodevalancheDiskSpaceReport | null> {
-  const answer = await studioRequest(ENDPOINT, { method: "GET", cache: "no-store", credentials: "same-origin", timeoutMs: null, fetchImpl })
-  return answer.ok ? parseCodevalancheDiskSpaceReport(answer.body) : null
+export async function readCodevalancheDiskSpace(fetchImpl?: StudioRequestFetch): Promise<CodevalancheDiskSpaceReport | StorageFailure> {
+  const answer = await studioRequest(ENDPOINT, { method: diskRead.method, cache: "no-store", credentials: "same-origin", timeoutMs: null, fetchImpl })
+  if (!answer.ok || answer.status !== diskRead.status) return storageFailure(answer.status, answer.body)
+  const page = diskReport.safeParse(answer.body).data
+  return (page && parseCodevalancheDiskSpaceReport(page)) ?? { kind: "invalid" }
 }
 
 /** The shell kept every working copy: the list changed since it was read, or each copy was in use. */
-type CodevalancheDiskSpaceCopiesKept = { readonly kept: true }
+type CodevalancheDiskSpaceCopiesKept = { readonly kept: true; readonly kind: "refused" }
 
 /** Only after the owner's second press on that row. */
-export async function clearCodevalancheDiskSpaceRow(row: CodevalancheDiskSpaceRowId, fetchImpl?: StudioRequestFetch, revision?: string): Promise<CodevalancheDiskSpaceReport | CodevalancheDiskSpaceCopiesKept | null> {
-  if (row === "worktrees" && !revision) return null
-  const answer = await studioRequest(ENDPOINT, { method: "POST", cache: "no-store", credentials: "same-origin", timeoutMs: null, json: row === "worktrees" ? { row, revision } : { row }, fetchImpl })
-  if (answer.ok) return parseCodevalancheDiskSpaceReport(answer.body)
-  const code = (answer.body as { error?: unknown } | null)?.error
-  return code === "missions_copy_kept" ? { kept: true } : null
+export async function clearCodevalancheDiskSpaceRow(row: CodevalancheDiskSpaceRowId, fetchImpl?: StudioRequestFetch,
+  revision?: string): Promise<CodevalancheDiskSpaceReport | StorageFailure | CodevalancheDiskSpaceCopiesKept> {
+  const request = diskRequest.safeParse(row === "worktrees" ? { row, revision } : { row }).data
+  if (!request || (row === "worktrees" && !request.revision)) return { kind: "invalid" }
+  const answer = await studioRequest(ENDPOINT, {
+    method: diskPost.method, cache: "no-store", credentials: "same-origin", timeoutMs: null, json: request, fetchImpl,
+  })
+  if (!answer.ok) {
+    const reply = diskRefusal.safeParse(answer.body).data
+    if (reply?.error === diskPost.kept.error) {
+      return answer.status === diskPost.kept.status && row === "worktrees"
+        ? { kind: "refused", kept: true } : { kind: "invalid" }
+    }
+    if (reply?.error === diskPost.unknown.error && answer.status !== diskPost.unknown.status) return { kind: "invalid" }
+    return storageFailure(answer.status, answer.body)
+  }
+  const page = answer.status === diskPost.status ? diskCleared.safeParse(answer.body).data : undefined
+  if (!page || page.row !== row) return { kind: "invalid" }
+  const report = parseCodevalancheDiskSpaceReport(page)
+  return report ? { ...report, cleared: { row, freedBytes: page.freedBytes } } : { kind: "invalid" }
 }

@@ -129,6 +129,26 @@ fn run_status_wire_spelling_survives_native_replay() {
     }
 }
 
+/// Allow on a card still on the screen after Stop does not set the run going again (TR-11).
+#[test]
+fn an_approval_answered_after_stop_keeps_the_run_cancelling() {
+    let event = |kind: &str, payload: Value| {
+        json!({"kind": kind, "payload": payload, "payloadV": 1, "runId": "run_a", "ts": NOW})
+    };
+    let approval = |grant: &str| json!({"approvalId": "a1", "scope": "terminal.exec", "grant": grant, "boundary": "provider"});
+    let projection = kernel::replay_for_wire(&[
+        event("run.started", started()),
+        event("approval.requested", approval("ask")),
+        event("run.cancel.requested", json!({"reason": "user"})),
+        event("approval.granted", approval("auto")),
+    ])
+    .unwrap();
+    let wire: Value = serde_json::from_str(&projection.json_stringify()).unwrap();
+    assert_eq!(wire["status"], "cancel_requested");
+    assert_eq!(wire["cancelRequested"], true);
+    assert_eq!(wire["pendingApprovalIds"], json!([]));
+}
+
 #[test]
 fn legacy_verified_history_is_preserved_and_continued() {
     let t = temporary();

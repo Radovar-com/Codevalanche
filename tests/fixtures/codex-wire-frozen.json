@@ -1,0 +1,10 @@
+[
+  {"writes":[{"id":1,"method":"initialize","params":{}}],"events":[{"kind":"notification","method":"thread/started","params":{"threadId":"t"}},{"kind":"server_request","id":"q","method":"item/tool/requestUserInput","params":{}}],"responses":[{"kind":"response","id":1,"result":{"okay":true}}]},
+  {"writes":[],"events":[{"kind":"fatal","code":"forbidden_message"}],"responses":[]},
+  {"writes":[],"events":[{"kind":"fatal","code":"invalid_output"}],"responses":[]},
+  {"writes":[],"events":[{"kind":"fatal","code":"invalid_output"}],"responses":[]},
+  {"writes":[],"events":[{"kind":"fatal","code":"invalid_output"}],"responses":[]},
+  {"writes":[{"id":1,"method":"thread/resume","params":{"threadId":"t"}}],"events":[],"responses":[{"kind":"request_error","code":"request_failed","requestErrorKind":"thread_busy","requestMethod":"thread/resume","protocolErrorCode":-32600}]},
+  {"writes":[{"id":1,"method":"thread/fork","params":{"threadId":"t"}}],"events":[],"responses":[{"kind":"request_error","code":"request_failed","requestErrorKind":"thread_not_found","requestMethod":"thread/fork","protocolErrorCode":-32602}]},
+  {"writes":[],"events":[{"kind":"notification","method":"item/agentMessage/delta","params":{"delta":"café"}}],"responses":[]}
+]

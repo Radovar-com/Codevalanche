@@ -39,7 +39,49 @@ pub struct Registration {
     pub build: fn(&HashMap<&str, &str>) -> Option<Arc<dyn ExtensionHandler>>,
 }
 
-pub type StreamSession = Arc<dyn Fn() -> bool + Send + Sync>;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StreamCheck {
+    /// Same live session and cookie generation. No network or renewal.
+    Continuity,
+    /// Authorize data or an effect. Only on a blocking worker.
+    Authorize,
+    /// The authorization is still current at the point of delivery. Local only.
+    Ready,
+}
+
+pub type StreamSession = Arc<dyn Fn(StreamCheck) -> bool + Send + Sync>;
+
+/// Out-of-band producer state. A payload can never be mistaken for a pulse.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StreamProgress {
+    Quiet,
+    Authorizing,
+    KeepAlive,
+}
+
+/// Keep the *admitting* session beside the body even after its producer ends.
+#[derive(Clone)]
+pub struct StreamDelivery {
+    pub current: StreamSession,
+    pub revoked: fn() -> Vec<u8>,
+    pub progress: tokio::sync::watch::Sender<StreamProgress>,
+}
+
+impl StreamDelivery {
+    pub fn check(&self, check: StreamCheck) -> bool {
+        use crate::fn7_auth::custody::traffic::{self, Reason};
+        let reason = match check {
+            StreamCheck::Continuity => Reason::StreamWait,
+            StreamCheck::Authorize | StreamCheck::Ready => Reason::StreamData,
+        };
+        traffic::during(reason, || (self.current)(check))
+    }
+
+    // The session watcher normally resolves a first refusal before the next
+    // attempt. Also allow a retry here after sleep or a missed wake-up.
+    pub const RETRY: Duration =
+        Duration::from_millis(crate::fn7_auth::custody::RECHECK_WINDOW_MS as u64);
+}
 
 pub trait ExtensionHandler: Send + Sync {
     /// Each method this route answers, with the action Node wraps it in.
@@ -120,6 +162,9 @@ pub enum StreamFrame {
 /// client went away), which never stops productive work behind it.
 pub trait ExtensionStream: Send {
     fn next_frame(&mut self, wait: std::time::Duration) -> StreamFrame;
+    fn delivery(&self) -> Option<StreamDelivery> {
+        None
+    }
 }
 
 /// What a request must show before its handler runs or its body is read.

@@ -2,10 +2,10 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import {
-  CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES,
   resolveCodevalancheDesktopWhatsNewPresentation,
   selectCodevalancheDesktopWhatsNewCopy,
 } from "../../lib/desktop/codevalancheDesktopWhatsNew.ts"
+import { CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES } from "../../lib/desktop/codevalancheDesktopWhatsNewNotes.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
 
 function notes1160() {
@@ -17,7 +17,7 @@ function notes1160() {
 test("an update from 1.1.59 to 1.1.60 still selects that version's notes card", () => {
   const notes = notes1160()
   const presentation = resolveCodevalancheDesktopWhatsNewPresentation({
-    entries: [], currentVersion: "1.1.60", lastSeenVersion: "1.1.59",
+    entries: [], currentVersion: "1.1.60", lastSeenVersion: "1.1.59", notes: CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES,
   })
   assert.equal(presentation.kind, "card")
   if (presentation.kind !== "card") return

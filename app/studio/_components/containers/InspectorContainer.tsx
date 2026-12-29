@@ -46,7 +46,7 @@ import type {
 import { CodevalancheStudioAnnotationNoteCard } from "../CodevalancheStudioAnnotationNoteCard"
 import { useStudioAnnotationNote } from "./useStudioAnnotationNote.ts"
 import { useStudioAnnotationPagePointer } from "./useStudioAnnotationPagePointer.ts"
-import { requestCodevalancheWorkspace } from "../codevalancheStudioWorkspaceRequest.ts"
+import { readWorkspaceFileProbe, requestCodevalancheWorkspace } from "../codevalancheStudioWorkspaceRequest.ts"
 
 /**
  * The road to a native browser tab. The preview iframe gets the overlay from
@@ -700,8 +700,8 @@ async function probeCodevalancheWorkspaceFile(workspaceId: string, relativePath:
     { cache: "no-store" },
   )
   if (!response.ok) return false
-  const payload = await response.json().catch(() => null) as { ok?: unknown; probe?: { state?: unknown } } | null
-  return payload?.ok === true && payload.probe?.state === "present"
+  const payload = readWorkspaceFileProbe(await response.json().catch(() => null), relativePath)
+  return payload?.probe.state === "present"
 }
 
 function buildAnnotationFileFromDataUrl(input: {

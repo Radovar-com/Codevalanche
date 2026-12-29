@@ -234,4 +234,10 @@ mod vendor_tokens {
             assert!(issues.iter().any(|i| i.contains("credential-like")), "{token}: {issues:?}");
         }
     }
+    #[test]
+    fn ordinary_pages_and_styles_pass() {
+        let page = "export default function Page() {\n  return <button style={{ color: '#7c3aed' }}>Run</button>\n}";
+        let edits = vec![("app/page.tsx".to_owned(), Some(page.to_owned()), None)];
+        assert!(blocking_issues(&edits, &BTreeSet::new()).is_empty());
+    }
 }

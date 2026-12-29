@@ -1,3 +1,4 @@
+import { projectOwnerAction, type ProjectOwnerAction } from "../../../lib/generated/contracts/workspace-routes/project-commands.ts"
 import { requestCodevalancheStudioProjectsAction } from "./codevalancheStudioProjectsSettingsModel.ts"
 
 /**
@@ -8,7 +9,7 @@ import { requestCodevalancheStudioProjectsAction } from "./codevalancheStudioPro
  * Best effort: the owner's own action already happened; a failed note never
  * undoes it or shows an error.
  */
-export type CodevalancheStudioOwnerAgentAction = "closed" | "reopened" | "renamed" | "deleted"
+export type CodevalancheStudioOwnerAgentAction = ProjectOwnerAction
 
 /** What the left bar knows about an agent's task: enough to name it to the engine. */
 export type CodevalancheStudioTellableAgent = { assignmentId: string; revision: number }
@@ -23,7 +24,7 @@ export async function tellCoordinatorOwnerAction(input: {
   if (!input.agent) return false
   try {
     await requestCodevalancheStudioProjectsAction(input.workspaceId, {
-      action: "task", taskAction: `owner_${input.what}`, assignmentId: input.agent.assignmentId,
+      action: "task", taskAction: projectOwnerAction(input.what), assignmentId: input.agent.assignmentId,
       expectedTaskRevision: input.agent.revision, ...(input.note ? { note: input.note } : {}), requestId: crypto.randomUUID(),
     })
     return true

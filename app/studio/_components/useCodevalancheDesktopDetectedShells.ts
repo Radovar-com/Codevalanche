@@ -3,36 +3,30 @@
 import { useSyncExternalStore } from "react"
 import { createCodevalancheDesktopSettingsReadOrder } from "../../../lib/desktop/settings/codevalancheDesktopSettingsReadOrder.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
-import {
-  CODEVALANCHE_DESKTOP_SHELL_LABELS,
-  type CodevalancheDesktopDetectedShell,
-} from "../../../lib/desktop/codevalancheDesktopTerminalShellCatalog.ts"
+import { terminalShellsRequest } from "../../../lib/generated/contracts/workspace-routes/desktop-information-routes.ts"
+import type { CodevalancheDesktopDetectedShell } from "../../../lib/desktop/codevalancheDesktopTerminalShellCatalog.ts"
+import { readDetectedShells } from "../../../lib/desktop/readDetectedShells.ts"
 
 type Probe = {
   shells: readonly CodevalancheDesktopDetectedShell[]
-  failure: "timeout" | "unreachable" | null
+  failure: "timeout" | "unavailable" | "invalid" | "refused" | null
 }
 
 async function probe(): Promise<Probe> {
-  const failed = { shells: [], failure: "unreachable" } as const
+  const request = terminalShellsRequest
   try {
-    const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche-desktop/terminal-shells"), {
-      cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
+    const response = await requestCodevalancheRoute(request.path, {
+      method: request.method, cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
     })
-    if (!response.ok) return failed
-    const payload = await response.json() as { ok?: boolean; shells?: CodevalancheDesktopDetectedShell[] }
-    if (payload?.ok !== true || !Array.isArray(payload.shells)) return failed
-    const shells = new Map<string, CodevalancheDesktopDetectedShell>()
-    for (const row of payload.shells) {
-      if (!row || typeof row.shell !== "string" || !Object.hasOwn(CODEVALANCHE_DESKTOP_SHELL_LABELS, row.shell)
-        || typeof row.label !== "string" || typeof row.executablePath !== "string" || !row.executablePath.trim()) return failed
-      shells.set(row.shell, { ...row, label: CODEVALANCHE_DESKTOP_SHELL_LABELS[row.shell] })
-    }
-    return { shells: [...shells.values()], failure: null }
+    // The detector only writes a 200 frame. The ingress may refuse the request
+    // or relay to an unavailable host without a detector body.
+    if (!response.ok) return { shells: [], failure: response.status >= 400 && response.status < 500 ? "refused" : "unavailable" }
+    if (response.status !== request.statuses[0]) return { shells: [], failure: "invalid" }
+    const shells = readDetectedShells(await response.json())
+    return shells ? { shells, failure: null } : { shells: [], failure: "invalid" }
   } catch (error) {
-    return (error as { code?: unknown } | null)?.code === "native_request_timeout"
-      ? { shells: [], failure: "timeout" } : failed
+    const timeout = error && typeof error === "object" && "code" in error && error.code === "native_request_timeout"
+    return { shells: [], failure: timeout ? "timeout" : error instanceof SyntaxError ? "invalid" : "unavailable" }
   }
 }
 

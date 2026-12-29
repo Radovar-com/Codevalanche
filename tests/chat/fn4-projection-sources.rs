@@ -6,14 +6,14 @@ use codevalanche_conversations::{
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
-    io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
     sync::{
         atomic::{AtomicUsize, Ordering},
         Arc,
     },
 };
+#[path = "fn4-frozen-node.rs"]
+mod node;
 fn fixture() -> (tempfile::TempDir, Context, String) {
     std::env::set_var("CODEVALANCHE_WORKSPACE_GIT_INIT", "0");
     let root =
@@ -41,42 +41,8 @@ fn fixture() -> (tempfile::TempDir, Context, String) {
         .into();
     (root, ctx, wid)
 }
-fn oracle_raw(input: &Value) -> codevalanche_conversations::imports::raw::Json {
-    serde_json::from_slice(&oracle_stdout(input, std::time::Duration::ZERO)).unwrap()
-}
-/// Runs the oracle and returns its stdout. `reader_delay` holds the pipe unread for a while,
-/// so a script that keeps running after its answer has the time to write a second one.
-fn oracle_stdout(input: &Value, reader_delay: std::time::Duration) -> Vec<u8> {
-    let mut child = Command::new(
-        std::env::var_os("FN4_NODE_EXECUTABLE").expect("FN4_NODE_EXECUTABLE required"),
-    )
-    .arg("--experimental-test-module-mocks")
-    .arg(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../../tests/chat/fn4-projection-sources-oracle.mjs"),
-    )
-    .stdin(Stdio::piped())
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped())
-    .spawn()
-    .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(input.to_string().as_bytes())
-        .unwrap();
-    std::thread::sleep(reader_delay);
-    let result = child.wait_with_output().unwrap();
-    assert!(
-        result.status.success(),
-        "{}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    result.stdout
-}
-fn oracle(input: &Value) -> Value {
-    serde_json::from_str(&oracle_raw(input).stringify(false)).unwrap()
+fn plain(value: &codevalanche_conversations::imports::raw::Json) -> Value {
+    serde_json::from_str(&value.stringify(false)).unwrap()
 }
 fn write_documents(root: &Path, docs: &Value) {
     for (key, name) in [
@@ -114,11 +80,10 @@ fn tree(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
 fn actual_history_readers_match_without_read_time_retention_or_dedup() {
     let (_root, ctx, wid) = fixture();
     let registry = ctx.projects.workspace_dir(&wid).unwrap();
-    let docs = oracle(&json!({"command":"fixture","workspaceId":wid}));
+    let docs = plain(&node::history("plain", "files", &wid));
     write_documents(&registry, &docs);
     let before = tree(&registry);
-    let expected = oracle(&json!({"workspaceId":wid,"workspaceRoot":registry}));
-    assert_eq!(expected["ok"], true, "{expected}");
+    let expected = plain(&node::history("plain", "read", &wid));
     let source = NativeConversationSources::new(None, None)
         .sources(&ctx, &wid, "c")
         .unwrap();
@@ -165,10 +130,6 @@ fn missing_blank_and_invalid_files_follow_each_source_contract() {
     std::fs::write(registry.join(".creator/agent-loops.json"), b" \r\n").unwrap();
     assert!(source.sources(&ctx, &wid, "c").is_ok());
     std::fs::write(registry.join(".creator/assistant-history.json"), b" ").unwrap();
-    assert_eq!(
-        oracle(&json!({"workspaceId":wid,"workspaceRoot":registry}))["ok"],
-        false
-    );
     assert!(source.sources(&ctx, &wid, "c").is_err());
     std::fs::write(
         registry.join(".creator/assistant-history.json"),
@@ -182,7 +143,7 @@ fn missing_blank_and_invalid_files_follow_each_source_contract() {
 fn valid_legacy_utf16_is_preserved_without_shadow_text_or_key_collisions() {
     let (_root, ctx, wid) = fixture();
     let registry = ctx.projects.workspace_dir(&wid).unwrap();
-    let docs = oracle_raw(&json!({"command":"fixture","workspaceId":wid,"utf16":true}));
+    let docs = node::history("utf16", "files", &wid);
     for (key, name) in [
         ("activity", "activity.json"),
         ("loops", "agent-loops.json"),
@@ -196,8 +157,7 @@ fn valid_legacy_utf16_is_preserved_without_shadow_text_or_key_collisions() {
         .unwrap();
     }
     let before = tree(&registry);
-    let expected = oracle_raw(&json!({"workspaceId":wid,"workspaceRoot":registry}));
-    assert!(expected.get("ok").bool(), "{}", expected.stringify(false));
+    let expected = node::history("utf16", "read", &wid);
     let source = NativeConversationSources::new(None, None)
         .sources(&ctx, &wid, "c")
         .unwrap();
@@ -326,7 +286,7 @@ fn adopted_sources_use_the_registered_sidecar_and_reload_same_length_replacement
     .unwrap();
     let wid = made["workspace"]["id"].as_str().unwrap();
     let registry = ctx.projects.workspace_dir(wid).unwrap();
-    let docs = oracle(&json!({"command":"fixture","workspaceId":wid}));
+    let docs = plain(&node::history("plain", "files", &wid));
     write_documents(&registry, &docs);
     // Stale metadata in the adopted code folder is neither a fallback nor an
     // alternate authority once the registry owns the metadata sidecar.
@@ -336,9 +296,7 @@ fn adopted_sources_use_the_registered_sidecar_and_reload_same_length_replacement
     )
     .unwrap();
     let external_before = tree(&external);
-    let expected =
-        oracle(&json!({"workspaceId":wid,"workspaceRoot":external,"sidecarRoot":registry}));
-    assert_eq!(expected["ok"], true, "{expected}");
+    let mut expected = plain(&node::history("plain", "read", wid));
     let reader = NativeConversationSources::new(None, None);
     let first = reader.sources(&ctx, wid, "c").unwrap();
     assert_eq!(
@@ -351,8 +309,7 @@ fn adopted_sources_use_the_registered_sidecar_and_reload_same_length_replacement
     assert_eq!(before.len(), after.len());
     assert_ne!(before, after);
     std::fs::write(&file, after).unwrap();
-    let expected =
-        oracle(&json!({"workspaceId":wid,"workspaceRoot":external,"sidecarRoot":registry}));
+    expected["assistantHistory"]["turns"][0]["summary"] = json!("changed 0");
     let second = reader.sources(&ctx, wid, "c").unwrap();
     assert_eq!(
         serde_json::to_value(&second.assistant_history).unwrap(),
@@ -360,21 +317,4 @@ fn adopted_sources_use_the_registered_sidecar_and_reload_same_length_replacement
     );
     assert_eq!(second.assistant_history.turns[0]["summary"], "changed 0");
     assert_eq!(tree(&external), external_before);
-}
-#[test]
-fn the_fixture_answer_is_one_whole_json_even_when_the_reader_is_slow() {
-    // The fixture branch must stop after its answer has drained. Before, it either exited
-    // before the pipe drained (answer cut at 64 KiB) or kept running into the reader branch
-    // and wrote a second JSON behind the first ("trailing characters").
-    let stdout = oracle_stdout(
-        &json!({"command":"fixture","workspaceId":"slow-reader"}),
-        std::time::Duration::from_millis(800),
-    );
-    let docs: Vec<Value> = serde_json::Deserializer::from_slice(&stdout)
-        .into_iter::<Value>()
-        .collect::<std::result::Result<_, _>>()
-        .expect("whole JSON documents");
-    assert_eq!(docs.len(), 1, "exactly one answer on stdout");
-    assert!(stdout.len() > 128 * 1024, "the answer is larger than a pipe buffer");
-    assert!(docs[0]["activity"].is_object() && docs[0]["archive"].is_array());
 }

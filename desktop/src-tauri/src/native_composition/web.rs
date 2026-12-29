@@ -122,7 +122,7 @@ impl GithubCredentials for GhCredentialStore {
 }
 
 /// Vercel's sealed token uses the profile's OSCrypt custody, the same blob
-/// Node writes (`codevalancheDesktopSecretAtRest.ts`).
+/// the older TypeScript builds wrote.
 struct ProfileSecrets(PathBuf);
 fn custody_unavailable() -> ProjectsError {
     ProjectsError::new(503, "secret_custody_unavailable", "Secure credential storage is unavailable.")
@@ -342,7 +342,7 @@ pub struct WebOwner {
     runtime: NativeWebRuntime,
     services: Arc<WebServices>,
     provider: Arc<WebContextProvider>,
-    identity: Option<(String, String)>,
+    identity: Option<(String, String, crate::proxy::cookies::SessionCookieContext)>,
     pub profile: PathBuf,
 }
 impl WebOwner {
@@ -351,13 +351,14 @@ impl WebOwner {
     }
     /// Follows the jar across sign-out, revocation and account switches.
     fn follow_account(&mut self) {
+        use crate::fn7_auth::custody::traffic::{self, Reason};
         let live = &self.provider.live;
-        match live.current() {
-            Ok(session) => {
-                let identity = (session.tenant_id.clone(), session.user_id.clone());
-                if self.identity.as_ref() == Some(&identity) {
-                    return;
-                }
+        if let (Some((tenant, user, epoch)), Some((seen, current))) = (&self.identity, live.observation()) {
+            if *epoch == current && seen.owner() == (tenant.clone(), user.clone()) { return; }
+        }
+        match traffic::during(Reason::Follow, || live.current_bound()) {
+            Ok((session, epoch)) => {
+                let identity = (session.tenant_id.clone(), session.user_id.clone(), epoch);
                 let context = self.provider.context_for(&identity.0, &identity.1);
                 let host = WebHost::for_session(live, &session);
                 if self.runtime.refresh_authority(context, &host).is_ok() {
@@ -365,7 +366,7 @@ impl WebOwner {
                 }
             }
             Err(_) if self.identity.is_some() => {
-                let (tenant, user) = self.identity.take().expect("checked");
+                let Some((tenant, user, _)) = self.identity.take() else { return };
                 // Admission fails for the stale identity, which suspends its
                 // watches; HTTP already relays through `resolve`.
                 let context = self.provider.context_for(&tenant, &user);
@@ -409,7 +410,7 @@ pub fn compose(
         return Err("fn6_browser_owner_node");
     }
     let live = LiveSession::new(jar.clone(), values);
-    let session = live.current()?;
+    let (session, epoch) = live.current_bound()?;
     let profile = shared::absolute(values, "CODEVALANCHE_DESKTOP_USER_DATA_DIR")
         .ok_or("fn6_profile_unavailable")?;
     let storage = shared::absolute(values, "CODEVALANCHE_WORKSPACE_ROOT")
@@ -488,7 +489,7 @@ pub fn compose(
         runtime,
         services,
         provider,
-        identity: Some((session.tenant_id, session.user_id)),
+        identity: Some((session.tenant_id, session.user_id, epoch)),
         profile,
     }))
 }

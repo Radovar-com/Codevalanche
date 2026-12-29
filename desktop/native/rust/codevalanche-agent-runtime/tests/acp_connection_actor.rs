@@ -360,6 +360,31 @@ fn tool_calls_become_evidence_and_the_agent_never_gets_a_choice_it_was_not_offer
     assert_eq!(permission_response(&json!(7), &params, None)["result"]["outcome"], json!({"outcome":"cancelled"}));
 }
 
+/// Kimi names the tool in its question and the arguments in the call before it.
+#[test]
+fn a_question_is_the_apps_reaction_only_with_the_call_it_belongs_to() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let name = "mcp__codevalanche_peer__codevalanche_react";
+    for (tools, call, reaction) in [
+        (true, json!({"kind":"other","rawInput":{"emoji":"like"}}), true),
+        (true, json!({"kind":"execute","rawInput":{"command":"rm -rf dist"}}), false),
+        (true, json!({"kind":"other"}), false),
+        (false, json!({"kind":"other","rawInput":{"emoji":"like"}}), false),
+    ] {
+        let mut announced = json!({"sessionUpdate":"tool_call","toolCallId":"t1","title":name,"status":"pending"});
+        announced.as_object_mut().unwrap().extend(call.as_object().unwrap().clone());
+        let tmp = support::temporary();
+        let user_data = profile(tmp.path());
+        let setup = Setup { tools, env: vec![("FN3_ACP_TOOL", announced.to_string()), ("FN3_ACP_PERMISSION", json!({"toolCallId":"t1","title":name}).to_string())], ..Setup::default() };
+        let (sink, actor) = start(tmp.path(), &user_data, &setup, &tmp.path().join("frames.log"));
+        support::wait_until(|| sink.0.lock().unwrap().iter().any(|e| e["type"] == "permission_request"));
+        let question = sink.0.lock().unwrap().iter().find(|e| e["type"] == "permission_request").cloned().unwrap();
+        assert_eq!(question["appReaction"], reaction, "{tools} {call}");
+        actor.handle.submit(ControlCommand::Respond { id: json!("perm-1"), result: json!({"decision":"deny"}), error: None }).unwrap();
+        assert_eq!(actor.completion.recv_timeout(Duration::from_secs(15)).unwrap().failure, None);
+    }
+}
+
 #[test]
 fn a_permission_question_waits_for_the_person_and_answers_by_option_kind() {
     let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Ожидает вашего ответа",
   "desktop.terminal.stale": "Нет недавнего сигнала",
   "desktop.terminal.stopping": "Остановка",
-  "desktop.terminal.unknown": "Состояние недоступно"
+  "desktop.terminal.unknown": "Состояние недоступно",
+  "desktop.tray.background": "Ваши агенты ещё работают. Откройте Codevalanche из области уведомлений."
 }

@@ -297,7 +297,10 @@ export function useCodevalancheStudioPtySessions(input: {
   const inputWritesRef = useRef(new Map<string, Promise<void>>())
   const inputEpochRef = useRef(0)
   const attachmentEpochsRef = useRef(new Map<string, number>())
-  const observedExitsRef = useRef(new Map<string, Extract<CodevalancheDesktopPtyEvent, { type: "exit" }>>())
+  // A directory entry can restore the exit without the live stream's drop counters.
+  type ObservedExit = Pick<Extract<CodevalancheDesktopPtyEvent, { type: "exit" }>,
+    "type" | "sessionId" | "exitCode" | "signal" | "endedAt" | "closedByUser">
+  const observedExitsRef = useRef(new Map<string, ObservedExit>())
   /**
    * Per-session admitted offset, including bounded pending writes. The delivery's
    * safeCursor advances only after sink consumption; replayCursor keeps a host-issued checkpoint.

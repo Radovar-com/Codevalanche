@@ -26,11 +26,19 @@ pub fn user_node(ctx: &Context) -> Option<PathBuf> {
     on_path(ctx, codevalanche_platform::executable!("node")).or_else(|| on_path(ctx, "node"))
 }
 
+/// What the person named in `CODEVALANCHE_<ID>_CLI_PATH`.
+fn named<'a>(ctx: &'a Context, cli_id: &str) -> Option<&'a str> {
+    ctx.env(&format!("CODEVALANCHE_{}_CLI_PATH", cli_id.to_ascii_uppercase())).map(trim_ecma).filter(|value| !value.is_empty())
+}
+/// The person named a program and it is not there.
+pub(super) fn named_and_missing(ctx: &Context, cli_id: &str) -> bool {
+    named(ctx, cli_id).is_some() && executable(ctx, cli_id).is_none()
+}
+
 /// The CLI's file in Node's order. An override that names nothing stays unresolved:
 /// the person pointed at a file, and no other is chosen in its place.
 fn executable(ctx: &Context, cli_id: &str) -> Option<PathBuf> {
-    let name = format!("CODEVALANCHE_{}_CLI_PATH", cli_id.to_ascii_uppercase());
-    if let Some(configured) = ctx.env(&name).map(trim_ecma).filter(|value| !value.is_empty()) {
+    if let Some(configured) = named(ctx, cli_id) {
         let configured_path = PathBuf::from(configured);
         return if configured_path.is_absolute() {
             usable(&configured_path).then_some(configured_path)

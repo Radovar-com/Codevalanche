@@ -35,7 +35,9 @@ test("n11695_perm_a_refused_claude_switch_says_next_message", async t => {
 
 test("n11695_perm_a_codex_pick_while_working_goes_to_the_run_which_decides", async t => {
   const sent: Array<{ url: string; body: unknown }> = [], reports: unknown[] = []
-  const answers = [{ ok: true, applied: "live", reason: "app_answers_as_full" }, { ok: true, applied: "next_turn", reason: "harness_applies_next_turn" }]
+  // The provider decides. The HTTP handler binds every result to its run and
+  // only includes a reason when the pick was deferred.
+  const answers = [{ ok: true, runId: "run-2", applied: "live" }, { ok: true, runId: "run-2", applied: "next_turn", reason: "harness_applies_next_turn" }]
   t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
     sent.push({ url: String(url), body: JSON.parse(String(init?.body)) })
     return Response.json(answers.shift())
@@ -45,7 +47,21 @@ test("n11695_perm_a_codex_pick_while_working_goes_to_the_run_which_decides", asy
   await tick(); await tick(); await tick(); await tick()
   assert.deepEqual(sent.map(s => s.body), [{ permission: codex(":danger-full-access") }, { permission: codex(":read-only") }])
   assert.deepEqual(reports, [{ setting: "permission", applied: "live" }, { setting: "permission", applied: "next_turn" }],
-    "Full is honoured now; a mode that asks is Codex's from the next message")
+    "Show the two decisions in receipt order, independent of the requested mode")
+})
+
+test("a stale or contradictory live answer cannot confirm the current selection", async t => {
+  const reports: unknown[] = []
+  const replies = [
+    { ok: true, applied: "live", reason: "app_answers_as_full" },
+    { ok: true, applied: "live", runId: "different" },
+    { ok: true, applied: "live", runId: "current", reason: "run_not_live" },
+  ]
+  t.mock.method(globalThis, "fetch", async () => Response.json(replies.shift()))
+  const pick = withAgentChatLiveNativePermission(() => {}, () => "current", r => reports.push(r))
+  for (let i = 0; i < 3; i++) { pick(claude("plan")); await tick(); await tick() }
+  assert.equal(replies.length, 0)
+  assert.deepEqual(reports, Array.from({ length: 3 }, () => ({ setting: "permission", applied: "next_turn" })))
 })
 
 test("n11695_perm_quick_claude_picks_reach_the_session_in_order", async t => {

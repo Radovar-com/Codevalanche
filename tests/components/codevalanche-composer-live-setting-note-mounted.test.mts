@@ -148,7 +148,7 @@ async function holdRunPermissionAnswer(page: MountedPage, applied: "live" | "nex
   const released = new Promise<void>((resolve) => { release = resolve })
   await page.route("**/api/codevalanche-desktop/agent/runs/run_working/permission-mode", async (route) => {
     await released
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, applied }) })
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, applied, runId: "run_working" }) })
   })
   return release
 }

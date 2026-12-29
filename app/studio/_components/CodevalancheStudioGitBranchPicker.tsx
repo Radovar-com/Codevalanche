@@ -2,7 +2,7 @@
 
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 
 import {
@@ -10,6 +10,8 @@ import {
   type CodevalancheStudioGitBranchesResponse,
 } from "@/app/studio/_components/codevalancheStudioGitBranchesModel"
 import { scopeCodevalancheAgentCopyUrl } from "./codevalancheStudioAgentCopyScope.ts"
+import { watchGitPicker } from "../../../lib/codevalanche/workspace/git/readGitViews.ts"
+import { gitViews } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
@@ -34,8 +36,11 @@ export function CodevalancheStudioGitBranchPicker(input: {
   const workspaceId = input.workspaceId
   const request = input.fetchImpl ?? requestRouteWithin
   const { translator } = useCodevalancheStudioLocalization()
-  const [response, setResponse] = useState<CodevalancheStudioGitBranchesResponse | null>(null)
+  const read = useMemo(() => ({ workspaceId, request, key: input.readKey }), [workspaceId, request, input.readKey])
+  const [page, setPage] = useState<{ read: typeof read; response: CodevalancheStudioGitBranchesResponse } | null>(null)
+  const response = page?.read === read ? page.response : null
 
+  const incomplete = response?.ok && response.incomplete
   const view = useMemo(
     () => buildCodevalancheStudioGitBranchesView({
       response,
@@ -44,20 +49,15 @@ export function CodevalancheStudioGitBranchPicker(input: {
     [response, input.currentWorktreePath, translator],
   )
 
-  const refresh = useCallback(async () => {
-    if (!workspaceId) return
-    try {
-      const res = await request(
-        scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=branches`),
-        { method: "GET", cache: "no-store" },
-      )
-      setResponse(await res.json() as CodevalancheStudioGitBranchesResponse)
-    } catch {
-      setResponse({ ok: false, code: "branches_unavailable", error: studioT("studio.remaining.couldNotReachCodevalancheToReadBranches") })
-    }
-  }, [workspaceId, request])
-
-  useEffect(() => { void refresh() }, [refresh, input.readKey])
+  useEffect(() => {
+    if (!read.workspaceId) return
+    const route = scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", read.workspaceId)}?view=${gitViews.branches}`)
+    return watchGitPicker(read.request, route, result => {
+      setPage({ read, response: result ?? {
+        ok: false, code: "branches_unavailable", error: studioT("studio.remaining.couldNotReachCodevalancheToReadBranches"),
+      } })
+    })
+  }, [read])
 
   return (
     <section data-testid="git-branch-picker" className="flex min-h-0 flex-col">
@@ -74,11 +74,12 @@ export function CodevalancheStudioGitBranchPicker(input: {
 
       {view.kind === "ready" ? (
         <>
+          {incomplete ? <p role="alert">{studioT("studio.git.branches.readFailed")}</p> : null}
           <ul className="min-h-0 flex-1 overflow-auto">
             {view.branches.map((branch) => (
               <li key={branch.rowKey} data-testid={`git-branch-${branch.shortName}`}>
                 {/* Without somewhere to report the choice, a row is text and not a button that does nothing. */}
-                {!input.onSelect ? <div className="px-3 py-1 [overflow-wrap:anywhere]" title={branch.blockedReason ?? undefined}
+                {!input.onSelect || incomplete ? <div className="px-3 py-1 [overflow-wrap:anywhere]" title={branch.blockedReason ?? undefined}
                   data-is-head={branch.isHead ? "true" : "false"}>
                   <span>{branch.shortName}</span>
                   <span className="block text-xs">{branch.detail}</span>

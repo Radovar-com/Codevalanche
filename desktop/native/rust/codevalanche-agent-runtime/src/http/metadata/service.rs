@@ -1,7 +1,9 @@
 //! Native response for the phone attachment endpoint. Ingress admits the
 //! session/action first and supplies its live lease to this resource check.
-use super::attachments::{self, NativeAttachmentIntegrity};
-use super::route_input::{self, parse_strings, StringField};
+use super::attachments::{
+    self, read_contract as read, upload_contract as upload, NativeAttachmentIntegrity,
+};
+use super::route_input::{parse_strings, StringField};
 use crate::{
     http::{AgentRequest, RequestLease},
     workspace::BodyState,
@@ -49,29 +51,29 @@ impl MetadataResponse {
 fn cancelled(request: &AgentRequest, lease: &dyn RequestLease) -> bool {
     request.cancelled.load(Ordering::SeqCst) || lease.assert_current().is_err()
 }
-fn route_input_refusal(error: &str, issues: Vec<Value>) -> MetadataResponse {
-    MetadataResponse::json(400, route_input::refusal(error, issues))
-}
 /// The route's catch: a typed store refusal keeps its code and message with
 /// the incumbent's status per code; anything else is the generic 500.
 fn attachment_error(error: attachments::AttachmentError, upload: bool) -> MetadataResponse {
     if error.status >= 500 {
-        let message = if upload {
-            error.message
-        } else {
-            "attachment_read_failed".into()
-        };
-        return MetadataResponse::json(500, json!({"ok":false,"error":message}));
+        if !upload {
+            return read::refused(500, attachments::READ_FAILED);
+        }
+        return upload::refused(500, &error.message);
     }
     let status = match error.code {
         "attachment_not_found" => 404,
         "attachment_already_consumed" if upload => 409,
         _ => 400,
     };
-    MetadataResponse::json(
-        status,
-        json!({"ok":false,"code":error.code,"error":error.message}),
-    )
+    if !upload {
+        return read::coded(status, error.code, &error.message);
+    }
+    upload::coded(status, error.code, &error.message)
+}
+
+#[cfg(test)]
+pub(super) fn read_error_sample(error: attachments::AttachmentError) -> MetadataResponse {
+    attachment_error(error, false)
 }
 
 pub fn handle_attachment(
@@ -80,6 +82,12 @@ pub fn handle_attachment(
     lease: &dyn RequestLease,
 ) -> MetadataResponse {
     if cancelled(request, lease) {
+        if request.method == "GET" {
+            return read::refused(403, "codevalanche_agent_run_caller_required");
+        }
+        if request.method == "POST" {
+            return upload::refused(403, "codevalanche_agent_run_caller_required");
+        }
         return MetadataResponse::json(
             403,
             json!({"ok":false,"error":"codevalanche_agent_run_caller_required"}),
@@ -94,7 +102,7 @@ pub fn handle_attachment(
         }
         let field = |key| StringField {
             trim: true,
-            max: Some(512),
+            max: Some(attachments::IDENTIFIER_MAX),
             ..StringField::required(key).optional()
         };
         let required = "workspaceId and attachmentId are required";
@@ -104,18 +112,15 @@ pub fn handle_attachment(
             false,
         ) {
             Ok(parsed) => parsed,
-            Err(issues) => return route_input_refusal(required, issues),
+            Err(issues) => return read::invalid(required, issues),
         };
         let wid = parsed[0].as_deref().unwrap_or("");
         let aid = parsed[1].as_deref().unwrap_or("");
         if wid.is_empty() && aid.is_empty() {
-            return MetadataResponse::json(
-                200,
-                json!({"ok":true,"limits":{"maxBytes":10*1024*1024,"maxCount":12}}),
-            );
+            return read::limits();
         }
         if wid.is_empty() || aid.is_empty() {
-            return MetadataResponse::json(400, json!({"ok":false,"error":required}));
+            return read::refused(400, required);
         }
         let manifest = match codevalanche_projects::registry::get(&ctx.projects, wid) {
             Ok(v) => v,
@@ -127,16 +132,10 @@ pub fn handle_attachment(
                     || codevalanche_projects::registry::list(&ctx.projects)
                         .is_ok_and(|rows| !rows.iter().any(|row| row["id"] == wid)) =>
             {
-                return MetadataResponse::json(
-                    404,
-                    json!({"ok":false,"code":"attachment_not_found","error":ATTACHMENT_NOT_FOUND}),
-                )
+                return read::coded(404, "attachment_not_found", ATTACHMENT_NOT_FOUND)
             }
             Err(_) => {
-                return MetadataResponse::json(
-                    500,
-                    json!({"ok":false,"error":"attachment_read_failed"}),
-                )
+                return read::refused(500, attachments::READ_FAILED)
             }
         };
         if ctx
@@ -144,25 +143,16 @@ pub fn handle_attachment(
             .authorize_workspace(&manifest, "agent.run")
             .is_err()
         {
-            return MetadataResponse::json(
-                403,
-                json!({"ok":false,"error":"workspace_root_not_authorized"}),
-            );
+            return read::refused(403, "workspace_root_not_authorized");
         }
         let root = match codevalanche_projects::registry::metadata_root(&ctx.projects, &manifest) {
             Ok(v) => v,
             Err(_) => {
-                return MetadataResponse::json(
-                    500,
-                    json!({"ok":false,"error":"attachment_read_failed"}),
-                )
+                return read::refused(500, attachments::READ_FAILED)
             }
         };
         if cancelled(request, lease) {
-            return MetadataResponse::json(
-                403,
-                json!({"ok":false,"error":"codevalanche_agent_run_caller_required"}),
-            );
+            return read::refused(403, "codevalanche_agent_run_caller_required");
         }
         return match attachments::read_asset(
             &ctx.projects,
@@ -173,10 +163,7 @@ pub fn handle_attachment(
         ) {
             Ok((row, bytes)) => {
                 if cancelled(request, lease) {
-                    return MetadataResponse::json(
-                        403,
-                        json!({"ok":false,"error":"codevalanche_agent_run_caller_required"}),
-                    );
+                    return read::refused(403, "codevalanche_agent_run_caller_required");
                 }
                 let current = codevalanche_projects::registry::get(&ctx.projects, wid).ok();
                 if !current.as_ref().is_some_and(|m| {
@@ -185,10 +172,7 @@ pub fn handle_attachment(
                             .ok()
                             .is_some_and(|p| p == root)
                 }) {
-                    return MetadataResponse::json(
-                        403,
-                        json!({"ok":false,"error":"workspace_root_not_authorized"}),
-                    );
+                    return read::refused(403, "workspace_root_not_authorized");
                 }
                 let destination = request
                     .headers
@@ -217,37 +201,26 @@ pub fn handle_attachment(
     // two refusals carry no cache header in the incumbent.
     let body = match &request.body {
         BodyState::Absent => json!({}),
-        BodyState::Malformed => {
-            return MetadataResponse::plain_json(
-                400,
-                json!({"ok":false,"error":"Invalid request body","issues":[{"code":"invalid_json","path":[],"message":"Request body is not valid JSON."}]}),
-            )
-        }
         BodyState::Json(v) if v.is_object() => v.clone(),
-        BodyState::Json(_) => {
-            return MetadataResponse::plain_json(
-                400,
-                json!({"ok":false,"error":"Invalid request body"}),
-            )
-        }
+        BodyState::Malformed | BodyState::Json(_) => return upload::invalid_body(&request.body),
     };
     let parsed = match parse_strings(
         &body,
         &[
-            StringField::trimmed("workspaceRoot", 4096),
-            StringField::trimmed("batchId", 512),
-            StringField::trimmed("fileName", 1024),
-            StringField::trimmed("mimeType", 256),
+            StringField::trimmed("workspaceRoot", attachments::ROOT_MAX),
+            StringField::trimmed("batchId", attachments::IDENTIFIER_MAX),
+            StringField::trimmed("fileName", attachments::FILE_NAME_MAX),
+            StringField::trimmed("mimeType", attachments::MIME_MAX),
             StringField {
                 min: Some(1),
                 ..StringField::required("contentBase64")
             },
-            StringField::trimmed("workspaceId", 512).nullish().optional(),
+            StringField::trimmed("workspaceId", attachments::IDENTIFIER_MAX).nullish().optional(),
         ],
         false,
     ) {
         Ok(parsed) => parsed,
-        Err(issues) => return route_input_refusal("missing_attachment_fields", issues),
+        Err(issues) => return upload::invalid_fields(issues),
     };
     let field = |index: usize| parsed[index].as_deref().unwrap_or("");
     let (root, batch, name, mime, content) = (field(0), field(1), field(2), field(3), field(4));
@@ -260,18 +233,13 @@ pub fn handle_attachment(
     // `resolveCodevalancheDesktopAuthorizedWorkspaceRoot`: every refusal is 403.
     let resolved = match super::dispatcher::resolve_workspace_named(ctx, root, "agent.run", lease, named) {
         Ok(resolved) => resolved,
-        Err(error) => return MetadataResponse::json(403, json!({"ok":false,"error":error})),
+        Err(error) => return upload::refused(403, error),
     };
     let manifest = resolved.manifest;
     let requested = resolved.canonical;
     let metadata = match codevalanche_projects::registry::metadata_root(&ctx.projects, &manifest) {
         Ok(v) => v,
-        Err(_) => {
-            return MetadataResponse::json(
-                500,
-                json!({"ok":false,"error":"attachment_write_failed"}),
-            )
-        }
+        Err(_) => return upload::write_failed(),
     };
     let id = manifest["id"].as_str().unwrap_or("");
     let current = codevalanche_projects::registry::get(&ctx.projects, id).ok();
@@ -288,18 +256,12 @@ pub fn handle_attachment(
                 .is_some_and(|p| p == metadata)
     });
     if !current_matches {
-        return MetadataResponse::json(
-            403,
-            json!({"ok":false,"error":"workspace_root_not_authorized"}),
-        );
+        return upload::refused(403, "workspace_root_not_authorized");
     }
     if cancelled(request, lease) {
-        return MetadataResponse::json(
-            403,
-            json!({"ok":false,"error":"codevalanche_agent_run_caller_required"}),
-        );
+        return upload::refused(403, "codevalanche_agent_run_caller_required");
     }
-    match attachments::upload(
+    upload_result(attachments::upload(
         &ctx.projects,
         &metadata,
         id,
@@ -308,8 +270,12 @@ pub fn handle_attachment(
         mime,
         content,
         &NativeAttachmentIntegrity,
-    ) {
-        Ok(row) => MetadataResponse::json(201, json!({"ok":true,"attachment":row})),
+    ))
+}
+
+pub(super) fn upload_result(result: Result<Value, attachments::AttachmentError>) -> MetadataResponse {
+    match result {
+        Ok(row) => upload::created(&row),
         Err(e) => attachment_error(e, true),
     }
 }

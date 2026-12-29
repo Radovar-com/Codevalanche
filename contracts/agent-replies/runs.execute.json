@@ -1,0 +1,308 @@
+{
+  "method": "POST",
+  "path": "/api/codevalanche-desktop/agent/runs/{runId}/run",
+  "action": "agent.run",
+  "nativeSchema": "RunBodySchema",
+  "request": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "id": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 512
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "timestamp": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 128
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "action": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 64
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "reason": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 4096
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "additionalProperties": {}
+  },
+  "studio": {},
+  "response": {
+    "$type": "CodevalancheAgentApiResponse"
+  },
+  "browser": {
+    "params": {
+      "runId": "id"
+    },
+    "payload": {
+      "id": "json",
+      "timestamp": "json",
+      "action": "json",
+      "reason": "json",
+      "result": "json"
+    },
+    "requiredPayload": [],
+    "query": [],
+    "kind": "http"
+  },
+  "policy": {
+    "response": {
+      "direct": {
+        "finished": {
+          "status": 200,
+          "body": {
+            "type": "object",
+            "properties": {
+              "requestId": {
+                "type": "string"
+              },
+              "ok": {
+                "const": true
+              },
+              "runId": {
+                "type": "string"
+              },
+              "state": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "runId": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "required": [
+              "requestId",
+              "ok",
+              "runId",
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "refused": {
+          "status": 200,
+          "body": {
+            "type": "object",
+            "properties": {
+              "requestId": {
+                "type": "string"
+              },
+              "ok": {
+                "const": false
+              },
+              "runId": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "ok",
+              "runId",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "missing": {
+          "status": 404,
+          "body": {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": false
+              },
+              "runId": {
+                "type": "string"
+              },
+              "error": {
+                "const": "run_not_found"
+              }
+            },
+            "required": [
+              "ok",
+              "runId",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "retired": {
+          "status": 409,
+          "body": {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": false
+              },
+              "runId": {
+                "type": "string"
+              },
+              "code": {
+                "const": "codevalanche_internal_loop_run_retired"
+              },
+              "error": {
+                "const": "This run was driven by Codevalanche's retired internal loop and cannot be resumed. Start the task again to run it with the current agent."
+              }
+            },
+            "required": [
+              "ok",
+              "runId",
+              "code",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "thrown": {
+          "status": 500,
+          "body": {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": false
+              },
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ok",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "quotaCheckpoint": {
+        "type": "object",
+        "properties": {
+          "checkpointId": {
+            "type": "string",
+            "pattern": "^csq_[0-9a-f]{40}$"
+          },
+          "status": {
+            "enum": [
+              "paused_quota",
+              "claimed",
+              "started",
+              "resumed",
+              "completed",
+              "ambiguous",
+              "cancelled"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1
+          },
+          "modelId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "authRoute": {
+            "type": "string",
+            "minLength": 1
+          },
+          "resetAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rateLimitType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resumePolicy": {
+            "enum": [
+              "redispatch_same_request",
+              "continue_exact_inflight",
+              "user_review_required"
+            ]
+          },
+          "physicalAttemptCount": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "checkpointId",
+          "status",
+          "provider",
+          "modelId",
+          "authRoute",
+          "resetAt",
+          "rateLimitType",
+          "resumePolicy",
+          "physicalAttemptCount"
+        ]
+      }
+    },
+    "errors": [
+      "Invalid request body"
+    ],
+    "limits": {
+      "reason": {
+        "value": 4096,
+        "unit": "unicodeScalars"
+      }
+    },
+    "values": {
+      "successStatus": 200,
+      "finish": "finish_run",
+      "defaultReason": "completed"
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": null,
+        "unit": "ms"
+      }
+    }
+  }
+}

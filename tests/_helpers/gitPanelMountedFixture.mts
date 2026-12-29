@@ -22,11 +22,11 @@ const root = path.join(import.meta.dirname, "../..")
 export async function bundleGitPanel(entry: string): Promise<string> {
   const output = await build({
     stdin: { contents: entry, resolveDir: root, loader: "tsx" },
-    bundle: true, charset: "utf8", define: { "process.env": "{}", "process.env.NODE_ENV": '"production"' }, jsx: "automatic", write: false, logLevel: "error", loader: { ".css": "empty" },
+    bundle: true, charset: "utf8", define: { "process.env": "{}", "process.env.NODE_ENV": '"production"' }, jsx: "automatic", write: false, logLevel: "error", loader: { ".css": "empty", ".module.css": "empty" },
     plugins: [{ name: "browser-boundary", setup(builder) {
       builder.onResolve({ filter: /^next\/navigation$/ }, args => ({ path: args.path, namespace: "router" }))
       builder.onLoad({ filter: /.*/, namespace: "router" }, () => ({
-        contents: "const router={push(){},replace(){},refresh(){}};export const useRouter=()=>router;export const useSearchParams=()=>new URLSearchParams();export const usePathname=()=>'/studio'",
+        contents: "const router={push(href){(globalThis.went??=[]).push(href)},replace(){},refresh(){}};export const useRouter=()=>router;export const useSearchParams=()=>new URLSearchParams();export const usePathname=()=>'/studio'",
       }))
       builder.onResolve({ filter: /^next\/dynamic$/ }, args => ({ path: args.path, namespace: "dynamic" }))
       builder.onLoad({ filter: /.*/, namespace: "dynamic" }, () => ({

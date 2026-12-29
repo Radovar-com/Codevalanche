@@ -99,6 +99,38 @@ fn undo(s: &TurnStore) { s.undo("turn", 3).unwrap(); }
     let r = f.store().record("turn").unwrap().unwrap();
     assert_eq!((r.status, r.undone_selection.into_iter().collect::<Vec<_>>()), (TurnStatus::Undone, vec![PathBuf::from("x")]));
 }
+#[test]
+fn a_move_survives_when_the_old_folder_is_now_a_file_during_undo_recovery() {
+    for stop in ["restore:intent-durable", "restore:remove:moved.txt"] {
+        let f = F::new("move-parent");
+        fs::create_dir(f.at("drafts")).unwrap();
+        fs::write(f.at("drafts/note.txt"), "original\r\n").unwrap();
+        fs::write(f.at("other.txt"), "before").unwrap();
+        let s = f.store();
+        s.begin("turn", 1).unwrap();
+        fs::rename(f.at("drafts/note.txt"), f.at("moved.txt")).unwrap();
+        fs::remove_dir(f.at("drafts")).unwrap();
+        fs::write(f.at("other.txt"), "after").unwrap();
+        let turn = s.finish("turn", 2).unwrap();
+        assert!(turn.changes.iter().any(|c| c.from_path.as_deref() == Some(Path::new("drafts/note.txt"))));
+
+        assert!(f.crash(stop.into(), undo));
+        assert!(s.restore_pending("turn").unwrap());
+        assert_eq!(f.at("moved.txt").exists(), stop == "restore:intent-durable");
+        fs::write(f.at("drafts"), "later save").unwrap();
+        let reopened = f.store();
+        reopened.settle_interrupted_restore(4).unwrap();
+        assert_eq!(f.text("drafts").as_deref(), Some("later save"));
+        assert_eq!(f.text("moved.txt").as_deref(), Some("original\r\n"), "{stop}");
+        assert_eq!(f.text("other.txt").as_deref(), Some("before"));
+        let record = reopened.record("turn").unwrap().unwrap();
+        assert_eq!(record.undone_selection.into_iter().collect::<Vec<_>>(), [PathBuf::from("other.txt")]);
+        reopened.redo("turn", 5).unwrap();
+        assert_eq!(f.text("other.txt").as_deref(), Some("after"));
+        assert_eq!(f.text("drafts").as_deref(), Some("later save"));
+        assert_eq!(f.text("moved.txt").as_deref(), Some("original\r\n"));
+    }
+}
 #[test] fn redo_of_a_move_onto_a_later_file() {
     let f = F::new("mv3"); fs::write(f.at("nota.txt"), "continutul omului").unwrap();
     let s = f.store(); s.begin("turn", 1).unwrap();

@@ -53,7 +53,8 @@ test("f64: the conversation keeps its list across turns and restarts; the live l
 test("f64: the history row's tasks survive the wire only whole", async () => {
   const base = { runId: "r1", status: "idle", lastTs: "t", lastSeq: 1 }
   const read = async (tasks: unknown) => (await parseCodevalancheAgentRunHistoryResponse({ ok: true, json: async () => ({ ok: true, runs: [{ ...base, tasks }] }) })).runs[0]!.tasks
-  assert.deepEqual(await read([{ id: "a", title: "A", state: "pending", extra: 1 }]), [{ id: "a", title: "A", state: "pending" }])
+  // A field a newer engine adds does not cost the list; nothing on screen reads it.
+  assert.deepEqual((await read([{ id: "a", title: "A", state: "pending", extra: 1 }]))?.map(({ id, title, state }) => ({ id, title, state })), [{ id: "a", title: "A", state: "pending" }])
   assert.equal(await read([{ id: "a", title: "A", state: "weird" }]), undefined)
   assert.equal(await read(undefined), undefined)
 })

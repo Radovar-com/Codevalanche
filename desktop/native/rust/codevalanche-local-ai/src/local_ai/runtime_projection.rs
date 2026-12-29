@@ -162,4 +162,18 @@ mod tests {
         assert_eq!(out["telemetry"]["kvCacheHitPercent"], json!(99));
         assert_eq!(out["telemetry"]["autoTuned"], json!(true));
     }
+
+    /// The cache type and the window are facts of a loaded model: an engine still starting has neither.
+    #[test]
+    fn a_model_that_is_not_loaded_shows_no_window_and_no_cache_type() {
+        let state = |status: &str, ready: bool| normalize(&json!({
+            "status": status, "tag": "model-a", "modelReady": ready, "contextWindowTokens": 32768, "kvCacheType": "f16",
+        }));
+        let loaded = state("ready", true);
+        assert_eq!((&loaded["contextWindowTokens"], &loaded["kvCacheType"]), (&json!(32768), &json!("f16")));
+        for (status, ready) in [("starting", true), ("ready", false)] {
+            let out = state(status, ready);
+            assert!(out["contextWindowTokens"].is_null() && out["kvCacheType"].is_null(), "{out}");
+        }
+    }
 }

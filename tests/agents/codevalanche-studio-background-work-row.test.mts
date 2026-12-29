@@ -181,26 +181,6 @@ test("the row goes when the command it names stops holding the turn, and only th
   assert.equal(decorateDesktopProtocolRunningStatusLabel("Running desktop agent...", telemetry), "Running desktop agent...")
 })
 
-test("the reporters say the end on the run's own stream, in the envelope the row reads", async () => {
-  const { createClaudeCliBackgroundWorkReporters } = await import("../../compat/motor-node/retained-claude/lib/desktop/claudeCliBackgroundWorkLifecycle.ts")
-  const lines: string[] = []
-  const steps: string[] = []
-  const reporters = createClaudeCliBackgroundWorkReporters({
-    runId: "run_1",
-    sessionId: "session-row",
-    child: { on() {} },
-    emitStdout: (text) => { lines.push(text) },
-    trace: (_runId, step) => { steps.push(step) },
-  })
-  reporters.onForegroundCommandEnded({ taskId: "bdpyejs9s" })
-  const parsed = readCodevalancheHarnessBackgroundWork(lines[0] ?? "")
-  assert.equal(parsed?.state, "foreground_command_ended")
-  assert.deepEqual(parsed?.tasks.map((task) => task.id), ["bdpyejs9s"])
-  assert.deepEqual(steps, ["turn.foreground_command_ended"])
-  assert.equal(buildCodevalancheStudioBackgroundWorkRow({ backgroundWork: parsed, runActive: true, previewAvailable: true }), null,
-    "an end is never a row of its own")
-})
-
 test("a command row does not outlive its run", () => {
   assert.equal(buildCodevalancheStudioBackgroundWorkRow({
     backgroundWork: work("foreground_command"),

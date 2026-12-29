@@ -5,14 +5,14 @@ fn sample_requests() -> Vec<HostRequest> {
         HostRequest::TextDiff {
             old: "a\nb\n".into(),
             new: "a\nc\n".into(),
-            options: WireDiffOptions::default(),
+            options: WireDiffPresentation::default(),
         },
         HostRequest::TextFormatPatch {
             old_path: "a/x.rs".into(),
             new_path: "b/x.rs".into(),
             old: "a\n".into(),
             new: "b\n".into(),
-            options: WireDiffOptions { context_lines: 1, ..WireDiffOptions::default() },
+            options: WireDiffPresentation { context_lines: 1, ..WireDiffPresentation::default() },
         },
         HostRequest::TextApplyPatch {
             target: "a\n".into(),
@@ -354,7 +354,7 @@ fn text_apply_edits_uses_exact_byte_fields_on_the_wire() {
 
 #[test]
 fn the_envelope_flattens_so_the_wire_stays_one_object() {
-    let envelope = RequestEnvelope {
+    let envelope = HostRequestFrame {
         id: RequestId(7),
         request: HostRequest::WorkspaceStat { root: PathBuf::from("/d"), path: "a.txt".into() },
     };
@@ -362,7 +362,7 @@ fn the_envelope_flattens_so_the_wire_stays_one_object() {
     assert!(json.contains("\"id\":7"), "{json}");
     assert!(json.contains("\"type\":\"workspaceStat\""), "{json}");
     assert!(!json.contains("\"request\""), "the request must be flattened: {json}");
-    let back: RequestEnvelope = serde_json::from_str(&json).expect("deserialize");
+    let back: HostRequestFrame = serde_json::from_str(&json).expect("deserialize");
     assert_eq!(back, envelope);
 }
 
@@ -420,7 +420,7 @@ fn exactly_the_effectful_requests_are_marked_mutating() {
 
 #[test]
 fn diff_options_default_to_three_context_lines_and_no_normalization() {
-    let options = WireDiffOptions::default();
+    let options = WireDiffPresentation::default();
     assert_eq!(options.context_lines, 3);
     assert!(!options.ignore_trailing_whitespace);
     assert!(!options.ignore_whitespace_runs);
@@ -431,7 +431,7 @@ fn diff_options_default_to_three_context_lines_and_no_normalization() {
     let parsed: HostRequest = serde_json::from_str(json).expect("deserialize");
     match parsed {
         HostRequest::TextDiff { options, .. } => {
-            assert_eq!(options, WireDiffOptions::default())
+            assert_eq!(options, WireDiffPresentation::default())
         }
         other => panic!("unexpected {other:?}"),
     }

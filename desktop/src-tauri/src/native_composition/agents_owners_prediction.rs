@@ -138,10 +138,13 @@ impl PredictionNativeOwner for ShellPrediction {
         Ok(codevalanche_ai_connections::local_ai::installed_tags(&self.models))
     }
     fn engine(&self, _: &AgentContext) -> AgentResult<Option<Arc<dyn ReadyPredictionEngine>>> {
-        Ok(lock_token(&self.engine_root).map(|token| {
-            Arc::new(LoopbackEngine { base: format!("http://127.0.0.1:{}", self.port), port: self.port, token }) as Arc<dyn ReadyPredictionEngine>
-        }))
+        Ok(ready_engine(&self.engine_root, self.port))
     }
+}
+
+pub(crate) fn ready_engine(engine_root: &Path, port: u16) -> Option<Arc<dyn ReadyPredictionEngine>> {
+    let token = lock_token(engine_root)?;
+    Some(Arc::new(LoopbackEngine { base: format!("http://127.0.0.1:{port}"), port, token }))
 }
 
 /// The model listing reads the profile only; nothing here sends or decrypts.

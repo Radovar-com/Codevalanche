@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { actorMetadataRow } from "../../../generated/contracts/workspace-routes/workspace-records.ts"
 
 // Shared workspace schema primitives used across multiple schema domains.
 
@@ -13,20 +14,11 @@ import { z } from "zod"
 export { CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT } from "./chatAttachmentLimitContract.ts"
 const CODEVALANCHE_WORKSPACE_TEMPLATE_IDS = ["general_code_project"] as const
 
-
-
 export const CodevalancheWorkspaceTemplateIdSchema = z.enum(CODEVALANCHE_WORKSPACE_TEMPLATE_IDS)
-
 
 export type CodevalancheWorkspaceTemplateId = z.infer<typeof CodevalancheWorkspaceTemplateIdSchema>
 
-
-export const CodevalancheWorkspaceFidelityModeSchema = z.enum(["exact", "close", "inspired"]).prefault("close")
-
-
-export type CodevalancheWorkspaceFidelityMode = z.infer<typeof CodevalancheWorkspaceFidelityModeSchema>
-
-
+export type CodevalancheWorkspaceFidelityMode = "exact" | "close" | "inspired"
 
 export const CodevalancheWorkspaceAssistantFileChangeSchema = z.object({
   path: z.string().min(1),
@@ -36,27 +28,24 @@ export const CodevalancheWorkspaceAssistantFileChangeSchema = z.object({
   lineDelta: z.number().int(),
 })
 
-
-
 export type CodevalancheWorkspaceAssistantFileChange = z.infer<typeof CodevalancheWorkspaceAssistantFileChangeSchema>
 
+/** Tighter readings of members the engine already writes; a member it does not write is refused here. */
+export type Narrowed<Row extends z.ZodObject> = { [Key in keyof Row["shape"]]?: z.ZodType }
 
-
-export const CodevalancheWorkspaceSessionActorMetadataSchema = z.object({
-  actorUserId: z.string().min(1).optional(),
-  actorTenantId: z.string().min(1).optional(),
-  requestId: z.string().min(1).optional(),
-  authProvider: z.string().min(1).optional(),
-  entitlementSource: z.string().min(1).optional(),
-})
-
-
+const actor = actorMetadataRow.shape
+// Rows written before a member existed read back without it.
+export const CodevalancheWorkspaceSessionActorMetadataSchema = actorMetadataRow.extend({
+  actorUserId: actor.actorUserId.min(1),
+  actorTenantId: actor.actorTenantId.min(1),
+  requestId: actor.requestId.min(1),
+  authProvider: actor.authProvider.min(1),
+  entitlementSource: actor.entitlementSource.min(1),
+}).partial()
 
 export type CodevalancheWorkspaceSessionActorMetadata = z.infer<
   typeof CodevalancheWorkspaceSessionActorMetadataSchema
 >
-
-
 
 export const CodevalancheWorkspaceAgentToolNameSchema = z.enum([
   "list_files",
@@ -100,6 +89,3 @@ export const CodevalancheWorkspaceAgentToolNameSchema = z.enum([
   "codevalanche_set_automation_enabled",
 ])
 
-
-
-export type CodevalancheWorkspaceAgentToolName = z.infer<typeof CodevalancheWorkspaceAgentToolNameSchema>

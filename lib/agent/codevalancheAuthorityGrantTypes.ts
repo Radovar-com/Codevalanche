@@ -1,6 +1,6 @@
 import type { CodevalancheAgentPermissionScope, CodevalancheAgentRunStartedPayload } from "./codevalancheAgentWireTypes.ts"
 
-export type GrantSource =
+type GrantSource =
   | "ui-approval"
   | "saved-grant"
   | "one-time-grant"
@@ -10,12 +10,12 @@ export type GrantSource =
   | "policy-auto"
   | "entitlement"
 
-export type GrantExpiry =
+type GrantExpiry =
   | { kind: "point-in-time"; eventSeq: number }
   | { kind: "lease-bound"; expiresAt: string }
   | { kind: "session-entitlement"; validUntil: string }
 
-export type EntitlementBasis =
+type EntitlementBasis =
   | {
       kind: "roles"
       globalRoles: string[]

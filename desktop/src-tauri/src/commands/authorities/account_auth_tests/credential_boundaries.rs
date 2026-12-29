@@ -187,7 +187,7 @@
             "rt_must_not_cross",
             "id_must_not_cross",
         ] {
-            assert!(!rendered.contains(secret), "{secret} crossed the boundary");
+            assert!(!rendered.contains(secret), "a secret crossed the boundary");
         }
         for forbidden in ["accessToken", "refreshToken", "idToken"] {
             assert!(!rendered.contains(forbidden), "{forbidden} key survived");

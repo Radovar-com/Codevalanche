@@ -23,6 +23,7 @@ const COMPATIBLE_CLOUD_PRESETS = [
 ] as const
 
 const LOCAL_ENDPOINT_PRESETS = [
+  { label: "Ollama", url: "http://127.0.0.1:11434/v1" },
   { label: "LM Studio", url: "http://127.0.0.1:1234/v1" },
   { label: "vLLM", url: "http://127.0.0.1:8000/v1" },
 ] as const

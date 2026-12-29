@@ -1,3 +1,5 @@
+import { noticesUnavailable } from "../../../../lib/desktop/codevalancheDesktopInformation.ts"
+
 /**
  * Typed domain error for Studio Settings flows so catches inspect `.code`
  * instead of comparing `.message` text.
@@ -46,9 +48,6 @@ export function isCodevalancheSettingsError(
 }
 
 export async function noticesFailureKey(response: Response) {
-  if (response.status === 404) {
-    const body = await response.json().catch(() => null)
-    if (body?.error === "third_party_notices_unavailable") return "settings.about.thirdPartyNoticesUnavailable" as const
-  }
+  if (await noticesUnavailable(response)) return "settings.about.thirdPartyNoticesUnavailable" as const
   return "settings.about.thirdPartyNoticesReadFailed" as const
 }

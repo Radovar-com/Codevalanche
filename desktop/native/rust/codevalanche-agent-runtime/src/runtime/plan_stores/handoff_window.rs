@@ -106,7 +106,7 @@ pub fn is_native_cloud_model_window_route(harness_id: &str, driver_id: &str) -> 
 pub fn api_key_gateway_harness(driver_id: &str) -> Option<&'static str> {
     match driver_id {
         "deepseek" | "zai" | "moonshot" => Some("claude-code"),
-        "grok" | "meta" => Some("codex"),
+        "grok" | "meta" | "openrouter" => Some("codex"),
         _ => None,
     }
 }

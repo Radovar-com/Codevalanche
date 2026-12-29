@@ -1,12 +1,7 @@
-#[path = "fn3a-node-support.rs"]
-mod node_support;
+#[path = "fn3a-codex-recorded.rs"]
+mod recorded;
 use codevalanche_codex_adapter::CodexEventAdapter;
 use serde_json::{json, Value};
-use std::{
-    io::Write,
-    path::PathBuf,
-    process::{Command, Stdio},
-};
 #[test]
 fn composed_adapter_preserves_the_complete_emitted_event_array() {
     let input = json!({"baseTimeMs":1793188800000i64,"model":"model","connection":"connection","known":["opaque-key"],"notifications":[
@@ -35,59 +30,8 @@ fn composed_adapter_preserves_the_complete_emitted_event_array() {
         );
     }
     let actual = adapter.snapshot();
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let mut child = Command::new(node_support::node_path())
-        .arg("--experimental-strip-types")
-        .arg(root.join("tests/agents/fn3a-codex-adapter-reference.mts"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(
-            serde_json::to_string(&json!([input.clone()]))
-                .unwrap()
-                .as_bytes(),
-        )
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let expected: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let expected = recorded::expected("composed adapter", &json!([input]));
     assert_eq!(actual, expected[0]);
-    // Exercise the standalone post-login comparator on a test-created replay,
-    // without launching a CLI or accessing any authentication.
-    let temporary = tempfile::Builder::new()
-        .prefix("fn3a live compare ")
-        .tempdir()
-        .unwrap();
-    let recording = temporary.path().join("recording.json");
-    std::fs::write(
-        &recording,
-        serde_json::to_vec(
-            &json!({"input":input,"snapshot":actual,"closureConfirmed":true,"status":"completed"}),
-        )
-        .unwrap(),
-    )
-    .unwrap();
-    let compare = Command::new(node_support::node_path())
-        .arg("--experimental-strip-types")
-        .arg(root.join("tests/agents/fn3a-codex-live-compare.mts"))
-        .arg(&recording)
-        .output()
-        .unwrap();
-    assert!(
-        compare.status.success(),
-        "{}",
-        String::from_utf8_lossy(&compare.stderr)
-    );
 }
 
 #[test]

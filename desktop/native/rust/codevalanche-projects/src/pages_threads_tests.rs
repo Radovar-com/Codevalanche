@@ -137,3 +137,32 @@ fn page_issue_distinguishes_comment_failures_without_mutating_the_page() {
     }
     assert!(f.threads().is_empty());
 }
+
+#[test]
+fn one_comment_keeps_all_selected_elements_on_the_same_version() {
+    let f = Fixture::new();
+    let mut request = create("t1", "Blue");
+    let mut chart = request["anchor"].clone();
+    chart["selector"] = json!("body > svg");
+    chart["elementText"] = json!("Chart");
+    chart["htmlExcerpt"] = json!("<svg></svg>");
+    request["additionalAnchors"] = json!([{"tag":"svg","anchor":chart}]);
+    f.act(request.clone()).unwrap();
+    f.act(request.clone()).unwrap();
+    let threads = f.threads();
+    assert_eq!(threads.len(), 1);
+    assert_eq!(threads[0]["comments"].as_array().unwrap().len(), 1);
+    assert_eq!(threads[0]["additionalAnchors"], request["additionalAnchors"]);
+    assert_eq!(f.act(create("t1", "Blue")).unwrap_err().status, 400);
+
+    request["threadId"] = json!("t2");
+    let extra = request["additionalAnchors"][0].clone();
+    request["additionalAnchors"] = json!(vec![extra.clone(); 8]);
+    assert_eq!(f.act(request.clone()).unwrap_err().status, 400);
+    request["additionalAnchors"] = json!([extra]);
+    request["additionalAnchors"][0]["anchor"]["version"] = json!(2);
+    assert_eq!(f.act(request.clone()).unwrap_err().status, 400);
+    request["additionalAnchors"][0]["anchor"] = request["anchor"].clone();
+    assert_eq!(f.act(request).unwrap_err().status, 400);
+    assert_eq!(f.threads().len(), 1);
+}

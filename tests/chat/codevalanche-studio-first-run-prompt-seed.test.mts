@@ -17,9 +17,13 @@ import path from "node:path"
 import test from "node:test"
 
 import { seedCodevalancheStudioFirstRunComposerDraft } from "../../app/studio/_components/codevalancheStudioFirstRunPromptSeed.ts"
+import { armCodevalancheStudioComposerSendOnOpen, CODEVALANCHE_STUDIO_COMPOSER_SUBMIT_AFTER_ADOPT_KEY } from "../../app/studio/_components/codevalancheStudioComposerFirstRun.ts"
+import { CodevalancheModelChoiceSchema } from "../../lib/codevalanche/workspace/codevalancheModelChoiceSchema.ts"
 import {
+  buildStudioChatComposerDraft,
   getComposerDraftStorageKey,
   readStoredComposerDraftState,
+  writeStoredComposerDraftState,
 } from "../../app/studio/_components/containers/studioComposerDraftStorage.ts"
 
 const REPO_ROOT = process.cwd()
@@ -140,6 +144,99 @@ test("a storage failure is reported, never treated as a successful seed", (t) =>
     { ok: false, reason: "not_persisted" },
   )
 })
+
+for (const content of ["words", "attachment", "reference", "empty"] as const) {
+  test(`the setup guide only seeds an empty new task (current draft: ${content})`, (t) => {
+    const store = installMemoryLocalStorage()
+    t.after(() => store.restore())
+    const session = new Map<string, string>()
+    Object.assign(window, { sessionStorage: {
+      getItem: (key: string) => session.get(key) ?? null,
+      setItem: (key: string, value: string) => session.set(key, value),
+      removeItem: (key: string) => session.delete(key),
+    } })
+    const workspaceId = `project-${content}`
+    const scope = [SUBJECT, workspaceId, DRAFT_CONVERSATION_ID] as const
+    const draft = buildStudioChatComposerDraft({
+      body: content === "words" ? "  続きを書く\n" : "",
+      attachments: content === "attachment" ? [{
+        id: "file", localId: "local", batchId: "batch", fileName: "schiță nouă.txt",
+        mimeType: "text/plain", sizeBytes: 12, kind: "document", status: "ready",
+        previewUrl: null, previewText: null, error: null,
+      }] : [],
+      references: content === "reference" ? ["[Demo](codevalanche://conversation/cwc_1234)"] : [],
+      attachmentBatchId: "batch", workspaceRevision: "", modelId: "", reasoningEffort: null, mode: "chat",
+    })
+    writeStoredComposerDraftState(...scope, draft)
+    const before = readStoredComposerDraftState(...scope, "")
+    assert.equal(before?.body, draft.body)
+    assert.equal(before?.attachments.length, draft.attachments.length)
+    assert.deepEqual(before?.references, draft.references)
+    const prompt = "Explain this project."
+    const result = seedCodevalancheStudioFirstRunComposerDraft({
+      subject: SUBJECT, workspaceId, conversationId: DRAFT_CONVERSATION_ID, prompt, sendOnOpen: true,
+      modelBinding: {
+        modelId: "creator-local:dense", catalogGeneration: "current",
+        modelChoice: CodevalancheModelChoiceSchema.parse({
+          driverId: "creator-local", modelId: "dense", connectionId: "local-A", harnessId: "codex",
+        }),
+      },
+    })
+    const restored = readStoredComposerDraftState(...scope, "")
+    if (content === "empty") {
+      assert.equal(restored?.body, prompt)
+      assert.equal(result.ok, true)
+      assert.ok(session.has(CODEVALANCHE_STUDIO_COMPOSER_SUBMIT_AFTER_ADOPT_KEY))
+    } else {
+      assert.deepEqual(restored, before)
+      assert.equal(result.ok, false)
+      assert.equal(session.has(CODEVALANCHE_STUDIO_COMPOSER_SUBMIT_AFTER_ADOPT_KEY), false)
+    }
+  })
+}
+
+for (const content of ["attachment", "reference", "both with words", "empty"] as const) {
+  test(`Quick Ask while another conversation is open, draft with ${content}`, t => {
+    const store = installMemoryLocalStorage()
+    t.after(() => store.restore())
+    const session = new Map<string, string>()
+    Object.assign(window, { sessionStorage: {
+      getItem: (key: string) => session.get(key) ?? null,
+      setItem: (key: string, value: string) => session.set(key, value),
+      removeItem: (key: string) => session.delete(key),
+    } })
+    const workspaceId = "quick-" + content
+    const scope = [SUBJECT, workspaceId, DRAFT_CONVERSATION_ID] as const
+    const draft = buildStudioChatComposerDraft({
+      body: content === "both with words" ? "My text  \n" : "",
+      attachments: content === "attachment" || content === "both with words" ? [{
+        id: "local-file", localId: "local", batchId: "batch", fileName: "note.txt",
+        mimeType: "text/plain", sizeBytes: 12, kind: "document", status: "ready",
+        previewUrl: null, previewText: null, error: null,
+      }] : [],
+      references: content === "reference" || content === "both with words" ? ["file://src/a.ts"] : [],
+      attachmentBatchId: "batch", workspaceRevision: "", modelId: "", reasoningEffort: null, mode: "chat",
+    })
+    writeStoredComposerDraftState(...scope, draft)
+    const saved = readStoredComposerDraftState(...scope, "")
+    assert.ok(saved)
+    assert.equal(saved.attachments.length, draft.attachments.length)
+    assert.deepEqual(saved.references, draft.references)
+    const request = { subject: SUBJECT, workspaceId, conversationId: DRAFT_CONVERSATION_ID,
+      prompt: "New question", sendOnOpen: true, quickAsk: true }
+    if (content === "attachment") {
+      assert.equal(armCodevalancheStudioComposerSendOnOpen({ ...request, nowMs: Date.now(), storage: window.sessionStorage }), true)
+    }
+    assert.ok(seedCodevalancheStudioFirstRunComposerDraft(request).ok)
+    const after = readStoredComposerDraftState(...scope, "")
+    assert.ok(after)
+    assert.deepEqual(after.attachments, saved.attachments)
+    assert.deepEqual(after.references, saved.references)
+    assert.equal(after.body, (saved.body ? saved.body + "\n\n" : "") + request.prompt)
+    if (content !== "empty") assert.equal(after.attachmentBatchId, "batch")
+    assert.equal(session.has(CODEVALANCHE_STUDIO_COMPOSER_SUBMIT_AFTER_ADOPT_KEY), content === "empty")
+  })
+}
 
 test("no prompt text ever reaches the URL", () => {
   const shell = read(SHELL_PATH)

@@ -77,7 +77,7 @@ pub fn create_route(
                 m["updatedAt"] = json!(ctx.timestamp()?);
                 write_manifest(ctx, &m)?;
             }
-            return Ok(json!({"ok":true,"workspace":m}));
+            return Ok(registry_wire::created_project(m, None));
         }
         if let Some(s) = body.get("startScreenshot") {
             attachments::validate(s)?;
@@ -97,7 +97,7 @@ pub fn create_route(
                 .then(text(a, "id").cmp(text(b, "id")))
         });
         if let Some(m) = candidates.first() {
-            return Ok(json!({"ok":true,"existing":true,"workspace":m}));
+            return Ok(registry_wire::created_project(m.clone(), Some(true)));
         }
         let mut body = body.clone();
         body["name"] = json!("Tasks");
@@ -106,14 +106,14 @@ pub fn create_route(
         } else {
             text(&body, "brief")
         });
-        return Ok(json!({"ok":true,"existing":true,"workspace":summary(&create(ctx,&body)?)}));
+        return Ok(registry_wire::created_project(summary(&create(ctx, &body)?), Some(true)));
     }
     let folder = text(body, "rootDir").js_trim();
     if !folder.is_empty() && !text(body, "restoreWorkspaceId").is_empty() {
         let requested = project_folder(Path::new(folder))?;
         let found = super::moved::choose_new_place(ctx, text(body, "restoreWorkspaceId"), &requested, body["confirmFolder"].as_str())?;
         let _ = settings.remember_add_project_directory(ctx, &requested);
-        return Ok(json!({"ok":true,"existing":true,"workspace":found}));
+        return Ok(registry_wire::created_project(found, Some(true)));
     }
     // "Open folder" sends a start id too since 28 Nov 2026, and with it a moved project's own folder
     // made a second, empty project. A start alone (the New project window) still makes a new one.
@@ -127,13 +127,13 @@ pub fn create_route(
                 write_manifest(ctx, &existing)?;
             }
             let _ = settings.remember_add_project_directory(ctx, &requested);
-            return Ok(json!({"ok":true,"existing":true,"workspace":existing}));
+            return Ok(registry_wire::created_project(existing, Some(true)));
         }
         let mut body = body.clone();
         body["rootDir"] = json!(path_text(&requested));
         let m = create(ctx, &body)?;
         let _ = settings.remember_add_project_directory(ctx, &requested);
-        return Ok(json!({"ok":true,"existing":false,"workspace":m}));
+        return Ok(registry_wire::created_project(m, Some(false)));
     }
     let mut body = body.clone();
     if start.is_empty() && body["reservedRole"].is_null() {
@@ -155,7 +155,7 @@ pub fn create_route(
         }
         body["name"] = json!(available);
     }
-    Ok(json!({"ok":true,"workspace":create(ctx,&body)?}))
+    Ok(registry_wire::created_project(create(ctx, &body)?, None))
 }
 fn validate_request(b: &Value) -> ProjectsResult<()> {
     let invalid = || {
@@ -252,7 +252,7 @@ pub fn restore(ctx: &ProjectsContext, root: &Path, only: Option<&str>) -> Projec
             if published(&m) && equal_path(Path::new(text(&m, "rootDir")), root) {
                 candidate = Some(m)
             }
-        } else if let Some(p) = pointer(ctx, &id)? {
+        } else if let Some(p) = super::moved::readable_link(ctx, &id)? {
             if p["schemaVersion"] == 2 && identity::same_physical(&chosen, &p["rootIdentity"]) {
                 let m = disk::read_json(&metadata_file(&d, "workspace.json", false)?)?;
                 if text(&m, "id") != id
@@ -284,6 +284,9 @@ pub fn restore(ctx: &ProjectsContext, root: &Path, only: Option<&str>) -> Projec
             clear_markers(&d)?;
             return Ok(Some(m));
         }
+    }
+    if only.is_none() && super::moved::is_place_of_lost_project(ctx, root)? {
+        return Err(error(409, "folder_replaced", identity::REPLACED));
     }
     Ok(None)
 }
@@ -399,14 +402,34 @@ fn create(ctx: &ProjectsContext, b: &Value) -> ProjectsResult<Value> {
         Ok(m)
     })();
     if result.is_err() && !external.is_empty() {
-        // Only the newly-created UUID directory belongs to this attempt.
-        if identity::capture(&registry)
-            .is_ok_and(|current| identity::same_physical(&current, &owned_identity))
-        {
-            let _ = fs::remove_dir_all(&registry);
-        }
+        remove_own(&registry, &owned_identity);
     }
     result
+}
+/// Only the newly-created UUID directory belongs to this attempt.
+fn remove_own(registry: &Path, owned: &Value) {
+    if identity::capture(registry).is_ok_and(|current| identity::same_physical(&current, owned)) {
+        let _ = fs::remove_dir_all(registry);
+    }
+}
+#[cfg(test)]
+#[test]
+fn a_failed_attempt_removes_its_own_folder_and_never_one_that_took_its_place() {
+    let temp = tempfile::tempdir().unwrap();
+    let registry = temp.path().canonicalize().unwrap().join("cws_new");
+    fs::create_dir(&registry).unwrap();
+    let owned = identity::capture(&registry).unwrap();
+    let aside = registry.with_extension("aside");
+    fs::rename(&registry, &aside).unwrap();
+    fs::create_dir(&registry).unwrap();
+    fs::write(registry.join("theirs.txt"), "stays").unwrap();
+    remove_own(&registry, &owned);
+    assert_eq!(fs::read(registry.join("theirs.txt")).unwrap(), b"stays");
+    assert!(aside.is_dir());
+    fs::remove_dir_all(&registry).unwrap();
+    fs::rename(&aside, &registry).unwrap();
+    remove_own(&registry, &owned);
+    assert!(!registry.exists());
 }
 pub fn activity(
     ctx: &ProjectsContext,

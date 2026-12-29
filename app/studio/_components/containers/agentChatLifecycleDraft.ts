@@ -6,7 +6,7 @@ import {
   buildStudioChatAttachmentBatchId,
   mapRunAttachmentsToPendingAttachments,
   mapStoredChatAttachmentsToPendingAttachments,
-  type StoredStudioChatAttachmentSummary,
+  type KeptChatAttachment,
 } from "./studioChatAttachmentModel.ts"
 import { buildStudioChatComposerDraft, buildStudioChatPromptDraftId } from "./studioComposerDraftStorage.ts"
 import type { StudioChatComposerDraft } from "./studioComposerDraftStorage.ts"
@@ -14,7 +14,7 @@ import type { StudioChatComposerDraft } from "./studioComposerDraftStorage.ts"
 export function buildAgentChatLifecyclePromptDraft(input: {
   prompt: string
   run: CodevalancheWorkspaceAgentLoopRun | null
-  sourceAttachments?: readonly StoredStudioChatAttachmentSummary[]
+  sourceAttachments?: readonly KeptChatAttachment[]
   conversationId: string
   mode: CodevalancheWorkspaceAgentRequestMode
   selectedWorkspaceId: string
@@ -39,7 +39,7 @@ export function buildAgentChatLifecyclePromptDraft(input: {
     modelId: run?.modelId || input.selectedChatModelId,
     reasoningEffort: input.selectedChatModelIntelligence,
     mode: input.mode,
-    attachmentBatchId: run?.attachments[0]?.batchId ||
+    attachmentBatchId: run?.attachments?.[0]?.batchId ||
       input.sourceAttachments?.[0]?.batchId ||
       (attachments.length > 0 ? input.attachmentBatchId : undefined),
     replaceRunId: input.replaceRunId ?? null,
@@ -63,7 +63,7 @@ export function buildAgentChatBranchPromptDraft(input: {
     mode: input.requestedMode,
     body: buildAgentChatBranchPrompt({ body: input.body, run }),
     attachments: run ? mapRunAttachmentsToPendingAttachments(run, input.selectedWorkspaceId) : [],
-    attachmentBatchId: run?.attachments[0]?.batchId || buildStudioChatAttachmentBatchId(),
+    attachmentBatchId: run?.attachments?.[0]?.batchId || buildStudioChatAttachmentBatchId(),
     workspaceRevision: input.workspaceRevision,
   })
 }
@@ -76,7 +76,7 @@ function buildAgentChatBranchPrompt(input: {
   return [
     "Branch from this prior AI workspace message.",
     run ? `Source run: ${run.id}` : null,
-    run ? `Original mode: ${run.mode}` : null,
+    run?.mode ? `Original mode: ${run.mode}` : null,
     "",
     "Reference message:",
     input.body.trim(),

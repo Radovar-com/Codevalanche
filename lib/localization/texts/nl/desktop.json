@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Wacht op jou",
   "desktop.terminal.stale": "Verouderd: geen recent signaal",
   "desktop.terminal.stopping": "Stoppen",
-  "desktop.terminal.unknown": "Status niet beschikbaar"
+  "desktop.terminal.unknown": "Status niet beschikbaar",
+  "desktop.tray.background": "Je agents zijn nog aan het werk. Open Codevalanche via het systeemvak."
 }

@@ -2,8 +2,7 @@
 //!
 //! The adapter is deliberately thin. It does three things and nothing else:
 //!
-//!   1. validates the request against the concrete contract in
-//!      `lib/desktop/host-contract/codevalancheDesktopHostPtySchemas.ts`;
+//!   1. validates the request using the rules exported to the Studio client;
 //!   2. delegates to the SAME injected authority the Electron handler uses —
 //!      `pty-ipc.cjs` takes its host through `input.host`, and this trait is
 //!      that seam, so the PTY host stays the one implementation;
@@ -19,21 +18,12 @@
 use serde_json::Value;
 
 use super::validation::{
-    array_field, bounded_string, empty_request, exact_object, integer_in, is_pty_session_id,
+    array_field, bool_field, bounded_string, empty_request, enum_field, exact_object, integer_in, is_pty_session_id,
     Checked, Refusal,
 };
 
-pub const PATHS: &[&str] = &[
-    "pty.close",
-    "pty.interrupt",
-    "pty.list",
-    "pty.plan",
-    "pty.replay",
-    "pty.resize",
-    "pty.start",
-    "pty.subscribe",
-    "pty.write",
-];
+mod ended_row;
+pub(crate) use ended_row::ended_row_readable;
 
 const INVALID_SESSION_ID: &str = "codevalanche_pty_invalid_session_id";
 const INVALID_INPUT: &str = "codevalanche_pty_invalid_input";
@@ -55,121 +45,120 @@ pub trait PtyAuthority {
     fn invoke(&self, path: &str, request: &Value) -> Value;
 }
 
-/// Validates one PTY request at the boundary.
-///
-/// Where `pty-ipc.cjs` coerces, this refuses. `pty.plan` is the clearest case:
-/// the Electron handler reads six fields off an unvalidated object and lets the
-/// authority leaf clamp whatever it finds; here a bad viewport, an unknown
-/// shell or a smuggled `owner` never reaches the authority at all.
-pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
-    match path {
-        "pty.list" | "pty.subscribe" => empty_request(request, INVALID_INPUT),
-        "pty.plan" => {
-            let object = exact_object(
-                request,
-                &["workspaceRoot"],
-                &["cwd", "shell", "cols", "rows", "workspaceId"],
-                INVALID_INPUT,
-            )?;
-            bounded_string(object, "workspaceRoot", MAX_PATH_LENGTH, INVALID_INPUT)?;
-            // The project the shell is opened in (ui-1141): a tag the renderer
-            // reads back, so a shell on a folder several projects share is
-            // shown only in its own project. It authorizes nothing.
-            if object.contains_key("workspaceId") {
-                bounded_string(object, "workspaceId", MAX_WORKSPACE_ID_LENGTH, INVALID_INPUT)?;
-            }
-            if object.contains_key("cwd") {
-                bounded_string(object, "cwd", MAX_PATH_LENGTH, INVALID_INPUT)?;
-            }
-            if object.contains_key("shell") {
-                let shell = object
-                    .get("shell")
-                    .and_then(Value::as_str)
-                    .ok_or(Refusal(INVALID_INPUT))?;
-                if !SHELLS.contains(&shell) {
-                    return Err(Refusal(INVALID_INPUT));
+// The same rules select the decoder and describe its input to the export.
+// Keep the original value borrowed so optional keys, false and zero survive
+// dispatch exactly as received. Only this module can construct a Request.
+#[derive(Clone, Copy)]
+enum Input {
+    Session,
+    Text(usize),
+    Shell,
+    Axis,
+    Approved,
+    Data,
+    Offset,
+    Bytes,
+}
+
+const REPLAY_MAX_BYTES: i64 = 64 * 1024;
+
+impl Input {
+    fn check(self, object: &serde_json::Map<String, Value>, key: &str) -> Checked<()> {
+        match self {
+            Self::Session => session_id(object.get(key))?,
+            Self::Text(max) => { bounded_string(object, key, max, INVALID_INPUT)?; }
+            Self::Shell => { enum_field(object, key, SHELLS, INVALID_INPUT)?; }
+            Self::Axis => { integer_in(object, key, 0, MAX_VIEWPORT_AXIS, INVALID_INPUT)?; }
+            Self::Approved => { bool_field(object, key, INVALID_INPUT)?; }
+            Self::Data => {
+                let data = object.get(key).and_then(Value::as_str).ok_or(Refusal(INVALID_INPUT))?;
+                if data.is_empty() { return Err(Refusal(INVALID_INPUT)); }
+                if data.encode_utf16().count() > MAXIMUM_WRITE_LENGTH {
+                    return Err(Refusal(INPUT_TOO_LARGE));
                 }
             }
-            for axis in ["cols", "rows"] {
-                if object.contains_key(axis) {
-                    integer_in(object, axis, 0, MAX_VIEWPORT_AXIS, INVALID_INPUT)?;
-                }
-            }
-            Ok(())
+            Self::Offset => { integer_in(object, key, 0, i64::MAX, INVALID_INPUT)?; }
+            Self::Bytes => { integer_in(object, key, 1, REPLAY_MAX_BYTES, INVALID_INPUT)?; }
         }
-        // THE REAL CONTRACT (Q82). The Studio sends `{ sessionId, cols, rows }`
-        // to start, and nothing else: the host-built plan is the authorization,
-        // with no prompt and so nothing to withdraw since the owner decision of
-        // 7 Oct 2026 (`authorities::pty_plan`). The contract still carries a
-        // deny, `{ sessionId, approved: false }`, which the Studio no longer
-        // sends. `approved` is therefore optional, and when present it must be
-        // a boolean: `false` is the deny path, `true` grants nothing
-        // (`authorities::pty::start` reads only `false`).
-        // Requiring it here refused every terminal the Studio opened after
-        // `b9c576944`. A viewport comes whole or not at all: half of one is a
-        // caller bug, not a request the host should complete.
-        "pty.start" => {
-            let object = exact_object(
-                request,
-                &["sessionId"],
-                &["approved", "cols", "rows"],
-                INVALID_INPUT,
-            )?;
-            session_id(object.get("sessionId"))?;
-            if object.contains_key("approved")
-                && object.get("approved").and_then(Value::as_bool).is_none()
-            {
-                return Err(Refusal(INVALID_INPUT));
-            }
-            if object.contains_key("cols") != object.contains_key("rows") {
-                return Err(Refusal(INVALID_INPUT));
-            }
-            if object.contains_key("cols") {
-                integer_in(object, "cols", 0, MAX_VIEWPORT_AXIS, INVALID_INPUT)?;
-                integer_in(object, "rows", 0, MAX_VIEWPORT_AXIS, INVALID_INPUT)?;
-            }
-            Ok(())
-        }
-        "pty.write" => {
-            let object = exact_object(request, &["sessionId", "data"], &[], INVALID_INPUT)?;
-            session_id(object.get("sessionId"))?;
-            let data = object
-                .get("data")
-                .and_then(Value::as_str)
-                .ok_or(Refusal(INVALID_INPUT))?;
-            if data.is_empty() {
-                return Err(Refusal(INVALID_INPUT));
-            }
-            // Length, not bytes: the Electron guard counts UTF-16 units, and a
-            // write that is legal there must be legal here.
-            if data.encode_utf16().count() > MAXIMUM_WRITE_LENGTH {
-                return Err(Refusal(INPUT_TOO_LARGE));
-            }
-            Ok(())
-        }
-        "pty.resize" => {
-            let object = exact_object(request, &["sessionId", "cols", "rows"], &[], INVALID_INPUT)?;
-            session_id(object.get("sessionId"))?;
-            integer_in(object, "cols", 0, MAX_VIEWPORT_AXIS, INVALID_INPUT)?;
-            integer_in(object, "rows", 0, MAX_VIEWPORT_AXIS, INVALID_INPUT)?;
-            Ok(())
-        }
-        "pty.replay" => {
-            let object =
-                exact_object(request, &["sessionId", "fromOffset"], &["maxBytes"], INVALID_INPUT)?;
-            session_id(object.get("sessionId"))?;
-            integer_in(object, "fromOffset", 0, i64::MAX, INVALID_INPUT)?;
-            if object.contains_key("maxBytes") {
-                integer_in(object, "maxBytes", 1, 64 * 1024, INVALID_INPUT)?;
-            }
-            Ok(())
-        }
-        "pty.close" | "pty.interrupt" => {
-            let object = exact_object(request, &["sessionId"], &[], INVALID_SESSION_ID)?;
-            session_id(object.get("sessionId"))
-        }
-        _ => Err(Refusal(INVALID_INPUT)),
+        Ok(())
     }
+
+    fn schema(self) -> Value {
+        use serde_json::json;
+        match self {
+            Self::Session => json!({"type":"string","format":"pty-session-id"}),
+            Self::Text(max) => json!({"type":"string","minLength":1,"maxLength":max,"unit":"utf16","noNul":true}),
+            Self::Shell => json!({"type":"string","enum":SHELLS}),
+            Self::Axis => json!({"type":"integer","minimum":0,"maximum":MAX_VIEWPORT_AXIS}),
+            Self::Approved => json!({"type":"boolean"}),
+            Self::Data => json!({"type":"string","minLength":1,"maxLength":MAXIMUM_WRITE_LENGTH,"unit":"utf16"}),
+            Self::Offset => json!({"type":"integer","minimum":0,"maximum":i64::MAX,"unit":"bytes"}),
+            Self::Bytes => json!({"type":"integer","minimum":1,"maximum":REPLAY_MAX_BYTES,"unit":"bytes"}),
+        }
+    }
+}
+
+struct Request<'a> {
+    path: &'a str,
+    payload: &'a Value,
+}
+
+macro_rules! requests {
+    ($($path:literal, $error:ident,
+        { $($key:literal: $rule:expr),+ },
+        { $($opt:literal: $extra:expr),* } $(, pair($x:literal, $y:literal))?;
+    )+) => {
+        pub const PATHS: &[&str] = &[$($path,)+ "pty.list", "pty.subscribe"];
+
+        impl<'a> Request<'a> {
+            fn parse(path: &'a str, payload: &'a Value) -> Checked<Self> {
+                match path {
+                    $($path => {
+                        let object = exact_object(payload, &[$($key),+], &[$($opt),*], $error)?;
+                        $($rule.check(object, $key)?;)+
+                        $(if object.contains_key($opt) { $extra.check(object, $opt)?; })*
+                        $(if object.contains_key($x) != object.contains_key($y) {
+                            return Err(Refusal(INVALID_INPUT));
+                        })?
+                        Ok(Self { path: $path, payload })
+                    })+
+                    "pty.list" | "pty.subscribe" => {
+                        empty_request(payload, INVALID_INPUT)?;
+                        Ok(Self { path, payload })
+                    }
+                    _ => Err(Refusal(INVALID_INPUT)),
+                }
+            }
+        }
+
+        pub fn request_schemas() -> Value {
+            serde_json::json!({
+                "pty.list":{"type":"null"}, "pty.subscribe":{"type":"null"},
+                $($path: {
+                    "type":"object", "additionalProperties":false,
+                    "required":[$($key),+], "optional":[$($opt),*],
+                    "properties":{ $($key:$rule.schema(),)+ $($opt:$extra.schema(),)* },
+                    "invalid":$error, $("paired":[$x, $y],)?
+                }),+
+            })
+        }
+    };
+}
+
+use Input::*;
+requests! {
+    "pty.close", INVALID_SESSION_ID, {"sessionId": Session}, {};
+    "pty.interrupt", INVALID_SESSION_ID, {"sessionId": Session}, {};
+    "pty.plan", INVALID_INPUT, {"workspaceRoot": Text(MAX_PATH_LENGTH)},
+        {"workspaceId": Text(MAX_WORKSPACE_ID_LENGTH), "cwd": Text(MAX_PATH_LENGTH), "shell": Shell, "cols": Axis, "rows": Axis};
+    "pty.replay", INVALID_INPUT, {"sessionId": Session, "fromOffset": Offset}, {"maxBytes": Bytes};
+    "pty.resize", INVALID_INPUT, {"sessionId": Session, "cols": Axis, "rows": Axis}, {};
+    "pty.start", INVALID_INPUT, {"sessionId": Session}, {"approved": Approved, "cols": Axis, "rows": Axis}, pair("cols", "rows");
+    "pty.write", INVALID_INPUT, {"sessionId": Session, "data": Data}, {};
+}
+
+pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
+    Request::parse(path, request).map(|_| ())
 }
 
 fn session_id(value: Option<&Value>) -> Checked<()> {
@@ -268,11 +257,12 @@ fn owner_stamp(owner: Option<&Value>) -> Checked<()> {
 
 /// The complete adapter: validate in, delegate, validate out.
 pub fn dispatch<A: PtyAuthority>(authority: &A, path: &str, request: &Value) -> Value {
-    if let Err(refusal) = validate_request(path, request) {
-        return failure(refusal);
-    }
-    let response = authority.invoke(path, request);
-    match validate_response(path, &response) {
+    let request = match Request::parse(path, request) {
+        Ok(request) => request,
+        Err(refusal) => return failure(refusal),
+    };
+    let response = authority.invoke(request.path, request.payload);
+    match validate_response(request.path, &response) {
         Ok(()) => response,
         Err(refusal) => failure(refusal),
     }
@@ -281,7 +271,7 @@ pub fn dispatch<A: PtyAuthority>(authority: &A, path: &str, request: &Value) -> 
 /// `failure(code)` in pty-ipc.cjs: always three keys, and the message is always
 /// null because the handler is only ever called with one argument.
 fn failure(refusal: Refusal) -> Value {
-    serde_json::json!({ "ok": false, "error": refusal.code(), "message": Value::Null })
+    super::authorities::pty_plan::fields::failure(refusal.code())
 }
 
 #[cfg(test)]
@@ -319,6 +309,17 @@ mod tests {
             "agentLabel": Value::Null,
             "agentRunId": Value::Null
         })
+    }
+
+    #[test]
+    fn the_studio_reads_the_same_terminal_owners() {
+        let cases: Value = serde_json::from_str(include_str!("../../../../tests/fixtures/contracts/shared-calculations/pty-owner.json")).unwrap();
+        for owner in cases["valid"].as_array().unwrap() {
+            assert!(owner_stamp(Some(owner)).is_ok(), "{owner}");
+        }
+        for owner in cases["invalid"].as_array().unwrap() {
+            assert!(owner_stamp(Some(owner)).is_err(), "{owner}");
+        }
     }
 
     #[test]

@@ -26,8 +26,8 @@ use std::{collections::BTreeMap, sync::Arc};
 /// Whether a harness is `integrated` and which drivers it binds (the union of
 /// its `compatibleCloudDriverIds`, `localDispatchDriverIds` and
 /// `dispatchProviderIds`, API-key gateway rows included) are the harness
-/// registry owner's (`codevalanche-harness-registry`). Pinned against the
-/// incumbent by `scripts/fn3/harness-command-adapter-oracle.mts`.
+/// registry owner's (`codevalanche-harness-registry`). Pinned by
+/// `the_adapter_follows_the_registered_binding`.
 const ADAPTERS: &[(&str, CommandAdapter)] = &[
     ("claude-code", CommandAdapter::ClaudeNative),
     ("codex", CommandAdapter::CodexPinned),

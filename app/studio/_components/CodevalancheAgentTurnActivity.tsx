@@ -420,8 +420,9 @@ function AgentTurnActivityGroupRow({
         {lone && lone.status !== "done" ? (
           <AgentRunStepStatus step={lone} />
         ) : !lone && failed > 0 ? (
-          <span className="inline-flex shrink-0 items-center gap-1 text-platform-caption text-[var(--cv-danger)]" data-testid="codevalanche-agent-turn-activity-failed">
-            <StatusError aria-hidden="true" className="size-[var(--cv-icon)]" />
+          <span className={`inline-flex shrink-0 items-center gap-1 text-platform-caption ${open ? "text-[var(--cv-fg-muted)]" : "text-[var(--cv-danger)]"}`} data-testid="codevalanche-agent-turn-activity-failed">
+            {/* The open rows mark each failure. Keep the summary count and chevron in place. */}
+            {open ? <span aria-hidden="true" className="size-[var(--cv-icon)]" /> : <StatusError aria-hidden="true" className="size-[var(--cv-icon)]" />}
             <span>{studioT("studio.activity.turn.failedCount", { count: failed })}</span>
           </span>
         ) : null}

@@ -1,3 +1,4 @@
+import type { WorkspaceArtifact } from "../../../lib/codevalanche/workspace/workspaceArtifactsModel.ts"
 import { useSyncExternalStore } from "react"
 
 /**
@@ -8,7 +9,7 @@ type PendingPageOpen = {
   readonly workspaceId: string
   /** null: whichever conversation the project opens on. */
   readonly conversationId: string | null
-  readonly target: { readonly pageId: string } | { readonly boardId: string }
+  readonly target: { readonly pageId: string } | { readonly boardId: string } | { readonly file: WorkspaceArtifact }
   readonly at: number
 }
 

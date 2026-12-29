@@ -20,6 +20,7 @@ import ts from 'typescript'
 import { suiteCatalog } from './impact-suites.mjs'
 import { COD, TEST, GENERATED, contract, syntaxVersion, referinte } from './impact-syntax.mjs'
 export { COD, TEST, GENERATED, cereri, referinte } from './impact-syntax.mjs'
+import { rustEnvironment } from '../rust-toolchain.mjs'
 import { cargoArgs, selectRust } from './impact-rust.mjs'
 export { planRust } from './impact-rust.mjs'
 import { readChanges } from './impact-git.mjs'
@@ -452,7 +453,7 @@ async function main(argv) {
     if (rulare.status !== 0) exit = 1
   }
   for (const group of r.rust) {
-    const result = spawnSync('cargo', cargoArgs(group), { cwd: repo, stdio: 'inherit' })
+    const result = spawnSync('cargo', cargoArgs(group), { cwd: repo, env: rustEnvironment(), stdio: 'inherit' })
     if (result.error) throw result.error
     if (result.status !== 0) exit = 1
   }

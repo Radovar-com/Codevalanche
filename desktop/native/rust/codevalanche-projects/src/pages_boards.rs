@@ -58,7 +58,7 @@ struct BoardAuthor {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Board {
+pub(super) struct Board {
     board_id: String,
     title: String,
     version: u64,
@@ -73,6 +73,44 @@ struct Board {
     #[serde(default)]
     link: String,
 }
+
+super::replies::record! { Frame {
+    put page_id => "pageId",
+    put version => "version",
+    put x => "x",
+    put y => "y",
+    put width => "width",
+    put height => "height",
+    put name => "name",
+    put locked => "locked",
+    omit previous_version => "previousVersion",
+    put agent_changed => "agentChanged",
+} }
+
+super::replies::record! { Note {
+    put id => "id",
+    put x => "x",
+    put y => "y",
+    put text => "text",
+    put kind => "kind",
+} }
+
+super::replies::record! { BoardAuthor {
+    put agent => "agent",
+    put conversation_id => "conversationId",
+} }
+
+super::replies::record! { Board {
+    put board_id => "boardId",
+    put title => "title",
+    put version => "version",
+    put frames => "frames",
+    put notes => "notes",
+    put chosen => "chosen",
+    omit created_by_run_id => "createdByRunId",
+    omit created_by => "createdBy",
+    put link => "link",
+} }
 
 pub(super) fn label(s: &str, len: usize) -> bool {
     !s.trim().is_empty() && s.chars().count() <= len && !s.chars().any(char::is_control)
@@ -242,15 +280,19 @@ pub fn boards(ctx: &ProjectsContext, project: &str) -> ProjectsResult<Vec<Value>
     let Some(root) = open_store(ctx, project)? else {
         return Ok(vec![]);
     };
+    boards_at(&root, project)
+}
+
+pub(super) fn boards_at(root: &Path, project: &str) -> ProjectsResult<Vec<Value>> {
     let mut result = Vec::new();
-    for board_id in index::ids(&root)? {
-        let read = index::get(&root, project, board_id)
-            .and_then(|history| history.latest()?.project(&root, project));
+    for board_id in index::ids(root)? {
+        let read = index::get(root, project, board_id)
+            .and_then(|history| history.latest()?.project(root, project));
         match read {
             Ok(board) => result.push(json!(board)),
             // One damaged board must not hide the others, nor vanish without a word. Its file stays as it is.
-            Err(_) if index::on_disk(&root, board_id) => result.push(
-                json!({"boardId":board_id,"title":index::last_title(&root, board_id),"damaged":true}),
+            Err(_) if index::on_disk(root, board_id) => result.push(
+                json!({"boardId":board_id,"title":index::last_title(root, board_id),"damaged":true}),
             ),
             Err(_) => (),
         }
@@ -263,7 +305,9 @@ pub fn board_detail(ctx: &ProjectsContext, project: &str, board_id: &str) -> Pro
     let history = index::get(&root, project, id(board_id)?)?;
     let board = history.latest()?.project(&root, project)?;
     let versions: Vec<_> = history.versions.iter().map(|s| s.board.version).collect();
-    Ok(json!({"ok":true,"workspaceId":project,"board":board,"versions":versions}))
+    Ok(super::replies::BoardDetail {
+        ok: super::replies::Yes, workspace_id: project.into(), board, versions,
+    }.body())
 }
 
 #[derive(Deserialize, Serialize)]
@@ -334,7 +378,10 @@ pub fn save_board(
     let writer = writer(ctx, project)?;
     let history = index::open(&writer.root, project, &req, fresh)?;
     let answer = |board: &Board| -> ProjectsResult<Value> {
-        Ok(json!({"ok":true,"workspaceId":project,"board":board.project(&writer.root,project)?}))
+        Ok(super::replies::BoardSaved {
+            ok: super::replies::Yes, workspace_id: project.into(),
+            board: board.project(&writer.root, project)?,
+        }.body())
     };
     if let Some(prior) = history.replay(&req)? {
         return answer(&prior);

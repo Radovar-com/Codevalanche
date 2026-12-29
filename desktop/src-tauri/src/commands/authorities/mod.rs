@@ -200,6 +200,7 @@ pub struct AuthorityConfig {
 struct BackendBootstrapConfig { proxy_origin: String, sidecar_origin: String, launch_token: String, admission_secret: String }
 
 pub struct RegisteredAuthorities {
+    pub(crate) background: Arc<crate::desktop_integration::background::Background>,
     backend_lifecycle: Arc<backend_lifecycle_control::BackendLifecycleControl>,
     backend_bootstrap: Option<Arc<BackendBootstrapConfig>>,
     /// Kept so the shell can put the PERSISTED icon back once the window it
@@ -281,6 +282,10 @@ impl RegisteredAuthorities {
     pub fn observe_agent_activity(&self, observer: crate::desktop_integration::tray::ActivityObserver) {
         crate::desktop_integration::tray::set_agent_activity_observer(observer);
         self.power.request_reconcile();
+    }
+
+    pub(crate) fn observed_agents(&self) -> usize {
+        self.power.observed_active_task_count()
     }
 
     /// Owner, 10 Oct 2026: the verified update installs when the person quits.
@@ -918,23 +923,13 @@ pub fn register_all(
 
     // ── appShell: the native activity notifications ────────────────────────
     //
-    // ITEM 12. This group was the one the module header called "no backing
-    // runtime", and it stayed unregistered while the bridge advertised
-    // `notifications.publish` and the renderer published through it — so every
-    // publish answered `host_authority_unavailable` and was swallowed. The
-    // decision (settings, frequency, focus, privacy) lives in [`app_shell`];
-    // only the OS delivery is injected, so a platform without one refuses with
-    // its own typed code instead of pretending.
-    //
-    // The settings file is the SAME one the shell resolved for the sidecar and
-    // for the power authority. A second resolver here would be a second answer,
-    // and the answer decides whether the user is interrupted.
-    // The PHONE channel (`phoneNotifications`, ON since #92): every run's
-    // lifecycle event goes to the bridge host's `notifyPhones`, which pushes to
-    // the paired phones' Expo tokens. The bridge authority answers `sent: 0`
-    // when the transport is off or nobody registered a token, so nothing waits
-    // on it and nothing lies about it.
+    // Use the shell's settings for frequency, focus and privacy. Only OS delivery
+    // is platform specific. Paired phones get run events through the mobile
+    // bridge, which reports zero deliveries when no transport is available.
     let phone_bridge = Arc::clone(&mobile_bridge_authority);
+    let background = Arc::new(crate::desktop_integration::background::Background::new(
+        config.settings_path.clone(), config.notification_presenter.clone(),
+    ));
     let app_shell = Arc::new(app_shell::AppShellAuthorityImpl::new(
         app_shell::AppShellConfig {
             settings_path: config.settings_path.clone(),
@@ -949,11 +944,14 @@ pub fn register_all(
     // #92: the run lifecycle's phone notifications arrive on the signed backend lane; the app shell decides.
     backend_lifecycle.configure_run_notifications({ let shell = Arc::clone(&app_shell); Arc::new(move |notification: &Value| shell.publish_run_notification(notification)) });
     // The runs of the native runtime send theirs from its journal.
-    crate::native_composition::agents_run_alerts::start(config.user_data_path.clone(), {
+    crate::native_composition::agents_run_alerts::start(config.user_data_path.clone(), background.hidden.clone(), {
         let settings = config.settings_path.clone();
         let system_locale = app_shell::operating_system_locale();
         move |event| app_shell::copy::words(&app_shell::read_ui_locale(&settings).unwrap_or_else(|| system_locale()), event)
-    }, { let shell = Arc::clone(&app_shell); move |notification| { shell.publish_run_notification(notification); } });
+    }, {
+        let shell = Arc::clone(&app_shell);
+        move |notification, hidden, phone| { shell.publish_on_channels(notification, hidden, phone); }
+    });
     authorities.register(
         HostGroup::AppShell,
         Arc::new(move |path: &str, request: &Value| app_shell.invoke(path, request)),
@@ -977,6 +975,7 @@ pub fn register_all(
     }, Arc::new(move |action| suspend_journal.note_native_power_event(action)), Arc::new(move || native_suspend_tasks.observed_active_task_count()));
 
     RegisteredAuthorities {
+        background,
         backend_lifecycle,
         backend_bootstrap,
         platform: registered_platform,

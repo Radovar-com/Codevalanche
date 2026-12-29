@@ -140,6 +140,10 @@ pub struct Settings {
     pub use_worktrees: bool,
     /// G4: update remote-tracking refs before creating an agent checkout.
     pub fetch_before_start: bool,
+    /// Messages with the owner's other projects (`project_messages`), on from the
+    /// start. Stored only when off; older builds ignore it.
+    #[serde(skip_serializing_if = "is_true")]
+    pub project_messages: bool,
     /// Private storage only: public views expose the names.
     #[serde(skip_serializing)]
     pub agent_env: std::collections::BTreeMap<String, String>,
@@ -337,6 +341,7 @@ impl Default for Settings {
             removed_folder_paths: vec![],
             use_worktrees: false,
             fetch_before_start: false,
+            project_messages: true,
             agent_env: Default::default(),
             setup_command: None,
             min_free_gb: 30,
@@ -388,6 +393,19 @@ pub fn same_folder(a: &str, b: &str) -> bool {
 }
 
 impl Settings {
+    /// The owner's model for all agents, when the saved value names one. A
+    /// damaged value names none: the agents run on the coordinator's, which is
+    /// what Project settings shows then. A damaged effort is the model's own default.
+    pub fn agents_target(&self) -> Option<std::borrow::Cow<'_, Value>> {
+        let target = self.agent_default_target.as_ref().filter(|t| t["selectedModelId"].as_str().is_some_and(|id| !id.trim().is_empty()))?;
+        if target.get("reasoningEffort").is_none_or(|effort| effort.is_string() || effort.is_null()) {
+            return Some(std::borrow::Cow::Borrowed(target));
+        }
+        let mut target = target.clone();
+        target.as_object_mut()?.remove("reasoningEffort");
+        Some(std::borrow::Cow::Owned(target))
+    }
+
     /// Whether the owner took `folder` out of the project and did not give it again.
     pub fn folder_removed(&self, folder: &str) -> bool {
         self.removed_folder_paths.iter().any(|gone| same_folder(gone, folder))
@@ -407,6 +425,7 @@ impl Settings {
             preapproved_folder_paths: vec![],
             resume_after_limit: true,
             ask_before_merge: true,
+            project_messages: false,
             unreadable: true,
             ..Settings::default()
         }
@@ -667,10 +686,12 @@ pub enum EventKind {
     OwnerAction,
     /// Agents talked to each other.
     PeerNote,
+    /// Another of the owner's projects wrote to this one (`project_messages`).
+    ProjectMessage,
 }
 
 impl EventKind {
-    pub const ALL: [EventKind; 18] = [
+    pub const ALL: [EventKind; 19] = [
         EventKind::AgentFailed,
         EventKind::QuestionUnanswered,
         EventKind::OwnerWrote,
@@ -689,6 +710,7 @@ impl EventKind {
         EventKind::AppSignal,
         EventKind::OwnerAction,
         EventKind::PeerNote,
+        EventKind::ProjectMessage,
     ];
 
     /// The fixed table of K8.1.
@@ -702,7 +724,8 @@ impl EventKind {
             | EventKind::OwnerAnswered
             | EventKind::EvidenceStale
             | EventKind::DeliveryProblem
-            | EventKind::PossiblyStuck => Priority::Decide,
+            | EventKind::PossiblyStuck
+            | EventKind::ProjectMessage => Priority::Decide,
             EventKind::AgentFinished
             | EventKind::QuestionAnswered
             | EventKind::Delivered
@@ -734,6 +757,7 @@ impl EventKind {
             EventKind::AppSignal => "app_signal",
             EventKind::OwnerAction => "owner_action",
             EventKind::PeerNote => "peer_note",
+            EventKind::ProjectMessage => "project_message",
         }
     }
 

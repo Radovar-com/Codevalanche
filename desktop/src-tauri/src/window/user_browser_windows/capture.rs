@@ -4,6 +4,7 @@ use super::{current_source, window_is_minimized, ManagedWebView};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering}};
+use serde::Serialize;
 use serde_json::{json, Value};
 use webview2_com::{CapturePreviewCompletedHandler, Microsoft::Web::WebView2::Win32::COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG};
 use windows::Win32::System::Com::{IStream, STREAM_SEEK_SET};
@@ -226,6 +227,31 @@ impl Drop for RevealGuard {
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TabSize {
+    pub tab_id: String,
+    pub url: Option<String>,
+    pub width: u32,
+    pub height: u32,
+    pub bytes: usize,
+    pub scaled: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TabFrame {
+    pub mime_type: String,
+    pub data_base64: String,
+}
+
+#[derive(Serialize)]
+pub struct TabCapture {
+    pub ok: bool,
+    pub result: TabSize,
+    pub screenshot: TabFrame,
+}
+
 /// The answer the agent gets for one capture: the bounded PNG and its size.
 fn screenshot_answer(tab_id: &str, url: Option<String>, capture: &[u8]) -> Value {
     use base64::Engine as _;
@@ -234,19 +260,19 @@ fn screenshot_answer(tab_id: &str, url: Option<String>, capture: &[u8]) -> Value
         super::super::user_browser_screenshot::SCREENSHOT_MAX_EDGE,
         super::super::user_browser_screenshot::SCREENSHOT_MAX_BYTES,
     ) {
-        Ok(shot) => json!({
-            "ok": true,
-            "result": {
-                "tabId": tab_id,
-                "url": url,
-                "width": shot.width,
-                "height": shot.height,
-                "bytes": shot.png.len(),
-                "scaled": shot.scaled(),
+        Ok(shot) => json!(TabCapture {
+            ok: true,
+            result: TabSize {
+                tab_id: tab_id.to_owned(),
+                url,
+                width: shot.width,
+                height: shot.height,
+                bytes: shot.png.len(),
+                scaled: shot.scaled(),
             },
-            "screenshot": {
-                "mimeType": "image/png",
-                "dataBase64": base64::engine::general_purpose::STANDARD.encode(&shot.png),
+            screenshot: TabFrame {
+                mime_type: "image/png".into(),
+                data_base64: base64::engine::general_purpose::STANDARD.encode(&shot.png),
             },
         }),
         Err(error) => json!({ "ok": false, "error": error }),

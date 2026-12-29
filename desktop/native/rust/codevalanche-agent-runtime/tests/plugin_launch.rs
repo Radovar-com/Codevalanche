@@ -1,4 +1,4 @@
-//! Replays scripts/fn3/plugin-launch-oracle.mts: for every synthetic registry,
+//! Replays the recorded answers of the retired Node launch: for every synthetic registry,
 //! FN-2's projection plus `runtime::plugin_launch` give a native run exactly
 //! the launch the incumbent's `prepareCodevalancheDesktopPluginLaunchArgs`
 //! gave it — the plan, the Claude extra arguments and per-run `mcp.json`
@@ -20,12 +20,17 @@ fn normalize(value: &Value, root: &Path) -> Value {
     let root = root.to_string_lossy().into_owned();
     let uuid = regex::Regex::new(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").unwrap();
     let pid = regex::Regex::new(r"codevalanche-plugins-\d+-<uuid>").unwrap();
-    let escaped_root = serde_json::to_string(&root).unwrap();
+    // On Windows an agent is given the folder without its `\\?\`.
+    let roots = [root.as_str(), root.strip_prefix(r"\\?\").unwrap_or(&root)];
     let fallback = std::env::temp_dir().join("codevalanche-plugin-private");
     let fallback_canonical = std::fs::canonicalize(&fallback).unwrap_or_else(|_| fallback.clone());
     let private_path = regex::Regex::new(r"(?:<root>(?:\\+|/)harness-private|/tmp/codevalanche-plugin-private)(?:\\+|/)(?:codevalanche-plugins-<pid>-<uuid>|\.codevalanche-mcp-<uuid>)(?:\\+|/)(?:mcp\.json|owner\.json|broker\.cjs|<uuid>\.json)").unwrap();
     let text = |s: &str| -> String {
-        let mut s = s.replace(&escaped_root[1..escaped_root.len()-1], "<root>").replace(&root, "<root>");
+        let mut s = s.to_owned();
+        for root in roots {
+            let escaped = serde_json::to_string(root).unwrap();
+            s = s.replace(&escaped[1..escaped.len()-1], "<root>").replace(root, "<root>");
+        }
         for prefix in [&fallback_canonical, &fallback] {
             let raw = prefix.to_string_lossy();
             let encoded = serde_json::to_string(raw.as_ref()).unwrap();
@@ -57,8 +62,11 @@ fn normalize(value: &Value, root: &Path) -> Value {
 fn generated_path_normalization_preserves_literal_arguments() {
     let root=Path::new(r"C:\fixture-root");
     let path=r"C:\fixture-root\harness-private\codevalanche-plugins-123-12345678-1234-1234-1234-123456789abc\mcp.json";
-    assert_eq!(normalize(&json!(path),root),json!("<root>/harness-private/codevalanche-plugins-<pid>-<uuid>/mcp.json"));
-    assert_eq!(normalize(&json!(serde_json::to_string(&vec![path]).unwrap()),root),json!("[\"<root>/harness-private/codevalanche-plugins-<pid>-<uuid>/mcp.json\"]"));
+    let held=Path::new(r"\\?\C:\fixture-root");
+    for (root,path) in [(root,path.to_owned()),(held,path.to_owned()),(held,format!(r"\\?\{path}"))] {
+        assert_eq!(normalize(&json!(path),root),json!("<root>/harness-private/codevalanche-plugins-<pid>-<uuid>/mcp.json"));
+        assert_eq!(normalize(&json!(serde_json::to_string(&vec![path]).unwrap()),root),json!("[\"<root>/harness-private/codevalanche-plugins-<pid>-<uuid>/mcp.json\"]"));
+    }
     let literal=r"literal\argument\n";
     assert_eq!(normalize(&json!(literal),root),json!(literal));
 }
@@ -110,6 +118,105 @@ fn mode(path: &Path) -> String {
     }
 }
 
+/// Every frozen launch: the plan, arguments, private files and names a person's
+/// servers get, and nothing left on disk once the run is over.
+#[test]
+fn every_frozen_plugin_launch_is_prepared_the_same() {
+    let fixture = fixture();
+    let environment: Vec<(String, String)> = fixture["brokerEnv"].as_object().unwrap().iter()
+        .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_owned())).collect();
+    let broker = BrokerCommand { command: "<bridge>".into(), args: vec![BROKER_FLAG.into()] };
+    let services = services::Services::default();
+    for case in fixture["cases"].as_array().unwrap() {
+        let (name, input) = (case["name"].as_str().unwrap(), &case["input"]);
+        let temp = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(temp.path()).unwrap();
+        let private = root.join("harness-private");
+        std::fs::create_dir(&private).unwrap();
+        // The registry owner has its own JSON type; text is the bridge.
+        let owned = |value: &Value| json_compat::from_str(&value.to_string()).unwrap();
+        let mut document = services::normalize_registry(owned(&input["document"]));
+        let private_root = input["privateRoot"] == true;
+        if private_root {
+            document = services.apply_launch_credentials(&document, &owned(&input["connectors"]));
+        }
+        let harness = input["harness"].as_str().unwrap();
+        // A Codex home that defines nothing is known to define nothing.
+        let home_keys: Option<BTreeSet<String>> = (harness == "codex")
+            .then(|| services::codex_toml_mcp_server_keys(input["codexHomeToml"].as_str().unwrap_or("")));
+        let projected = services::project_launch(&document, harness, input["workspaceId"].as_str(),
+            input["workspaceRoot"].as_str(), home_keys.as_ref(), input["policyRefusal"].as_str());
+        let projected = plugin_launch::node_order(&serde_json::from_str(&json_compat::stringify(&projected)).unwrap());
+        let mut run;
+        let (plan, extra_args) = if harness == "codex" {
+            let launch = plugin_launch::prepare_codex(&projected, &private, &broker, &environment, false).unwrap();
+            run = launch.run;
+            let args = plugin_launch::codex_app_server_args(&launch.plan);
+            (launch.plan, args)
+        } else {
+            let launch = plugin_launch::prepare_claude(&projected, private_root.then_some(private.as_path()));
+            run = launch.run;
+            (projected, launch.extra_args)
+        };
+        assert_eq!(normalize(&plan, &root), case["plan"], "{name}: plan");
+        assert_eq!(normalize(&plugin_launch::codex_thread_config(&plan), &root), case["threadConfig"], "{name}: thread config");
+        assert_eq!(normalize(&json!(extra_args), &root), case["extraArgs"], "{name}: arguments");
+        assert_eq!(json!(run.server_names), case["serverNames"], "{name}: names");
+        let secret = |text: &str| text.contains("synthetic-secret");
+        assert!(!extra_args.iter().any(|arg| secret(arg)) && (harness != "codex" || !secret(&plan.to_string())), "{name}: a secret left its private file");
+        let mut files = Vec::new();
+        if let Some(at) = extra_args.iter().position(|arg| arg == "--mcp-config") {
+            let file = std::path::PathBuf::from(&extra_args[at + 1]);
+            same_mcp_json(&std::fs::read_to_string(&file).unwrap(), case["mcpJson"]["text"].as_str().unwrap(), name);
+            assert_eq!(mode(&file), case["mcpJson"]["mode"], "{name}: owner-only");
+            files.push(file);
+        } else {
+            assert!(case["mcpJson"].is_null(), "{name}: mcp.json");
+        }
+        let mut brokers = serde_json::Map::new();
+        for (key, value) in plan["codexThreadConfig"].as_object().into_iter().flatten() {
+            let Some(server) = key.strip_prefix("mcp_servers.").and_then(|k| k.strip_suffix(".args")) else { continue };
+            if value[0] != BROKER_FLAG { continue }
+            let file = std::path::PathBuf::from(value[1].as_str().unwrap());
+            assert_eq!(mode(&file), "600", "{name}: {server} owner-only");
+            brokers.insert(server.into(), serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap());
+            files.push(file);
+        }
+        let expected: serde_json::Map<String, Value> = case["brokers"].as_object().unwrap().iter().map(|(server, row)| {
+            let mut config = row["config"].clone();
+            // The address of the Node transport modules; the bridge has its own.
+            config.as_object_mut().unwrap().remove("sdk");
+            (server.clone(), config)
+        }).collect();
+        assert_eq!(Value::Object(brokers), Value::Object(expected), "{name}: private server files");
+        run.cleanup();
+        assert!(files.iter().all(|file| !file.exists()), "{name}: a private file outlived its run");
+        assert_eq!(std::fs::read_dir(&private).unwrap().count(), 0, "{name}: left behind");
+    }
+}
+
+#[test]
+fn the_frozen_home_keys_and_startup_problems_are_read_the_same() {
+    let fixture = fixture();
+    for row in fixture["homeKeys"].as_array().unwrap() {
+        let home = tempfile::tempdir().unwrap();
+        if let Some(text) = row["text"].as_str() {
+            std::fs::write(home.path().join("config.toml"), text).unwrap();
+        }
+        assert_eq!(json!(services::codex_home_mcp_server_keys(home.path())), row["keys"], "{row}");
+    }
+    let names = |row: &Value| -> Vec<String> { serde_json::from_value(row["names"].clone()).unwrap() };
+    for row in fixture["claudeStartup"].as_array().unwrap() {
+        let problems = plugin_launch::claude_startup_problems(&row["servers"], &names(row));
+        assert_eq!(json!(problems.iter().map(|p| p.to_json()).collect::<Vec<_>>()), row["problems"], "{row}");
+        assert_eq!(json!(plugin_launch::describe_startup_problems(&problems)), row["sentence"], "{row}");
+    }
+    for row in fixture["codexStartup"].as_array().unwrap() {
+        let problem = plugin_launch::codex_startup_problem(&row["params"], &names(row));
+        assert_eq!(json!(problem.as_ref().map(|p| p.to_json())), row["problem"], "{row}");
+    }
+}
+
 #[test]
 fn an_orphan_of_a_dead_owner_is_collected_and_a_live_one_kept() {
     let temp = tempfile::tempdir().unwrap();
@@ -128,7 +235,19 @@ fn an_orphan_of_a_dead_owner_is_collected_and_a_live_one_kept() {
     // A legacy directory with no marker is never collected.
     let legacy = root.join("codevalanche-plugins-999999997-00000000-0000-4000-8000-000000000003");
     std::fs::create_dir(&legacy).unwrap();
+    // A link under a dead owner's name is not followed.
+    #[cfg(unix)]
+    let (target, link) = {
+        let target = tempfile::tempdir().unwrap();
+        let id = "00000000-0000-4000-8000-000000000004";
+        std::fs::write(target.path().join("owner.json"), json!({"v":1,"pid":999999996u64,"id":id}).to_string()).unwrap();
+        let link = root.join(format!("codevalanche-plugins-999999996-{id}"));
+        std::os::unix::fs::symlink(target.path(), &link).unwrap();
+        (target, link)
+    };
     assert_eq!(plugin_launch::cleanup_orphan_run_files(root), 1);
+    #[cfg(unix)]
+    assert!(target.path().join("owner.json").exists() && std::fs::symlink_metadata(&link).is_ok());
     assert!(!dead.exists());
     assert!(foreign.exists() && legacy.exists() && mine.exists());
 }

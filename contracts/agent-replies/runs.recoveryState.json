@@ -1,0 +1,89 @@
+{
+  "method": "GET",
+  "path": "/api/codevalanche-desktop/agent/runs/{runId}/recover",
+  "action": "agent.run",
+  "response": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "outcomeUnknown": {
+        "type": "boolean"
+      },
+      "choices": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "continue",
+            "verify",
+            "repeat",
+            "stop"
+          ]
+        }
+      },
+      "error": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ok"
+    ]
+  },
+  "browser": {
+    "params": {
+      "runId": "id"
+    },
+    "payload": null,
+    "requiredPayload": [],
+    "query": [],
+    "kind": "http"
+  },
+  "policy": {
+    "request": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "runId"
+      ]
+    },
+    "errors": [
+      "run_id_invalid",
+      "codevalanche_agent_run_workspace_not_authorized",
+      "recovery_outcome_unknown"
+    ],
+    "values": {
+      "successStatus": 200
+    },
+    "controlCharacters": {
+      "firstPrintable": 32,
+      "delete": 127
+    },
+    "limits": {
+      "runId": {
+        "value": 512,
+        "unit": "unicodeScalars"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": 60000,
+        "unit": "ms"
+      },
+      "poll": {
+        "value": 5000,
+        "unit": "ms"
+      }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 //! Static command rows reviewed for Codex TUI 0.179.0 and local controls.
 use serde_json::{json, Value};
+pub(super) mod wire;
+pub use wire::command_reply_contracts;
 
 pub fn local_commands() -> Vec<Value> {
     ["model","permissions","effort","fast","diff","new","cwd","settings"].into_iter().map(|name| json!({"name":name,"description":format!("Codevalanche {name} control"),"provenance":"codevalanche-local","delivery":{"kind":"ui","target":if name=="new" {"new-task"} else {name}}})).collect()

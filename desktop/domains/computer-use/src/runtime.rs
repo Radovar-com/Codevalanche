@@ -13,6 +13,9 @@ use std::{
     time::Duration,
 };
 
+mod stopping;
+use stopping::{cancel_every_pending, cancelled_error, card_status, session_of, wait_for_answer};
+
 const MANAGEMENT: &str = "codevalanche-settings";
 struct Binding {
     workspace: String,
@@ -34,6 +37,8 @@ struct Pending {
     risky: bool,
     deciding: bool,
     settlement_attempted: bool,
+    /// The session the question's card carries, when one was at work.
+    shown_session: Option<String>,
 }
 struct Flight {
     owner: Option<OwnerAdmission>,
@@ -363,53 +368,6 @@ impl ComputerUseRuntime {
             active_session_id: s.active.as_ref().map(|a| a.id.clone()),
         }
     }
-    pub fn stop_workspace_session(
-        &self,
-        workspace_id: &str,
-        session_id: &str,
-    ) -> Result<StopResult> {
-        let run = {
-            let s = self.state();
-            if let Some(p) = s.pending.get(workspace_id) {
-                if session_id == format!("pending-{}", p.owner.run_id) {
-                    Some(p.owner.run_id.clone())
-                } else {
-                    None
-                }
-            } else {
-                s.active
-                    .as_ref()
-                    .filter(|a| a.id == session_id)
-                    .and_then(|a| {
-                        s.runs
-                            .get(&a.run_id)
-                            .filter(|b| b.workspace == workspace_id)
-                            .map(|_| a.run_id.clone())
-                    })
-            }
-        };
-        let Some(run) = run else {
-            return Err(error(
-                ComputerUseErrorCode::SessionNotFound,
-                "computer_use_session_not_found",
-            ));
-        };
-        {
-            let mut s = self.state();
-            retire(&mut s, &run, true);
-            s.observation = None;
-        }
-        self.publish();
-        self.stop_native(StopReason::UserRequested, Some(&run));
-        let s = self.state();
-        Ok(StopResult {
-            ok: !matches!(
-                s.authority.applied_state,
-                AppliedState::Unknown | AppliedState::Stopping
-            ),
-            active_session_id: s.active.as_ref().map(|a| a.id.clone()),
-        })
-    }
     fn stop_native(&self, reason: StopReason, run: Option<&str>) {
         let Some(port) = self.host.control() else {
             let mut s = self.state();
@@ -582,8 +540,17 @@ impl ComputerUseRuntime {
         self.publish();
     }
     pub fn request(&self, envelope: RequestEnvelope) -> ResponseEnvelope {
+        self.request_cancellable(envelope, &|| false)
+    }
+    /// The same request, for a caller that may give up while it waits: once
+    /// `cancelled` says so, its question closes and nothing more is sent.
+    pub fn request_cancellable(
+        &self,
+        envelope: RequestEnvelope,
+        cancelled: &dyn Fn() -> bool,
+    ) -> ResponseEnvelope {
         let id = envelope.request_id.clone();
-        let result = self.agent_request(&envelope);
+        let result = self.agent_request(&envelope, cancelled);
         let response = match result {
             Ok(r) => r,
             Err(error) => ComputerUseResponse::Error { error },
@@ -601,7 +568,11 @@ impl ComputerUseRuntime {
             response,
         }
     }
-    fn agent_request(&self, envelope: &RequestEnvelope) -> Result<ComputerUseResponse> {
+    fn agent_request(
+        &self,
+        envelope: &RequestEnvelope,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<ComputerUseResponse> {
         if envelope.run_id == MANAGEMENT
             || envelope.turn_id == MANAGEMENT
             || envelope.request_id == HOST_EVENT_REQUEST_ID
@@ -638,7 +609,7 @@ impl ComputerUseRuntime {
             (admission, token)
         };
         self.publish();
-        let result = self.admitted_request(envelope, &admission, token.clone());
+        let result = self.admitted_request(envelope, &admission, token.clone(), cancelled);
         {
             let mut s = self.state();
             s.authority.pending_admissions = s.authority.pending_admissions.saturating_sub(1);
@@ -658,6 +629,7 @@ impl ComputerUseRuntime {
         envelope: &RequestEnvelope,
         admission: &OwnerAdmission,
         token: Arc<AtomicBool>,
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<ComputerUseResponse> {
         if !self.enabled()? {
             self.disable();
@@ -715,12 +687,10 @@ impl ComputerUseRuntime {
             }
         }
         if let Some(verdict) = self.risky(envelope) {
-            self.ask(envelope, admission, token.clone(), Some(verdict))?;
-            self.require_current(admission, &token)?;
-            if !self.enabled()? {
-                self.disable();
-                return Err(retired_error());
-            }
+            self.ask_and_check(envelope, admission, &token, Some(verdict), cancelled)?;
+        }
+        if cancelled() {
+            return Err(cancelled_error());
         }
         let stopped = self.state().stopped.contains(&envelope.run_id);
         let response =
@@ -732,23 +702,12 @@ impl ComputerUseRuntime {
                     ),
                 }
             } else {
-                self.native(envelope.clone(), Some(admission.clone()), token.clone())?
+                self.start(envelope, admission, token.clone(), cancelled)?
             };
         if matches!(response,ComputerUseResponse::Error{ref error}if error.code==ComputerUseErrorCode::AppApprovalRequired)
         {
-            self.ask(envelope, admission, token.clone(), None)?;
-            self.require_current(admission, &token)?;
-            if !self.enabled()? {
-                self.disable();
-                return Err(retired_error());
-            }
-            if let Some(port) = self.host.control() {
-                let snapshot = port.snapshot();
-                if snapshot.admission_closed {
-                    port.rearm(snapshot.authority_epoch)?;
-                }
-            }
-            self.native(envelope.clone(), Some(admission.clone()), token)
+            self.ask_and_check(envelope, admission, &token, None, cancelled)?;
+            self.start_after_yes(envelope, admission, token, cancelled)
         } else {
             Ok(response)
         }
@@ -799,16 +758,9 @@ impl ComputerUseRuntime {
                 response: ComputerUseResponse::SessionStarted { session },
                 ..
             }) = &response
+            && !self.stop_started(&session.id, StopReason::OwnerExited)
         {
-            remember_ended(&mut self.state(), &session.id);
-            let stop = self.management(ComputerUseRequest::StopSession {
-                session_id: session.id.clone(),
-                reason: StopReason::OwnerExited,
-            });
-            if !matches!(stop,Ok(ComputerUseResponse::SessionStopped{ref session_id,..})if session_id==&session.id)
-            {
-                self.unknown("computer_use_late_session_stop_unconfirmed");
-            }
+            self.unknown("computer_use_late_session_stop_unconfirmed");
         }
         let result = if valid {
             match response {
@@ -1009,6 +961,7 @@ impl ComputerUseRuntime {
                 remember_ended(&mut s, &live.id);
             }
             s.active_owner = None;
+            cancel_every_pending(&mut s);
             s.authority.applied_state = AppliedState::Unknown;
             s.authority.stop_error = Some("computer_use_policy_outcome_unknown".into());
             drop(s);
@@ -1045,9 +998,7 @@ impl ComputerUseRuntime {
         ) = (hello, rules, apps)
         {
             let snapshot = self.read_snapshot();
-            Ok(
-                json!({"ok":true,"enabled":true,"capabilities":capabilities,"rules":rules,"apps":apps,"activeSession":snapshot.active_session,"authority":snapshot.authority}),
-            )
+            Ok(crate::status_display::enabled(capabilities, rules, apps, snapshot.active_session, snapshot.authority))
         } else {
             Err(error(
                 ComputerUseErrorCode::Unavailable,
@@ -1137,6 +1088,7 @@ impl ComputerUseRuntime {
         admission: &OwnerAdmission,
         token: Arc<AtomicBool>,
         risky: Option<RiskyAction>,
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<()> {
         let (app_id, grant_id) = match &envelope.request {
             ComputerUseRequest::BeginSession {
@@ -1227,6 +1179,7 @@ impl ComputerUseRuntime {
                 ));
             }
             cancel_pending(&mut s, &admission.workspace_id);
+            let shown_session = session_of(&s, &admission.workspace_id).map(|a| a.id.clone());
             s.pending.insert(
                 admission.workspace_id.clone(),
                 Pending {
@@ -1239,6 +1192,7 @@ impl ComputerUseRuntime {
                     risky: risky.is_some(),
                     deciding: false,
                     settlement_attempted: false,
+                    shown_session,
                 },
             );
             if !full_access {
@@ -1273,29 +1227,26 @@ impl ComputerUseRuntime {
                 cell.cancel();
             }
         }
-        let answer = cell.wait(if approver.is_some() || full_access {
+        let limit = if approver.is_some() || full_access {
             None
         } else {
             Some(Duration::from_secs(300))
-        });
+        };
+        let answer = wait_for_answer(&cell, limit, cancelled);
         let result = match answer {
             Ok(decision) => self.apply_decision(&admission.workspace_id, &question.nonce, decision),
             Err(e) => Err(e),
         };
         let finished = {
             let mut s = self.state();
-            let finished = if s
+            let finished = s
                 .pending
                 .get(&admission.workspace_id)
-                .is_some_and(|p| p.question.nonce == question.nonce)
-            {
-                let pending = s.pending.remove(&admission.workspace_id).unwrap();
+                .is_some_and(|p| p.question.nonce == question.nonce);
+            if finished && let Some(pending) = s.pending.remove(&admission.workspace_id) {
                 queue_pending_settlement(&mut s, &pending);
                 pending.cell.cancel();
-                true
-            } else {
-                false
-            };
+            }
             if s.authority.applied_state == AppliedState::Yielded {
                 if s.active.is_some() {
                     s.authority.applied_state = AppliedState::Active;
@@ -1307,13 +1258,7 @@ impl ComputerUseRuntime {
         };
         self.publish();
         if finished && let Err(failure) = &result {
-            self.activity(
-                envelope,
-                &ComputerUseResponse::Error {
-                    error: failure.clone(),
-                },
-                None,
-            );
+            self.question_ended(envelope, admission, failure);
         }
         result
     }
@@ -1390,7 +1335,7 @@ impl ComputerUseRuntime {
                 } else {
                     ComputerUseErrorCode::TargetDenied
                 },
-                "The user declined Computer Use access.",
+                "The user declined Computer Use access. Nothing was clicked or typed.",
             ));
         }
         if !self.enabled()? {
@@ -1585,18 +1530,9 @@ impl ComputerUseRuntime {
         let Some(owner) = owner(&s, &envelope.run_id) else {
             return;
         };
-        let session = s.active.as_ref();
-        // `projectComputerUseWorkspaceActivity`: only these answers move the row.
-        let status = if question.is_some() {
-            "waiting_app_approval"
-        } else {
-            match response {
-                ComputerUseResponse::SessionStarted { .. } | ComputerUseResponse::Observation { .. } => "observing",
-                ComputerUseResponse::ActionCompleted { .. } => "acting",
-                ComputerUseResponse::SessionStopped { .. } => "stopped",
-                ComputerUseResponse::Error { .. } => "failed",
-                _ => return,
-            }
+        let session = session_of(&s, &owner.workspace_id);
+        let Some(status) = card_status(response, question.is_some(), session.is_some()) else {
+            return;
         };
         let (requested_app, requested_window) = match &envelope.request {
             ComputerUseRequest::BeginSession { app_id, window_id, .. } => (Some(app_id.clone()), Some(window_id.clone())),

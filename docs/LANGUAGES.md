@@ -2,7 +2,7 @@
 
 # Languages
 
-The interface has 8,880 texts. 66 languages can be picked in the app.
+The interface has 9,432 texts. 66 languages can be picked in the app.
 
 - **Translated**: texts that match the current English.
 - **By speakers**: texts written or corrected by a person who speaks the language. All the others are machine translations that no speaker has confirmed.
@@ -12,69 +12,69 @@ To correct a text, see [Translations](../CONTRIBUTING.md#translations) in the co
 
 | Language | Own name | Tag | Translated | By speakers | Status |
 | --- | --- | --- | ---: | ---: | --- |
-| Amharic | አማርኛ | `am` | 8,880 (100%) | 0 | In the app |
-| Arabic (Modern Standard) | العربية الفصحى | `ar` | 8,880 (100%) | 0 | In the app |
-| Azerbaijani | Azərbaycan | `az` | 8,880 (100%) | 0 | In the app |
-| Bangla | বাংলা | `bn` | 8,880 (100%) | 0 | In the app |
-| Bulgarian | Български | `bg` | 8,880 (100%) | 0 | In the app |
-| Burmese | မြန်မာ | `my` | 8,880 (100%) | 0 | In the app |
-| Chinese (Simplified) | 简体中文 | `zh-Hans` | 8,880 (100%) | 0 | In the app |
-| Chinese (Traditional) | 繁體中文 | `zh-Hant` | 8,880 (100%) | 0 | In the app |
-| Croatian | Hrvatski | `hr` | 8,880 (100%) | 0 | In the app |
-| Czech | Čeština | `cs` | 8,880 (100%) | 0 | In the app |
-| Danish | Dansk | `da` | 8,880 (100%) | 0 | In the app |
-| Dutch | Nederlands | `nl` | 8,880 (100%) | 0 | In the app |
-| English | English | `en` | 8,880 (100%) | source | In the app |
-| Filipino | Filipino | `fil` | 8,880 (100%) | 0 | In the app |
-| Finnish | Suomi | `fi` | 8,880 (100%) | 0 | In the app |
-| French | Français | `fr` | 8,880 (100%) | 0 | In the app |
-| German | Deutsch | `de` | 8,880 (100%) | 0 | In the app |
-| Greek | Ελληνικά | `el` | 8,880 (100%) | 0 | In the app |
-| Gujarati | ગુજરાતી | `gu` | 8,880 (100%) | 0 | In the app |
-| Hausa | Hausa | `ha` | 8,880 (100%) | 0 | In the app |
-| Hebrew | עברית | `he` | 8,880 (100%) | 0 | In the app |
-| Hindi | हिन्दी | `hi` | 8,880 (100%) | 0 | In the app |
-| Hungarian | Magyar | `hu` | 8,880 (100%) | 0 | In the app |
-| Igbo | Igbo | `ig` | 8,880 (100%) | 0 | In the app |
-| Indonesian | Bahasa Indonesia | `id` | 8,880 (100%) | 0 | In the app |
-| Italian | Italiano | `it` | 8,880 (100%) | 0 | In the app |
-| Japanese | 日本語 | `ja` | 8,880 (100%) | 0 | In the app |
-| Javanese | Basa Jawa | `jv` | 8,880 (100%) | 0 | In the app |
-| Kannada | ಕನ್ನಡ | `kn` | 8,880 (100%) | 0 | In the app |
-| Kazakh | Қазақ тілі | `kk` | 8,880 (100%) | 0 | In the app |
-| Khmer | ខ្មែរ | `km` | 8,880 (100%) | 0 | In the app |
-| Korean | 한국어 | `ko` | 8,880 (100%) | 7 | In the app |
-| Malagasy | Malagasy | `mg` | 8,880 (100%) | 0 | In the app |
-| Malay | Bahasa Melayu | `ms` | 8,880 (100%) | 0 | In the app |
-| Malayalam | മലയാളം | `ml` | 8,880 (100%) | 0 | In the app |
-| Marathi | मराठी | `mr` | 8,880 (100%) | 0 | In the app |
-| Nepali | नेपाली | `ne` | 8,880 (100%) | 0 | In the app |
-| Norwegian Bokmål | Norsk bokmål | `nb` | 8,880 (100%) | 0 | In the app |
-| Odia | ଓଡ଼ିଆ | `or` | 8,880 (100%) | 0 | In the app |
-| Oromo | Oromoo | `om` | 8,880 (100%) | 0 | In the app |
-| Pashto | پښتو | `ps` | 8,880 (100%) | 0 | In the app |
-| Persian | فارسی | `fa` | 8,880 (100%) | 0 | In the app |
-| Polish | Polski | `pl` | 8,880 (100%) | 0 | In the app |
-| Portuguese (Brazil) | Português (Brasil) | `pt-BR` | 8,880 (100%) | 0 | In the app |
-| Portuguese (Portugal) | Português (Portugal) | `pt-PT` | 8,880 (100%) | 0 | In the app |
-| Punjabi | ਪੰਜਾਬੀ | `pa` | 8,880 (100%) | 0 | In the app |
-| Romanian | Română | `ro` | 8,880 (100%) | 0 | In the app |
-| Russian | Русский | `ru` | 8,880 (100%) | 0 | In the app |
-| Serbian | Српски | `sr` | 8,880 (100%) | 0 | In the app |
-| Sindhi | سنڌي | `sd` | 8,880 (100%) | 0 | In the app |
-| Sinhala | සිංහල | `si` | 8,880 (100%) | 0 | In the app |
-| Slovak | Slovenčina | `sk` | 8,880 (100%) | 0 | In the app |
-| Spanish | Español | `es` | 8,880 (100%) | 0 | In the app |
-| Spanish (Latin America) | Español (Latinoamérica) | `es-419` | 8,880 (100%) | 0 | In the app |
-| Swahili | Kiswahili | `sw` | 8,880 (100%) | 0 | In the app |
-| Swedish | Svenska | `sv` | 8,880 (100%) | 0 | In the app |
-| Tamil | தமிழ் | `ta` | 8,880 (100%) | 142 | In the app |
-| Telugu | తెలుగు | `te` | 8,880 (100%) | 0 | In the app |
-| Thai | ไทย | `th` | 8,880 (100%) | 0 | In the app |
-| Turkish | Türkçe | `tr` | 8,880 (100%) | 0 | In the app |
-| Ukrainian | Українська | `uk` | 8,880 (100%) | 0 | In the app |
-| Urdu | اردو | `ur` | 8,880 (100%) | 0 | In the app |
-| Uzbek | O‘zbek | `uz` | 8,880 (100%) | 0 | In the app |
-| Vietnamese | Tiếng Việt | `vi` | 8,880 (100%) | 0 | In the app |
-| Yoruba | Èdè Yorùbá | `yo` | 8,880 (100%) | 0 | In the app |
-| Zulu | isiZulu | `zu` | 8,880 (100%) | 0 | In the app |
+| Amharic | አማርኛ | `am` | 9,432 (100%) | 0 | In the app |
+| Arabic (Modern Standard) | العربية الفصحى | `ar` | 9,432 (100%) | 11 | In the app |
+| Azerbaijani | Azərbaycan | `az` | 9,432 (100%) | 0 | In the app |
+| Bangla | বাংলা | `bn` | 9,432 (100%) | 0 | In the app |
+| Bulgarian | Български | `bg` | 9,432 (100%) | 0 | In the app |
+| Burmese | မြန်မာ | `my` | 9,432 (100%) | 0 | In the app |
+| Chinese (Simplified) | 简体中文 | `zh-Hans` | 9,432 (100%) | 0 | In the app |
+| Chinese (Traditional) | 繁體中文 | `zh-Hant` | 9,432 (100%) | 0 | In the app |
+| Croatian | Hrvatski | `hr` | 9,432 (100%) | 0 | In the app |
+| Czech | Čeština | `cs` | 9,432 (100%) | 0 | In the app |
+| Danish | Dansk | `da` | 9,432 (100%) | 0 | In the app |
+| Dutch | Nederlands | `nl` | 9,432 (100%) | 0 | In the app |
+| English | English | `en` | 9,432 (100%) | source | In the app |
+| Filipino | Filipino | `fil` | 9,432 (100%) | 0 | In the app |
+| Finnish | Suomi | `fi` | 9,432 (100%) | 0 | In the app |
+| French | Français | `fr` | 9,432 (100%) | 0 | In the app |
+| German | Deutsch | `de` | 9,432 (100%) | 0 | In the app |
+| Greek | Ελληνικά | `el` | 9,432 (100%) | 0 | In the app |
+| Gujarati | ગુજરાતી | `gu` | 9,432 (100%) | 0 | In the app |
+| Hausa | Hausa | `ha` | 9,432 (100%) | 0 | In the app |
+| Hebrew | עברית | `he` | 9,432 (100%) | 0 | In the app |
+| Hindi | हिन्दी | `hi` | 9,432 (100%) | 0 | In the app |
+| Hungarian | Magyar | `hu` | 9,432 (100%) | 0 | In the app |
+| Igbo | Igbo | `ig` | 9,432 (100%) | 0 | In the app |
+| Indonesian | Bahasa Indonesia | `id` | 9,432 (100%) | 0 | In the app |
+| Italian | Italiano | `it` | 9,432 (100%) | 0 | In the app |
+| Japanese | 日本語 | `ja` | 9,432 (100%) | 0 | In the app |
+| Javanese | Basa Jawa | `jv` | 9,432 (100%) | 0 | In the app |
+| Kannada | ಕನ್ನಡ | `kn` | 9,432 (100%) | 0 | In the app |
+| Kazakh | Қазақ тілі | `kk` | 9,432 (100%) | 0 | In the app |
+| Khmer | ខ្មែរ | `km` | 9,432 (100%) | 0 | In the app |
+| Korean | 한국어 | `ko` | 9,432 (100%) | 15 | In the app |
+| Malagasy | Malagasy | `mg` | 9,432 (100%) | 0 | In the app |
+| Malay | Bahasa Melayu | `ms` | 9,432 (100%) | 0 | In the app |
+| Malayalam | മലയാളം | `ml` | 9,432 (100%) | 0 | In the app |
+| Marathi | मराठी | `mr` | 9,432 (100%) | 0 | In the app |
+| Nepali | नेपाली | `ne` | 9,432 (100%) | 0 | In the app |
+| Norwegian Bokmål | Norsk bokmål | `nb` | 9,432 (100%) | 0 | In the app |
+| Odia | ଓଡ଼ିଆ | `or` | 9,432 (100%) | 0 | In the app |
+| Oromo | Oromoo | `om` | 9,432 (100%) | 0 | In the app |
+| Pashto | پښتو | `ps` | 9,432 (100%) | 0 | In the app |
+| Persian | فارسی | `fa` | 9,432 (100%) | 0 | In the app |
+| Polish | Polski | `pl` | 9,432 (100%) | 0 | In the app |
+| Portuguese (Brazil) | Português (Brasil) | `pt-BR` | 9,432 (100%) | 0 | In the app |
+| Portuguese (Portugal) | Português (Portugal) | `pt-PT` | 9,432 (100%) | 0 | In the app |
+| Punjabi | ਪੰਜਾਬੀ | `pa` | 9,432 (100%) | 0 | In the app |
+| Romanian | Română | `ro` | 9,432 (100%) | 0 | In the app |
+| Russian | Русский | `ru` | 9,432 (100%) | 0 | In the app |
+| Serbian | Српски | `sr` | 9,432 (100%) | 0 | In the app |
+| Sindhi | سنڌي | `sd` | 9,432 (100%) | 0 | In the app |
+| Sinhala | සිංහල | `si` | 9,432 (100%) | 0 | In the app |
+| Slovak | Slovenčina | `sk` | 9,432 (100%) | 0 | In the app |
+| Spanish | Español | `es` | 9,432 (100%) | 0 | In the app |
+| Spanish (Latin America) | Español (Latinoamérica) | `es-419` | 9,432 (100%) | 0 | In the app |
+| Swahili | Kiswahili | `sw` | 9,432 (100%) | 0 | In the app |
+| Swedish | Svenska | `sv` | 9,432 (100%) | 0 | In the app |
+| Tamil | தமிழ் | `ta` | 9,432 (100%) | 142 | In the app |
+| Telugu | తెలుగు | `te` | 9,432 (100%) | 0 | In the app |
+| Thai | ไทย | `th` | 9,432 (100%) | 0 | In the app |
+| Turkish | Türkçe | `tr` | 9,432 (100%) | 0 | In the app |
+| Ukrainian | Українська | `uk` | 9,432 (100%) | 0 | In the app |
+| Urdu | اردو | `ur` | 9,432 (100%) | 0 | In the app |
+| Uzbek | O‘zbek | `uz` | 9,432 (100%) | 0 | In the app |
+| Vietnamese | Tiếng Việt | `vi` | 9,432 (100%) | 0 | In the app |
+| Yoruba | Èdè Yorùbá | `yo` | 9,432 (100%) | 0 | In the app |
+| Zulu | isiZulu | `zu` | 9,432 (100%) | 0 | In the app |

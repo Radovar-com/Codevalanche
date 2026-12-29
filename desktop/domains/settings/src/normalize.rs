@@ -143,7 +143,7 @@ pub fn default_settings() -> Value {
 pub(crate) fn normalize_block(key: &str, r: &Value) -> Value {
     match key {
         "notifications" => {
-            json!({"enabled":boolean(&r["enabled"],true),"approvalRequests":pick(&r["approvalRequests"],&["never","unfocused","always"],"always"),"agentFinished":pick(&r["agentFinished"],&["never","unfocused","always"],"unfocused"),"failures":pick(&r["failures"],&["never","unfocused","always"],"always"),"systemNotifications":boolean(&r["systemNotifications"],true),"phoneNotifications":if r["phoneNotificationsDefaultMigration"]=="20261011-on"{boolean(&r["phoneNotifications"],true)}else{true},"phoneNotificationsDefaultMigration":"20261011-on","sound":boolean(&r["sound"],false),"hideSensitiveDetails":boolean(&r["hideSensitiveDetails"],true)})
+            json!({"enabled":boolean(&r["enabled"],true),"approvalRequests":pick(&r["approvalRequests"],&["never","unfocused","always"],"always"),"agentFinished":pick(&r["agentFinished"],&["never","unfocused","always"],"unfocused"),"failures":pick(&r["failures"],&["never","unfocused","always"],"always"),"systemNotifications":boolean(&r["systemNotifications"],true),"phoneNotifications":if r["phoneNotificationsDefaultMigration"]=="20261011-on"{boolean(&r["phoneNotifications"],true)}else{true},"phoneNotificationsDefaultMigration":"20261011-on","sound":boolean(&r["sound"],false),"soundWatchedOnly":boolean(&r["soundWatchedOnly"],!boolean(&r["sound"],false)),"soundFinished":boolean(&r["soundFinished"],true),"soundDecision":boolean(&r["soundDecision"],!boolean(&r["sound"],false)),"soundBlocked":boolean(&r["soundBlocked"],!boolean(&r["sound"],false)),"soundMission":boolean(&r["soundMission"],false),"soundLaunch":boolean(&r["soundLaunch"],false),"soundVolume":r["soundVolume"].as_f64().unwrap_or(60.0).clamp(0.0,100.0).round() as u64,"hideSensitiveDetails":boolean(&r["hideSensitiveDetails"],true)})
         }
         "profile" => normalize_profile(r),
         "composer" => {
@@ -724,7 +724,7 @@ fn extension_redact(v: &Value, depth: usize) -> Option<Value> {
 fn provider_order(v: &Value) -> Value {
     ordered_strings(v, |s| canonical(s).map(str::to_string))
 }
-fn roles(v: &Value) -> Value {
+pub(crate) fn roles(v: &Value) -> Value {
     let mut m = Map::new();
     for k in ["coder", "architect", "quick", "product"] {
         let s = trimmed(&v[k]);
@@ -1413,9 +1413,9 @@ mod favorites_harnesses {
 mod registry_providers {
     use super::{default_settings, external_agent, local, providers, secret_required, subscription};
 
-    const PROVIDERS_1_1_36: [&str; 19] = [
+    const PROVIDERS_1_1_36: [&str; 20] = [
         "acp", "pi", "opencode", "muse", "creator-local", "lmstudio", "openai-compatible-local", "openai-compatible-cloud", "openai", "codex", "anthropic", "anthropic-cli",
-        "gemini", "deepseek", "grok", "zai", "moonshot", "meta", "zai-plan",
+        "gemini", "deepseek", "grok", "zai", "moonshot", "meta", "openrouter", "zai-plan",
     ];
     fn local_1_1_36(s: &str) -> bool {
         matches!(s, "creator-local" | "lmstudio" | "openai-compatible-local")

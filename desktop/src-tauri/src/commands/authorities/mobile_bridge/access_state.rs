@@ -107,7 +107,7 @@ impl MobileBridgeAuthorityImpl {
     /// and no device is paired" is ALSO what an owner who revoked their last
     /// phone looks like, and that decision is durable. The card reflects this; it
     /// owns no part of the lifetime.
-    fn access_activation(&self) -> Value {
+    fn access_activation(&self) -> display_receipts::AccessActivation {
         match self
             .core
             .temporary_activation
@@ -116,8 +116,8 @@ impl MobileBridgeAuthorityImpl {
             .and_then(|held| *held)
             .filter(|_| self.core.access_enabled.load(Ordering::SeqCst))
         {
-            Some(activation) => json!({ "temporary": true, "expiresAt": activation.expires_at_ms }),
-            None => json!({ "temporary": false, "expiresAt": Value::Null }),
+            Some(activation) => display_receipts::AccessActivation { temporary: true, expires_at: Some(activation.expires_at_ms) },
+            None => display_receipts::AccessActivation { temporary: false, expires_at: None },
         }
     }
 
@@ -136,21 +136,21 @@ impl MobileBridgeAuthorityImpl {
         detail: Option<&str>,
     ) -> Value {
         let devices = read_device_registry(&registry_path(&self.core.config.user_data_path));
-        let mut state = json!({
-            "ok": !matches!(status, "error" | "blocked"),
-            "status": status,
-            "accessEnabled": self.core.access_enabled.load(Ordering::SeqCst),
-            "accessActivation": self.access_activation(),
-            "delegation": self.delegation(),
-            "port": self.core.port,
-            "endpoints": [],
-            "deviceCount": devices.len(),
-            "lastAuditAt": Value::Null,
-            "transport": "lan",
-            // No answering host means no LAN listener, whatever bind target a
-            // start thread has prepared internally but not yet installed.
-            "boundHost": "127.0.0.1",
-            "pairing": "requires_tls",
+        // With no answering host there is no LAN listener. The persisted
+        // access choice and the number of devices are independent of that.
+        let mut state = json!(display_receipts::MobileState {
+            ok: !matches!(status, "error" | "blocked"),
+            status: status.to_owned(),
+            access_enabled: self.core.access_enabled.load(Ordering::SeqCst),
+            access_activation: self.access_activation(),
+            delegation: self.delegation(),
+            port: self.core.port,
+            endpoints: Vec::new(),
+            device_count: devices.len(),
+            last_audit_at: None,
+            transport: "lan",
+            bound_host: "127.0.0.1",
+            pairing: "requires_tls",
         });
         if let Some(error) = error {
             state["error"] = json!(error);
@@ -274,7 +274,7 @@ impl MobileBridgeAuthorityImpl {
                     "accessEnabled".to_owned(),
                     json!(self.core.access_enabled.load(Ordering::SeqCst)),
                 );
-                object.insert("accessActivation".to_owned(), self.access_activation());
+                object.insert("accessActivation".to_owned(), json!(self.access_activation()));
                 object.insert("delegation".to_owned(), json!(self.delegation()));
             }
         }

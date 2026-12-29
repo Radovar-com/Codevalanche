@@ -1,3 +1,4 @@
+import { readAcpMutation } from "../../../../lib/generated/contracts/acp-mutation-replies.ts"
 import { CodevalancheConnectionInstanceIdSchema } from "../../../../lib/ai/codevalancheConnectionsContracts.ts"
 import type { CodevalancheSettingsTranslationKey } from "../../../../lib/localization/codevalancheSettingsLocaleKeys.ts"
 import { createCodevalancheSettingsMessage as message } from "../../../../lib/localization/codevalancheSettingsLocalization.ts"
@@ -8,11 +9,16 @@ import type { CodevalancheAcpSetupRequest } from "../../../../lib/desktop/codeva
 
 const ERROR_MESSAGES: Readonly<Record<string, CodevalancheSettingsTranslationKey>> = {
   acp_authentication_required: "settings.aiConnections.acpAuthenticationRequired",
+  // A setup that ended before the agent answered, or without a folder of its own: nothing more is known.
+  acp_initialize_failed: "settings.aiConnections.operationFailed",
+  acp_managed_profile_required: "settings.aiConnections.operationFailed",
   acp_integrity_mismatch: "settings.aiConnections.acpIntegrityMismatch",
   acp_package_manager_missing: "settings.aiConnections.acpPackageManagerMissing",
   acp_publisher_checksum_required: "settings.aiConnections.acpPublisherChecksumRequired",
 }
 const BUSY_ATTEMPTS = 3
+type AcpReply = ReturnType<typeof readAcpMutation>
+
 const isBusy = (error: unknown) => isCodevalancheStudioError(error, "desktop_provider_settings_busy")
 
 /** The request of a setup. A dedicated agent is a large download first: the engine ends one that stopped moving. */
@@ -41,19 +47,18 @@ export async function completeAiConnectionsAcpSetup(input: {
   const refresh = () => input.refresh().catch(() => undefined)
   const failed = (connectionId: AiConnectionsOwnedCompletion["connectionId"], key: CodevalancheSettingsTranslationKey = "settings.aiConnections.operationFailed"): AiConnectionsOwnedCompletion =>
     ({ state: "failed", connectionId, message: message(key) })
-  let response: Response, result: { ok?: unknown; connectionId?: unknown; error?: unknown } | null
+  let response: Response, result: AcpReply
   try {
     response = await input.post()
-    result = await response.json()
+    result = readAcpMutation(await response.json())
   } catch {
     await refresh()
     return failed(null)
   }
-  const id = CodevalancheConnectionInstanceIdSchema.safeParse(result?.connectionId)
-  if (!response.ok || result?.ok !== true || !id.success) {
+  const id = CodevalancheConnectionInstanceIdSchema.safeParse(result?.ok ? result.connectionId : undefined)
+  if (!response.ok || !id.success) {
     await refresh()
-    if (response.ok && result?.ok === true) return failed(null)
-    return failed(id.success ? id.data : null, typeof result?.error === "string" ? ERROR_MESSAGES[result.error] : undefined)
+    return failed(id.success ? id.data : null, result?.ok === false ? ERROR_MESSAGES[result.error] : undefined)
   }
   const connectionId = id.data
   const finish = async (): Promise<AiConnectionsOwnedCompletion> => {
@@ -80,13 +85,16 @@ export async function completeAiConnectionsAcpManagement(input: {
   patch: () => Promise<Response>
   refresh: () => Promise<unknown>
 }): Promise<AiConnectionsOwnedCompletion> {
-  let response: Response | null = null, result: { ok?: unknown; connectionId?: unknown } | null = null
+  let response: Response | null = null, result: AcpReply
   try {
     response = await input.patch()
-    result = await response.json()
-  } catch { /* Reported below as a failure; the inventory read shows what happened. */ }
+    result = readAcpMutation(await response.json())
+  } catch {
+    // Reported below as a failure; the inventory read shows what happened.
+    result = null
+  }
   await input.refresh().catch(() => undefined)
-  return response?.ok && result?.ok === true && result.connectionId === input.connectionId
+  return response?.ok && result?.ok && result.connectionId === input.connectionId
     ? { state: "completed", connectionId: input.connectionId, ...(input.detach ? { connectionEffect: "retire_managed" as const } : {}) }
     : { state: "failed", connectionId: input.connectionId, message: message("settings.aiConnections.operationFailed") }
 }

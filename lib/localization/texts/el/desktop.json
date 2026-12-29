@@ -2,7 +2,7 @@
   "desktop.contract.incompatible": "Η έκδοση αυτού του παραθύρου Studio δεν είναι συμβατή με τη μηχανή. Κάντε επανεκκίνηση του Codevalanche.",
   "desktop.tray.open": "Άνοιγμα του Codevalanche",
   "desktop.tray.newConversation": "Νέα συνομιλία",
-  "desktop.tray.quickAsk": "Quick Ask",
+  "desktop.tray.quickAsk": "Γρήγορη ερώτηση",
   "desktop.tray.quit": "Έξοδος από το Codevalanche",
   "desktop.tray.working": "Ο πράκτορας εργάζεται",
   "desktop.fatal.heading": "Το Codevalanche δεν μπόρεσε να ολοκληρώσει την εκκίνηση",
@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Περιμένει εσάς",
   "desktop.terminal.stale": "Παρωχημένο — κανένα πρόσφατο σήμα",
   "desktop.terminal.stopping": "Διακοπή",
-  "desktop.terminal.unknown": "Η κατάσταση δεν είναι διαθέσιμη"
+  "desktop.terminal.unknown": "Η κατάσταση δεν είναι διαθέσιμη",
+  "desktop.tray.background": "Οι πράκτορές σας εργάζονται ακόμη. Ανοίξτε το Codevalanche από την περιοχή ειδοποιήσεων."
 }

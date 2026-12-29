@@ -39,7 +39,7 @@ window.fetch=async(input,init)=>{
   if(url.pathname==='/api/codevalanche/workspaces')return Response.json(f.moved?{ok:true,workspaces:[other,tasks],unavailableWorkspaces:[gone()]}:{ok:true,workspaces:[site(),other,tasks]})
   if(id==='site'&&f.moved)return Response.json({ok:false,code:'folder_unavailable',error:'This folder is no longer available. Restore it or choose its new location and try again.'},{status:409})
   if(url.pathname.endsWith('/conversations'))return Response.json({ok:true,conversations:[{id:id==='site'?'old-chat':'other-chat',title:'Chat',archived:false,updatedAt:'2026-12-01T00:00:00Z'}]})
-  if(url.pathname.endsWith('/conversation'))return Response.json({ok:true,slice:{conversationReport:{entries:[],promptPresets:[],entryTotal:0},agentLoopHistory:[]}})
+  if(url.pathname.endsWith('/conversation'))return Response.json({ok:true,slice:{selectedConversationId:url.searchParams.get('conversationId'),selectedConversationArchived:false,conversationReport:{workspaceId:id,entries:[],promptPresets:[],entryTotal:0},agentLoopHistory:[]}})
   if(url.pathname==='/api/codevalanche/workspaces/'+id)return Response.json({ok:true,workspace:id==='site'?site():other,studioModelPreference:null})
   return Response.json({ok:true,openActions:[],cards:[],ownerQuestions:[]})
 }

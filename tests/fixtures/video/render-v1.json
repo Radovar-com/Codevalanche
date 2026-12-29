@@ -1,0 +1,24 @@
+{
+  "valid": {
+    "width": 1080,
+    "height": 1920,
+    "mode": "fill",
+    "position": 0.5,
+    "volume": 0.5,
+    "fadeInMs": 1000,
+    "fadeOutMs": 2000,
+    "captions": [{ "startMs": 4500, "endMs": 5000, "text": "Bună!" }],
+    "segments": [{ "startMs": 5000, "endMs": 8000 }, { "startMs": 0, "endMs": 2000 }]
+  },
+  "subFrame": {
+    "width": 1080,
+    "height": 1920,
+    "mode": "fill",
+    "position": 0.5,
+    "volume": 0.5,
+    "fadeInMs": 1000,
+    "fadeOutMs": 2000,
+    "captions": [{ "startMs": 4500, "endMs": 5000, "text": "Bună!" }],
+    "segments": [{ "startMs": 0, "endMs": 1 }, { "startMs": 1, "endMs": 5000 }]
+  }
+}

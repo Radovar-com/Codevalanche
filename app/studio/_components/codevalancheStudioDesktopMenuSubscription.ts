@@ -1,5 +1,7 @@
 "use client"
 
+import { subscribeDesktopMenu, type DesktopMenuBridge, type DesktopRendererAction } from "../../../lib/generated/contracts/desktop-host/index.ts"
+
 /**
  * The native menu talks to the CURRENT Studio, not the one that mounted.
  *
@@ -27,18 +29,16 @@
  * is just an object with a `current`, and the bridge is just an object with
  * `onMenuAction`.
  */
-export type CodevalancheStudioDesktopMenuBridge = {
-  onMenuAction?: (callback: (action: string) => void) => () => void
-}
+export type CodevalancheStudioDesktopMenuBridge = DesktopMenuBridge
 
 export type CodevalancheStudioDesktopMenuHandlerRef = {
-  current: (action: string) => void
+  current: (action: DesktopRendererAction) => void
 }
 
 /**
  * Registers ONE listener that always dispatches through `handlerRef.current`.
  *
- * Returns the bridge's own unsubscribe, or `undefined` when there is no menu
+ * Returns an unsubscribe that drops late messages, or `undefined` when there is no menu
  * bridge at all (a browser tab, or a desktop shell that did not install one) —
  * which the caller returns from its effect unchanged.
  */
@@ -46,9 +46,5 @@ export function subscribeCodevalancheStudioDesktopMenuActions(input: {
   bridge: CodevalancheStudioDesktopMenuBridge | undefined | null
   handlerRef: CodevalancheStudioDesktopMenuHandlerRef
 }): (() => void) | undefined {
-  const onMenuAction = input.bridge?.onMenuAction
-  if (typeof onMenuAction !== "function") return undefined
-  return onMenuAction.call(input.bridge, (action: string) => {
-    input.handlerRef.current(action)
-  })
+  return subscribeDesktopMenu(input.bridge, action => input.handlerRef.current(action))
 }

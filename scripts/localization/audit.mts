@@ -46,9 +46,7 @@ export function inspectResources(definitions: readonly Definition[], bundles: re
   return findings
 }
 
-export const TERMINAL_ENTRY = "lib/desktop/terminal/codevalanche.mjs"
-
-export function inspectUsage(definitions: readonly Definition[], sources: Record<string,string>, terminalKeys?: readonly string[]): Finding[] {
+export function inspectUsage(definitions: readonly Definition[], sources: Record<string,string>): Finding[] {
   const keys = new Set(definitions.map(d=>d.key))
   const roots = new Set(definitions.map(d=>d.key.split(".")[0]))
   const hasRoot = (value: string) => value.includes(".") && roots.has(value.split(".")[0])
@@ -62,7 +60,6 @@ export function inspectUsage(definitions: readonly Definition[], sources: Record
   const prefixes = new Set<string>()
   const missing: Finding[] = []
   for (const [file,text] of Object.entries(sources)) {
-    const terminal = file === TERMINAL_ENTRY && terminalKeys ? new Set(terminalKeys) : null
     const source = ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true,/\.tsx$/.test(file)?ts.ScriptKind.TSX:ts.ScriptKind.TS)
     function visit(node: ts.Node) {
       if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
@@ -70,9 +67,9 @@ export function inspectUsage(definitions: readonly Definition[], sources: Record
         if (keyPrefixes.has(node.text)) prefixes.add(node.text)
       }
       if (ts.isTemplateExpression(node) && hasRoot(node.head.text)) prefixes.add(node.head.text)
-      if (ts.isCallExpression(node) && (terminal ? /^(?:t|fail)$/.test(node.expression.getText(source)) : /^(?:(?:\w+\.)?t|studioT|settingsT|translateCodevalancheStudio|translateCodevalancheSettings|createCodevalancheStudioMessage|createCodevalancheSettingsMessage)$/.test(node.expression.getText(source)))) {
+      if (ts.isCallExpression(node) && /^(?:(?:\w+\.)?t|studioT|settingsT|translateCodevalancheStudio|translateCodevalancheSettings|createCodevalancheStudioMessage|createCodevalancheSettingsMessage)$/.test(node.expression.getText(source))) {
         const first = node.arguments[0]
-        if (first && (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) && !(terminal ?? keys).has(first.text)) {
+        if (first && (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) && !keys.has(first.text)) {
           const line = source.getLineAndCharacterOfPosition(first.getStart(source)).line+1
           missing.push({id:`used-missing:${file}:${first.text}`,kind:"used-missing",key:first.text,file,line,message:`${file}:${line}: cheia ${first.text} este folosită dar nedeclarată; declar-o și traduce-o în toate limbile.`})
         }

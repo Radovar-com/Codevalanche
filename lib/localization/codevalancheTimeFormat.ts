@@ -157,11 +157,38 @@ export function formatCodevalancheDate(
 export function formatCodevalancheWeekday(
   value: Date | string | number,
   presentation: CodevalancheTimePresentation,
-  options: { readonly weekday?: "short" | "long" } = {},
+  options: { readonly weekday?: "narrow" | "short" | "long" } = {},
 ): string {
   const date = toDate(value)
   if (!date) return ""
   return buildFormat(presentation, { weekday: options.weekday ?? "short" }).format(date)
+}
+
+/**
+ * A moment as people say it: "tomorrow, 9:00", "Friday, 17:00", and the date
+ * once the weekday alone no longer names it.
+ */
+export function formatCodevalancheNearDateTime(
+  value: Date | string | number,
+  presentation: CodevalancheTimePresentation,
+  nowMs: number = Date.now(),
+): string {
+  const date = toDate(value)
+  if (!date) return ""
+  const dayOf = (moment: Date | number) => {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      year: "numeric", month: "numeric", day: "numeric", timeZone: presentation.timeZone ?? resolveCodevalancheSystemTimeZone(),
+    }).formatToParts(moment)
+    const read = (type: string) => Number(parts.find((part) => part.type === type)?.value)
+    return Date.UTC(read("year"), read("month") - 1, read("day")) / 86_400_000
+  }
+  const gap = dayOf(date) - dayOf(nowMs)
+  const day = Math.abs(gap) <= 1
+    ? new Intl.RelativeTimeFormat(resolveCodevalancheFormattingLocale(presentation.locale), { numeric: "auto" }).format(gap, "day")
+    : Math.abs(gap) < 7
+      ? formatCodevalancheWeekday(date, presentation, { weekday: "long" })
+      : formatCodevalancheDate(date, presentation, { year: false })
+  return `${day}, ${formatCodevalancheTime(date, presentation)}`
 }
 
 export function formatCodevalancheDateTime(

@@ -1,6 +1,9 @@
-//! Audit chain: behaviour of desktop/bridge/audit.mjs as used by
+//! Audit chain: behaviour of the Node bridge as used by
 //! long-poll-and-audit.test.mjs and audit-read-revocation.test.mjs (the route
 //! parts belong to the listener), plus compatibility with Node-written files.
+
+#[path = "b_support/shell_validators.rs"]
+mod shell_validators;
 
 use codevalanche_phone_bridge::audit::ordered_json::OrderedValue;
 use codevalanche_phone_bridge::audit::*;
@@ -95,7 +98,7 @@ fn read_is_bounded_to_200_and_a_missing_file_is_an_empty_valid_chain() {
 }
 
 /// A line exactly as the Node bridge writes it: JSON.stringify in insertion
-/// order, sha256 over the unsigned object. Built here the way audit.mjs does.
+/// order, sha256 over the unsigned object. Built here the way the Node bridge does.
 #[test]
 fn files_written_by_the_node_bridge_stay_readable_and_valid() {
     let unsigned = r#"{"schema":"codevalanche-mobile-bridge-audit-v1","at":1765000000123,"deviceId":"dev_ä","routeId":"companion-run-start","operationId":"op-1","runId":"run_1","decision":"permission:codex:never","outcome":"write_relayed","previousHash":null}"#;
@@ -120,4 +123,27 @@ fn permission_audit_decision_is_bounded() {
     let body = serde_json::json!({"permission": {"contractId": "codex", "value": "x".repeat(60)}});
     assert_eq!(read_permission_audit_decision(&body).unwrap(), format!("permission:codex:{}", "x".repeat(48)));
     assert_eq!(read_permission_audit_decision(&serde_json::json!({})), None);
+}
+
+/// One text longer than the shell reads would hide the whole page of activity.
+#[test]
+fn the_shell_reads_every_entry_the_log_writes() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = clocked(&dir.path().join("audit.jsonl"));
+    let page = || shell_validators::audit_ok(log.read(None).to_json().as_object().unwrap());
+    assert!(page(), "an empty log");
+    for outcome in BRIDGE_AUDIT_OUTCOMES {
+        log.append(&fields("dev_0123456789abcdef", Some("op-1"), outcome)).unwrap();
+        assert!(page(), "{outcome}");
+    }
+    let value = "\u{754c}".repeat(48);
+    let body = serde_json::json!({"permission": {"contractId": "codex", "value": value}});
+    log.append(&AuditFields {
+        route_id: Some("r".repeat(300)),
+        run_id: Some("\u{754c}".repeat(100)),
+        decision: read_permission_audit_decision(&body),
+        ..fields("dev_0123456789abcdef", None, "write_relayed")
+    })
+    .unwrap();
+    assert!(page(), "{:?}", log.read(Some(1)));
 }

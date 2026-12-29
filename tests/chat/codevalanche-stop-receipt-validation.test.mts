@@ -101,7 +101,7 @@ test("a contradictory state cannot retire the visible run or trigger a fallback 
   registerRepositoryImportResolution()
   const { createStudioActiveRunRegistry } = await import("../../app/studio/_components/containers/useStudioRunController.ts")
   const { createAgentChatAdmissionCancelLatch, createAgentChatStopRunActions } = await import("../../app/studio/_components/containers/agentChatStopRunActions.ts")
-  const { createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateReducer.ts")
+  const { createEmptyCodevalancheChatKernelState: createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateHelpers.ts")
   const { buildCodevalancheAgentStudioProjection } = await import("../../lib/agent/codevalancheAgentStudioProjection.ts")
   const context = { workspaceId: "ws", conversationId: "A", conversationKey: "ws:A", selectedPath: null, projectContext: null }
   const scope = { workspaceId: "ws", conversationId: "A", visitGeneration: 1 }

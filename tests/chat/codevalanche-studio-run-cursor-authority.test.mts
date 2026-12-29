@@ -2,11 +2,12 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import { readAgentChatWatchedRun } from "../../app/studio/_components/containers/agentChatWatchedRunWiring.ts"
-import { createEmptyCodevalancheAgentRunState, type CodevalancheAgentEvent, type CodevalancheAgentRunStartedPayload } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import type { CodevalancheAgentEvent, CodevalancheAgentRunStartedPayload } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import type { CodevalancheAgentProtocolFetch } from "../../lib/agent/codevalancheAgentProtocolClient.ts"
 import { buildCodevalancheAgentRunControlProjection } from "../../lib/agent/codevalancheAgentRunControlProjection.ts"
 import { buildCodevalancheAgentRunEventsPage } from "../../lib/agent/codevalancheAgentRunEventsPage.ts"
-import { replayCodevalancheAgentRun } from "../../lib/agent/codevalancheAgentRunReplay.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { restoreCodevalancheAgentStudioRunSince } from "../../lib/agent/codevalancheAgentStudioClient.ts"
 import { appendCodevalancheAgentStudioRunLedgerEvents, createCodevalancheAgentStudioRunEventLedger } from "../../lib/agent/codevalancheAgentStudioRunLedger.ts"
 
@@ -174,8 +175,8 @@ test("the watched native cursor keeps an applied diff through running control an
       decision: "approve", result: "applied", applied: true, disposedSandbox: false, changedPaths: ["sample.txt"], worktreePath: "C:/synthetic/workspace" }),
   ]
   const terminalEvents = [...liveEvents, { ...finish, seq: 6 }]
-  const liveState = replayCodevalancheAgentRun(liveEvents)
-  const terminalState = replayCodevalancheAgentRun(terminalEvents)
+  const liveState = recordedRunState(liveEvents)
+  const terminalState = recordedRunState(terminalEvents)
   assert.equal(liveState.status, "running")
   assert.equal(terminalState.status, "finished")
 

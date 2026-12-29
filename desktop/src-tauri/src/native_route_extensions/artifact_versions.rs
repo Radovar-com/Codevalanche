@@ -6,7 +6,7 @@
 //! Only files agents recorded in this project are answered, through the same
 //! door as the results panel; nothing is scanned and nothing is copied. A
 //! document's bytes are served inert: no script, no network, no app rights.
-use super::artifacts::{artifact_kind, records, safe_artifact_path};
+use super::artifacts::{artifact_kind, records, safe_artifact_path, replies::{self, Echo, Flag}};
 use crate::proxy::http_ingress::extensions::{ExtensionRequest, ExtensionResponse};
 use crate::proxy::http_ingress::session::AdmittedSession;
 use codevalanche_fs_journal::{turn::{FileVersion, PathRestore, TurnStore}, FsErrorCode};
@@ -23,6 +23,7 @@ pub(super) const BODY_LIMIT: usize = 16 * 1024;
 /// As a produced attachment (`produced.rs`).
 const MAX_FILE: u64 = 16 * 1024 * 1024;
 const MAX_VERSIONS: usize = 50;
+const VERSION_HEX_DIGITS: usize = 64;
 const ASKED_MAX: usize = 4_000;
 /// A restore is a kept turn of its own, with this name before its request.
 const RESTORE_TURN: &str = "restore-";
@@ -64,7 +65,7 @@ fn missing() -> ProjectsError {
     refusal(404, "artifact_missing")
 }
 fn is_digest(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    value.len() == VERSION_HEX_DIGITS && value.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 
 /// The file asked for, exactly: which place, and where its turns kept it.
@@ -132,18 +133,21 @@ impl Wanted {
 }
 
 /// The turn's answer, and the last message to that agent before it.
-fn asked(ctx: &ProjectsContext, workspace: &str, chat: &str, run: Option<&str>) -> ProjectsResult<Value> {
+fn asked(ctx: &ProjectsContext, workspace: &str, chat: &str, run: Option<&str>) -> ProjectsResult<replies::FileQuestion> {
     let conversations = codevalanche_conversations::Context::new(ctx.clone());
     let messages: Vec<Value> = codevalanche_conversations::messages::list_all(&conversations, workspace)
         .map_err(|error| ProjectsError::new(error.status, "", error.message))?
         .iter().filter(|m| m.conversation_id == chat).filter_map(|m| serde_json::to_value(m).ok()).collect();
     Ok(asked_in(&messages, run))
 }
-fn asked_in(messages: &[Value], run: Option<&str>) -> Value {
+fn asked_in(messages: &[Value], run: Option<&str>) -> replies::FileQuestion {
     let answer = messages.iter().rposition(|m| m["role"] == "assistant" && run.is_none_or(|run| m["runId"] == run));
     let request = messages[..answer.unwrap_or(0)].iter().rev().find(|m| m["role"] == "user");
     let words = request.and_then(|m| m["body"].as_str()).map(|text| text.chars().take(ASKED_MAX).collect::<String>());
-    json!({"text": words, "messageId": answer.map(|i| messages[i]["id"].clone())})
+    replies::FileQuestion {
+        text: words,
+        message_id: answer.map_or(Echo::Current(None), |i| Echo::from_owner(&messages[i]["id"])),
+    }
 }
 
 /// The turn that wrote the content `current`. A version put back is still the work of the turn that wrote it.
@@ -159,7 +163,7 @@ fn author_of(versions: &[FileVersion], current: Option<&str>, version: Option<&s
 }
 
 /// The file as it is now and its versions; `asked` is about `version` when one is named.
-fn describe(ctx: &ProjectsContext, workspace: &str, file: &Wanted, version: Option<&str>) -> ProjectsResult<Value> {
+fn describe(ctx: &ProjectsContext, workspace: &str, file: &Wanted, version: Option<&str>) -> ProjectsResult<replies::FileHistory> {
     // A history that could not be read is said so: an empty list means that nothing was kept.
     let kept = file.turns(&ctx.profile_dir).and_then(|(turns, inside)| {
         turns.file_versions(&inside).inspect_err(|error| eprintln!("[codevalanche] a file's history could not be read: {error}")).ok()
@@ -171,18 +175,23 @@ fn describe(ctx: &ProjectsContext, workspace: &str, file: &Wanted, version: Opti
     let modified = meta.as_ref().and_then(|m| m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64);
     let (run, nobodys) = author_of(&versions, current.as_deref(), version);
     let about = file.chat.as_deref().filter(|_| !nobodys).map(|chat| asked(ctx, workspace, chat, run.as_deref())).transpose()?;
-    Ok(json!({
-        "ok": true, "workspaceId": workspace, "path": file.path, "conversationId": file.chat, "fromAgentCopy": file.copy,
-        "missing": meta.is_none(), "size": meta.map(|m| m.len()), "modifiedAtMs": modified, "current": current, "versions": versions, "historyUnread": unread, "asked": about,
-    }))
+    Ok(replies::FileHistory {
+        ok: Flag, workspace_id: workspace.into(), path: file.path.clone(),
+        conversation_id: file.chat.clone(), from_agent_copy: file.copy,
+        missing: meta.is_none(), size: meta.map(|m| m.len()), modified_at_ms: modified, current,
+        versions: versions.into_iter().map(|row| replies::FileRevision {
+            digest: row.digest, at_ms: row.at_ms, turn: row.turn,
+        }).collect(),
+        history_unread: unread, asked: about,
+    })
 }
 
-fn restore(ctx: &ProjectsContext, file: &Wanted, version: &str, seen: Option<&str>, request: &str) -> ProjectsResult<Value> {
+fn restore(ctx: &ProjectsContext, file: &Wanted, version: &str, seen: Option<&str>, request: &str) -> ProjectsResult<replies::FileRestored> {
     let gone = || refusal(404, "artifact_version_gone");
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
     let (turns, inside) = file.turns(&ctx.profile_dir).ok_or_else(gone)?;
     match turns.restore_version(&inside, version, seen, &format!("{RESTORE_TURN}{request}"), now) {
-        Ok(PathRestore::Restored(_)) => Ok(json!({"ok": true, "current": version})),
+        Ok(PathRestore::Restored(_)) => Ok(replies::FileRestored { ok: Flag, current: version.into() }),
         Ok(PathRestore::ChangedSince) => Err(refusal(409, "artifact_changed")),
         Ok(PathRestore::NoSnapshot) => Err(gone()),
         Err(error) if error.code == FsErrorCode::LockBusy => Err(refusal(409, "artifact_in_use")),
@@ -193,7 +202,11 @@ fn restore(ctx: &ProjectsContext, file: &Wanted, version: &str, seen: Option<&st
     }
 }
 
-fn answer(status: u16, body: Value) -> ExtensionResponse {
+pub(super) fn answer(body: impl replies::VersionReply) -> ExtensionResponse {
+    let status = 200;
+    #[cfg(test)]
+    let status = replies::tests::status(status);
+    let body = json!(body);
     let headers = [("content-type", "application/json"), ("cache-control", "no-store"), ("x-content-type-options", "nosniff")];
     ExtensionResponse { status, headers: headers.map(|(k, v)| (k.to_owned(), v.to_owned())).to_vec(), body: serde_json::to_vec(&body).unwrap_or_default() }
 }
@@ -224,7 +237,7 @@ impl ArtifactVersions {
             return Err(invalid());
         }
         match query.get("view").map(String::as_str) {
-            None => describe(&ctx, workspace, &file, version).map(|body| answer(200, body)),
+            None => describe(&ctx, workspace, &file, version).map(answer),
             Some("file") => {
                 let body = file.bytes(&ctx.profile_dir, version)?;
                 let headers = [("content-type", mime(&file.path)), ("cache-control", "no-store"), ("x-content-type-options", "nosniff"),
@@ -263,7 +276,7 @@ impl ArtifactVersions {
             "artifactFromCopy" => request.artifact_from_copy.clone(),
             _ => None,
         })?;
-        restore(&ctx, &file, &request.version, request.seen.as_deref(), &request.request_id).map(|body| answer(200, body))
+        restore(&ctx, &file, &request.version, request.seen.as_deref(), &request.request_id).map(answer)
     }
 }
 

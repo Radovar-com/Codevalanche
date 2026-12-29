@@ -1,6 +1,6 @@
 // POST runs/[runId]/recover carried by the native executor (`recover.rs`)
 // against the retained Node executor over the same scenarios
-// (scripts/fn3/recover-choice-oracle.mts): the route answer, the start /
+// (the retired recover-choice oracle): the route answer, the start /
 // input / run calls, the attempt ledger, the aborted runs and the new runs' ends.
 include!("support/run_runtime.rs");
 #[path = "support/agent_message_wire.rs"]
@@ -684,7 +684,7 @@ fn a_choice_cut_before_its_run_did_anything_can_be_made_again() {
 }
 
 /// An Allow / Deny that arrives after its agent is gone, against the retained Node
-/// approve route over the same scenarios (scripts/fn3/unwaited-approval-oracle.mts):
+/// approve route over the same scenarios (the retired unwaited-approval oracle):
 /// the answer, the new turn's words, the old run's end, and that a stopped run
 /// is never resumed.
 #[test]

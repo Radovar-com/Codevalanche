@@ -1,8 +1,11 @@
+import type { ImportedProjectIdentity } from "../../../lib/generated/contracts/github-import.ts"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import { seedCodevalancheStudioFirstRunComposerDraft } from "./codevalancheStudioFirstRunPromptSeed.ts"
 import { writeCodevalancheStudioProjectFolders } from "./codevalancheStudioProjectFolders.ts"
 import { DRAFT_WORKSPACE_CONVERSATION_ID } from "../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
+import { createCodevalancheStudioConversation } from "./codevalancheStudioCreateConversation.ts"
+import { writeCodevalancheStudioProjectSetup, type CodevalancheStudioProjectSetup } from "./codevalancheStudioProjectKind.ts"
 import { writeCodevalancheStudioProjectIcon, type CodevalancheStudioProjectIcon } from "./codevalancheStudioProjectIcons.ts"
 import type { StudioComposerDraftStorageSubject } from "./containers/studioComposerDraftStorage.ts"
 import { CODEVALANCHE_ROUTE_NO_LIMIT } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
@@ -33,6 +36,12 @@ export type CodevalancheStudioNewHubRequest = {
    * opens a new conversation instead and ignores the goal.
    */
   coordinator?: boolean
+  /** What the project makes. It decides the tools it starts with. */
+  setup?: CodevalancheStudioProjectSetup
+  /** A first message left unsent in the conversation that opens. A goal, which is sent, takes its place. */
+  draft?: string
+  /** A tool that will open beside the conversation: its work is kept by a saved conversation, never by the draft one. */
+  opensTool?: boolean
   /** The window's other folders, after the primary one the project lives in. */
   extraFolderPaths?: readonly string[]
 }
@@ -101,7 +110,7 @@ async function createProject(request: CodevalancheStudioNewHubRequest, ports: Co
       method: "POST", headers: { ...json, "x-codevalanche-desktop-workspace-picker-proof": request.context.pickerProof },
       body: JSON.stringify({ source: request.context.source, destinationParent: request.context.destinationParent,
         startRequestId: request.startRequestId ?? ports.requestId?.() ?? createCodevalancheStudioNewHubRequestId() }),
-    }))
+    })) satisfies ImportedProjectIdentity
     return created
   }
   return await readWorkspace(await ports.fetch(codevalancheRoutePath("/api/codevalanche/workspaces"), {
@@ -168,14 +177,24 @@ async function completeHub(request: CodevalancheStudioNewHubRequest, ports: Code
   checkpoint({ workspaceId, name: created.name, ...(request.resume?.conversationId ? { conversationId: request.resume.conversationId } : {}) })
   if (request.icon && (ports.writeIcon ?? writeCodevalancheStudioProjectIcon)(workspaceId, request.icon) === false)
     throw new CodevalancheStudioNewHubError("icon", undefined, { workspaceId, name: created.name, conversationId: request.resume?.conversationId })
+  // Not kept means only that the project shows every tool.
+  if (request.setup) writeCodevalancheStudioProjectSetup(workspaceId, request.setup)
+  const leaveDraft = (conversationId: string) => {
+    if (request.draft?.trim() && ports.subject)
+      (ports.seed ?? seedCodevalancheStudioFirstRunComposerDraft)({ subject: ports.subject, workspaceId, conversationId, prompt: request.draft })
+  }
   // The other folders belong to the project: every conversation that chose none gets them, the Coordinator's too.
   const folders = [...new Set((request.extraFolderPaths ?? []).map(folder => folder.trim()).filter(Boolean))]
   if (folders.length && !(ports.saveFolders ?? writeCodevalancheStudioProjectFolders)(workspaceId, folders))
     throw new CodevalancheStudioNewHubError("folders", undefined, { workspaceId, name: created.name, conversationId: request.resume?.conversationId })
   if (request.coordinator === false) {
     // A project without a Coordinator opens the way "Open folder" does: a new conversation.
-    const conversationId = DRAFT_WORKSPACE_CONVERSATION_ID
-    return { workspaceId, conversationId, goalSent: false, name: created.name, href: buildStudioConversationHref(workspaceId, conversationId) }
+    // When the saved one cannot be made, the project still opens, and the tool waits in its bar.
+    const saved = request.opensTool ? await createCodevalancheStudioConversation(ports.fetch, workspaceId, created.name).catch(() => null) : null
+    signal.throwIfAborted()
+    const conversationId = saved ?? DRAFT_WORKSPACE_CONVERSATION_ID
+    leaveDraft(conversationId)
+    return { workspaceId, conversationId, goalSent: false, coordinator: false, name: created.name, href: buildStudioConversationHref(workspaceId, conversationId) }
   }
   let conversationId: string
   try { conversationId = request.resume?.conversationId ?? await ports.openCoordinator(workspaceId, signal) }
@@ -187,7 +206,8 @@ async function completeHub(request: CodevalancheStudioNewHubRequest, ports: Code
     && (ports.seed ?? seedCodevalancheStudioFirstRunComposerDraft)({ subject: ports.subject, workspaceId, conversationId, prompt: goal, sendOnOpen: true }).ok
   if (goal.trim() && !goalSent) throw new CodevalancheStudioNewHubError("goal", undefined,
     { workspaceId, conversationId, name: created.name })
-  return { workspaceId, conversationId, goalSent, name: created.name, href: buildStudioConversationHref(workspaceId, conversationId) }
+  if (!goalSent) leaveDraft(conversationId)
+  return { workspaceId, conversationId, goalSent, coordinator: true, name: created.name, href: buildStudioConversationHref(workspaceId, conversationId) }
 }
 
 

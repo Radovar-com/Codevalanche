@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { dedicatedIntegrations } from "../generated/contracts/agent-tables.ts"
 import { isCodevalancheAcpJsonValue } from "./acpProtocolValidation.ts"
 import { normalizeConversationSearchNeedle } from "../codevalanche/workspace/workspaceConversationSearchText.ts"
 
@@ -40,11 +41,6 @@ const schema = z.object({ version: z.literal("1.0.0"), agents: z.array(entry).ma
   .refine(value => new Set(value.agents.map(agent => agent.id)).size === value.agents.length)
 export type CodevalancheAcpRegistry = z.infer<typeof schema>
 export type CodevalancheAcpRegistryEntry = z.infer<typeof entry>
-export type CodevalancheAcpRegistrySnapshot = {
-  state: "live" | "cached" | "unavailable"; entries: CodevalancheAcpRegistry["agents"]
-  source: typeof CODEVALANCHE_ACP_REGISTRY_URL; fetchedAt: number | null; ageMs: number | null; revision: string | null
-}
-
 /** Metadata remains inert. A valid entry is neither an installation nor an auth/execution qualification. */
 export function parseCodevalancheAcpRegistry(value: unknown): CodevalancheAcpRegistry {
   if (!isCodevalancheAcpJsonValue(value)) throw new CodevalancheAcpRegistryError()
@@ -75,9 +71,5 @@ export function selectCodevalancheAcpDistribution(agent: CodevalancheAcpRegistry
 }
 /** Aliases route to dedicated setup; this map grants no capability and never creates a second executor. */
 export function codevalancheAcpDedicatedIntegration(agentId: string): string | null {
-  const dedicated: Readonly<Record<string, string>> = {
-    "claude-acp": "claude-code", "codex-acp": "codex", gemini: "gemini-cli", cursor: "cursor", "grok-build": "grok",
-    grok: "grok", opencode: "opencode", "antigravity-acp": "antigravity", "pi-acp": "pi",
-  }
-  return Object.hasOwn(dedicated, agentId) ? dedicated[agentId]! : null
+  return Object.hasOwn(dedicatedIntegrations, agentId) ? dedicatedIntegrations[agentId as keyof typeof dedicatedIntegrations] : null
 }

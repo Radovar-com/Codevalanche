@@ -3,9 +3,12 @@ import { spawn, execFileSync, type ChildProcess } from "node:child_process"
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import test from "node:test"
-import { readBank, verifyBank } from "../../scripts/astra123/replay-bank.mts"
-import { replayCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateReducer.ts"
+import test, { before } from "node:test"
+import { prepareEngine, readBank, verifyBank } from "../../scripts/astra123/replay-bank.mts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
+
+// The first build of the engine program takes minutes; the waits below measure the recorder.
+before(prepareEngine)
 
 async function until(check: () => boolean, description: string): Promise<void> {
   const deadline = Date.now() + 5_000
@@ -49,7 +52,7 @@ async function assertStopped(bank: string): Promise<void> {
   const conversations = readBank(bank)
   assert.equal(conversations.length, 1)
   assert.ok(conversations[0].scenarios.includes("stop"))
-  assert.equal(replayCodevalancheAgentRunState(conversations[0].events).status, "cancelled")
+  assert.equal(recordedRunState(conversations[0].events).status, "cancelled")
   assert.equal(conversations[0].nativeFrames.length, 1, "the complete native frame survives")
   assert.doesNotMatch(JSON.stringify(conversations), /PRIVATE FILE CONTENT|person@example|sk-secret-truncated/u)
   assert.equal((await verifyBank(bank)).conversations, 1)

@@ -78,3 +78,52 @@ fn confirmation_and_timeout_still_release_only_the_close_they_own() {
     assert!(gate.on_ack_deadline(next).is_some());
     assert_eq!(gate.on_close_requested(), CloseDecision::Proceed);
 }
+
+#[test]
+fn background_close_only_intercepts_a_busy_x_with_a_reachable_tray() {
+    for active in [0, 1, 3] {
+        for available in [false, true] {
+            for exiting in [false, true] {
+                let gate = StudioCloseGate::default();
+                gate.on_signal(CloseGateSignal::Listening);
+                let hide = gate.close_to_tray(active, available, exiting);
+                assert_eq!(hide, active > 0 && available && !exiting);
+                if hide {
+                    // Nothing was held. On returning, an idle X asks normally.
+                    assert_eq!(gate.on_signal(CloseGateSignal::Quit).action, GateAction::Nothing);
+                    assert!(!gate.close_to_tray(0, true, false));
+                }
+                assert!(matches!(gate.on_close_requested(), CloseDecision::AskStudio { .. }));
+            }
+        }
+    }
+}
+
+#[test]
+fn explicit_exit_preserves_cancel_accept_and_the_one_shot_release() {
+    for active in [0, 2] {
+        let gate = StudioCloseGate::default();
+        gate.on_signal(CloseGateSignal::Listening);
+        gate.mark_exit(true);
+        assert!(!gate.close_to_tray(active, true, false));
+        assert!(matches!(gate.on_close_requested(), CloseDecision::AskStudio { .. }));
+        assert!(!gate.close_to_tray(1, true, false), "a pending question stays open");
+        assert_eq!(gate.on_signal(CloseGateSignal::Stay).action, GateAction::BringToFront);
+        assert!(gate.close_to_tray(1, true, false), "a later X can hide");
+        gate.mark_exit(true);
+        assert!(!gate.close_to_tray(active, true, false));
+        assert!(matches!(gate.on_close_requested(), CloseDecision::AskStudio { .. }));
+        assert_eq!(gate.on_signal(CloseGateSignal::Quit).action, GateAction::CloseNow);
+        assert!(!gate.close_to_tray(1, true, false));
+        assert_eq!(gate.on_close_requested(), CloseDecision::Proceed);
+        assert!(gate.close_to_tray(1, true, false));
+    }
+}
+
+#[test]
+fn a_failed_menu_request_does_not_turn_the_next_x_into_an_exit() {
+    let gate = StudioCloseGate::default();
+    gate.mark_exit(true);
+    gate.mark_exit(false);
+    assert!(gate.close_to_tray(1, true, false));
+}

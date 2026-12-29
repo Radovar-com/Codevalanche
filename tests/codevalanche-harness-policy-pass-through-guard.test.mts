@@ -51,32 +51,15 @@ test("execution requires an exact binding and never substitutes another model or
   assert.deepEqual(selectAgentChatRunRoute({ ...common, hasExactModelChoice: true }), { kind: "desktop-protocol" })
 })
 test("native reasoning and skills stay opaque and exact", async () => {
-  const [policy, normalization, panel] = await Promise.all([
+  // That the engine hands the level on letter for letter is proven in native_plans_owner.rs ("Future-Effort").
+  const [policy, panel] = await Promise.all([
     source("app/studio/_components/codevalancheChatModelPolicy.ts"),
-    source("lib/agent/codevalancheAgentProviderInputNormalization.ts"),
     source("app/studio/_components/CodevalancheStudioChatPanel.tsx"),
   ])
   assert.match(policy, /ChatModelIntelligenceLevel = string/u)
-  assert.doesNotMatch(normalization, /\.toLowerCase\(\)/u)
   assert.doesNotMatch(panel, /activeSkillCatalog\.skills[\s\S]{0,160}harnessDeclaredSlashCommands/u)
 })
 
-test("native time requests and retryable transport errors preserve the turn", async () => {
-  const [requestRouter, transport] = await Promise.all([
-    source("lib/desktop/codexCliServerRequestRouter.ts"),
-    source("lib/desktop/codexCliTransportErrorFrame.ts"),
-  ])
-  // Codevalanche refuses to answer requests that belong to the user (approvals,
-  // elicitation, input) - but a refusal must not destroy a turn the CLI went
-  // on to finish, discarding its message, diff and usage.
-  assert.doesNotMatch(requestRouter, /throw new Error\(`codex_cli_native_request_unavailable/u)
-  // Pure client services carry no policy and are answered natively.
-  assert.match(requestRouter, /currentTime\/read/u)
-  assert.match(requestRouter, /currentTimeAt/u)
-  // The native ErrorNotification says whether the CLI is retrying; settling the
-  // run on a retryable error kills a process that would have recovered.
-  assert.match(transport, /willRetry/u)
-})
 test("context, semantic events, and attachment delivery are evidence based", async () => {
   const [context, semantic, timeline] = await Promise.all([
     source("app/studio/_components/contextWindowUsage.ts"),
@@ -87,10 +70,4 @@ test("context, semantic events, and attachment delivery are evidence based", asy
   assert.match(semantic, /unknown/u)
   assert.match(semantic, /raw/u)
   assert.doesNotMatch(timeline, /Edit message|Retry message|AiUsageChip/u)
-})
-test("child environment inherits normal tooling and strips only reviewed Codevalanche secrets", async () => {
-  const env = await source("lib/desktop/codevalancheDesktopSafeExecutionEnv.ts")
-  assert.match(env, /Object\.entries\(env\)/u)
-  assert.doesNotMatch(env, /ALLOWLIST|allowedKeys/u)
-  assert.match(env, /CODEVALANCHE.*(?:SECRET|TOKEN|KEY)/u)
 })

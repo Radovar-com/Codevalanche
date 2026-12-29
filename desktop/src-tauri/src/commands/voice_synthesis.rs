@@ -25,7 +25,10 @@
 //! falls back to the default voice and the response says which voice spoke,
 //! so the page can record the substitution rather than guess.
 
-use serde_json::{json, Value};
+use codevalanche_conversations::voice::replies::{Flag, HostError, HostFailure, Invalid, InvalidCode, ListVoices, Speak};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 use tauri::{State, WebviewWindow};
 
 use super::validation::{exact_object, Refusal};
@@ -41,9 +44,7 @@ use crate::host_bridge::authorize_studio_caller;
 pub const VOICE_SYNTHESIS_COMMANDS: &[&str] =
     &["voice_synthesis_list_voices", "voice_synthesis_speak"];
 
-const REQUEST_INVALID: &str = "voice_synthesis_request_invalid";
-const UNAUTHORIZED: &str = "unauthorized_sender";
-const WORKER_FAILED: &str = "voice_synthesis_worker_failed";
+const REQUEST_INVALID: &str = InvalidCode::Invalid.as_str();
 
 /// One sentence-sized chunk. The page splits replies on sentence boundaries
 /// well under this; the cap exists so a mistaken caller cannot occupy the
@@ -97,11 +98,12 @@ pub async fn voice_synthesis_list_voices(
     shell: State<'_, ShellState>,
 ) -> Result<Value, ()> {
     if authorize_studio_caller(&window, &shell).is_err() {
-        return Ok(json!({ "ok": false, "error": UNAUTHORIZED }));
+        return Ok(ListVoices::Failed(HostFailure { ok: Flag, error: HostError::Unauthorized }).wire());
     }
     Ok(tauri::async_runtime::spawn_blocking(host::list_voices)
         .await
-        .unwrap_or_else(|_| json!({ "ok": false, "error": WORKER_FAILED })))
+        .unwrap_or_else(|_| ListVoices::Failed(HostFailure { ok: Flag, error: HostError::Worker }))
+        .wire())
 }
 
 #[tauri::command]
@@ -111,15 +113,16 @@ pub async fn voice_synthesis_speak(
     request: Value,
 ) -> Result<Value, ()> {
     if authorize_studio_caller(&window, &shell).is_err() {
-        return Ok(json!({ "ok": false, "error": UNAUTHORIZED }));
+        return Ok(Speak::Failed(HostFailure { ok: Flag, error: HostError::Unauthorized }).wire());
     }
     let parsed = match validate_speak_request(&request) {
         Ok(parsed) => parsed,
-        Err(refusal) => return Ok(refusal.to_value()),
+        Err(_) => return Ok(Speak::Invalid(Invalid { ok: Flag, error: InvalidCode::Invalid }).wire()),
     };
     Ok(tauri::async_runtime::spawn_blocking(move || host::speak(parsed))
         .await
-        .unwrap_or_else(|_| json!({ "ok": false, "error": WORKER_FAILED })))
+        .unwrap_or_else(|_| Speak::Failed(HostFailure { ok: Flag, error: HostError::Worker }))
+        .wire())
 }
 
 #[cfg(target_os = "windows")]
@@ -129,13 +132,12 @@ mod host {
     //! add in Settings, without a single byte of the text leaving the machine.
 
     use base64::Engine;
-    use serde_json::{json, Value};
+    use super::{Flag, ListVoices, Speak};
+    use codevalanche_conversations::voice::replies::{Gender, HostUnavailable, HostVoice, Listed, Spoken, UnavailableCode};
     use windows::core::HSTRING;
     use windows::Media::SpeechSynthesis::{SpeechSynthesizer, VoiceGender, VoiceInformation};
     use windows::Storage::Streams::DataReader;
     use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
-
-    const UNAVAILABLE: &str = "voice_synthesis_unavailable";
 
     /// The blocking pool's threads have no WinRT apartment of their own.
     /// Initialising MTA per call is idempotent; the "already initialised in a
@@ -146,43 +148,43 @@ mod host {
         let _ = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
     }
 
-    fn describe(voice: &VoiceInformation) -> windows::core::Result<Value> {
+    fn describe(voice: &VoiceInformation) -> windows::core::Result<HostVoice> {
         let gender = voice.Gender()?;
-        Ok(json!({
-            "id": voice.Id()?.to_string(),
-            "displayName": voice.DisplayName()?.to_string(),
-            "language": voice.Language()?.to_string(),
-            "gender": if gender == VoiceGender::Female {
-                "female"
+        Ok(HostVoice {
+            id: voice.Id()?.to_string(),
+            display_name: voice.DisplayName()?.to_string(),
+            language: voice.Language()?.to_string(),
+            gender: if gender == VoiceGender::Female {
+                Gender::Female
             } else if gender == VoiceGender::Male {
-                "male"
+                Gender::Male
             } else {
-                "unknown"
+                Gender::Unknown
             },
-        }))
+        })
     }
 
-    fn failure(error: windows::core::Error) -> Value {
-        json!({ "ok": false, "error": UNAVAILABLE, "detail": error.message() })
+    fn failure(error: windows::core::Error) -> HostUnavailable {
+        HostUnavailable { ok: Flag, error: UnavailableCode::Unavailable, detail: error.message().to_string() }
     }
 
-    pub fn list_voices() -> Value {
+    pub fn list_voices() -> ListVoices {
         ensure_apartment();
-        let run = || -> windows::core::Result<Value> {
+        let run = || -> windows::core::Result<ListVoices> {
             let all = SpeechSynthesizer::AllVoices()?;
             let mut voices = Vec::new();
             for index in 0..all.Size()? {
                 voices.push(describe(&all.GetAt(index)?)?);
             }
             let default_voice_id = SpeechSynthesizer::DefaultVoice()?.Id()?.to_string();
-            Ok(json!({ "ok": true, "voices": voices, "defaultVoiceId": default_voice_id }))
+            Ok(ListVoices::Listed(Listed { ok: Flag, voices, default_voice_id }))
         };
-        run().unwrap_or_else(failure)
+        run().unwrap_or_else(|error| ListVoices::Unavailable(failure(error)))
     }
 
-    pub fn speak(request: super::SpeakRequest) -> Value {
+    pub fn speak(request: super::SpeakRequest) -> Speak {
         ensure_apartment();
-        let run = || -> windows::core::Result<Value> {
+        let run = || -> windows::core::Result<Speak> {
             let synthesizer = SpeechSynthesizer::new()?;
             let mut voice_id = SpeechSynthesizer::DefaultVoice()?.Id()?.to_string();
             if let Some(wanted) = request.voice_id.as_deref() {
@@ -206,29 +208,25 @@ mod host {
             reader.LoadAsync(size as u32)?.join()?;
             let mut bytes = vec![0u8; size as usize];
             reader.ReadBytes(&mut bytes)?;
-            Ok(json!({
-                "ok": true,
-                "voiceId": voice_id,
-                "bytes": bytes.len(),
-                "wavBase64": base64::engine::general_purpose::STANDARD.encode(&bytes),
+            Ok(Speak::Spoken(Spoken {
+                ok: Flag, voice_id, bytes: bytes.len(),
+                wav_base64: base64::engine::general_purpose::STANDARD.encode(&bytes),
             }))
         };
-        run().unwrap_or_else(failure)
+        run().unwrap_or_else(|error| Speak::Unavailable(failure(error)))
     }
 }
 
 #[cfg(not(target_os = "windows"))]
 mod host {
-    use serde_json::{json, Value};
+    use super::{Flag, HostError, HostFailure, ListVoices, Speak};
 
-    const UNSUPPORTED: &str = "voice_synthesis_unsupported_platform";
-
-    pub fn list_voices() -> Value {
-        json!({ "ok": false, "error": UNSUPPORTED })
+    pub fn list_voices() -> ListVoices {
+        ListVoices::Failed(HostFailure { ok: Flag, error: HostError::Unsupported })
     }
 
-    pub fn speak(_request: super::SpeakRequest) -> Value {
-        json!({ "ok": false, "error": UNSUPPORTED })
+    pub fn speak(_request: super::SpeakRequest) -> Speak {
+        Speak::Failed(HostFailure { ok: Flag, error: HostError::Unsupported })
     }
 }
 

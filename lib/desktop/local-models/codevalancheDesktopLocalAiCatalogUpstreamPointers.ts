@@ -31,6 +31,13 @@ export const CODEVALANCHE_DESKTOP_LOCAL_AI_UPSTREAM_POINTERS:
     pointerText: "version https://git-lfs.github.com/spec/v1\noid sha256:322e194ff79741c7baa497c240f677f54b201b0efab44ca8e50f122b39123482\nsize 16464440224\n",
   },
   {
+    // Captured 2026-12-27, when this model joined the catalog.
+    catalogId: "codevalanche-local-qwen3-5-9b",
+    repo: "unsloth/Qwen3.5-9B-GGUF",
+    file: "Qwen3.5-9B-Q4_K_M.gguf",
+    pointerText: "version https://git-lfs.github.com/spec/v1\noid sha256:03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8\nsize 5680522464\n",
+  },
+  {
     catalogId: "codevalanche-local-deepseek-r1-14b",
     repo: "bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF",
     file: "DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf",

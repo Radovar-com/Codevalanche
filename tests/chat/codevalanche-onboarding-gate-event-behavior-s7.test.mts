@@ -168,7 +168,7 @@ test("S7: composer and Settings open the Gate's event, preserving close, focus a
     window: events, ...eventBinding(eventArg, gateEvent),
     readCodevalancheOnboardingGateRecord: async () => ({ onboarding: { progress: { currentStepId: "models" } } }),
     setRecord: () => { order.push("gate:record") },
-    returnToSettings: walk.returnToSettings, leftThisSession: walk.left,
+    returnToSettings: walk.returnToSettings, leftThisSession: walk.left, walkRevision: { current: 0 },
     setRequestedSlideId: (value: string | null) => { walk.slide = value },
     setRequested: (value: boolean) => { walk.requested = value },
     setOpen: (value: boolean) => { walk.open = value; order.push("gate:open") },
@@ -248,7 +248,7 @@ test("S7: composer and Settings open the Gate's event, preserving close, focus a
     `const selected = ${closeDeclaration.initializer.getText(gate)}`, "selected", {
       useCallback: (fn: unknown) => fn, window: events, CustomEvent: DetailEvent,
       ...eventBinding(returnArg, returnEventName),
-      returnToSettings: walk.returnToSettings, leftThisSession: walk.left,
+      returnToSettings: walk.returnToSettings, leftThisSession: walk.left, walkRevision: { current: 0 },
       chosenProjectId: { current: null }, openProjectDraft: () => assert.fail("no project was chosen in this walk"),
       setOpen: (value: boolean) => { walk.open = value },
       setRequested: (value: boolean) => { walk.requested = value },

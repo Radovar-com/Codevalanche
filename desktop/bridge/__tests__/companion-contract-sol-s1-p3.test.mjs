@@ -25,9 +25,12 @@ const emitted = ts.transpileModule(source, { compilerOptions: { target: ts.Scrip
 const producerFile = path.join(scratch, "producer.mjs")
 writeFileSync(producerFile, emitted)
 const producer = await import(pathToFileURL(producerFile))
+// The producer asks whether its journal is whole. These fixture events are; the engine that checks journals is Rust now.
+const journalCheckFile = path.join(scratch, "journal-check.mjs")
+writeFileSync(journalCheckFile, "export const validateCodevalancheAgentEventLog = () => ({ ok: true, errors: [] })\n")
 const detailSource = legacy("_runEventDetail.540b077c.ts.txt")
 const detailEmitted = ts.transpileModule(detailSource, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
-  .replace(/from "[^"]*codevalancheAgentPlatformKernel\.ts"/g, `from ${JSON.stringify(pathToFileURL(path.join(root, "lib/agent/codevalancheAgentEventLogValidation.ts")).href)}`)
+  .replace(/from "[^"]*codevalancheAgentPlatformKernel\.ts"/g, `from ${JSON.stringify(pathToFileURL(journalCheckFile).href)}`)
   .replace(/from "[^"]*codevalancheAgentRunEventsPage\.ts"/g, `from ${JSON.stringify(pathToFileURL(producerFile).href)}`)
 const detailProducerFile = path.join(scratch, "detail-producer.mjs")
 writeFileSync(detailProducerFile, detailEmitted)

@@ -11,7 +11,11 @@ test("preparation and upload responses share Workspace attachment metadata", () 
   const model = read("studioChatAttachmentModel.ts")
   const upload = read("useStudioChatAttachments.ts")
   assert.match(model, /type PreparedStudioChatAttachment = Pick<\s*NonNullable<CodevalancheWorkspaceConversationEntry\["attachments"\]>\[number\],\s*"fileName" \| "mimeType" \| "sizeBytes" \| "kind"/)
-  assert.match(upload, /attachment\?: Pick<PreparedStudioChatAttachment, "fileName" \| "mimeType" \| "sizeBytes" \| "kind"> & \{\s*id: NonNullable<StoredStudioChatAttachmentSummary\["id"\]>\s*batchId: NonNullable<StoredStudioChatAttachmentSummary\["batchId"\]>/)
+  assert.doesNotMatch(upload, /type CodevalancheChatAttachmentUploadResponse|\.json\(/)
+  assert.equal(upload.match(/const payload = await uploadWorkspaceAttachment\(requestRouteWithin, input.workspaceId, \w+, prepared/g)?.length, 2)
+  const generated = readFileSync(new URL("../../lib/agent/codevalancheChatAttachments.ts", import.meta.url), "utf8")
+  assert.match(generated, /type Attachment = (?:Pick<)?AgentScreenData<"chatAttachments.upload">\["attachment"\]/)
+  assert.match(generated, /return \{ ok: true, attachment: \{ id, batchId, fileName, mimeType, sizeBytes, kind \} \}/)
 })
 
 test("the composer reconstructs only stored attachments with both identifiers", () => {

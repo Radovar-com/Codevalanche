@@ -1,0 +1,79 @@
+{
+  "method": "GET",
+  "path": "/api/codevalanche/workspaces/{workspaceId}/prompt-queue",
+  "action": "workspace.read",
+  "querySchema": {
+    "type": "object",
+    "properties": {
+      "conversationId": {
+        "type": "string"
+      },
+      "observedGeneration": {
+        "type": "string",
+        "pattern": "^pqg_[a-f0-9-]{1,92}$"
+      },
+      "enqueueReceiptKey": {
+        "type": "string",
+        "pattern": "^pqi_enqueue_[a-f0-9]{9,16}$"
+      }
+    }
+  },
+  "response": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "snapshot": {},
+      "enqueueReceipt": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "sequence"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "error": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ok"
+    ]
+  },
+  "policy": {
+    "errors": [
+      "invalid_queue_generation"
+    ],
+    "limits": {
+      "firstReceipt": {
+        "value": 1,
+        "unit": "integer"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": 35000,
+        "unit": "ms"
+      }
+    },
+    "values": {
+      "successStatus": 200
+    }
+  }
+}

@@ -56,7 +56,7 @@ test('fiecare nume fără fișier, sau șablon fără potrivire, înroșește ve
 
 test('verde când toate fișierele există, și roșu din nou când lipsește unul', t => {
   const fisiere = { ...toateListele }
-  for (const cale of numite) fisiere[cale.replace('*', 'unu')] = ''
+  for (const cale of numite) fisiere[cale.replaceAll('*', 'unu')] = ''
   const root = depozit(t, fisiere)
   assert.deepEqual(lipsa(root), [])
   rmSync(path.join(root, 'tests/scenariu.test.mts'))

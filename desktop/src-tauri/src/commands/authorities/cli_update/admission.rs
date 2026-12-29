@@ -36,22 +36,16 @@ pub fn sidecar_cli_lease_acquirer(proxy_origin: String, timeout: Duration) -> Cl
             }
             .to_owned());
         }
-        let lease = body.get("leaseId").and_then(Value::as_str).filter(|value| {
-            !value.is_empty()
-                && value.len() <= 256
-                && value
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
-        });
-        if body.get("ok") != Some(&json!(true))
-            || body.get("cliId").and_then(Value::as_str) != Some(cli_id)
-            || body.get("inUse") != Some(&json!(false))
+        let receipt = serde_json::from_value::<codevalanche_ai_connections::qualification::UpdateAcquired>(body)
+            .map_err(|_| CLI_STATE_UNAVAILABLE.to_owned())?;
+        let lease = receipt.lease_id;
+        if !receipt.ok || receipt.cli_id != cli_id || receipt.in_use
+            || lease.is_empty() || lease.len() > 256
+            || !lease.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
         {
             return Err(CLI_STATE_UNAVAILABLE.to_owned());
         }
-        lease
-            .map(str::to_owned)
-            .ok_or_else(|| CLI_STATE_UNAVAILABLE.to_owned())
+        Ok(lease)
     })
 }
 
@@ -65,10 +59,9 @@ pub fn sidecar_cli_lease_releaser(proxy_origin: String, timeout: Duration) -> Cl
         )
         .is_ok_and(|response| {
             response.status == 200
-                && response.body.is_some_and(|body| {
-                    body.get("ok") == Some(&json!(true))
-                        && body.get("cliId").and_then(Value::as_str) == Some(cli_id)
-                })
+                && response.body
+                    .and_then(|body| serde_json::from_value::<codevalanche_ai_connections::qualification::UpdateReleased>(body).ok())
+                    .is_some_and(|receipt| receipt.ok && receipt.cli_id == cli_id)
         })
     })
 }

@@ -52,7 +52,6 @@
     "desktop/src-tauri/target",
     "scratchpad/**",
     "legacy/codevalanche-v1/**",
-    "compat/motor-node/acp-management/**",
     "src/lib/mocks/templateMockSource.ts",
     "src/lib/mocks/templateMockStore.ts",
     "tests/e2e/**",

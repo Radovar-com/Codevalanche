@@ -11,23 +11,6 @@ node scripts/astra129/boot-evidence.mjs --output audit/ASTRA-129/before --runs 3
 node scripts/astra129/boot-evidence.mjs --output audit/ASTRA-129/after --runs 3 --baseline audit/ASTRA-129/before/report.json
 ```
 
-For the static frontend, use the fixture host built from the production Rust
-static-serving, admission, proxy, supervisor and containment modules:
-
-```sh
-node scripts/astra129/boot-evidence.mjs --output audit/ASTRA-129/after --runs 3 --baseline audit/ASTRA-129/before/report.json --host tests/rust/astra129-demand/target/debug/astra129-browser-host --static-root desktop/studio-static/out --server-root .next/standalone
-```
-
-This mode starts the real Rust listener with Node absent. The listener wakes a
-fresh standalone Node backend on the first request that needs it. Setup still
-uses a separate production Node process and the real APIs. Private host
-capabilities and fixture cookies remain in a temporary control file and never
-enter the audit output. Safe lifecycle state records the host becoming ready
-with `nodePid: 0`, the document response and subsequent backend wake. Static
-HTML, its manifest, the fixture binary and the backend build carry SHA-256
-identifiers in the report. This is a headless production-module integration
-fixture; it is explicitly **not** the native Tauri executable.
-
 The script creates an isolated temporary profile through the production APIs,
 then starts a fresh production server and an empty Chromium context for each
 navigation. It covers durable restoration, explicit URL precedence,

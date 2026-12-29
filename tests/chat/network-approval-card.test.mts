@@ -6,10 +6,7 @@ import test from "node:test"
 import { isApprovalScope, operationContracts } from "../../lib/generated/contracts/agent-actions/index.ts"
 import { findCodevalancheAgentStudioPendingApproval } from "../../lib/agent/codevalancheAgentStudioPendingApproval.ts"
 
-import {
-  createEmptyCodevalancheAgentRunState,
-  reduceCodevalancheAgentRunState,
-} from "../../lib/agent/codevalancheAgentRunStateReducer.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
 import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
 import { buildApprovalPart } from "../../app/studio/_components/codevalancheResponseTimelineModel.ts"
@@ -27,7 +24,7 @@ function pendingCard(approvalId: string, scope: string, nativeRequest: Record<st
     event(3, "tool.started", EXTERNAL),
     event(4, "approval.requested", { ...EXTERNAL, approvalId, scope, boundary: "run", nativeRequest }),
   ]
-  const state = events.reduce(reduceCodevalancheAgentRunState, createEmptyCodevalancheAgentRunState())
+  const state = recordedRunState(events)
   assert.equal(state.status, "waiting_approval")
   const approval = buildCodevalancheAgentStudioProjection({ state, events }).pendingApproval
   return { approval, part: buildApprovalPart(approval, null) }

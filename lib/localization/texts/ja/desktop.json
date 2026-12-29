@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "応答待ち",
   "desktop.terminal.stale": "最近の信号なし",
   "desktop.terminal.stopping": "停止中",
-  "desktop.terminal.unknown": "状態を取得できません"
+  "desktop.terminal.unknown": "状態を取得できません",
+  "desktop.tray.background": "エージェントはまだ作業中です。システムトレイから Codevalanche を開けます。"
 }

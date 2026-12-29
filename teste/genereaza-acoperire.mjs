@@ -187,7 +187,7 @@ function mapEvidence(group, read, playlist) {
   return group
 }
 
-const cell = value => value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
+const cell = value => value.replace(/[\\|]/g, '\\$&').replace(/\r?\n/g, ' ')
 const link = (ref, label = ref.path) => '[' + cell(label) + '](../' + ref.path + '#L' + ref.line + ')'
 
 function evidenceStatus(item, results) {

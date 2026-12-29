@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path};
 const MAX: usize = 16 * 1024 * 1024;
+const IMAGE_ID_LENGTH: usize = 64;
 fn not_found() -> Error {
     Error::new(
         404,
@@ -75,6 +76,14 @@ fn keep(root: &Path, bytes: &[u8], ext: &str) -> Result<String> {
     })?;
     Ok(id)
 }
+#[derive(serde::Serialize)]
+#[serde(untagged)]
+enum PickReply {
+    Saved { ok: bool, id: String },
+    Rejected { ok: bool },
+    Failed { ok: bool, reason: &'static str },
+}
+
 /// POST `chat-attachments/generated`, user-picked visual assets (Node
 /// 17ddd0228): withSession resolves the workspace first, then the declared and
 /// the read length, then the store's verdict.
@@ -86,15 +95,15 @@ pub fn pick(ctx: &Context, wid: &str, request: &Request<'_>) -> Result<Response>
     if declared.is_some_and(|n| n > GENERATED_UPLOAD_BYTES as f64)
         || request.body.len() > GENERATED_UPLOAD_BYTES
     {
-        return Response::json(413, &json!({"ok":false}));
+        return Response::json(413, &PickReply::Rejected { ok: false });
     }
     if request.body.is_empty() {
-        return Response::json(400, &json!({"ok":false}));
+        return Response::json(400, &PickReply::Rejected { ok: false });
     }
     let root = ctx.projects.profile_dir.join("generated-images");
     match store_uploaded(&root, request.body) {
-        Ok(id) => Response::json(200, &json!({"ok":true,"id":id})).map(Response::no_store),
-        Err(reason) => Response::json(400, &json!({"ok":false,"reason":reason})),
+        Ok(id) => Response::json(200, &PickReply::Saved { ok: true, id }).map(Response::no_store),
+        Err(reason) => Response::json(400, &PickReply::Failed { ok: false, reason }),
     }
 }
 /// The bytes Node's POST hands `storeCodevalancheGeneratedImageSync` (user-picked
@@ -118,7 +127,7 @@ pub fn read_generated(
     // The session may read the workspace named in the URL. The picture itself is
     // addressed by its hash alone: no workspace owns it, so it shows from every project.
     ctx.workspace(wid, "workspace.read")?;
-    if id.len() != 64
+    if id.len() != IMAGE_ID_LENGTH
         || !id
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))

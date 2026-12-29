@@ -1,4 +1,5 @@
 "use client"
+import { readCreatedProject } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -46,21 +47,21 @@ export function CodevalancheStudioMissingFolder({ workspaceId, problem, project 
         rootDir = picked.path
       }
       const response = await restoreCodevalancheStudioWorkspaceFolder({ name: project?.name || workspaceId, rootDir, restoreWorkspaceId: workspaceId, ...(agreed ? { confirmFolder: agreed.confirmFolder } : {}) })
-      const payload = await response.json().catch(() => ({})) as { workspace?: { id?: string }; error?: string; code?: string; folder?: string; confirmFolder?: string }
-      if (payload.code === "folder_replaced" && payload.folder && payload.confirmFolder) {
+      const payload = await readCreatedProject(response, { restore: workspaceId })
+      if (!payload.ok && payload.code === "folder_replaced" && payload.folder && payload.confirmFolder) {
         next = { folder: payload.folder, confirmFolder: payload.confirmFolder }
         return
       }
       // The project's own folder came back meanwhile: the list opens it as before.
-      if (payload.code === "folder_in_place") {
+      if (!payload.ok && payload.code === "folder_in_place") {
         router.refresh()
         return
       }
-      if (payload.code === "folder_replaced") {
+      if (!payload.ok && payload.code === "folder_replaced") {
         refused = { key: "studio.start.folderNotThisProject" }
         return
       }
-      if (!response.ok || payload.workspace?.id !== workspaceId) throw createCodevalancheStudioRequestError(payload, studioT("studio.shell.openFolderFailed"))
+      if (!payload.ok) throw createCodevalancheStudioRequestError(payload, studioT("studio.shell.openFolderFailed"))
       // The address, or the saved session of a start, still names this project and its conversation.
       router.refresh()
     } catch (failure) {

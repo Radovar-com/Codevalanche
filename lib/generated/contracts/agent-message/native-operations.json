@@ -1,0 +1,95 @@
+{
+  "runs.request": {
+    "response": {
+      "status": 200,
+      "stateAction": "runs.read",
+      "success": [
+        "requestId",
+        "ok",
+        "runId",
+        "state"
+      ],
+      "refusal": [
+        "ok",
+        "runId",
+        "error"
+      ],
+      "optional": [
+        "requestId"
+      ]
+    },
+    "errors": [
+      "Invalid request body",
+      "missing_request_id",
+      "missing_timestamp",
+      "missing_action"
+    ],
+    "stateAction": "get_state",
+    "limits": {
+      "runId": {
+        "value": 512,
+        "unit": "unicodeScalars"
+      },
+      "id": {
+        "value": 512,
+        "unit": "unicodeScalars"
+      },
+      "timestamp": {
+        "value": 128,
+        "unit": "unicodeScalars"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      }
+    }
+  },
+  "promptQueue.tick": {
+    "request": {
+      "field": "wakeId",
+      "format": "uuid"
+    },
+    "response": {
+      "status": 200,
+      "fields": [
+        "ok",
+        "wakeId"
+      ],
+      "counters": [
+        "inspected",
+        "dispatched",
+        "idle",
+        "refused",
+        "unknown",
+        "executing"
+      ],
+      "counterType": "u64",
+      "refusal": [
+        "error",
+        "reason"
+      ]
+    },
+    "errors": [
+      "invalid_queue_wake",
+      "queue_wake_failed"
+    ],
+    "limits": {
+      "request": {
+        "value": 1,
+        "unit": "fields"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": 2000,
+        "unit": "ms"
+      }
+    }
+  }
+}

@@ -1626,49 +1626,6 @@
    "usageWritten": null
   },
   {
-   "name": "not ready undefined",
-   "options": {
-    "modelId": "zai-plan:glm-5.2",
-    "prompt": "hello"
-   },
-   "installation": {
-    "ready": false,
-    "bundlePath": "/zcode/zcode.cjs",
-    "providerConfigPath": "/zcode/config.json",
-    "builtinProviderConfigPath": "/zcode/builtin.json",
-    "nodeExecutable": "/usr/bin/node",
-    "version": "0.15.2",
-    "versionSource": "assumed"
-   },
-   "script": {
-    "installation": {
-     "ready": false,
-     "bundlePath": "/zcode/zcode.cjs",
-     "providerConfigPath": "/zcode/config.json",
-     "builtinProviderConfigPath": "/zcode/builtin.json",
-     "nodeExecutable": "/usr/bin/node",
-     "version": "0.15.2",
-     "versionSource": "assumed"
-    }
-   },
-   "abortBefore": false,
-   "events": [
-    "installation"
-   ],
-   "outcome": {
-    "error": {
-     "name": "Error",
-     "message": "zcode_subscription_not_ready:unknown",
-     "code": null,
-     "causeCode": null,
-     "retryable": null,
-     "failureClass": null,
-     "quota": null
-    }
-   },
-   "usageWritten": null
-  },
-  {
    "name": "a system instruction",
    "options": {
     "modelId": "zai-plan:glm-5.2",

@@ -9,20 +9,22 @@ import { cn } from "@/lib/utils"
  * once; never a spinner, never a fake row. For one quiet line inside a panel
  * use EmptyState from screen-states.
  */
-function BlankSlate({ icon, title, description, action, size = "md", className }: {
+function BlankSlate({ icon, title, description, action, size = "md", align = "center", className }: {
   icon?: React.ReactNode
   title: React.ReactNode
   description?: React.ReactNode
   action?: React.ReactNode
   size?: "sm" | "md"
+  /** "start" stands where the first item of a list would: a section's own empty list. It does not rise in. */
+  align?: "center" | "start"
   className?: string
 }) {
   return (
     <div
       data-slot="blank-slate"
       className={cn(
-        "cv-rise-in mx-auto flex max-w-sm flex-col items-center text-center",
-        size === "sm" ? "gap-2 py-6" : "gap-3 py-8",
+        "flex flex-col",
+        align === "start" ? "max-w-prose items-start gap-3" : ["cv-rise-in mx-auto max-w-sm items-center text-center", size === "sm" ? "gap-2 py-6" : "gap-3 py-8"],
         className,
       )}
     >
@@ -36,7 +38,7 @@ function BlankSlate({ icon, title, description, action, size = "md", className }
         <p className={cn("font-semibold text-[var(--cv-fg)]", size === "sm" ? "text-platform-label" : "text-platform-body")}>{title}</p>
         {description ? <p className="text-platform-caption text-[var(--cv-fg-muted)]">{description}</p> : null}
       </div>
-      {action ? <div className="mt-1 flex flex-wrap justify-center gap-2">{action}</div> : null}
+      {action ? <div className={cn("mt-1 flex flex-wrap gap-2", align === "center" && "justify-center")}>{action}</div> : null}
     </div>
   )
 }

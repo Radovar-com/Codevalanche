@@ -6,7 +6,7 @@ import path from "node:path"
 import test from "node:test"
 
 import { parseCodevalancheHarnessManifestTrustedKeys } from "../lib/desktop/codevalancheDesktopHarnessManifest.ts"
-import { createCodevalancheHarnessManifestStore } from "../lib/desktop/codevalancheDesktopHarnessManifestStore.ts"
+import { createCodevalancheHarnessManifestStore } from "../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts"
 import {
   CODEVALANCHE_COMPILED_HARNESS_MANIFEST_TRUSTED_KEYS,
   CODEVALANCHE_COMPILED_RUNTIME_PACK_SIGNING_PUBLIC_KEY_PEM,
@@ -89,13 +89,15 @@ test("cv020: a manifest signed by a key only a replaced resources file names is 
 
 test("cv020: every runtime reader of the key files narrows, and no product code overrides the anchors", () => {
   const readers: Record<string, string[]> = {
-    "lib/desktop/codevalancheDesktopHarnessManifestStore.ts": ["narrowCodevalancheHarnessManifestTrustedKeyPems("],
-    "lib/ai/runtimePackActivation.ts": ["narrowCodevalancheHarnessManifestTrustedKeyPems(", "narrowCodevalancheRuntimePackSigningKeyPem("],
+    "tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts": ["narrowCodevalancheHarnessManifestTrustedKeyPems("],
+    "lib/ai/runtimePackActivation.ts": ["narrowCodevalancheHarnessManifestTrustedKeyPems("],
     "lib/ai/runtimePackRegistry.ts": ["narrowCodevalancheHarnessManifestTrustedKeyPems(", "narrowCodevalancheRuntimePackSigningKeyPem("],
   }
   for (const [file, calls] of Object.entries(readers)) {
     const source = readFileSync(path.join(repo, file), "utf8")
     for (const call of calls) assert.ok(source.includes(call), `${file} calls ${call}`)
+    // A file that opens the pack-signing key file narrows it too.
+    if (source.includes("codevalanche-pack-signing-public.pem")) assert.ok(source.includes("narrowCodevalancheRuntimePackSigningKeyPem("), `${file} narrows the pack-signing key`)
     // Each parse of the trusted-keys file is wrapped by the narrowing.
     const parses = source.split("parseCodevalancheHarnessManifestTrustedKeys(").length - 1
     const narrowed = source.split("narrowCodevalancheHarnessManifestTrustedKeyPems(parseCodevalancheHarnessManifestTrustedKeys(").length - 1

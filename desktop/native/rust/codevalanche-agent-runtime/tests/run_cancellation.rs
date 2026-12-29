@@ -163,13 +163,16 @@ fn actual_actor_abort_precedes_a_refused_queue_pause() {
     });
     runtime.execute(&ctx, &id).unwrap();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
-    while signal.lock().unwrap().is_none() {
+    // Counts the runs that hold their agent. Before that, Stop has nothing to abort and is kept for
+    // the agent (`a_stop_journaled_while_the_actor_is_admitted_reaches_that_actor`).
+    while runtime.record_restart_intent("service", 0).unwrap() == 0 {
         assert!(
             std::time::Instant::now() < deadline,
             "actor fixture must start"
         );
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
+    runtime.withdraw_restart_intent();
     let stopped = runtime.cancel_with_outcome(&ctx, &id, "user").unwrap();
     assert_eq!(
         stopped.queue_pause.to_value(),
@@ -635,4 +638,93 @@ fn stop_answers_from_the_durable_cancellation_before_the_turn_bookkeeping() {
     // The bookkeeping still runs to its end.
     runtime_fixture::wait_settled(&runtime, &ctx, &id);
     assert!(log.lock().unwrap().iter().any(|line| line == &row));
+}
+
+/// Answers without pause until it is told to stop, and announces every piece that was saved.
+#[cfg(windows)]
+struct TalkingActor {
+    saved: std::sync::mpsc::Sender<String>,
+    told: std::sync::mpsc::Sender<()>,
+}
+#[cfg(windows)]
+impl ActorFactory for TalkingActor {
+    fn start(&self, resources: ActorResources, _: NativeActorPlan) -> AgentResult<RunningActor> {
+        let (handle, inbox) = codevalanche_agent_runtime::actors::controls::control_channel(4);
+        let (done, completion) = std::sync::mpsc::channel();
+        let (saved, told) = (self.saved.clone(), self.told.clone());
+        std::thread::spawn(move || {
+            for n in 0.. {
+                if inbox.stop_requested() {
+                    let _ = told.send(());
+                    break;
+                }
+                let piece = format!("piece {n}\n");
+                if resources.sink.commit(json!({"kind":"stdout","text":piece})).is_err() {
+                    break;
+                }
+                let _ = saved.send(piece);
+            }
+            done.send(ActorCompletion {
+                closure_confirmed: true,
+                answered_at_stop: false,
+                failure: None,
+            })
+            .unwrap();
+        });
+        Ok(RunningActor { handle, completion })
+    }
+}
+#[cfg(windows)]
+#[test]
+fn a_stop_reaches_an_agent_whose_answer_waits_for_a_busy_journal_file() {
+    use std::{os::windows::fs::OpenOptionsExt, sync::mpsc::channel, time::{Duration, Instant}};
+    let ((saved, pieces), (told, stopped)) = (channel(), channel());
+    let (_temp, runtime, ctx, id, _) =
+        runtime_fixture::execution_fixture(Arc::new(TalkingActor { saved, told }), false);
+    runtime.execute(&ctx, &id).unwrap();
+    let mut said = (0..6).map(|_| pieces.recv_timeout(Duration::from_secs(5)).expect("the actor must talk")).collect::<String>();
+    // The agent is writing: the file is taken between two of its pieces.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let held = loop {
+        match std::fs::OpenOptions::new().read(true).share_mode(1).open(runtime.store.journal_root().join("events.jsonl")) {
+            Err(error) if error.raw_os_error() == Some(32) && Instant::now() < deadline => said.extend(pieces.recv_timeout(Duration::from_millis(5))),
+            opened => break opened.unwrap(),
+        }
+    };
+    // No piece for a while: the answer now waits for the file.
+    while let Ok(piece) = pieces.recv_timeout(Duration::from_millis(100)) {
+        said.push_str(&piece);
+    }
+    let (answered, stop) = channel::<()>();
+    let release = std::thread::spawn(move || {
+        let _ = stop.recv_timeout(Duration::from_millis(500));
+        drop(held);
+    });
+    let pressed = Instant::now();
+    runtime.cancel(&ctx, &id, "user").unwrap();
+    drop(answered);
+    stopped.recv_timeout(Duration::from_secs(2)).expect("Stop must reach the agent");
+    assert!(pressed.elapsed() < Duration::from_secs(2), "Stop took {:?} to reach the agent", pressed.elapsed());
+    release.join().unwrap();
+    runtime_fixture::wait_settled(&runtime, &ctx, &id);
+    assert_eq!(runtime.state(&ctx, &id).unwrap().try_value().unwrap()["status"], "cancelled");
+    let before = said.clone();
+    said.extend(pieces.try_iter());
+    let written = runtime.store.read_run(&id).unwrap().iter()
+        .filter(|event| event["kind"] == "tool.stdout")
+        .map(|event| event["payload"]["chunk"].as_str().unwrap().to_owned())
+        .collect::<String>();
+    // What was said before Stop is all there, once and in order; nothing else is.
+    assert!(written.starts_with(&before) && said.starts_with(&written), "{written}");
+}
+
+#[test]
+fn a_run_whose_writer_lease_a_power_cut_left_blank_can_be_stopped() {
+    let (_temp, runtime, ctx, id, _) =
+        runtime_fixture::execution_fixture(Arc::new(runtime_fixture::CompletedActor), false);
+    let lease = runtime.store.journal_root().join("leases").join(format!("{id}.lease.json"));
+    std::fs::write(&lease, [0u8; 180]).unwrap();
+    let stopped = runtime.cancel_with_outcome(&ctx, &id, "user").unwrap();
+    assert_eq!(stopped.result.unwrap().try_value().unwrap()["status"], "cancelled");
+    assert!(!runtime.store.read_run(&id).unwrap().iter().any(|e| e["kind"] == "lease.takeover"));
 }

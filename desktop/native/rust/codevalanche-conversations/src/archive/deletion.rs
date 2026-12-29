@@ -1,3 +1,4 @@
+use crate::imports::wire;
 use super::{census, ArchiveEvidence, PROJECTLESS_SCOPE};
 use crate::{imports::raw::Json, Context, Error, Result};
 use serde::{Deserialize, Serialize};
@@ -25,17 +26,17 @@ fn refusal(reason: &str) -> Error {
 pub fn validate(request: &Request) -> bool {
     let id = |s: &str| {
         !s.is_empty()
-            && s.len() <= 128
+            && s.len() <= wire::ARCHIVE_ID
             && s.bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
     };
     (request.project_id == PROJECTLESS_SCOPE || id(&request.project_id))
         && !request.conversation_ids.is_empty()
-        && request.conversation_ids.len() <= 25_000
+        && request.conversation_ids.len() <= wire::CHAT_BATCH
         && request.conversation_ids.iter().all(|r| {
             id(&r.workspace_id)
                 && !r.conversation_id.is_empty()
-                && r.conversation_id.encode_utf16().count() <= 96
+                && r.conversation_id.encode_utf16().count() <= wire::CHAT_UTF16
         })
 }
 pub(super) fn tombstones(creator: &Path) -> Result<Vec<Tombstone>> {
@@ -48,7 +49,7 @@ pub(super) fn tombstones(creator: &Path) -> Result<Vec<Tombstone>> {
     let rows: Vec<Tombstone> = serde_json::from_slice(&bytes)?;
     if rows.iter().any(|r| {
         r.conversation_id.is_empty()
-            || r.conversation_id.encode_utf16().count() > 96
+            || r.conversation_id.encode_utf16().count() > wire::CHAT_UTF16
             || chrono::DateTime::parse_from_rfc3339(&r.deleted_at).is_err()
     }) {
         return Err(refusal("error"));
@@ -242,4 +243,25 @@ pub fn delete(ctx: &Context, request: &Request, evidence: &dyn ArchiveEvidence) 
         }
     }
     Ok(json!({"ok":true,"deleted":deleted,"failed":failed}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every chat Studio can delete leaves a tombstone that is read back; one unit more is not a chat's.
+    #[test]
+    fn a_tombstone_is_read_up_to_the_limit_of_a_conversation_id() {
+        let folder = tempfile::tempdir().unwrap();
+        let creator = folder.path().canonicalize().unwrap();
+        let read = |id: &str| {
+            let rows = json!([{"conversationId": id, "projectId": "p", "deletedAt": "2026-12-27T10:00:00.000Z", "runIds": []}]);
+            std::fs::write(creator.join("archive-deletions.json"), rows.to_string()).unwrap();
+            tombstones(&creator)
+        };
+        let longest = "🙂".repeat(wire::CHAT_UTF16 / 2);
+        assert_eq!(read(&longest).unwrap()[0].conversation_id, longest);
+        assert!(read(&format!("{longest}a")).is_err());
+        assert!(read("").is_err());
+    }
 }

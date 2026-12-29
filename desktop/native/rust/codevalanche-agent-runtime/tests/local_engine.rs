@@ -1,23 +1,18 @@
-//! L5b: replays `tests/fixtures/fn3-agent-runtime/local-engine-node.json`
-//! (written by `scripts/fn3/local-engine-oracle.mts` from Node's real code)
-//! through `provider_routes::engine`: endpoint and lock, endpoint trust,
-//! runtime status, instance binding, the model-ready wait, the round lease
-//! over its HTTP transport, the death watch, the served tags, the session
-//! fingerprint, the display names, the permanent transport statuses and the
-//! run-path sentences.
+//! L5b: `provider_routes::engine` against the frozen answers of the earlier
+//! implementation (`tests/fixtures/fn3-agent-runtime/local-engine-node.json`):
+//! runtime status and instance binding, the model-ready wait, the round lease
+//! over its HTTP transport, and who is sent the engine's token.
 use codevalanche_agent_runtime::provider_routes::{
-    claude_home,
     engine::{self, Binding, HttpRoundTransport, Ready, ReadyDeps, ReadyInput, Release, RuntimeState, StartOutcome, StatusRead},
     env::Env,
 };
 use codevalanche_loopback_http::proof;
-use codevalanche_ai_connections::{local_ai, HttpRequest, HttpResponse, HttpTransport, TransportError};
+use codevalanche_ai_connections::{HttpRequest, HttpResponse, HttpTransport, TransportError};
 use serde_json::{json, Value};
 use std::{
     cell::{Cell, RefCell},
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
-    time::Duration,
 };
 
 fn fixture() -> Value {
@@ -235,4 +230,201 @@ fn an_impostor_on_the_engine_port_is_never_sent_the_token() {
     let silent = Scripted::new_raw(|_| respond(&json!({"status": 401, "body": {"error": "engine_unauthorized"}})));
     assert!(engine::proven_token(silent.as_ref(), "http://127.0.0.1:11778", &sb.root).is_none());
     assert!(silent.seen().iter().all(|r| !r.headers.contains_key(engine::TOKEN_HEADER)));
+}
+
+/// Every answer the engine gives about its model, and whether it is still the
+/// instance a run was admitted on.
+#[test]
+fn every_frozen_engine_state_reads_the_same_and_names_its_instance() {
+    let fx = fixture();
+    let loaded = loaded_binding(&fx);
+    let mut kept = 0;
+    for case in fx["normalize"].as_array().unwrap() {
+        let reachable = case["reachable"] == true;
+        let read = if reachable { StatusRead::Answered } else { StatusRead::Unavailable };
+        let state = engine::normalize(Some(&case["raw"]), reachable, read);
+        let read = state.to_json();
+        for (field, wanted) in case["state"].as_object().unwrap() {
+            assert_eq!(&read[field], wanted, "{}: {field}", case["name"]);
+        }
+        let binding = engine::read_binding(&state);
+        assert_eq!(binding.map_or(Value::Null, |b| b.to_json()), case["binding"], "{}", case["name"]);
+        let matches = engine::instance_matches(&loaded, &state, "qwen-test");
+        assert_eq!(matches, case["matchesLoaded"].as_bool().unwrap(), "{}", case["name"]);
+        kept += usize::from(matches);
+    }
+    assert!(kept > 0);
+}
+
+/// The wait for a model: what it reads, when it asks for a load, how long it
+/// waits and which of the failures it reports.
+#[test]
+fn every_frozen_wait_for_a_model_makes_the_same_calls_and_ends_the_same() {
+    let fx = fixture();
+    let ready = &fx["ready"];
+    let wait = |replan: bool, timeout_ms: u64, deps: &ScriptedReady| {
+        let input = ReadyInput {
+            model_id: "creator-local:qwen-test",
+            model_tag: "qwen-test",
+            model_label: "Qwen Test",
+            replan_if_stale: replan,
+            timeout_ms,
+            poll_ms: ready["pollMs"].as_u64().unwrap(),
+        };
+        engine::wait_model_ready(&input, deps)
+    };
+    let scripted = |case: &Value, cancelled: bool| ScriptedReady {
+        reads: case["reads"].as_array().cloned().unwrap_or_default(),
+        starts: case["starts"].as_array().cloned().unwrap_or_default(),
+        read_at: Cell::new(0),
+        start_at: Cell::new(0),
+        clock: Cell::new(0),
+        calls: RefCell::default(),
+        cancelled,
+    };
+    for case in ready["cases"].as_array().unwrap() {
+        let deps = scripted(case, false);
+        let outcome = wait(case["replan"] == true, case["timeoutMs"].as_u64().unwrap(), &deps);
+        assert_eq!(outcome.to_json(), case["outcome"], "{}", case["name"]);
+        assert_eq!(Value::from(deps.calls.into_inner()), case["calls"], "{}", case["name"]);
+    }
+    let deps = scripted(&Value::Null, true);
+    let stopped: Ready = wait(true, ready["timeoutMs"].as_u64().unwrap(), &deps);
+    assert_eq!(stopped.to_json(), ready["cancelled"]);
+    assert!(deps.calls.into_inner().is_empty(), "a stopped run asks the engine for nothing");
+}
+
+/// The engine's round, over its own calls: what holds, what is refused, and
+/// that whatever the engine may hold is given back once.
+#[test]
+fn every_frozen_round_asks_and_gives_back_the_same() {
+    let fx = fixture();
+    let token = fx["tokens"]["engine"].as_str().unwrap();
+    let id = fx["lease"]["acquisitionId"].as_str().unwrap();
+    let wanted = loaded_binding(&fx);
+    let mut lock = fx["health"]["lock"].clone();
+    lock["port"] = json!(11777);
+    proof::register_key(11777, IDENTITY_KEY);
+    for case in fx["lease"]["cases"].as_array().unwrap() {
+        let name = &case["name"];
+        let sb = sandbox();
+        if name != "noAuth" {
+            write_lock(&sb.root, Some(&lock));
+        }
+        let script = case["script"].clone();
+        let transport = Scripted::new(move |r| respond(&script[r.url.rsplit('/').next().unwrap()]));
+        let round = Arc::new(HttpRoundTransport { transport: transport.clone(), base: "http://127.0.0.1:11777".into(), engine_root: sb.root.clone(), owner_pid: 77 });
+        let (outcome, released) = match engine::retain(round, "qwen-test", "round", &wanted, id, &|| false) {
+            Ok(lease) => {
+                let released = release_json(lease.release());
+                assert!(lease.token().is_some());
+                (json!({"ok": true, "binding": lease.binding.to_json(), "tokenHeld": true, "release": released}), released)
+            }
+            Err((code, released)) => (json!({"ok": false, "code": code}), released.map_or(Value::Null, release_json)),
+        };
+        assert_eq!(outcome, case["outcome"], "{name}");
+        assert_eq!(released, case["releaseOutcome"], "{name}");
+        // A release that was not confirmed is asked again when the round is let go.
+        let mut asked: Vec<Value> = transport
+            .seen()
+            .iter()
+            .map(|r| {
+                let mut body: Value = serde_json::from_slice(&r.body).unwrap();
+                body["ownerPid"] = json!("<pid>");
+                json!({"action": r.url.rsplit('/').next(), "url": r.url, "token": token_mark(r, token), "contentType": "application/json", "body": body})
+            })
+            .collect();
+        asked.dedup();
+        assert_eq!(Value::from(asked), case["requests"], "{name}");
+    }
+}
+
+/// Where the engine is, whose lock it is and which model a choice names.
+#[test]
+fn the_engines_port_lock_and_tags_match_the_frozen_answers() {
+    let fx = fixture();
+    for case in fx["ports"].as_array().unwrap() {
+        let env = env_of(&case["env"]);
+        assert_eq!((json!(engine::port(&env)), json!(engine::base_url(&env))), (case["port"].clone(), case["baseUrl"].clone()), "{case}");
+    }
+    for case in fx["locks"].as_array().unwrap() {
+        let token = case["raw"].as_str().and_then(engine::parse_lock).map(|lock| lock.token);
+        assert_eq!(json!(token), case["token"], "{}", case["name"]);
+    }
+    let lock = engine::parse_lock(&fx["health"]["lock"].to_string()).unwrap();
+    for case in fx["health"]["cases"].as_array().unwrap() {
+        assert_eq!(engine::health_identity_matches(&lock, &case["health"]), case["matches"].as_bool().unwrap(), "{}", case["name"]);
+    }
+    for case in fx["tags"].as_array().unwrap() {
+        let selected = case["selected"].as_str().unwrap();
+        assert_eq!(json!(engine::served_model_tag(selected, true)), case["claude"], "{selected}");
+        assert_eq!(json!(engine::served_model_tag(selected, false)), case["codex"], "{selected}");
+    }
+}
+
+/// A Projects operation tried again names the round it already asked for; any
+/// other run, or a marker nobody vouches for, draws a fresh one.
+#[test]
+fn a_projects_operation_keeps_one_round_id_only_when_its_owner_vouches_for_it() {
+    use engine::projects::{acquisition_id, Verifier};
+    let marker = json!({"v": 1, "operationId": "operation-1", "effectId": "e", "assignmentId": "a", "assignmentRevision": 1, "controllerTerm": 1,
+        "recipientGeneration": 1, "planHash": "a".repeat(64), "tenantId": "t", "principalId": "p", "projectId": "project", "sourceRunId": "source",
+        "targetSnapshotRef": "snapshot", "threadId": "thread"});
+    let input = json!({"projectsInput": marker});
+    let vouches: Verifier = Arc::new(|run, _, _| run == "run-1" || run == "run-2");
+    let first = acquisition_id(Some("run-1"), &input, Some(&vouches)).unwrap();
+    assert_eq!(first, "5647ab60-5805-d1ce-383f-cab5e3e3ce47");
+    assert!(engine::is_uuid(&first));
+    assert_eq!(acquisition_id(Some("run-1"), &input, Some(&vouches)).as_deref(), Some(first.as_str()));
+    assert_ne!(acquisition_id(Some("run-2"), &input, Some(&vouches)).unwrap(), first);
+    assert_eq!(acquisition_id(Some("run-3"), &input, Some(&vouches)), None);
+    assert_eq!(acquisition_id(Some("run-1"), &input, None), None);
+    let mut extra = input.clone();
+    extra["projectsInput"]["more"] = json!(1);
+    assert_eq!(acquisition_id(Some("run-1"), &extra, Some(&vouches)), None);
+}
+
+/// Stop and the engine's round: before it is asked nothing is asked, and a
+/// round granted too late is given back, never used.
+#[test]
+fn a_stopped_run_never_keeps_an_engine_round() {
+    use engine::{AcquireRequest, Claim, RoundTransport};
+    #[derive(Default)]
+    struct Stopping {
+        stopped: std::sync::atomic::AtomicBool,
+        calls: Mutex<Vec<Value>>,
+    }
+    impl RoundTransport for Stopping {
+        fn acquire(&self, request: &AcquireRequest<'_>) -> Result<Claim, String> {
+            self.calls.lock().unwrap().push(json!(["acquire", request.model_tag, request.acquisition_id]));
+            // The person presses Stop while the engine works on its answer.
+            self.stopped.store(true, std::sync::atomic::Ordering::SeqCst);
+            Ok(Claim { token: "late-known-token".into(), binding: request.binding.clone() })
+        }
+        fn release(&self, acquisition_id: &str, token: Option<&str>) -> Result<(), String> {
+            self.calls.lock().unwrap().push(json!(["release", acquisition_id, token]));
+            Ok(())
+        }
+    }
+    let binding = loaded_binding(&fixture());
+    let id = "12345678-1234-5678-9234-123456789abc";
+    let asked = |stopped: bool, model: &str, id: &str| {
+        let transport = Arc::new(Stopping::default());
+        transport.stopped.store(stopped, std::sync::atomic::Ordering::SeqCst);
+        let seen = transport.clone();
+        let outcome = engine::retain(transport.clone(), model, "round", &binding, id, &|| seen.stopped.load(std::sync::atomic::Ordering::SeqCst));
+        let code = outcome.err().expect("no round is held").0;
+        let calls = Value::from(transport.calls.lock().unwrap().clone());
+        (code, calls)
+    };
+    assert_eq!(asked(true, "qwen-test", id), ("local_round_lease_cancelled".into(), json!([])));
+    assert_eq!(
+        asked(false, "qwen-test", id),
+        ("local_round_lease_cancelled".into(), json!([["acquire", "qwen-test", id], ["release", id, "late-known-token"]]))
+    );
+    // A round without a model or with an id the engine could not tell apart is not asked for.
+    assert_eq!(asked(false, "  ", id), ("local_round_lease_identity_required".into(), json!([])));
+    assert_eq!(asked(false, "qwen-test", "model-supplied-operation"), ("local_round_lease_identity_required".into(), json!([])));
+    let fresh = (engine::new_acquisition_id(), engine::new_acquisition_id());
+    assert!(engine::is_uuid(&fresh.0) && fresh.0 != fresh.1);
 }

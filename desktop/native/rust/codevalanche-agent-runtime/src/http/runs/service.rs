@@ -1,10 +1,10 @@
 //! Already-admitted desktop run requests over the shared native owner. Session
 //! admission and stream transport remain with the ingress composition.
+use super::controls::{permission_contract, steer_contract};
 use super::{edge, query, reads, run_os};
 use crate::{
     http::{response::AgentResponse, routes, AgentRequest, RequestLease},
     kernel::{RunStatus, WireProjection},
-    projection::truthy,
     runtime::NativeRuntime,
     workspace::BodyState,
     AgentContext, AgentError, AgentResult,
@@ -15,6 +15,23 @@ use super::action_routes::{APPROVE, CANCEL, QUESTION};
 pub(super) use super::action_routes::{RUN_ID_INVALID, WORKSPACE_NOT_AUTHORIZED};
 
 pub use super::listing::{RunningWorkFrame, RunningWorkObservation};
+
+pub(super) mod input_contract;
+pub(super) mod request_contract;
+pub(super) mod state_contract;
+pub(super) mod event_envelope;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReadTarget {
+    State,
+    Events,
+    Request,
+}
+
+/// One run, for its state and for a request to it.
+pub(super) const RUN_PATH: &str = "/api/codevalanche-desktop/agent/runs/{runId}";
+pub(super) const RUN_SCHEMA: &str = "RunBodySchema";
+pub(super) const RECOVER_SCHEMA: &str = "RecoverBodySchema";
 
 pub struct RunsService {
     pub runtime: Arc<NativeRuntime>,
@@ -128,9 +145,13 @@ impl RunsService {
                 request.method.as_str()
             };
             let cache = matches!(tail, "" | "events" | "events/detail" | "steps");
+            let state_read = method == "GET" && tail.is_empty();
             let result = (|| {
                 lease.assert_current()?;
                 if !query::read_id(id) {
+                    if state_read {
+                        return Ok(Some(state_contract::invalid_id()));
+                    }
                     return Ok(Some(reply(
                         400,
                         json!({"ok":false,"error":RUN_ID_INVALID}),
@@ -158,6 +179,9 @@ impl RunsService {
                                 | WORKSPACE_NOT_AUTHORIZED
                         )
                     {
+                        if state_read {
+                            return Ok(Some(state_contract::forbidden()));
+                        }
                         return Ok(Some(reply(
                             403,
                             json!({"ok":false,"error":WORKSPACE_NOT_AUTHORIZED}),
@@ -168,21 +192,17 @@ impl RunsService {
                 }
                 let operation = (method, route.definition.path);
                 match (method, tail) {
-                    ("GET", "") => self.read(ctx, id, false, &[], &ctx.now).map(Some),
+                    ("GET", "") => self.read_for(ctx, id, ReadTarget::State, &[], &ctx.now).map(Some),
                     ("GET", "events") => self
                         .read(ctx, id, true, &request.query_pairs, &ctx.now)
                         .map(Some),
                     ("GET", "events/detail") => {
                         let query = query::detail(&request.query_pairs);
                         if query["ok"] != true {
-                            return Ok(Some(reply(
-                                400,
-                                json!({"ok":false,"error":query["error"]}),
-                                true,
-                            )));
+                            return Ok(Some(reads::detail_contract::query_refusal(&query)));
                         }
                         let events = self.runtime.store.read_run_for_wire(id)?;
-                        let answer = reads::detail_wire(
+                        let answer = reads::detail_wire_as::<AgentResponse>(
                             &ctx.request_id,
                             id,
                             &events,
@@ -190,13 +210,9 @@ impl RunsService {
                             query["offset"].as_u64().unwrap(),
                             query["journalLogId"].as_str(),
                         )?;
-                        Ok(Some(reply(
-                            answer["status"].as_u64().unwrap() as u16,
-                            answer["body"].clone(),
-                            true,
-                        )))
+                        Ok(Some(answer))
                     }
-                    ("GET", "recover") => self.recovery_outcome(ctx, id),
+                    _ if operation == super::recover::read::KEY => self.recovery_outcome(ctx, id),
                     ("GET", "steps") => {
                         crate::steps::route::respond(&self.runtime.store, id, &request.query_pairs).map(Some)
                     }
@@ -226,6 +242,7 @@ impl RunsService {
             let mut response = match result {
                 Ok(Some(response)) => response,
                 Ok(None) => return None,
+                Err(error) if state_read => state_contract::internal(&error.message),
                 Err(error) => reply(500, json!({"ok":false,"error":error.message}), cache),
             };
             if request.method == "HEAD" {
@@ -242,26 +259,37 @@ impl RunsService {
         pairs: &query::Pairs,
         generated_at: &str,
     ) -> AgentResult<AgentResponse> {
+        // Events and the historical POST get_state keep their own writers.
+        let target = if events_requested { ReadTarget::Events } else { ReadTarget::Request };
+        self.read_for(ctx, id, target, pairs, generated_at)
+    }
+
+    fn read_for(
+        &self,
+        ctx: &AgentContext,
+        id: &str,
+        target: ReadTarget,
+        pairs: &query::Pairs,
+        generated_at: &str,
+    ) -> AgentResult<AgentResponse> {
+        use event_envelope::{self as wire, Fragment, Head};
+        let events_requested = target == ReadTarget::Events;
         let after = query::cursor(pairs);
         let projection = query::projection(pairs);
         let page = query::page(pairs);
         if events_requested {
             for (bad, code) in [
-                (after == "invalid", "after_seq_invalid"),
+                (after == "invalid", reads::BAD_CURSOR),
                 (projection == "invalid", "projection_invalid"),
-                (page == "version_unsupported", "page_version_unsupported"),
-                (page == "size_invalid", "page_size_invalid"),
+                (page == "version_unsupported", wire::VERSION_ERROR),
+                (page == "size_invalid", reads::BAD_SIZE),
                 (
                     !page.is_null() && after.is_null(),
                     "page_requires_after_seq",
                 ),
             ] {
                 if bad {
-                    let mut body = json!({"ok":false,"error":code});
-                    if code == "page_version_unsupported" {
-                        body["supportedPageVersions"] = json!([1]);
-                    }
-                    return Ok(reply(400, body, true));
+                    return Ok(wire::refused(code));
                 }
             }
         }
@@ -269,8 +297,9 @@ impl RunsService {
         // The empty page of a reader already at the head that asked for the control.
         let mut page_at_head = None;
         if page_requested {
-            let size = page["pageSize"].as_u64().unwrap() as usize;
-            let cursor = after.as_u64().unwrap();
+            let Some(size) = page["pageSize"].as_u64() else { return Ok(wire::refused(reads::BAD_SIZE)) };
+            let Some(cursor) = after.as_u64() else { return Ok(wire::refused(reads::BAD_CURSOR)) };
+            let size = size as usize;
             if let Some(window) = self.runtime.store.read_window_for_wire(id, cursor, size)? {
                 let first = self
                     .runtime
@@ -288,22 +317,13 @@ impl RunsService {
                 let mut table = crate::projection_legacy_strings::StringTable::default();
                 let built = table.decode(&raw)?;
                 if built["ok"] != true {
-                    return Ok(reply(
-                        200,
-                        json!({"requestId":ctx.request_id,"ok":false,"runId":id,"error":built["error"]}),
-                        true,
-                    ));
+                    return Ok(wire::failed(&ctx.request_id, id, built["error"].as_str().unwrap_or(reads::BAD_CURSOR)));
                 }
                 if built["page"]["complete"] == false {
                     let page_raw =
                         crate::projection_legacy_strings::encode(&built["page"], &table.snapshot());
-                    return encoded(
-                        200,
-                        json!({"requestId":ctx.request_id,"ok":true,"runId":id,"runtimeTruth":self.runtime.store.runtime_truth()?}),
-                        None,
-                        &[("page", page_raw)],
-                        true,
-                    );
+                    return wire::success(&ctx.request_id, id, &self.runtime.store.runtime_truth()?,
+                        Head::Partial, Fragment::Page(page_raw), None);
                 }
                 if projection == "control" && window.head_sequence == cursor && cursor > 0 {
                     page_at_head = Some((cursor, crate::projection_legacy_strings::encode(&built["page"], &table.snapshot())));
@@ -312,20 +332,30 @@ impl RunsService {
         }
         let (state, state_sequence) = match self.runtime.reconcile_at_sequence(ctx, id) {
             Ok(snapshot) => snapshot,
+            Err(error) if target == ReadTarget::State => {
+                return Ok(state_contract::failed(&ctx.request_id, id, &error.message));
+            }
+            Err(error) if events_requested => return Ok(wire::failed(&ctx.request_id, id, &error.message)),
             Err(error) => return Ok(api_error(200, ctx, id, error, true)),
         };
         // Nothing new for that reader: the state alone answers, the history is not
         // copied. An event committed since the page was read takes the path below.
         if let Some((head, page)) = page_at_head.filter(|(head, _)| state_sequence == Some(*head)) {
-            let mut envelope = json!({"requestId":ctx.request_id,"ok":true,"runId":id,"runtimeTruth":self.runtime.store.runtime_truth()?});
-            add_native_terminal_outcome(&mut envelope, RunStatus::read(state.logic_view()));
+            let truth = self.runtime.store.runtime_truth()?;
             // A run's sequences are its event count, so the head is both.
-            envelope["control"] = reads::control(state.logic_view(), head as usize, head);
-            return encoded(200, envelope, None, &[("page", page)], true);
+            let control = reads::control(state.logic_view(), head as usize, head);
+            return wire::success(&ctx.request_id, id, &truth, Head::Control(control),
+                Fragment::Page(page), RunStatus::read(state.logic_view()));
         }
         let events = self.runtime.store.read_run_for_wire(id)?;
         let Some(head_sequence) = events.last().and_then(|event| event.value["seq"].as_u64()) else {
-            let error = AgentError::new(409, "run_not_found", "run_not_found");
+            if target == ReadTarget::State {
+                return Ok(state_contract::failed(&ctx.request_id, id, state_contract::NOT_FOUND));
+            }
+            if events_requested {
+                return Ok(wire::failed(&ctx.request_id, id, state_contract::NOT_FOUND));
+            }
+            let error = AgentError::new(409, state_contract::NOT_FOUND, state_contract::NOT_FOUND);
             return Ok(api_error(200, ctx, id, error, true));
         };
         // Only reuse the reconciled projection when it describes these exact events.
@@ -336,77 +366,64 @@ impl RunsService {
         };
         let values: Vec<_> = events.iter().map(|e| e.value.clone()).collect();
         if events_requested && !after.is_null() {
-            let after = after.as_u64().unwrap();
-            let mut envelope = json!({"requestId":ctx.request_id,"ok":true,"runId":id,"runtimeTruth":self.runtime.store.runtime_truth()?});
-            let mut fragments = vec![];
+            let Some(after) = after.as_u64() else { return Ok(wire::refused(reads::BAD_CURSOR)) };
+            let truth = self.runtime.store.runtime_truth()?;
             let as_control = projection == "control" && head_sequence <= after;
-            let has_inline_head = if page_requested {
+            let (fragment, has_inline_head) = if page_requested {
+                let Some(size) = page["pageSize"].as_u64() else { return Ok(wire::refused(reads::BAD_SIZE)) };
                 let raw = reads::page_wire(
                     id,
                     &events,
                     head_sequence,
                     events.first(),
                     after,
-                    page["pageSize"].as_u64().unwrap() as usize,
+                    size as usize,
                 )?;
                 let mut table = crate::projection_legacy_strings::StringTable::default();
                 let built = table.decode(&raw)?;
                 if built["ok"] != true {
-                    return Ok(reply(
-                        200,
-                        json!({"requestId":ctx.request_id,"ok":false,"runId":id,"error":built["error"]}),
-                        true,
-                    ));
+                    return Ok(wire::failed(&ctx.request_id, id, built["error"].as_str().unwrap_or(reads::BAD_CURSOR)));
                 }
-                fragments.push((
-                    "page",
-                    crate::projection_legacy_strings::encode(&built["page"], &table.snapshot()),
-                ));
+                let fragment = Fragment::Page(crate::projection_legacy_strings::encode(&built["page"], &table.snapshot()));
                 if built["page"]["complete"] == false {
-                    return encoded(200, envelope, None, &fragments, true);
+                    return wire::success(&ctx.request_id, id, &truth, Head::Partial, fragment, None);
                 }
-                built["page"].get("gap").is_none()
+                (fragment, built["page"].get("gap").is_none())
             } else {
                 let selected = events
                     .iter()
                     .filter(|e| e.value["seq"].as_u64().is_some_and(|s| s > after))
                     .map(|e| reads::public_json(&e.json_stringify()))
                     .collect::<AgentResult<Vec<_>>>()?;
-                fragments.push(("events", format!("[{}]", selected.join(","))));
-                true
+                (Fragment::Events(format!("[{}]", selected.join(","))), true)
             };
-            if has_inline_head {
-                add_native_terminal_outcome(&mut envelope, RunStatus::read(state.logic_view()));
-            }
-            if as_control {
-                envelope["control"] = reads::control(state.logic_view(), events.len(), head_sequence);
-                return encoded(200, envelope, None, &fragments, true);
-            }
-            return encoded(200, envelope, Some(&state), &fragments, true);
+            let status = if has_inline_head { RunStatus::read(state.logic_view()) } else { None };
+            let head = if as_control {
+                Head::Control(reads::control(state.logic_view(), events.len(), head_sequence))
+            } else {
+                Head::State(&state)
+            };
+            return wire::success(&ctx.request_id, id, &truth, head, fragment, status);
         }
-        let mut envelope = json!({"requestId":ctx.request_id,"ok":true,"runId":id,"runtimeTruth":self.runtime.store.runtime_truth()?});
+        let truth = self.runtime.store.runtime_truth()?;
         let bundle = run_os::bundle(state.logic_view(), &values, generated_at)?;
+        if target == ReadTarget::State {
+            let state = self.runtime.fill_kept_diff(ctx, state);
+            return state_contract::success(&ctx.request_id, id, &truth, &bundle, &state);
+        }
+        if events_requested {
+            let selected = events.iter()
+                .map(|e| reads::public_json(&e.json_stringify()))
+                .collect::<AgentResult<Vec<_>>>()?;
+            return wire::success(&ctx.request_id, id, &truth, Head::Full(&state, &bundle),
+                Fragment::Events(format!("[{}]", selected.join(","))), RunStatus::read(state.logic_view()));
+        }
+        let mut envelope = json!({"requestId":ctx.request_id,"ok":true,"runId":id,"runtimeTruth":truth});
         if !bundle.is_null() {
             envelope["codevalancheRun"] = bundle;
         }
-        let fragments = if events_requested {
-            add_native_terminal_outcome(&mut envelope, RunStatus::read(state.logic_view()));
-            vec![(
-                "events",
-                format!(
-                    "[{}]",
-                    events
-                        .iter()
-                        .map(|e| reads::public_json(&e.json_stringify()))
-                        .collect::<AgentResult<Vec<_>>>()?
-                        .join(",")
-                ),
-            )]
-        } else {
-            vec![]
-        };
-        let state = if events_requested { state } else { self.runtime.fill_kept_diff(ctx, state) };
-        encoded(200, envelope, Some(&state), &fragments, true)
+        let state = self.runtime.fill_kept_diff(ctx, state);
+        encoded(reads::READ_SUCCESS, envelope, Some(&state), &[], true)
     }
     fn post(
         &self,
@@ -447,36 +464,39 @@ impl RunsService {
             return Ok(Some(self.subagents(&ctx.projects.profile_dir, id, &body)));
         }
         let (schema, error, extra, by_field) = match tail {
-            "" => ("RunRequestBodySchema", "Invalid request body", None, vec![]),
+            "" => (request_contract::SCHEMA, edge::INVALID_REQUEST_BODY, None, vec![]),
             "input" => (
-                "ToolInputBodySchema",
-                "native_harness_binding_required",
+                input_contract::INPUT_SCHEMA,
+                input_contract::INPUT_INVALID,
                 None,
                 vec![],
             ),
-            "recover" => ("RecoverBodySchema", "Invalid request body", None, vec![]),
-            "run" => ("RunBodySchema", "Invalid request body", None, vec![]),
+            "recover" => (RECOVER_SCHEMA, edge::INVALID_REQUEST_BODY, None, vec![]),
+            "run" => (RUN_SCHEMA, edge::INVALID_REQUEST_BODY, None, vec![]),
             "effort" => ("EffortBodySchema", "effort_invalid", Some(id), vec![]),
             "permission-mode" => (
-                "PermissionModeBodySchema",
-                "permission_invalid",
+                permission_contract::SCHEMA,
+                permission_contract::INVALID,
                 Some(id),
                 vec![],
             ),
             "steer" => (
-                "SteerBodySchema",
-                "steer_message_required",
+                steer_contract::SCHEMA,
+                steer_contract::MESSAGE_REQUIRED,
                 Some(id),
                 vec![
-                    ("action", "steer_action_invalid"),
-                    ("materials", "steer_materials_unsupported"),
-                    ("messageId", "steer_message_identity_required"),
+                    ("action", steer_contract::BAD_ACTION),
+                    ("materials", steer_contract::UNSUPPORTED),
+                    ("messageId", steer_contract::ID_REQUIRED),
                 ],
             ),
             _ => return Ok(None),
         };
         let parsed = edge::schema(schema, &body, error, extra, &by_field);
         if parsed["ok"] != true {
+            if tail == "effort" {
+                return Ok(Some(super::controls::control_reply::invalid(id, &parsed["body"])));
+            }
             return Ok(Some(reply(400, parsed["body"].clone(), false)));
         }
         let body = parsed["body"].clone();
@@ -488,16 +508,7 @@ impl RunsService {
         }
         match tail {
             "" => {
-                let mut errors = vec![];
-                if !truthy(&body["id"]) {
-                    errors.push("missing_request_id");
-                }
-                if !truthy(&body["timestamp"]) {
-                    errors.push("missing_timestamp");
-                }
-                if !truthy(&body["payload"]["action"]) {
-                    errors.push("missing_action");
-                }
+                let errors = request_contract::missing_fields(&body);
                 context.request_id = body["id"].as_str().unwrap_or("").into();
                 if !errors.is_empty() {
                     let mut refusal = json!({"ok":false,"runId":id,"error":errors.join(",")});
@@ -506,7 +517,7 @@ impl RunsService {
                     }
                     return Ok(Some(reply(400, refusal, true)));
                 }
-                if body["payload"]["action"] == "get_state" {
+                if body["payload"]["action"] == request_contract::GET_STATE {
                     return self
                         .read(
                             &context,
@@ -534,21 +545,11 @@ impl RunsService {
                     .as_object()
                     .is_some_and(|o| o.contains_key("providerOptions"))
                 {
-                    return Ok(Some(reply(
-                        400,
-                        json!({"ok":false,"error":"codevalanche_provider_options_retired"}),
-                        false,
-                    )));
+                    return Ok(Some(input_contract::retired()));
                 }
                 let result = self.runtime.request_tool(&context, id, &body);
                 Ok(Some(match result {
-                    Ok(state) => encoded(
-                        200,
-                        json!({"requestId":context.request_id,"ok":true,"runId":id}),
-                        Some(&state),
-                        &[],
-                        false,
-                    )?,
+                    Ok(state) => input_contract::accepted(&context.request_id, id, &state)?,
                     Err(error) => {
                         let status =
                             if error.code == "codevalanche_agent_run_workspace_root_mismatch" {
@@ -558,7 +559,7 @@ impl RunsService {
                             };
                         // LOT2 0001: a refused first input closes its run failed at once.
                         self.runtime.refuse_input(&context, id, &error.code);
-                        api_error(status, &context, id, error, false)
+                        input_contract::refused(status, &context.request_id, id, error)
                     }
                 }))
             }

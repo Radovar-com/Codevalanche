@@ -28,6 +28,7 @@ pub mod agents_owners_turns;
 pub mod agents_owners_write_safety;
 pub mod agents_queue;
 pub mod agents_run_alerts;
+pub(crate) mod agents_custody;
 pub mod agents_tools;
 mod agents_tools_allowed;
 pub mod agents_tools_android;

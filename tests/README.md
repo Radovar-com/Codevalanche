@@ -68,8 +68,8 @@ Lane-ul cere versiunile din `.node-version` și Rust 1.100.1, `CARGO_TARGET_DIR`
 Testele FN-6 Rust și diferențiale sunt în zona `git`; [comenzile și izolarea](git/FN-6.md) includ Node/Vite explicit, target Cargo extern și proba PR real opt-in.
 
 FN-2 păstrează testele noi în zonele `adapters`, `plugins`, `chat`, `limits` și
-`local-models`. Probele Rust Windows de ingress/scope rulează din harness-ul fără
-GUI `tests/rust/astra129-demand`. Testele `tests/chat/fn2-image-ingress.test.mjs`
+`local-models`. Probele Rust Windows de ingress/scope sunt în
+`desktop/src-tauri/src/native_ai_connections_tests`. Testele `tests/chat/fn2-image-ingress.test.mjs`
 validează măsurătorile publicate; colectarea reală DNS/TLS și cele două perioade
 de polling sunt comenzi separate, documentate în [runbook-ul FN-2](../audit/FN-2-runbook.md).
 Testele native pentru orchestrarea rulărilor FN3 au comenzi și limite de calificare în [ghidul run-domain](agents/fn3-run-domain-README.md).

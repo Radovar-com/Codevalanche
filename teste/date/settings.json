@@ -18,6 +18,13 @@
     "phoneNotifications": true,
     "phoneNotificationsDefaultMigration": "20261011-on",
     "sound": false,
+    "soundWatchedOnly": true,
+    "soundFinished": true,
+    "soundDecision": true,
+    "soundBlocked": true,
+    "soundMission": false,
+    "soundLaunch": false,
+    "soundVolume": 60,
     "hideSensitiveDetails": true
   },
   "profile": {
@@ -53,7 +60,7 @@
     "branchPrefix": "",
     "pullRequestMergeMethod": "merge",
     "forcePushWithLease": false,
-    "createDraftPullRequests": false,
+    "createDraftPullRequests": true,
     "watchAndFixPullRequests": false,
     "autoMergeWhenReady": false,
     "watchInstructions": "",

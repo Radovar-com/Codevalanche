@@ -59,7 +59,10 @@ impl Fixture {
         fs::write(&self.launch,serde_json::to_vec(&json!({"format":"codevalanche.agent-turn-guardian-launch/v1","workspaceRoot":self.root,"stateBase":self.base.join("profile"),"custody":{"turnId":"run-1","binding":self.binding(),"ticket":TICKET,"kind":"guardian"},"ownerPid":std::process::id(),"executable":"/bin/sh","args":args,"cwd":self.root,"attemptId":ATTEMPT,"processIdentity":IDENTITY})).unwrap()).unwrap();
     }
     fn owner(&self) -> std::process::Child {
-        let script = r#"const {spawn}=require('node:child_process');const fs=require('node:fs');const launch=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));const record=JSON.parse(fs.readFileSync(process.argv[3],'utf8'));launch.ownerPid=process.pid;record.owner.pid=process.pid;fs.writeFileSync(process.argv[2],JSON.stringify(launch));fs.writeFileSync(process.argv[3],JSON.stringify(record));const child=spawn(process.argv[1],['--agent-turn-guardian',process.argv[2]],{stdio:['ignore','inherit','inherit','pipe'],detached:true,env:process.env});child.unref();child.once('exit',code=>process.exit(code??99));setInterval(()=>{},1000);"#;
+        self.owner_with_input(Stdio::null())
+    }
+    fn owner_with_input(&self, input: Stdio) -> std::process::Child {
+        let script = r#"const {spawn}=require('node:child_process');const fs=require('node:fs');const launch=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));const record=JSON.parse(fs.readFileSync(process.argv[3],'utf8'));launch.ownerPid=process.pid;record.owner.pid=process.pid;fs.writeFileSync(process.argv[2],JSON.stringify(launch));fs.writeFileSync(process.argv[3],JSON.stringify(record));const child=spawn(process.argv[1],['--agent-turn-guardian',process.argv[2]],{stdio:['inherit','inherit','inherit','pipe'],detached:true,env:process.env});child.unref();child.once('exit',code=>process.exit(code??99));setInterval(()=>{},1000);"#;
         Command::new("node")
             .args([
                 "-e",
@@ -68,6 +71,7 @@ impl Fixture {
                 self.launch.to_str().unwrap(),
                 self.record.to_str().unwrap(),
             ])
+            .stdin(input)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .env("CV_GUARDIAN_TEST_VALUE", "unchanged env")
@@ -131,6 +135,30 @@ fn official_target_argv_env_io_and_exit_are_unchanged_and_closure_is_durable() {
     assert_eq!(proof["proofToken"], TICKET);
     assert_eq!(proof["attempts"][0]["processIdentity"], IDENTITY);
     assert_eq!(fixture.read(&fixture.record)["phase"], "closed");
+}
+
+#[test]
+fn the_official_target_reads_its_input_and_its_arguments_byte_for_byte() {
+    use std::io::Write;
+    let fixture = Fixture::new();
+    fixture.launch(json!(["-c", "printf '%s|%s|' \"$1\" \"$2\"; pwd -P; cat", "official-target", "arg with spaces", "șir"]));
+    let mut owner = fixture.owner_with_input(Stdio::piped());
+    owner.stdin.take().unwrap().write_all("exact bytes șț\n".as_bytes()).unwrap();
+    let output = owner.wait_with_output().unwrap();
+    assert_eq!(output.status.code(), Some(0), "{}", String::from_utf8_lossy(&output.stderr));
+    let folder = fixture.root.canonicalize().unwrap();
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), format!("arg with spaces|șir|{}\nexact bytes șț\n", folder.display()));
+}
+
+/// The record itself is replaced while the CLI runs: its own exit code still arrives, and nothing claims a proven closure.
+#[test]
+fn a_record_destroyed_while_the_target_runs_keeps_its_exit_and_proves_nothing() {
+    let fixture = Fixture::new();
+    fixture.launch(json!(["-c", "rm \"$1\" && mkdir \"$1\"; exit 23", "official-target", fixture.record]));
+    let output = fixture.owner().wait_with_output().unwrap();
+    assert_eq!(output.status.code(), Some(23), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(fixture.record.is_dir());
+    assert!(!fixture.proof.exists());
 }
 
 #[test]

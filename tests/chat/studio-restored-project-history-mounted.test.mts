@@ -77,7 +77,7 @@ test("Back after another project's autosave restores the original launch thread 
         const workspace=workspaces.find(w=>pathname.split('/')[4]===w.id)
         if(!workspace)throw Error('unexpected route '+url)
         if(pathname.endsWith('/conversations'))return reply({conversations:rows(workspace.id)})
-        if(pathname.endsWith('/conversation'))return reply({slice:{conversationReport:{workspaceId:workspace.id,conversationId:searchParams.get('conversationId'),entries:[],entryTotal:0,promptPresets:[]},agentLoopHistory:[]}})
+        if(pathname.endsWith('/conversation'))return reply({slice:{selectedConversationId:searchParams.get('conversationId'),selectedConversationArchived:false,conversationReport:{workspaceId:workspace.id,conversationId:searchParams.get('conversationId'),entries:[],entryTotal:0,promptPresets:[]},agentLoopHistory:[]}})
         return reply({workspace,studioModelPreference:null})
       }
       createRoot(document.getElementById('root')).render(<StaticStudioHistoryNavigation><CodevalancheStudioClientBootstrap parallelReads/></StaticStudioHistoryNavigation>)

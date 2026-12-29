@@ -1,0 +1,22 @@
+[
+  {"usage":{"last":{"totalTokens":0,"inputTokens":30,"outputTokens":20},"modelContextWindow":200},"reading":[0,200]},
+  {"usage":{"last":{"total_tokens":5},"total":{"totalTokens":99999},"model_context_window_tokens":100},"reading":[5,100]},
+  {"usage":{"input_tokens":10,"output_tokens":2,"cached_input_tokens":10,"reasoning_output_tokens":2,"modelContextWindowTokens":50},"reading":[12,50]},
+  {"usage":{"last":{"totalTokens":null,"total_tokens":77},"modelContextWindow":null,"modelContextWindowTokens":512},"reading":[77,512]},
+  {"usage":{"last":{"totalTokens":"9","total_tokens":77,"inputTokens":8,"outputTokens":1}},"reading":[9,null]},
+  {"usage":{"last":{"totalTokens":-1,"total_tokens":77}},"reading":null},
+  {"usage":{"last":{"inputTokens":false,"input_tokens":12,"outputTokens":2}},"reading":null},
+  {"usage":{"last":{"inputTokens":9,"outputTokens":0.25,"output_tokens":7}},"reading":null},
+  {"usage":{"last":{"inputTokens":null,"input_tokens":10,"outputTokens":0}},"reading":[10,null]},
+  {"usage":{"last":{"inputTokens":9007199254740991,"outputTokens":1}},"reading":null},
+  {"usage":{"last":{"inputTokens":9007199254740990,"outputTokens":1}},"reading":[9007199254740991,null]},
+  {"usage":{"last":{"totalTokens":9007199254740992}},"reading":null},
+  {"usage":{"last":{"totalTokens":3},"modelContextWindow":0,"modelContextWindowTokens":4},"reading":null},
+  {"usage":{"last":{"totalTokens":3},"modelContextWindow":"400","model_context_window_tokens":500},"reading":[3,null]},
+  {"usage":{"last":{},"totalTokens":19,"total":{"totalTokens":70000}},"reading":null},
+  {"usage":{"last":null,"totalTokens":6,"modelContextWindowTokens":null,"model_context_window_tokens":31},"reading":[6,31]},
+  {"usage":{"last":{"inputTokens":7,"outputTokens":3,"cachedInputTokens":6,"reasoningOutputTokens":3},"total":{"totalTokens":8000}},"reading":[10,null]},
+  {"usage":{"last":{"totalTokens":0,"total_tokens":21},"modelContextWindow":1},"reading":[0,1]},
+  {"usage":{"last":{"totalTokens":6},"modelContextWindow":9007199254740992},"reading":[6,null]},
+  {"usage":{"last":{"totalTokens":16},"modelContextWindow":1,"modelContextWindowTokens":2,"model_context_window_tokens":3},"reading":[16,1]}
+]

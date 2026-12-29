@@ -108,6 +108,7 @@ import {
   translateCodevalancheSettingsMessage,
   type CodevalancheSettingsMessage,
 } from "@/lib/localization/codevalancheSettingsLocalization"
+import { readSignInCommand } from "../../../lib/generated/contracts/cli-account-display.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts";
 
 export type CodevalancheStudioSettingsDialogSection = CodevalancheDesktopSettingsSection
@@ -772,13 +773,7 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
           body: JSON.stringify(body),
           cache: "no-store",
         })
-        const payload = await response.json().catch(() => ({})) as {
-          ok?: boolean
-          authUrl?: string | null
-          userCode?: unknown
-          error?: string | null
-          message?: string | null
-        }
+        const payload = readSignInCommand(await response.json().catch(() => null))
         if (action === "codex_device_login" && attempt !== deviceAttempt.current) {
           authWindow?.close()
           return "failed"

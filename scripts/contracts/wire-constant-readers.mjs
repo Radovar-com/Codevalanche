@@ -7,6 +7,7 @@
  *               once in the file (comments removed first), TYPE an integer type
  *               or `&str` / `&'static str`, EXPR an integer literal, a product or
  *               sum of integer literals, or one plain string literal.
+ *   Duration    literal Duration::from_secs or Duration::from_millis, in milliseconds.
  *   TypeScript  a top-level `[export] const NAME = EXPR` (optionally `as const`),
  *               EXPR a string literal or an integer expression as above (AST).
  *
@@ -165,6 +166,12 @@ export function readRustConstant(source, name, where = name) {
   if (matches.length > 1) throw new WireConstantRefusal(`${where}: \`const ${name}\` is declared ${matches.length} times`)
   const type = matches[0][1].replace(/\s+/gu, " ").trim()
   const expression = matches[0][2]
+  if (type === "Duration") {
+    const call = /^Duration::from_(secs|millis)\(\s*([0-9][0-9_]*)\s*\)$/u.exec(expression.trim())
+    if (!call) throw new WireConstantRefusal(where + ": expected a literal duration")
+    const value = evaluateIntegerTerms(call[2] + (call[1] === "secs" ? "*1000" : ""), where)
+    return { kind: "integer", type: "Duration (ms)", value }
+  }
   if (RUST_INTEGER_TYPES.has(type)) {
     const value = evaluateIntegerTerms(expression, where)
     if (type.startsWith("u") && value < 0) throw new WireConstantRefusal(`${where}: negative ${type}`)

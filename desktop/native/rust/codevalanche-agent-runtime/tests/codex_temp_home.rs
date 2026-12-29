@@ -1,4 +1,4 @@
-//! L5h: replays scripts/fn3/codex-temp-home-oracle.mts. The Codex home of a
+//! L5h: frozen answers. The Codex home of a
 //! managed local run made WITHOUT a conversation's continuity: a private
 //! throwaway directory under the given root (or the system temp directory),
 //! written exactly like a conversation's home but with no cache affinity and

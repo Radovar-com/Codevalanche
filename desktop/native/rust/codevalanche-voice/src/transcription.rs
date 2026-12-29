@@ -119,6 +119,10 @@ fn number(value: f64) -> String {
     }
 }
 pub fn prepare(target: &Target, request: &Request) -> PreparedRequest {
+    prepare_request(target, request, false)
+}
+
+fn prepare_request(target: &Target, request: &Request, timed: bool) -> PreparedRequest {
     let mut parts = vec![Part {
         name: "file".into(),
         filename: Some("codevalanche-voice.wav".into()),
@@ -140,12 +144,16 @@ pub fn prepare(target: &Target, request: &Request) -> PreparedRequest {
     } else {
         None
     };
-    let verbose =
-        decoding.and_then(|value| value.response_format.as_deref()) == Some("verbose_json");
+    let verbose = timed
+        || decoding.and_then(|value| value.response_format.as_deref()) == Some("verbose_json");
     field(
         "response_format",
         if verbose { "verbose_json" } else { "json" },
     );
+    if timed {
+        field("no_timestamps", "false");
+        field("token_timestamps", "true");
+    }
     if let Some(decoding) = decoding {
         if let Some(value) = decoding.audio_ctx.filter(|value| {
             value.is_finite() && value.fract() == 0. && *value > 0. && *value < 1500.
@@ -187,7 +195,7 @@ pub fn prepare(target: &Target, request: &Request) -> PreparedRequest {
             .unwrap_or_default(),
         parts,
         timeout_ms: target.timeout_ms.unwrap_or(90000),
-        follow_redirects: true,
+        follow_redirects: !timed,
         verbose,
     }
 }
@@ -420,12 +428,125 @@ fn decode_payload(source: &str, verbose: bool) -> DecodedPayload {
     }
     payload
 }
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TimedText {
+    pub start_ms: u32,
+    pub end_ms: u32,
+    pub text: String,
+}
+
+#[derive(Debug, Default)]
+pub struct Timings {
+    pub segments: Vec<TimedText>,
+    /// Sparse, matched by time rather than by index in the transcript.
+    pub words: Vec<TimedText>,
+}
+
+fn time_ms(value: &Value, limit: u32) -> Option<u32> {
+    let seconds = value.as_f64()?;
+    (seconds.is_finite() && seconds >= 0.)
+        .then(|| ((seconds * 1000.).round() as u32).min(limit))
+}
+
+// whisper.cpp 1.9.2 returns token fragments in segments[].words. Use the
+// segment's spelling to group them, never interpolate an absent boundary.
+fn align_words(segment: &TimedText, tokens: &[Value], words: &mut Vec<TimedText>) {
+    let mut tokens = tokens.iter();
+    let mut previous = segment.start_ms;
+    for word in segment.text.split_whitespace() {
+        let mut rest = word;
+        let mut start = None;
+        let mut end = previous;
+        let mut valid = true;
+        while !rest.is_empty() {
+            let Some(token) = tokens.next() else { return };
+            let Some(fragment) = token["word"].as_str() else { return };
+            let fragment = fragment.trim();
+            if fragment.is_empty() {
+                continue;
+            }
+            let Some(tail) = rest.strip_prefix(fragment) else { return };
+            rest = tail;
+            // Consume the entire spelling even if this word has no usable times.
+            let (Some(from), Some(to)) = (
+                time_ms(&token["start"], segment.end_ms),
+                time_ms(&token["end"], segment.end_ms),
+            ) else {
+                valid = false;
+                continue;
+            };
+            let from = from.max(segment.start_ms);
+            valid &= from >= end && to >= from;
+            start.get_or_insert(from);
+            end = to;
+        }
+        if let Some(start_ms) = start.filter(|&ms| valid && ms < end) {
+            words.push(TimedText { start_ms, end_ms: end, text: word.into() });
+            previous = end;
+        }
+    }
+}
+
+fn read_timings(source: &str, limit: u32) -> Timings {
+    let mut result = Timings::default();
+    #[derive(Deserialize)]
+    struct Response {
+        segments: Vec<Value>,
+    }
+    let Ok(data) = serde_json::from_str::<Response>(source) else {
+        return result;
+    };
+    for raw in data.segments {
+        let Some(text) = raw["text"].as_str().map(str::trim).filter(|s| !s.is_empty()) else {
+            continue;
+        };
+        let (Some(start_ms), Some(end_ms)) =
+            (time_ms(&raw["start"], limit), time_ms(&raw["end"], limit))
+        else {
+            continue;
+        };
+        if start_ms >= end_ms || result.segments.last().is_some_and(|s| start_ms < s.end_ms) {
+            continue;
+        }
+        let segment = TimedText { start_ms, end_ms, text: text.into() };
+        if let Some(tokens) = raw["words"].as_array() {
+            align_words(&segment, tokens, &mut result.words);
+        }
+        result.segments.push(segment);
+    }
+    result
+}
+
 pub fn transcribe(
     transport: &mut impl Transport,
     target: &Target,
     request: &Request,
     cancelled: &AtomicBool,
 ) -> std::result::Result<Transcript, TranscriptionError> {
+    transcribe_inner(transport, target, request, cancelled, None).map(|(text, _)| text)
+}
+
+pub fn transcribe_local_timed(
+    transport: &mut impl Transport,
+    target: &Target,
+    request: &Request,
+    cancelled: &AtomicBool,
+    duration_ms: u32,
+) -> std::result::Result<(Transcript, Timings), TranscriptionError> {
+    if !is_loopback(&target.base_url) || !(1..=30_000).contains(&duration_ms) {
+        return Err(failure("rejected", "voice_local_clip_required".into(), None));
+    }
+    transcribe_inner(transport, target, request, cancelled, Some(duration_ms))
+}
+
+fn transcribe_inner(
+    transport: &mut impl Transport,
+    target: &Target,
+    request: &Request,
+    cancelled: &AtomicBool,
+    duration_ms: Option<u32>,
+) -> std::result::Result<(Transcript, Timings), TranscriptionError> {
     if cancelled.load(Ordering::Relaxed) {
         return Err(failure(
             "unavailable",
@@ -433,7 +554,7 @@ pub fn transcribe(
             None,
         ));
     }
-    let prepared = prepare(target, request);
+    let prepared = prepare_request(target, request, duration_ms.is_some());
     let response = transport.post(&prepared, cancelled).map_err(|error| {
         failure(
             "unavailable",
@@ -471,10 +592,9 @@ pub fn transcribe(
     // Fetch's Response.json() decodes UTF-8 with replacement and strips its
     // leading BOM before JSON.parse. Preserve that boundary in the Rust host.
     let decoded = String::from_utf8_lossy(&response.body);
-    let payload = decode_payload(
-        decoded.strip_prefix('\u{feff}').unwrap_or(&decoded),
-        prepared.verbose,
-    );
+    let source = decoded.strip_prefix('\u{feff}').unwrap_or(&decoded);
+    let payload = decode_payload(source, prepared.verbose);
+    let timings = duration_ms.map(|ms| read_timings(source, ms)).unwrap_or_default();
     if cancelled.load(Ordering::Relaxed) {
         return Err(failure(
             "unavailable",
@@ -492,14 +612,120 @@ pub fn transcribe(
     }
     let confidence = payload.detected.as_ref().and(payload.confidence);
     let language = payload.detected.or(payload.language);
-    Ok(Transcript {
+    let transcript = Transcript {
         text: text.into(),
         detected_language: language,
         detected_language_confidence: confidence,
         no_speech_probability: payload.no_speech_probability,
         avg_logprob: payload.avg_logprob,
         engine: target.label.clone(),
-    })
+    };
+    Ok((transcript, timings))
+}
+
+#[cfg(test)]
+mod timing_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn whisper_tokens_follow_the_original_words_and_clip_end() {
+        let reply = json!({"segments":[
+            {"start":0.12,"end":1.5,"text":" Bună ziua!", "words":[
+                {"word":" Bun","start":0.12,"end":0.3},
+                {"word":"ă","start":0.3,"end":0.42},
+                {"word":" ziua","start":0.56,"end":1.2},
+                {"word":"!","start":1.2,"end":1.2}
+            ]}
+        ]});
+        let times = read_timings(&reply.to_string(), 1100);
+        assert_eq!(json!(times.segments), json!([
+            {"startMs":120,"endMs":1100,"text":"Bună ziua!"}
+        ]));
+        assert_eq!(json!(times.words), json!([
+            {"startMs":120,"endMs":420,"text":"Bună"},
+            {"startMs":560,"endMs":1100,"text":"ziua!"}
+        ]));
+    }
+
+    #[test]
+    fn zero_length_words_do_not_erase_other_words_or_segments() {
+        let reply = json!({"segments":[
+            {"start":0,"end":1,"text":"Prima.", "words":[
+                {"word":" Prima.","start":0.1,"end":0.7}
+            ]},
+            {"start":1,"end":2,"text":"Fără timpi."},
+            {"start":2,"end":4,"text":"Aici nu apare tot.","words":[
+                {"word":" Aici","start":2,"end":2.2},
+                {"word":" nu","start":2.2,"end":2.2},
+                {"word":" apa","start":2.3},
+                {"word":"re","start":2.5,"end":2.7},
+                {"word":" tot.","start":3,"end":3.6}
+            ]}
+        ]});
+        let times = read_timings(&reply.to_string(), 4000);
+        assert_eq!(times.segments.len(), 3);
+        assert_eq!(times.segments[2].text, "Aici nu apare tot.");
+        assert_eq!(json!(times.words), json!([
+            {"startMs":100,"endMs":700,"text":"Prima."},
+            {"startMs":2000,"endMs":2200,"text":"Aici"},
+            {"startMs":3000,"endMs":3600,"text":"tot."}
+        ]));
+    }
+
+    #[test]
+    fn no_invented_times_for_missing_or_invalid_alignment() {
+        for tokens in [
+            json!(null),
+            json!([{"word":"A","start":0.1}]),
+            json!([{"word":"B","start":0.1,"end":0.8}]),
+            json!([{"word":"A","start":0.8,"end":0.1}]),
+        ] {
+            let reply = json!({"segments":[{"text":"A","start":0,"end":1,"words":tokens}]});
+            let times = read_timings(&reply.to_string(), 1000);
+            assert_eq!(times.segments.len(), 1);
+            assert!(times.words.is_empty());
+        }
+        let bad = r#"{"segments":[{"start":-1,"end":1,"text":"A"}]}"#;
+        assert!(read_timings(bad, 1000).segments.is_empty());
+    }
+
+    #[test]
+    fn timed_post_is_loopback_only_and_does_not_change_default_requests() {
+        struct Local(usize);
+        impl Transport for Local {
+            fn post(&mut self, r: &PreparedRequest, _: &AtomicBool)
+                -> std::result::Result<HttpResponse, TransportFailure>
+            {
+                self.0 += 1;
+                assert!(!r.follow_redirects);
+                assert_eq!(r.field("response_format"), Some("verbose_json"));
+                assert_eq!(r.field("no_timestamps"), Some("false"));
+                assert_eq!(r.field("token_timestamps"), Some("true"));
+                Ok(HttpResponse { status: 200, body: br#"{"text":"Hi"}"#.to_vec() })
+            }
+        }
+        let mut target = Target {
+            base_url: "https://example.invalid".into(), model: "fixture".into(),
+            api_key: None, label: "fixture".into(), timeout_ms: None,
+        };
+        let audio = Request {
+            wav: vec![], language_tag: None, vocabulary_hint: None, decoding: None,
+        };
+        let mut transport = Local(0);
+        let cancel = AtomicBool::new(false);
+        assert!(transcribe_local_timed(&mut transport, &target, &audio, &cancel, 1000).is_err());
+        assert_eq!(transport.0, 0);
+        target.base_url = "http://127.0.0.1:1234/v1".into();
+        let normal = prepare(&target, &audio);
+        assert_eq!(normal.field("response_format"), Some("json"));
+        assert_eq!(normal.field("token_timestamps"), None);
+        assert!(normal.follow_redirects);
+        let (reply, times) = transcribe_local_timed(&mut transport, &target, &audio, &cancel, 1000).unwrap();
+        assert_eq!(transport.0, 1);
+        assert_eq!(reply.text, "Hi");
+        assert!(times.words.is_empty() && times.segments.is_empty());
+    }
 }
 
 #[cfg(test)]

@@ -22,11 +22,9 @@ fn datetime(v: &Value) -> bool {
     v.as_str()
         .is_some_and(|s| s.ends_with('Z') && chrono::DateTime::parse_from_rfc3339(s).is_ok())
 }
-/// Every key after `titleSource`, in the TS schema's shape order
-/// (`CodevalancheWorkspaceConversationSummarySchema`): zod rebuilds each entry
-/// in that order before the ledger writes it and drops keys it does not
-/// declare, so this is the whole set a row carries. The schema gate
-/// (`tests/chat/fn4-summary-schema-gate-oracle.mjs`) fails when TS adds one.
+/// Every key after `titleSource`, in the order rows have always been written:
+/// a key not listed here is dropped, so this is the whole set a row carries.
+/// `tests/fixtures/conversation-summary-full-row-node.json` holds one full row.
 fn copy(old: &Map<String, Value>, map: &mut Map<String, Value>, keys: &[&str]) {
     for &k in keys {
         let default = if matches!(k, "pinned" | "archived" | "lastRunFailed") {

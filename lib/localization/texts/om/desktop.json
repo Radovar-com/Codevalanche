@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Si eegaa jira",
   "desktop.terminal.stale": "Moofaa — mallattoon dhiyoo hin jiru",
   "desktop.terminal.stopping": "Dhaabaa jira",
-  "desktop.terminal.unknown": "Haalli hin argamu"
+  "desktop.terminal.unknown": "Haalli hin argamu",
+  "desktop.tray.background": "Ejentiiwwan kee ammallee hojjechaa jiru. Codevalanche system tray irraa bani."
 }

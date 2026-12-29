@@ -37,6 +37,58 @@ Rules:
 
 ---
 
+## v1.1.93 — 2026-12-29
+
+### New Features
+- Arcade: 12 games in the side menu that work offline, each with its own page, plus a daily challenge, favorites and scores kept on this device.
+- Create a game: pick one of six templates or write your own idea, choose the world, the hero and the difficulty, and your agent builds a small puzzle. A solver checks that it can be won before you play it.
+- A video editor inside a project: layers for video, pictures, sound, titles and effects, with split, trim, speed, transitions and blend modes, and a history of up to 100 steps.
+- On Windows, a montage of up to 5 minutes is exported as an MP4 made on your computer, sized for TikTok, Reels, Shorts or YouTube. On Linux, MP4 export and some effects may be missing in this version.
+- Captions can be written or read from an SRT file. On Windows, speech can also be turned into captions on your computer.
+- In the video editor, an agent's edits appear beside your own version, and you take or withdraw them one at a time.
+- On Windows, "Record my app" records a window you choose, up to 5 minutes, for your montage.
+- An agent can work in your own Chrome, Edge or Brave, through an extension you connect. You approve the sites. For Claude Code, Codex and Gemini CLI.
+- New project starts with what you want to make: code, a video, a game, a document or an empty project.
+- You and your agent can put an emoji under a message, with Claude, Codex and most other agents.
+- A message you sent can be edited and sent again, with its file changes undone if you want. For Claude Code and Codex.
+- Draw on an image, or on a frame of a video, before you send it to an agent.
+- A private key can be used for one HTTPS request from a card, without the agent seeing it. For Codex.
+- Projects can write to each other. The first message waits for your approval, and Project settings can turn this off.
+- Optional notification sounds, also for a single task.
+
+### Improvements
+- Projects, Tasks, Pages, Arcade and Automations share one look, and you put them in the order you want by dragging them, or with the keyboard.
+- A new Tasks page.
+- Pages shows the pages and videos of every project in one place, opens faster, and can be searched by name and filtered by type.
+- Automations shows each automation as a card, with its own page and recent runs, and offers ideas to start from.
+- A message to the Coordinator shows who received it, and opens the conversation where it arrived.
+- A document opens again at the place where you stopped reading.
+- You can talk with the Coordinator while it works. Drafts and files stay apart from what you say.
+- Helper agents have a panel on the right. You can write to a Codex helper or stop it; a Claude helper can be read.
+- An agent can suggest follow-up tasks, and you start the ones you want.
+- On Windows, agents keep working when you close the window; the app stays beside the clock.
+- A very long Claude conversation can continue from excerpts, or in full.
+- The first message is easier to reach, with a shorter guide, and with Meta, OpenRouter, Ollama or a smaller local model.
+- The message box warns you when you paste something that looks like a secret key.
+- A model's speed is one bolt in the Effort panel.
+- The app asks the account service less often while nothing is running.
+- Eight Korean texts are corrected by a native speaker.
+
+### Bug Fixes
+- A file you save while an agent is writing to it is no longer overwritten; the agent's write stops with a conflict.
+- Stop keeps the last lines an agent wrote.
+- Opening an old conversation for the first time on Windows no longer fails when two parts of the app read it at once.
+- A conversation history left half written when the computer stopped opens again by itself.
+- History no longer fails when two projects use the same folder.
+- A message waiting on a new task follows it when it becomes a conversation.
+- The local engine starts again from Recover and Restart, or says that it did not.
+- When part of an imported history cannot be read, Import offers to try again.
+- The library of local models and the search list agree about a model at the limit of your memory.
+- A plugin installed from the Claude or Codex store is no longer shown as not saved, and a tool the app does not know no longer empties the list of tools.
+- One damaged old terminal record no longer empties the list of terminals, and a long text no longer hides the activity page on the phone.
+- The Git history says when a commit cannot be read.
+- An archived conversation is not brought back into a project that you removed from the list.
+
 ## v1.1.92 — 2026-12-27
 
 ### New Features

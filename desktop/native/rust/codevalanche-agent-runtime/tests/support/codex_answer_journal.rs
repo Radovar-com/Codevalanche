@@ -83,6 +83,7 @@ fn the_single_completed_message_survives_reopening_without_repeating_the_prefix(
             local_prompt_tokens: None,
             fresh_on_missing: None,
             follow_default_model: false,
+            reactions: None,
         },
         operation: CodexOperation::Turn,
         known_secrets: vec![TOKEN.into(), LEASE.into()],

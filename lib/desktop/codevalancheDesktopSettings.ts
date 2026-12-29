@@ -1,3 +1,4 @@
+import type { RuntimeProviderReport } from "../generated/contracts/workspace-routes/settings-reads.ts"
 import { redactCodevalancheSettingsExtensionSecrets } from "./settings/settingsExtensionRedaction.ts"
 import { CODEVALANCHE_DESKTOP_PROVIDER_IDENTITY_PROVENANCE, resolveCodevalancheDesktopProviderIdentityProvenance, copyCodevalancheDesktopProviderIdentityProvenance } from "./settings/providerIdentityProvenance.ts"
 import { CodevalancheModelPreferenceSchema, type CodevalancheModelPreference } from "../ai/codevalancheModelPreference.ts"
@@ -341,7 +342,7 @@ export type CodevalancheDesktopSettings = {
   /** Ordered UI shortcuts, independent from defaults and execution authority. */
   readonly modelFavorites?: CodevalancheModelFavoritesPreference
 }
-export type CodevalancheDesktopProviderReadinessStatus =
+export type CodevalancheDesktopProviderReadyState =
   | "ready"
   | "disabled"
   | "missing_secret"
@@ -349,27 +350,26 @@ export type CodevalancheDesktopProviderReadinessStatus =
   | "unavailable"
   | "mode_excluded"
   | "unknown_provider"
-export type CodevalancheDesktopRuntimeProviderStatus = {
-  readonly providerId: string
-  readonly status: "ready" | "not_signed_in" | "unavailable"
-  readonly message: string
-  readonly authMode?: "chatgpt" | "api_key" | "unknown" | null
-  /** Stable producer-verified account name; never a token or credential scope. */
-  readonly accountRef?: string | null
-  /** Narrow runtime authority; absence is unknown and grants nothing. */
-  readonly capabilities?: Readonly<{ textChat: boolean; externalAgent: boolean }>
+/**
+ * What the provider observation reports. A row this app writes itself can leave the evidence out.
+ * `accountRef` is the producer-verified account name, never a token or credential scope.
+ * `capabilities` is the narrow runtime authority; absence is unknown and grants nothing.
+ */
+export type CodevalancheDesktopRuntimeProviderStatus =
+  Pick<RuntimeProviderReport, "providerId" | "status" | "message" | "accountRef"> & Partial<Pick<RuntimeProviderReport, "capabilities">> & {
+  readonly authMode?: RuntimeProviderReport["authMode"] & ("chatgpt" | "api_key" | "unknown" | null)
   /**
    * The exhaustive typed connection union, emitted alongside the legacy
    * vocabulary. Consumers must read it through
    * deriveCodevalancheProviderConnectionStatusFromRuntimeStatus, which lets an
    * attached union deny beyond `status` but never grant beyond it.
    */
-  readonly connection?: CodevalancheProviderConnectionStatus
+  readonly connection?: RuntimeProviderReport["connection"] & CodevalancheProviderConnectionStatus
 }
 export type CodevalancheDesktopProviderReadiness = {
   readonly providerId: string
   readonly label: string
-  readonly status: CodevalancheDesktopProviderReadinessStatus
+  readonly status: CodevalancheDesktopProviderReadyState
   readonly isLocal: boolean
   readonly requiresSecret: boolean
   readonly message: string
@@ -393,7 +393,7 @@ export function createDefaultCodevalancheDesktopProjectsSettings(): Codevalanche
 }
 
 /** Absolute paths only, bounded. Anything else normalizes to "no memory yet". */
-export function normalizeCodevalancheDesktopProjectsSettings(
+function normalizeCodevalancheDesktopProjectsSettings(
   input: unknown,
 ): CodevalancheDesktopProjectsSettings {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -502,6 +502,10 @@ export function createDefaultCodevalancheDesktopSettings(): CodevalancheDesktopS
       },
       {
         providerId: "meta",
+        enabled: false,
+      },
+      {
+        providerId: "openrouter",
         enabled: false,
       },
       {
@@ -710,8 +714,6 @@ function normalizeCodevalancheDesktopProviderSettingsForUpcast(
   return provider
 }
 
-
-
 export type CodevalancheDesktopEffectiveProviderState = {
   readonly providerId: string
   readonly activation: CodevalancheDesktopProviderActivation
@@ -749,7 +751,6 @@ export function migrateCodevalancheDesktopSettings(
     providers: [...upcast.providers, ...missing],
   }
 }
-
 
 export function buildCodevalancheDesktopSettingsWithLocalAiCodingModel(
   settings: CodevalancheDesktopSettings,

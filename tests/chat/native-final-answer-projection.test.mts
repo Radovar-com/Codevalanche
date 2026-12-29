@@ -1,7 +1,8 @@
 import "../helpers/codevalancheLocalizationTestBundles.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
-import { replayCodevalancheAgentRun, type CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { buildAgentChatDesktopProtocolEntryIds, buildAgentChatDesktopProtocolSuccessDecision } from "../../app/studio/_components/containers/agentChatDesktopProtocolLifecycle.ts"
 
@@ -23,7 +24,7 @@ function project(provenance: unknown) {
     } }),
     event(4, "run.finished", { reason: "external_agent_conversation_completed" }),
   ]
-  return buildCodevalancheAgentStudioProjection({ state: replayCodevalancheAgentRun(events), events })
+  return buildCodevalancheAgentStudioProjection({ state: recordedRunState(events), events })
 }
 
 function decision(provenance: unknown) {

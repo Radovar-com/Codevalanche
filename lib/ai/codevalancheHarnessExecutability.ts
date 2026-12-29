@@ -47,10 +47,10 @@ export const CODEVALANCHE_HARNESS_EXECUTABILITY_REASONS = [
   "model_not_in_harness_catalog",
 ] as const
 
-export type CodevalancheHarnessExecutabilityReason =
+type CodevalancheHarnessExecutabilityReason =
   typeof CODEVALANCHE_HARNESS_EXECUTABILITY_REASONS[number]
 
-export type CodevalancheHarnessExecutabilityEntry = {
+type CodevalancheHarnessExecutabilityEntry = {
   readonly harnessId: CodevalancheHarnessId
   readonly executable: boolean
   readonly reason: CodevalancheHarnessExecutabilityReason | null
@@ -138,7 +138,6 @@ export function buildCodevalancheHarnessAvailability(
     }
   })
 }
-
 
 export type CodevalancheQualifiedApiCatalogScope = {
   readonly source: "qualified-api-route"

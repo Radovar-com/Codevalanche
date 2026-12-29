@@ -663,3 +663,6 @@ fn a_save_after_the_filter_check_stays_and_is_not_called_emptied() {
         assert_eq!(report["unrestoredEmptiedPaths"], json!([]));
     }
 }
+
+#[path = "frozen_write_safety_tests.rs"]
+mod frozen_answers;

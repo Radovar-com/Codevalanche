@@ -683,3 +683,8 @@ fn adopted_workspace_material_stays_in_sidecar_without_mutating_external_code() 
         assert!(std::path::Path::new(&file.workspace_relative_path).is_absolute());
     }
 }
+
+#[path = "accepted_material/native_files.rs"]
+mod native_files;
+#[path = "accepted_material/frozen.rs"]
+mod frozen_answers;

@@ -1,12 +1,12 @@
 //! `lib/ai/codevalancheApiKeyHarnessGateways.ts`: the API-key providers whose
 //! vendor endpoint a harness CLI is pointed at (Claude Code over an Anthropic
-//! compatible endpoint, Codex over an OpenAI chat-completions one). The table
+//! compatible endpoint, Codex over an OpenAI Responses one). The table
 //! is the incumbent's, row for row.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dialect {
     AnthropicMessages,
-    OpenAiChat,
+    OpenAiResponses,
 }
 
 #[derive(Debug)]
@@ -25,7 +25,7 @@ pub struct Gateway {
 /// `CODEVALANCHE_API_KEY_GATEWAY_MAX_RETRIES`.
 pub const MAX_RETRIES: u32 = 5;
 
-pub const GATEWAYS: [Gateway; 5] = [
+pub const GATEWAYS: [Gateway; 6] = [
     Gateway {
         driver_id: "deepseek",
         harness_id: "claude-code",
@@ -61,7 +61,7 @@ pub const GATEWAYS: [Gateway; 5] = [
     Gateway {
         driver_id: "grok",
         harness_id: "codex",
-        dialect: Dialect::OpenAiChat,
+        dialect: Dialect::OpenAiResponses,
         base_url: "https://api.x.ai/v1",
         credential_env_key: "XAI_API_KEY",
         vendor_label: "xAI",
@@ -70,10 +70,19 @@ pub const GATEWAYS: [Gateway; 5] = [
     Gateway {
         driver_id: "meta",
         harness_id: "codex",
-        dialect: Dialect::OpenAiChat,
-        base_url: "https://api.llama.com/compat/v1",
+        dialect: Dialect::OpenAiResponses,
+        base_url: "https://api.meta.ai/v1",
         credential_env_key: "META_API_KEY",
-        vendor_label: "Meta Llama",
+        vendor_label: "Meta",
+        wire_model_ids: &[],
+    },
+    Gateway {
+        driver_id: "openrouter",
+        harness_id: "codex",
+        dialect: Dialect::OpenAiResponses,
+        base_url: "https://openrouter.ai/api/v1",
+        credential_env_key: "OPENROUTER_API_KEY",
+        vendor_label: "OpenRouter",
         wire_model_ids: &[],
     },
 ];

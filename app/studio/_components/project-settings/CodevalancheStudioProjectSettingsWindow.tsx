@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ChartColumn as BarChart3, Brain, FolderOpen, Network, Settings, X  } from "@/components/ui/icons"
 import { Banner } from "@/components/ui/banner"
@@ -15,14 +15,17 @@ import { cn } from "@/lib/utils"
 import type { ProjectsCoordinatorSummary } from "@/lib/projects/codevalancheProjectsCoordinatorSummary.ts"
 import { isSidebarGoalRunning } from "../codevalancheStudioSidebarCardModel.ts"
 import { useCodevalancheStudioProjectsSettings } from "../useCodevalancheStudioProjectsSettings.ts"
-import { CodevalancheStudioProjectsMemory } from "../CodevalancheStudioProjectsMemory.tsx"
-import { CodevalancheStudioProjectUsageContents } from "../CodevalancheStudioProjectSettingsUsage"
+import { CodevalancheStudioPanelBoundary } from "../CodevalancheStudioPanelBoundary"
 import { archiveCodevalancheStudioProject } from "./codevalancheStudioArchiveProject.ts"
 import { PROJECT_SETTINGS_TAB_LABELS, projectSettingsTabs, projectSettingsVisibleTab, readProjectSettingsCoordinatorState, type ProjectSettingsTab } from "./codevalancheStudioProjectSettingsWindowModel.ts"
 import { useCodevalancheStudioProjectSettingsMigration } from "./useCodevalancheStudioProjectSettingsMigration.ts"
-import { ProjectSettingsGeneralTab } from "./ProjectSettingsGeneralTab"
-import { ProjectSettingsCoordinatorTab } from "./ProjectSettingsCoordinatorTab"
-import { ProjectSettingsFoldersTab } from "./ProjectSettingsFoldersTab"
+
+// The window's frame is part of the first screen; what a tab shows comes when the person opens it.
+const ProjectSettingsGeneralTab = lazy(() => import("./ProjectSettingsGeneralTab").then(module => ({ default: module.ProjectSettingsGeneralTab })))
+const ProjectSettingsCoordinatorTab = lazy(() => import("./ProjectSettingsCoordinatorTab").then(module => ({ default: module.ProjectSettingsCoordinatorTab })))
+const ProjectSettingsFoldersTab = lazy(() => import("./ProjectSettingsFoldersTab").then(module => ({ default: module.ProjectSettingsFoldersTab })))
+const CodevalancheStudioProjectsMemory = lazy(() => import("../CodevalancheStudioProjectsMemory.tsx").then(module => ({ default: module.CodevalancheStudioProjectsMemory })))
+const CodevalancheStudioProjectUsageContents = lazy(() => import("../CodevalancheStudioProjectSettingsUsage").then(module => ({ default: module.CodevalancheStudioProjectUsageContents })))
 
 export type ProjectSettingsWindowWorkspace = { id: string; name: string; rootDir?: string | null; coordinatorSummary?: ProjectsCoordinatorSummary | null }
 
@@ -89,7 +92,7 @@ function WindowBody(input: Parameters<typeof CodevalancheStudioProjectSettingsWi
         <h2 className={SETTINGS_PAGE_TITLE_CLASS}>{t(PROJECT_SETTINGS_TAB_LABELS[tab])}</h2>
         {settings.view?.configuration?.unreadable === true ? <Banner tone="warning" data-testid="project-settings-unreadable">
           {t("studio.projects.settings.unreadableNotice")}</Banner> : null}
-        {tab === "general" ? <ProjectSettingsGeneralTab workspace={input.workspace} agentsWorking={working} onArchive={archive} onRemove={input.onDelete
+        <CodevalancheStudioPanelBoundary name="project-settings-tab" resetKey={tab}><Suspense fallback={null}>{tab === "general" ? <ProjectSettingsGeneralTab workspace={input.workspace} agentsWorking={working} onArchive={archive} onRemove={input.onDelete
           ? async () => { const ok = await input.onDelete!(); if (ok) input.onOpenChange(false); return ok } : undefined} />
           : tab === "coordinator" ? <ProjectSettingsCoordinatorTab workspace={input.workspace} state={coordinator} working={working} coordinatorConversationId={coordinatorConversationId}
             view={settings.view} viewFailed={settings.failed || settings.authorizationFailed} onRetryView={() => setRetrying(true)}
@@ -99,7 +102,7 @@ function WindowBody(input: Parameters<typeof CodevalancheStudioProjectSettingsWi
               : tab === "memory" && coordinatorConversationId ? <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                 <CodevalancheStudioProjectsMemory workspaceId={input.workspace.id} conversationId={coordinatorConversationId} enabled onAuthorizationFailure={settings.rejectAuthorization} /></div>
                 : tab === "usage" ? <div data-testid="project-settings-usage-panel" className="text-platform-body text-[var(--cv-fg-secondary)]">
-                  <CodevalancheStudioProjectUsageContents key={input.workspace.id} workspaceId={input.workspace.id} onAuthorizationFailure={settings.rejectAuthorization} showPlanLimits={false} /></div> : null}
+                  <CodevalancheStudioProjectUsageContents key={input.workspace.id} workspaceId={input.workspace.id} onAuthorizationFailure={settings.rejectAuthorization} showPlanLimits={false} /></div> : null}</Suspense></CodevalancheStudioPanelBoundary>
       </div>
     </section>
     {/* n10 F3-V3: a save over settings that cannot be read replaces them; the owner confirms it first. */}

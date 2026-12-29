@@ -1,18 +1,22 @@
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import {
+  closeSync,
   existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
   readdirSync,
   realpathSync,
   rmSync,
+  writeSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { isDeepStrictEqual } from "node:util"
+import { crc32, deflateRawSync, inflateRawSync } from "node:zlib"
 
 const MAIN_EXECUTABLE = "Codevalanche.exe"
 const EXTRACTION_PREFIX = "codevalanche-nsis-payload-"
@@ -30,16 +34,39 @@ const DEFAULT_LIMITS = Object.freeze({
 const ownedExtractions = new Map()
 let cleanupRegistered = false
 
-export function openCodevalancheDesktopNsisPayloadExtraction({
-  installerPath,
+export function openCodevalancheDesktopNsisPayloadExtraction({ installerPath, ...options } = {}) {
+  const installer = requireRegularFile(installerPath, "nsis_installer_not_regular_file")
+  try {
+    return openPayloadExtraction({ ...options, installer })
+  } catch (refusal) {
+    if (!String(refusal?.message).startsWith("nsis_archive_listing_failed:")) throw refusal
+    // 7-Zip misreads about one whole installer in 256. A copy with the same contents then goes through every check of the original.
+    const { stageParent = tmpdir(), limits, rmSyncImpl = rmSync } = options
+    const parent = prepareStageParent(stageParent)
+    const folder = mkdtempSync(path.join(parent.canonical, EXTRACTION_PREFIX))
+    const cleanup = createCleanup(folder, parent.canonical, rmSyncImpl)
+    ownedExtractions.set(folder, cleanup)
+    registerExitCleanup()
+    try {
+      const copy = path.join(folder, "readable-copy.exe")
+      if (!writeReadableNsisCopy(installer, copy, normalizeLimits(limits).maxTotalBytes)) throw refusal
+      console.warn("[nsis-payload] 7-Zip misreads this installer's compression; its contents are read from a recompressed copy")
+      return openPayloadExtraction({ ...options, installer: copy })
+    } finally {
+      cleanup()
+    }
+  }
+}
+
+function openPayloadExtraction({
+  installer,
   stageParent = tmpdir(),
   sevenZipPath,
   expectedToolIdentity,
   limits,
   spawnSyncImpl = spawnSync,
   rmSyncImpl = rmSync,
-} = {}) {
-  const installer = requireRegularFile(installerPath, "nsis_installer_not_regular_file")
+}) {
   const command = resolveSevenZipPath(sevenZipPath)
   const normalizedLimits = normalizeLimits(limits)
   const versionResult = runSevenZip(
@@ -468,4 +495,70 @@ function assertOwnedExtraction(canonicalParent, extractionRoot) {
 
 function isLink(info) {
   return info.isSymbolicLink() || (typeof info.isReparsePoint === "function" && info.isReparsePoint())
+}
+
+// 7-Zip decides from the fourth byte of an NSIS block how it was compressed: 0x80 means a header of its own. In a solid
+// deflate installer that byte is ordinary compressed data, so about one build in 256 is refused as "Cannot open the file as
+// [Nsis] archive" although makensis wrote it whole (27 Dec 2026, 1.1.92+1, after the 90 minutes of a build).
+// This writes the same uncompressed bytes at another compression level, for reading only: the installer stays untouched.
+const NSIS_SIGNATURE = Buffer.from("efbeadde4e756c6c736f6674496e7374", "hex")
+const NSIS_FIRST_HEADER_BYTES = 28
+const NSIS_ALIGNMENT = 512
+const SEVEN_ZIP_MISREAD_BYTE = 0x80
+const RECOMPRESSION_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+/**
+ * Writes the copy and returns true only for exactly that installer: whole by its own checksum, solid deflate, and with
+ * the byte 7-Zip misreads. Anything else returns false and keeps the refusal it already had.
+ */
+export function writeReadableNsisCopy(installerPath, copyPath, maxUncompressedBytes) {
+  const file = readFileSync(installerPath)
+  const start = findFirstHeader(file)
+  if (start < 0) return false
+  const headerBytes = file.readUInt32LE(start + 20)
+  const end = start + file.readUInt32LE(start + 24) - 4
+  const data = start + NSIS_FIRST_HEADER_BYTES
+  if (end < data + 4 || end + 4 > file.length || file[data + 3] !== SEVEN_ZIP_MISREAD_BYTE) return false
+  if (crc32(file.subarray(NSIS_ALIGNMENT, end)) !== file.readUInt32LE(end)) return false
+
+  let raw
+  try {
+    const inflated = inflateRawSync(file.subarray(data, end), { info: true, maxOutputLength: maxUncompressedBytes })
+    // Bytes after the stream would be lost in the copy.
+    if (inflated.engine.bytesWritten !== end - data) return false
+    raw = inflated.buffer
+  } catch {
+    // Not one solid deflate stream, or larger than allowed: the first refusal stands.
+    return false
+  }
+  if (raw.length < 4 || raw.readUInt32LE(0) !== headerBytes) return false
+
+  for (const level of RECOMPRESSION_LEVELS) {
+    const packed = deflateRawSync(raw, { level })
+    if (packed[3] === SEVEN_ZIP_MISREAD_BYTE) continue
+    const head = Buffer.from(file.subarray(0, data))
+    head.writeUInt32LE(NSIS_FIRST_HEADER_BYTES + packed.length + 4, start + 24)
+    const checksum = Buffer.alloc(4)
+    checksum.writeUInt32LE(crc32(packed, crc32(head.subarray(NSIS_ALIGNMENT))))
+    const output = openSync(copyPath, "wx")
+    try {
+      for (const part of [head, packed, checksum]) writeAll(output, part)
+    } finally {
+      closeSync(output)
+    }
+    return true
+  }
+  return false
+}
+
+function findFirstHeader(file) {
+  for (let at = file.indexOf(NSIS_SIGNATURE); at >= 0; at = file.indexOf(NSIS_SIGNATURE, at + 1)) {
+    const start = at - 4
+    if (start >= NSIS_ALIGNMENT && start % NSIS_ALIGNMENT === 0 && start + NSIS_FIRST_HEADER_BYTES <= file.length) return start
+  }
+  return -1
+}
+
+function writeAll(output, bytes) {
+  for (let done = 0; done < bytes.length;) done += writeSync(output, bytes, done)
 }

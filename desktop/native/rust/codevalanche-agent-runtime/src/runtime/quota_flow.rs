@@ -470,6 +470,25 @@ impl NativeRuntime {
         }
         Ok(())
     }
+    /// Whether this execution continues a turn its quota pause released.
+    pub(super) fn quota_resuming(&self, id: &str) -> AgentResult<bool> {
+        let Some(cycle) = self.quota_cycle(id)? else { return Ok(false) };
+        let cycle = cycle.lock().map_err(|_| fail("run_owner_poisoned"))?;
+        Ok(cycle.claim.is_some())
+    }
+    /// The pause of a turn whose native program was never started.
+    pub(super) fn pause_before_launch(
+        &self,
+        ctx: &AgentContext,
+        scope: &RunScope,
+        id: &str,
+        tool: &Value,
+        pause: &Value,
+    ) -> AgentResult<()> {
+        let transition = self.transition_for_scope(scope)?;
+        let _serial = transition.lock().map_err(|_| fail("run_owner_poisoned"))?;
+        self.quota_pause(ctx, scope, id, tool, pause)
+    }
     pub(super) fn quota_pause(
         &self,
         ctx: &AgentContext,

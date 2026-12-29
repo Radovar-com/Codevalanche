@@ -505,7 +505,7 @@ fn a_loading_model_never_holds_the_settings_lock_against_stop() {
             ),
         )
     });
-    rx.recv_timeout(Duration::from_secs(2)).unwrap();
+    rx.recv_timeout(Duration::from_secs(30)).unwrap();
     let s = service.clone();
     let context = c.clone();
     let stop = std::thread::spawn(move || {
@@ -518,7 +518,9 @@ fn a_loading_model_never_holds_the_settings_lock_against_stop() {
             ),
         );
     });
-    let responsive = stopped_rx.recv_timeout(Duration::from_millis(200)).is_ok();
+    // The model loads until Stop reaches it. If the lock were held, Stop would never arrive,
+    // however long the wait; a short wait only measures how busy the computer is.
+    let responsive = stopped_rx.recv_timeout(Duration::from_secs(30)).is_ok();
     {
         let (lock, wake) = &*state;
         *lock.lock().unwrap() = true;
@@ -632,16 +634,17 @@ fn first_run_respects_the_starter_load_budget() {
     };
     // Pin the same budget on any test host through the supported custom policy.
     let budget = guardrail_budget_bytes("relaxed", None, &laptop).unwrap();
-    let starter = load_catalog().unwrap().into_iter()
-        .find(|m| m.tag == "qwen3.8:27b").unwrap();
-    assert!(starter.total_size_bytes() > budget);
     let first = |limit: u64| {
         settings::write(&ctx, &json!({"loadGuardrails":"custom","customMaxModelBytes":limit}), &[]).unwrap();
         let reply = LocalAiService::new().handle(&ctx, &Request::new("GET", ROOT, Value::Null)).unwrap();
         assert_eq!(reply.status, 200);
         body(reply)["firstRun"].clone()
     };
-    let blocked = first(budget);
+    // The starter follows the memory of the test host: the large one from about 64 GB, else the small one.
+    let offered = first(u64::MAX >> 12)["primaryAction"]["modelId"].clone();
+    let starter = load_catalog().unwrap().into_iter().find(|m| offered == m.model_id.as_str()).unwrap();
+    assert!(["qwen3.8:27b", "qwen3.5:9b"].contains(&starter.tag.as_str()), "{}", starter.tag);
+    let blocked = first(budget.min(starter.total_size_bytes() - 1));
     assert_eq!(blocked["primaryAction"]["kind"], "open_provider_settings");
     assert_eq!(blocked["hardwareVerdict"], "insufficient");
     assert_eq!(blocked["secondaryAction"]["kind"], "open_local_ai_settings");

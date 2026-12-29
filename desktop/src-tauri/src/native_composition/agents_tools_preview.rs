@@ -371,7 +371,7 @@ fn run_preview(
     result.insert("session".into(), session);
     result.insert("diagnostic".into(), diagnostic);
     result.insert("logTail".into(), log_tail);
-    result.insert("projectRoot".into(), workspace["rootDir"].clone());
+    result.insert("projectRoot".into(), json!(workspace["rootDir"].as_str().map(|root| codevalanche_workspace_preview::public_path(Path::new(root)))));
     if start {
         result.insert("executionMode".into(), json!(mode));
         if let Some(note) = port_note(parsed.port, &result["session"]) {

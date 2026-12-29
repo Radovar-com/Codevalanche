@@ -6,6 +6,7 @@ import { installCodevalancheDesktopUpdateAndRestart, observeCodevalancheDesktopU
 import { isCodevalancheDesktopUpdateReadyToInstall, readCodevalancheDesktopUpdateState, type CodevalancheDesktopUpdateState } from "@/lib/desktop/codevalancheDesktopUpdateUiContract"
 import { getCodevalancheDesktopUpdateStateOwner } from "@/lib/desktop/updates/codevalancheDesktopUpdateStateOwner"
 import { publishCodevalancheDesktopPowerActivitySnapshotNow } from "./useCodevalancheDesktopPowerActivity"
+import { guardMixWork, useCodevalancheStudioMixUpdateGuard } from "./useCodevalancheStudioMixUpdateGuard"
 import { readRenamedWebStorageValue, resolveCodevalancheWindowWebStorage } from "@/lib/ui/codevalancheRenamedWebStorage.ts"
 import { announceCodevalancheDurableRendererPreference } from "@/lib/ui/codevalancheDurableRendererPreferenceEvents.ts"
 
@@ -13,17 +14,18 @@ export const CODEVALANCHE_DESKTOP_UPDATE_DEFERRED_VERSION_KEY = "codevalanche-st
 const SERVER_SNAPSHOT = Object.freeze({ version: "", phase: "idle" as const, remainingSeconds: 0, error: "" })
 
 function getOwner() {
-  return getCodevalancheDesktopUpdateInstallOwner() ?? getCodevalancheDesktopUpdateInstallOwner({
+  return getCodevalancheDesktopUpdateInstallOwner() ?? getCodevalancheDesktopUpdateInstallOwner(guardMixWork({
     publishActivity: publishCodevalancheDesktopPowerActivitySnapshotNow,
     observeRestart: version => observeCodevalancheDesktopUpdateRestart(version, false),
     launchInstall: version => installCodevalancheDesktopUpdateAndRestart(version),
     launchOpen: version => openCodevalancheDesktopStagedInstaller(version),
     deferredVersion: readRenamedWebStorageValue({ storage: resolveCodevalancheWindowWebStorage(), key: CODEVALANCHE_DESKTOP_UPDATE_DEFERRED_VERSION_KEY, validate: raw => raw.trim() ? raw : null }) ?? "",
-  })
+  }))
 }
 
 export function useCodevalancheDesktopUpdateInstallCoordinator(state: CodevalancheDesktopUpdateState) {
   const owner = getOwner()
+  const mix = useCodevalancheStudioMixUpdateGuard()
   const snapshot = useSyncExternalStore(owner.subscribe, owner.snapshot, () => SERVER_SNAPSHOT)
   useEffect(() => owner.retainSurface(), [owner])
   useEffect(() => {
@@ -40,9 +42,11 @@ export function useCodevalancheDesktopUpdateInstallCoordinator(state: Codevalanc
   }, [owner])
   return {
     owner, snapshot,
+    dialog: mix.dialog,
     active: snapshot.version === state.latestVersion && ["checking", "countdown", "launching"].includes(snapshot.phase),
     async request(version: string, action: "install" | "open-installer", automatic = false) {
       if (!automatic) {
+        if (!await mix.ask()) return { outcome: "cancelled" as const }
         const storage = resolveCodevalancheWindowWebStorage()
         if (readRenamedWebStorageValue({ storage, key: CODEVALANCHE_DESKTOP_UPDATE_DEFERRED_VERSION_KEY, validate: raw => raw }) === version) {
           try {
@@ -51,7 +55,9 @@ export function useCodevalancheDesktopUpdateInstallCoordinator(state: Codevalanc
           } catch { /* The shared in-memory intent still overrides Later. */ }
         }
       }
-      return owner.request(version, action, automatic)
+      const result = await owner.request(version, action, automatic)
+      if (!automatic && result.outcome !== "launched") mix.forget()
+      return result
     },
     defer(version: string) {
       owner.defer(version)

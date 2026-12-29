@@ -12,8 +12,10 @@ import { buildAgentHandoffSummary, createAgentHandoffController, listAgentHandof
 import { AgentHandoffSources } from './AgentHandoffSources'
 import { hasAgentHandoffDirtyEditors } from './agentHandoffDirtyEditors'
 import type { CodevalancheChatModelOption } from './codevalancheStudioModelPickerCatalog'
+import { mayLeaveStudioConversation } from './codevalancheStudioLeaveConversation.ts'
 import { ProviderIcon } from './ProviderIcon'
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
+import { handoffSuccessStatus, readArchiveHandoff } from "../../../lib/generated/contracts/workspace-routes/studio-archive.ts"
 import { codevalancheRoutePath } from "@/lib/generated/contracts/workspace-routes/index.ts"
 
 export type AgentHandoffMode = 'this-thread' | 'new-thread'
@@ -83,10 +85,8 @@ export function CodevalancheAgentHandoff(props: CodevalancheAgentHandoffProps) {
       try {
         const path = codevalancheRoutePath('/api/codevalanche/workspaces/:param/conversations/:param/handoff', p.workspaceId, p.conversationId)
         const response = await requestCodevalancheRoute(path, { method: 'GET', cache: 'no-store' })
-        const answer = await response.json()
-        if (!response.ok || !answer?.ok || !Array.isArray(answer.source?.entries)) {
-          throw new CodevalancheStudioError(typeof answer?.error === 'string' ? answer.error : 'studio.handoff.historyFailed')
-        }
+        const answer = readArchiveHandoff(response.ok && (response.status === undefined || response.status === handoffSuccessStatus), await response.json())
+        if (!answer.ok) throw new CodevalancheStudioError(answer.error ?? 'studio.handoff.historyFailed')
         return answer.source
       } catch (cause) {
         if (handoffRefusalKey(cause)) throw cause
@@ -103,7 +103,8 @@ export function CodevalancheAgentHandoff(props: CodevalancheAgentHandoffProps) {
   const targets = listAgentHandoffTargets(props.options, props.current, props.excludedConnectionIds)
   const reportError = (cause: unknown) => setError(handoffRefusalKey(cause) ?? 'studio.handoff.startFailed')
   const choose = (target: CodevalancheChatModelOption, nextMode: AgentHandoffMode) => {
-    if (busy) return
+    // Asked before the review window opens: it would cover the question.
+    if (busy || (nextMode === 'new-thread' && !mayLeaveStudioConversation())) return
     if (prepared && (prepared.target.id !== target.id || modeRef.current !== nextMode)) { controller.current!.discard(); setPrepared(null); setSummary('') }
     setSources(false);setPreview(null);setConfirmed('');setConfirmationAvailable(false)
     modeRef.current = nextMode; setMode(nextMode); setError(null); setOpen(true)

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "توهان جو انتظار",
   "desktop.terminal.stale": "پراڻو — ڪو تازو سگنل ناهي",
   "desktop.terminal.stopping": "روڪجي رهيو آهي",
-  "desktop.terminal.unknown": "حالت دستياب ناهي"
+  "desktop.terminal.unknown": "حالت دستياب ناهي",
+  "desktop.tray.background": "توهان جا ايجنٽ اڃا ڪم ڪري رهيا آهن. Codevalanche کي سسٽم ٽري مان کوليو."
 }

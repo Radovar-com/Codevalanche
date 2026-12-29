@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "നിങ്ങൾക്കായി കാത്തിരിക്കുന്നു",
   "desktop.terminal.stale": "പഴകിയത് — സമീപകാല സിഗ്നലില്ല",
   "desktop.terminal.stopping": "നിർത്തുന്നു",
-  "desktop.terminal.unknown": "നില ലഭ്യമല്ല"
+  "desktop.terminal.unknown": "നില ലഭ്യമല്ല",
+  "desktop.tray.background": "നിങ്ങളുടെ ഏജന്റുകൾ ഇപ്പോഴും പ്രവർത്തിക്കുന്നു. സിസ്റ്റം ട്രേയിൽ നിന്ന് Codevalanche തുറക്കുക."
 }

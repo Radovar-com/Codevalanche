@@ -17,7 +17,7 @@ pub fn visual_frame() -> Value {
 }
 
 pub fn page_frame() -> Value {
-    desktop_visual_frame::frame_response(include_str!("desktop_page_frame.html"))
+    desktop_visual_frame::page()
 }
 
 pub fn health(now: &str, journal: &str) -> Value {

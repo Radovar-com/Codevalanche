@@ -4,12 +4,10 @@
 //! Every agent step a harness (Claude Code, Codex) sends through a facade
 //! repeats the same leading bytes: its system prompt, its tools and the
 //! conversation so far. llama-server re-evaluates only the delta when the
-//! request asks it to keep the prompt (`cache_prompt`). The native
-//! Codevalanche dialect (`translate_codevalanche_native_chat_body`) has always
-//! asked; the facade path (`openai_chat_upstream`, every harness-driven local
-//! run) relied on llama-server's own default. This module makes that request
-//! explicit there too, so prefix reuse never depends on a server build's
-//! default.
+//! request asks it to keep the prompt (`cache_prompt`). The facade path
+//! (`openai_chat_upstream`, every harness-driven local run) used to rely on
+//! llama-server's own default. This module makes that request explicit, so
+//! prefix reuse never depends on a server build's default.
 //!
 //! What it never does: change a byte of what the harness sent (messages,
 //! tools, sampling) or override a `cache_prompt` a caller stated itself.

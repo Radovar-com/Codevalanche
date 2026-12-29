@@ -273,18 +273,20 @@ pub fn list_metadata(stored: &[StoredSecret]) -> Value {
         .iter()
         .filter_map(|secret| {
             let env_var = env_var_for(&secret.provider_id)?;
-            Some(json!({
-                "providerId": secret.provider_id,
-                "envVar": env_var,
-                "ref": {
-                    "uri": format!("codevalanche-secret://{}", secret.provider_id),
-                    "backend": "encrypted_local",
-                },
-                "createdAt": secret.created_at.clone().map_or(Value::Null, Value::String),
-            }))
+            use crate::inventory_display::{InventoryReference, InventoryRow};
+            let reference = InventoryReference {
+                uri: format!("codevalanche-secret://{}", secret.provider_id),
+                backend: "encrypted_local".into(),
+            };
+            Some(InventoryRow {
+                provider_id: secret.provider_id.clone(),
+                env_var: env_var.into(),
+                reference: reference.into_json(),
+                created_at: secret.created_at.clone(),
+            }.into_json())
         })
         .collect();
-    json!({ "ok": true, "secrets": secrets })
+    crate::inventory_display::InventoryDisplay { ok: true, secrets }.into_json()
 }
 
 /// Validates a `secrets.set` request the way the main process does — bounds in
@@ -795,8 +797,7 @@ mod tests {
             // blob. It writes Chromium OSCrypt AES-256-GCM.
             assert!(
                 secret.is_oscrypt_v10(),
-                "{} is not an OSCrypt v10 blob; the custody assumption changed",
-                secret.provider_id
+                "a stored secret is not an OSCrypt v10 blob; the custody assumption changed"
             );
             // v10 + 12-byte nonce + at least a 16-byte tag.
             assert!(secret.ciphertext().len() > 3 + 12 + 16);

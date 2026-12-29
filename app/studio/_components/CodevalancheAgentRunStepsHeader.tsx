@@ -1,8 +1,9 @@
 "use client"
 
-import { useSyncExternalStore, type ReactNode } from "react"
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react"
 import { DisclosureChevron } from "@/components/ui/disclosure-chevron"
 import { Button } from "@/components/ui/button"
+import { Warning } from "@/components/ui/icons"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 
 /**
@@ -87,5 +88,28 @@ export function AgentRunStepsToggle({
       <DisclosureChevron open={expanded} />
     </Button>
     </div>
+  )
+}
+
+/** Keep the warning in the timeline and the original text selectable when opened. */
+export function AgentRunWarningDisclosure({ text }: { text: string }) {
+  const [openText, setOpenText] = useState<string | null>(null)
+  const open = openText === text
+  const regionId = useId()
+  return (
+    <li data-testid="codevalanche-agent-run-warning" className="min-w-0 text-platform-caption leading-normal">
+      <Button variant="native" size="unstyled" type="button" data-step-row=""
+        aria-expanded={open} aria-controls={regionId} onClick={() => setOpenText(open ? null : text)}
+        className="ui-hover-surface flex w-full items-start gap-2 rounded-[var(--cv-radius-control)] px-2 py-1 text-start"
+      >
+        <Warning aria-hidden="true" className="mt-1 size-[var(--cv-icon)] shrink-0 text-[var(--cv-warning)]" />
+        <span className="shrink-0 font-medium text-[var(--cv-warning)]">{studioT("studio.steps.warning")}</span>
+        {open ? null : <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere] text-[var(--cv-fg-secondary)]">{text}</span>}
+        <DisclosureChevron open={open} size="sm" className="ms-auto mt-1 shrink-0 text-[var(--cv-fg-muted)]" />
+      </Button>
+      <div id={regionId} hidden={!open} className="ms-6 whitespace-pre-wrap [overflow-wrap:anywhere] px-2 pb-1 text-[var(--cv-fg-secondary)]">
+        {open ? text : null}
+      </div>
+    </li>
   )
 }

@@ -1,0 +1,20 @@
+{
+  "about": "Shapes that older versions left on disk. The real engine answers over each of them and the real Studio readers read the answer. Add a row when a new shape is found.",
+  "projects": [
+    { "case": "no description", "set": { "brief": null } },
+    { "case": "no description and no other optional value", "set": { "brief": null, "latestCommitSha": null, "projectContextId": null, "startRequestId": null, "reservedRole": null, "intakeCreatedAt": null, "primarySource": null, "imageReference": null } },
+    { "case": "members added later are missing", "remove": ["brief", "tenantId", "ownerId", "fidelityMode", "intakeCreatedAt", "latestCommitSha", "projectContextId", "primarySource", "startRequestId", "lifecycle", "reservedRole", "gitManagement"] },
+    { "case": "with a description", "set": { "brief": "Un magazin cu flori" } }
+  ],
+  "projectModels": [
+    { "case": "a retired model", "value": { "modelId": "retired-model", "reasoningEffort": null } },
+    { "case": "a model without its effort", "value": { "modelId": "retired-model" } }
+  ],
+  "conversations": [
+    { "case": "a retired model driver", "set": { "modelPreference": { "modelChoice": { "version": 2, "kind": "exact", "driverId": "retired", "harnessId": "retired", "modelId": "m" }, "reasoningEffort": "high" } } },
+    { "case": "a model choice without its effort", "set": { "modelPreference": { "modelChoice": { "version": 2, "kind": "exact", "driverId": "codex", "harnessId": "codex", "modelId": "m" } } } },
+    { "case": "a model saved as plain text", "set": { "modelPreference": "codex:m" } },
+    { "case": "members added later are missing", "remove": ["modelPreference", "titleSource", "pinned", "archived", "permissionMode", "reasoningEffort"] }
+  ],
+  "servers": ["docs ", "Bază de date", "Docs (staging)"]
+}

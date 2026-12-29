@@ -12,10 +12,10 @@ permissions:
 jobs:
   studio-bundle:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       CI: 'true'
-      STUDIO_BENCH_MINUTES: '0'
+      NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -28,7 +28,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: rustup toolchain install 1.100.1 --profile minimal
       - run: cargo fetch --locked --manifest-path desktop/native/rust/Cargo.toml
-      - run: npm run test:prepare-native
       - run: npx playwright install --with-deps chromium
-      - run: npm run build
+      # The screens the desktop application ships, with the contract check that goes with them.
+      - run: npm run build:astra129:static -- --no-stage
       - run: npm run verifica:schimbarea -- --suita test:studio-bundle

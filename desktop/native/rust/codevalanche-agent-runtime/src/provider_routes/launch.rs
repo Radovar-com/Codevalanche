@@ -178,11 +178,6 @@ fn guard(input: &LaunchInput<'_>, driver: &str) -> AgentResult<()> {
 /// pointing the harness at the vendor's endpoint, the vendor's key as the only
 /// key the app holds, and the person's own environment as their terminal has it.
 pub fn gateway_environment(gateway: &'static Gateway, input: &LaunchInput<'_>) -> AgentResult<(Env, ConnectionRun)> {
-    // Stale picks must not reach Codex with the retired Chat API. Only xAI
-    // has an established Responses endpoint among these gateways.
-    if gateway.dialect == Dialect::OpenAiChat && gateway.driver_id != "grok" {
-        return Err(refuse("model_choice_not_offered"));
-    }
     let claude = gateway.dialect == Dialect::AnthropicMessages;
     // The vendor's key is the connection's lease when a managed connection is
     // named; Claude names it only when it is a managed id or native published.
@@ -218,7 +213,7 @@ pub fn gateway_environment(gateway: &'static Gateway, input: &LaunchInput<'_>) -
             overlay.insert("CLAUDE_CODE_MAX_RETRIES".into(), gateways::MAX_RETRIES.to_string());
             Ok((env::claude_child(raw_env, &overlay), run))
         }
-        Dialect::OpenAiChat => {
+        Dialect::OpenAiResponses => {
             let root = codex_root(raw_env)?;
             let binding = GatewayBinding { wire_api: WireApi::Responses, provider_label: gateway.vendor_label, api_key_env_key: gateway.credential_env_key };
             let home = codex_home::create_home(

@@ -60,7 +60,7 @@ export function useCodevalancheStudioProjectWorker(input: {
     const check = () => {
       reading?.abort()
       const { signal } = reading = new AbortController()
-      void fetchWorkspaceConversationList({ workspaceId, signal }).then(rows => {
+      void fetchWorkspaceConversationList({ workspaceId, signal, includeArchived: true, expecting: shownConversationId }).then(rows => {
         const row = rows.find(row => row.id === shownConversationId)
         if (!signal.aborted && (!row || row.archived)) leave()
       }, () => {})

@@ -34,6 +34,11 @@ async function mount(t: test.TestContext, enabled = true, restore = false, deny 
   result.page.setDefaultTimeout(3000)
   return result
 }
+// The whole slice the engine writes for the restored conversation, still empty.
+const savedSlice = {
+  selectedConversationId: 'saved', selectedConversationArchived: false, agentLoopHistory: [],
+  conversationReport: { workspaceId: 'kept', entries: [], entryTotal: 0, promptPresets: [] },
+}
 const sessionUrl = '/api/codevalanche/auth/session'
 const prefsUrl = '/api/codevalanche/studio-ui-state'
 const listUrl = '/api/codevalanche/workspaces'
@@ -51,7 +56,7 @@ async function finishSelection(page: any) {
     window.finish('/api/codevalanche/workspaces/kept/conversations?archived=include', { ok: true, conversations: [{ id: 'saved', workspaceId: 'kept', title: 'Saved' }] })
   }, workspace)
   await page.waitForFunction(() => window.requests.some(row => row.url.includes('/conversation?slice')))
-  await page.evaluate(() => window.finish('/api/codevalanche/workspaces/kept/conversation?slice=1&conversationId=saved&limit=80', { ok: true, slice: { conversationReport: { entries: [], entryTotal: 0, promptPresets: [] }, agentLoopHistory: [] } }))
+  await page.evaluate(slice => window.finish('/api/codevalanche/workspaces/kept/conversation?slice=1&conversationId=saved&limit=80', { ok: true, slice }), savedSlice)
 }
 
 test('selection loads behind the preference cover and is consumed without duplicate reads', async t => {
@@ -85,10 +90,10 @@ test('disabled preparation keeps today’s preferences then selection order', as
   await page.waitForFunction(() => window.requests.some(row => row.url.endsWith('/conversations?archived=include')))
   await page.evaluate(() => {
     window.finish('/api/codevalanche/workspaces/kept', { ok: true, workspace: { id: 'kept', name: 'Kept', templateId: 'general_code_project', brief: '' }, studioModelPreference: null })
-    window.finish('/api/codevalanche/workspaces/kept/conversations?archived=include', { ok: true, conversations: [{ id: 'saved' }] })
+    window.finish('/api/codevalanche/workspaces/kept/conversations?archived=include', { ok: true, conversations: [{ id: 'saved', workspaceId: 'kept', title: 'Saved' }] })
   })
   await page.waitForFunction(() => window.requests.some(row => row.url.includes('/conversation?slice')))
-  await page.evaluate(() => window.finish('/api/codevalanche/workspaces/kept/conversation?slice=1&conversationId=saved&limit=80', { ok: true, slice: { conversationReport: { entries: [], promptPresets: [] }, agentLoopHistory: [] } }))
+  await page.evaluate(slice => window.finish('/api/codevalanche/workspaces/kept/conversation?slice=1&conversationId=saved&limit=80', { ok: true, slice }), savedSlice)
   await page.waitForFunction(() => document.querySelector('output')?.textContent === 'saved dark')
   assert.deepEqual(errors, [])
 })

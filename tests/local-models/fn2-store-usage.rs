@@ -143,6 +143,27 @@ fn a_model_installed_from_discover_is_never_an_unclaimed_download() {
     assert!(current.join(discover).join("model.gguf").exists(), "the Discover model is still on disk");
 }
 #[test]
+fn a_saved_model_without_its_name_stays_in_the_list_under_its_repository() {
+    let (_d, c) = fixture();
+    let saved = |fields: Value| {
+        let mut row = json!({"id":"hf-a","tag":"hf-a","modelId":"creator-local:hf-a","sizeBytes":3});
+        row.as_object_mut().unwrap().extend(fields.as_object().unwrap().clone());
+        row
+    };
+    std::fs::write(
+        c.user_data.join("codevalanche-local-ai-browse-installs.json"),
+        serde_json::to_vec(&json!({"format":"codevalanche-local-ai-browse-installs/v1","installs":[
+            saved(json!({"displayName":"Named","repoId":"org/Model-GGUF","quant":"Q4_K_M"})),
+            saved(json!({"repoId":"org/Model-GGUF","quant":"Q4_K_M"})),
+            saved(json!({"displayName":null})),
+        ]})).unwrap(),
+    )
+    .unwrap();
+    let answer = body(LocalAiService::new().handle(&c, &Request::new("GET", "/api/codevalanche-desktop/local-ai", Value::Null)).unwrap());
+    let labels: Vec<_> = answer["browseInstalls"].as_array().unwrap().iter().map(|row| row["label"].clone()).collect();
+    assert_eq!(labels, ["Named", "Model-GGUF Q4_K_M", "hf-a"]);
+}
+#[test]
 fn legacy_store_reclaim_space_button_reclaims_duplicates_and_partials_without_404() {
     let (_d, c) = fixture();
     let current = model_store(&c).unwrap();

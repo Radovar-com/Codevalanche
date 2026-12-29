@@ -6,6 +6,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import ReactMarkdown from "react-markdown"
 import { remarkCodevalancheAssistantProse } from "../../app/studio/_components/chatMessageMarkdownRemark.ts"
+import { unescapeMarkup } from "../_helpers/renderedMarkup.mts"
 
 const source = await readFile(new URL("../../app/studio/_components/CodevalancheStudioChatMessageBody.tsx", import.meta.url), "utf8")
 const start = source.indexOf("export function resolveAssistantWorkspaceLinkPath")
@@ -15,7 +16,7 @@ const resolve = new Function(`${resolverSource}\nreturn resolveAssistantWorkspac
 /** The file a link in an answer asks the engine for, through the app's own Markdown steps. */
 function requestedPath(markdown: string): string | null {
   const html = renderToStaticMarkup(createElement(ReactMarkdown, { remarkPlugins: [[remarkCodevalancheAssistantProse, { workspaceId: "ws" }]], urlTransform: url => url }, markdown))
-  const href = /href="([^"]*)"/u.exec(html)?.[1]?.replaceAll("&amp;", "&").replaceAll("&#x27;", "'")
+  const href = unescapeMarkup(/href="([^"]*)"/u.exec(html)?.[1] ?? "")
   assert.ok(href)
   return href.startsWith("/studio?") ? new URL(href, "http://studio.local").searchParams.get("path") : resolve(href)
 }

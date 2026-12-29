@@ -12,6 +12,9 @@
 
 use serde_json::{json, Value};
 
+#[path = "../../shared/codex_retained_context.rs"]
+mod codex_retained_context;
+
 use crate::model::UsageRecord;
 use crate::turns::TurnRecord;
 use std::collections::HashMap;
@@ -169,19 +172,7 @@ pub fn from_events(events: &[Value]) -> RunContext {
                 if raw["eventType"] != "thread/tokenUsage/updated" || raw["raw"]["type"] != "thread/tokenUsage/updated" || !usage.is_object() {
                     continue;
                 }
-                let last = if usage["last"].is_object() { &usage["last"] } else { usage };
-                let n = |a: &str, b: &str| count(&last[a]).or_else(|| count(&last[b]));
-                // Cached tokens are part of the input and reasoning is part of the output, as in the Codex adapter.
-                let used = n("totalTokens", "total_tokens")
-                    .or_else(|| Some(n("inputTokens", "input_tokens")? + n("outputTokens", "output_tokens")?));
-                let window_value = ["modelContextWindow", "modelContextWindowTokens", "model_context_window_tokens"]
-                    .iter()
-                    .map(|k| &usage[*k])
-                    .find(|v| !v.is_null())
-                    .cloned()
-                    .unwrap_or(Value::Null);
-                let window = count(&window_value);
-                let Some(used) = used else { continue };
+                let Some((used, window)) = codex_retained_context::retained(usage, count) else { continue };
                 if window == Some(0) {
                     continue;
                 }
@@ -200,7 +191,12 @@ pub fn from_events(events: &[Value]) -> RunContext {
 
 /// The percentage the meter draws: clamped, one decimal.
 pub fn percent(used: u64, window: u64) -> f64 {
-    ((used as f64 / window as f64) * 1000.0).round().clamp(0.0, 1000.0) / 10.0
+    if window == 0 {
+        return f64::NAN;
+    }
+    let divisor = u128::from(window);
+    let tenths = (u128::from(used) * 1000 + divisor / 2) / divisor;
+    tenths.min(1000) as f64 / 10.0
 }
 
 /// The reading as a tool answers it. `model`: the model the run was given.
@@ -485,6 +481,22 @@ mod tests {
         json!({"kind": "tool.stdout", "ts": ts, "payload": {"chunk": line.to_string()}})
     }
 
+    #[test]
+    fn shared_context_occupancy_from_events() {
+        let kind = "thread/tokenUsage/updated";
+        codex_retained_context::check_shared_readings(|usage| {
+            let event = stdout("t", json!({
+                "schema": SEMANTIC, "harnessId": "codex", "eventType": kind,
+                "raw": {"type": kind, "tokenUsage": usage}
+            }));
+            match from_events(&[event]) {
+                RunContext::Measured(reading) => json!([reading.used, reading.window]),
+                RunContext::Unreported => Value::Null,
+                RunContext::Compacted { .. } => panic!("unexpected compaction"),
+            }
+        });
+    }
+
     /// The rows of tests/agents/codex-context-without-total.test.mts.
     #[test]
     fn a_codex_context_without_a_total_adds_no_token_twice_and_guesses_none() {
@@ -503,6 +515,17 @@ mod tests {
                 _ => None,
             };
             assert_eq!(read, used, "{last}");
+        }
+    }
+
+    #[test]
+    fn shared_context_occupancy_percent() {
+        let rows: Vec<[u64; 3]> = serde_json::from_str(include_str!(
+            "../../../../../tests/contracts/context-occupancy-percent.json"
+        )).expect("context percent corpus");
+        assert_eq!(rows.len(), 48);
+        for [used, window, tenths] in rows {
+            assert_eq!(percent(used, window), tenths as f64 / 10.0, "{used}/{window}");
         }
     }
 

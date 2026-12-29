@@ -1,3 +1,4 @@
+import { projectArchiveQuery, readProjectChats, readProjectRemoval, readProjectRename } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { useRouter } from "next/navigation"
 import type { Dispatch, SetStateAction } from "react"
@@ -99,12 +100,12 @@ export function createCodevalancheStudioSidebarProjectActions(input: Input) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: nextName }),
       })
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; code?: string; error?: string }
+      const payload = await readProjectRename(response, workspace.id, nextName)
       // Lot G — G1 (UI-14 part 2): the reader's sentence, followed by the server's reason when it
       // gave one (a name already taken is something the person can fix).
       // Said once, inside the rename dialog that is still open; the page banner
       // repeated it behind the dimmed dialog (exploratory pass, 20 Oct 2026).
-      if (!response.ok || !payload.ok) {
+      if (!payload.ok) {
         setProjectActionError(formatCodevalancheStudioProjectRenameFailure(payload, nextName))
         return
       }
@@ -120,17 +121,9 @@ export function createCodevalancheStudioSidebarProjectActions(input: Input) {
   async function handleMarkProjectChatsRead(workspaceId: string) {
     setProjectActionError(null)
     try {
-      const response = await requestCodevalancheRoute(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", workspaceId)}?archived=include`, { timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
-      const payload = await response.json().catch(() => ({})) as {
-        conversations?: Array<{
-          id: string
-          lastActivityId?: string | null
-          lastActivityOrder?: string | null
-          readAt?: string | null
-        }>
-        error?: string
-      }
-      if (!response.ok || !Array.isArray(payload.conversations)) {
+      const response = await requestCodevalancheRoute(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", workspaceId)}${projectArchiveQuery}`, { timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
+      const payload = await readProjectChats(response, workspaceId, "read")
+      if (!payload.ok) {
         // Lot G — G1 (UI-14 part 2): the reader's words, then the server's reason when it gave one.
         setProjectActionError(formatCodevalancheStudioFailure("studio.controls.projectMenu.listFailed", readCodevalancheStudioFailureReason(payload.error)))
         return
@@ -151,7 +144,7 @@ export function createCodevalancheStudioSidebarProjectActions(input: Input) {
           })
           return true
         })
-      if (results.some((result) => result.status === "rejected" || result.value !== true)) {
+      if (payload.skipped || results.some((result) => result.status === "rejected" || result.value !== true)) {
         setProjectActionError(studioT("studio.controls.projectMenu.markReadFailed"))
         return
       }
@@ -174,16 +167,15 @@ export function createCodevalancheStudioSidebarProjectActions(input: Input) {
     setIsArchivingProjectChats(true)
     setProjectActionError(null)
     try {
+      let skipped = 0
       const { failed } = await archiveCodevalancheStudioProjectChats({
         workspaceId: workspace.id,
         listConversations: async (workspaceId) => {
           const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", workspaceId), { timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
-          const payload = await response.json().catch(() => ({})) as {
-            conversations?: Array<{ id: string }>
-            error?: string
-          }
+          const payload = await readProjectChats(response, workspaceId, "archive")
           // Lot G — G1 (UI-14 part 2): the catch below says it in the reader's words, with the server's reason.
-          if (!response.ok || !Array.isArray(payload.conversations)) throw new CodevalancheStudioServerRefusalError("conversation_list_refused", payload.error)
+          if (!payload.ok) throw new CodevalancheStudioServerRefusalError("conversation_list_refused", payload.error)
+          skipped = payload.skipped
           return payload.conversations
         },
         archiveConversation: (conversationId) => mutateConversation({
@@ -192,7 +184,7 @@ export function createCodevalancheStudioSidebarProjectActions(input: Input) {
           body: { archived: true },
         }),
       })
-      if (failed > 0) setProjectActionError(studioT("studio.controls.projectMenu.archivePartial", { count: failed }))
+      if (failed + skipped > 0) setProjectActionError(studioT("studio.controls.projectMenu.archivePartial", { count: failed + skipped }))
       else setProjectPendingArchive(null)
       router.refresh()
     } catch (error) {
@@ -212,8 +204,8 @@ export function createCodevalancheStudioSidebarProjectActions(input: Input) {
         method: "DELETE",
         timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
       })
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; code?: string; error?: string }
-      if (!response.ok || payload.ok === false) {
+      const payload = await readProjectRemoval(response, workspace.id)
+      if (!payload.ok) {
         // #94: a running conversation, a file in use or a link refuses the delete; the sentence says which.
         throw new CodevalancheStudioServerRefusalError("project_remove_refused", describeCodevalancheStudioProjectDeleteRefusal(payload)) // Lot G — G1 (Remove dialog)
       }

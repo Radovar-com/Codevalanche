@@ -150,6 +150,24 @@ fn many_stops_at_different_moments_start_nothing_and_lose_nothing() {
     }
 }
 
+/// 27 Dec 2026: Claude's loop asks several times a round whether Stop was pressed. One pressed
+/// between two of those readings sent the interrupt without asking the message back first, and
+/// Claude started it by itself. Here the Stop arrives right after each reading in turn.
+#[cfg(debug_assertions)]
+#[test]
+fn a_stop_right_after_any_reading_of_it_takes_the_message_back_first() {
+    for reading in 1..=12 {
+        let run = start("line");
+        steer(&run, "one");
+        assert!(run.actor.handle.wait_for_stop_reading(reading), "reading {reading}");
+        stop(&run);
+        assert!(!support::within(Duration::from_millis(40), || started_by_itself(&run)), "reading {reading}");
+        assert_eq!(given_back(&run), ["one"], "reading {reading}");
+        assert_eq!(requests(&run), ["cancel_async_message", "interrupt"], "reading {reading}");
+        close(&run);
+    }
+}
+
 #[test]
 fn a_message_the_stopped_turn_had_read_stays_sent() {
     let run = start("line-read");

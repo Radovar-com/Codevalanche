@@ -945,12 +945,13 @@
       "legacy": null
      },
      "configuredConnectionId": "cvconn_00000108-0000-4000-8000-000000000108",
-     "canDispatch": false,
-     "send": "managed_connection_new_run_unavailable",
-     "nested": null,
+     "canDispatch": true,
+     "send": "ran",
+     "nested": "managed_connection_new_run_unavailable",
      "locksBefore": 0,
      "locksAfter": 0,
-     "adopt": "managed_connection_new_run_unavailable"
+     "adopt": "ran",
+     "changed": "a policy that cannot be read falls back to the last one that could (n10), here one that does not name this source: the run starts instead of being refused"
     },
     {
      "captured": {

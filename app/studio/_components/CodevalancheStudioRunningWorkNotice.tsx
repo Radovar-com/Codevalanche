@@ -1,5 +1,6 @@
 "use client"
 
+import { playLaunchOnce, soundSkipped, setVisibleSoundTarget, watchDesktopSoundPolicy } from "../../../lib/desktop/notifications/desktopSounds.ts"
 import { useEffect } from "react"
 import { observeBackgroundRunNotices } from "./runningWorkBackgroundNotices.ts"
 import { observeRunningWorkResults } from "./runningWorkResultNotifications.ts"
@@ -21,6 +22,17 @@ export type CodevalancheStudioRunningWorkNoticeProps = {
 }
 
 export function CodevalancheStudioRunningWorkNotice(_input: CodevalancheStudioRunningWorkNoticeProps) {
+  useEffect(() => {
+    const stop = watchDesktopSoundPolicy()
+    void playLaunchOnce().catch(soundSkipped)
+    return stop
+  }, [])
+  useEffect(() => {
+    const { currentWorkspaceId, currentConversationId } = _input
+    setVisibleSoundTarget(currentWorkspaceId && currentConversationId
+      ? { workspaceId: currentWorkspaceId, conversationId: currentConversationId } : null)
+    return () => setVisibleSoundTarget(null)
+  }, [_input.currentWorkspaceId, _input.currentConversationId])
   useEffect(observeRunningWorkResults, [])
   useEffect(observeBackgroundRunNotices, [])
   const running = useCodevalancheRunningWork({ fields: runningFields, pollMs: CODEVALANCHE_RUNNING_WORK_NOTICE_POLL_MS })

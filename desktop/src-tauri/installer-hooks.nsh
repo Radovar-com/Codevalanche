@@ -307,7 +307,31 @@ Var CodevalancheDesktopForceRunRequested
   Pop $0
 !macroend
 
+; The browser manifest lives outside the installation directory. Match both
+; the installed executable and the exact fixed manifest before removing it.
+; A second installation and an update keep their entries.
+!macro codevalancheRemoveBrowserHost VENDOR HOST
+  Push $0
+  Push $1
+  ReadRegStr $0 HKCU "Software\${VENDOR}\NativeMessagingHosts\${HOST}" "CodevalancheOwner"
+  ReadRegStr $1 HKCU "Software\${VENDOR}\NativeMessagingHosts\${HOST}" ""
+  ${If} $0 == "$INSTDIR\${MAINBINARYNAME}.exe"
+  ${AndIf} $1 == "$LOCALAPPDATA\Codevalanche\NativeMessagingHosts\${HOST}.json"
+    DeleteRegValue HKCU "Software\${VENDOR}\NativeMessagingHosts\${HOST}" ""
+    DeleteRegValue HKCU "Software\${VENDOR}\NativeMessagingHosts\${HOST}" "CodevalancheOwner"
+    DeleteRegKey /ifempty HKCU "Software\${VENDOR}\NativeMessagingHosts\${HOST}"
+    Delete "$LOCALAPPDATA\Codevalanche\NativeMessagingHosts\${HOST}.json"
+  ${EndIf}
+  Pop $1
+  Pop $0
+!macroend
+
 !macro NSIS_HOOK_POSTUNINSTALL
+  ${If} $UpdateMode != 1
+    !insertmacro codevalancheRemoveBrowserHost "Google\Chrome" "com.codevalanche.browser"
+    !insertmacro codevalancheRemoveBrowserHost "Google\Chrome" "com.codevalanche.browser.brave"
+    !insertmacro codevalancheRemoveBrowserHost "Microsoft\Edge" "com.codevalanche.browser.edge"
+  ${EndIf}
   ; User data is NOT removed. deleteAppDataOnUninstall is false in the shipped
   ; electron-builder configuration and the same promise holds here: an uninstall
   ; must never take %APPDATA%\creator-desktop with it.

@@ -425,3 +425,19 @@ fn a_long_conversation_does_not_hide_an_older_one() {
     messages::append(&c, &w, &long, &[row(&long, "z-exact", "noua livrare")], AppendAuthority::Import).unwrap();
     assert_eq!(ids(&page("noua livrare", 200, None)), ["z-exact"]);
 }
+
+/// Someone put a link where the index was: its target is not the app's to read or rewrite.
+#[cfg(unix)]
+#[test]
+fn an_index_replaced_by_a_link_is_refused_and_its_target_stays_untouched() {
+    let (t, c, w, id) = setup();
+    messages::append(&c, &w, &id, &[row(&id, "base", "needle")], AppendAuthority::Import).unwrap();
+    assert_eq!(search::search(&c, &w, "needle", 10, None).unwrap()["totalMatches"], 1);
+    let index = c.creator_root(&w, "workspace.read").unwrap().join("conversation-search-v1.sqlite");
+    let victim = t.path().join("victim");
+    std::fs::write(&victim, b"keep").unwrap();
+    std::fs::remove_file(&index).unwrap();
+    std::os::unix::fs::symlink(&victim, &index).unwrap();
+    assert!(search::search(&c, &w, "needle", 10, None).is_err());
+    assert_eq!(std::fs::read(&victim).unwrap(), b"keep");
+}

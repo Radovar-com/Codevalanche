@@ -107,3 +107,17 @@ fn saved_default_context_tokens_respects_explicit_fields_so_automatic_never_fall
     });
     assert_eq!(saved_default_context_tokens(&legacy_without_explicit_fields), Some(32768));
 }
+
+#[test]
+fn a_saved_setting_is_accepted_and_refused_as_on_the_screen() {
+    // The same cases as tests/contracts/shared-calculations.test.mts.
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../../../../../tests/fixtures/contracts/shared-calculations/local-model-settings.json"
+    )).unwrap();
+    let digest = "a".repeat(64);
+    for case in cases {
+        let record = json!({"binding": {"modelId": "m", "artifactSha256": digest}, "settings": case["patch"]});
+        let document = json!({"modelSettings": {format!("m@sha256:{digest}"): record}});
+        assert_eq!(model_settings(&document, "m", &digest).is_ok(), case["valid"] == true, "{}", case["patch"]);
+    }
+}

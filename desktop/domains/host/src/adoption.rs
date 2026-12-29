@@ -1,3 +1,6 @@
+mod post_reply;
+mod totals;
+
 use crate::HttpReply;
 use serde_json::{json, Value};
 
@@ -44,7 +47,7 @@ pub fn handle(
         let Some(identity) = identity else {
             return Some(HttpReply::json(
                 200,
-                json!({"ok":true,"workspaceCount":0,"conversationCount":0,"offered":false}),
+                totals::empty(),
             ));
         };
         let result = projects.describe(identity).and_then(|description| {
@@ -54,10 +57,7 @@ pub fn handle(
         });
         return Some(match result {
             Ok((description, inventory)) => {
-                let mut body = json!({"ok":true});
-                if let Some(fields) = description.as_object() {
-                    body.as_object_mut().unwrap().extend(fields.clone());
-                }
+                let mut body = totals::summary(description);
                 body["pendingLedgerRecoveryCount"] = json!(inventory.claimable_count);
                 if !inventory.unclaimable.is_empty() {
                     body["unclaimableRecoveries"] = json!(inventory.unclaimable);
@@ -70,7 +70,7 @@ pub fn handle(
     let Some(identity) = identity else {
         return Some(HttpReply::json(
             403,
-            json!({"ok":false,"error":"account_session_required"}),
+            json!(post_reply::AdoptionRefused { ok: false, error: "account_session_required" }),
         ));
     };
     let body: Value = serde_json::from_str(body).unwrap_or(Value::Null);
@@ -81,18 +81,18 @@ pub fn handle(
         _ => {
             return Some(HttpReply::json(
                 400,
-                json!({"ok":false,"error":"adoption_action_invalid"}),
+                json!(post_reply::AdoptionRefused { ok: false, error: "adoption_action_invalid" }),
             ))
         }
     };
     Some(match result {
         Ok(result) => {
-            let mut body = json!({"ok":true});
+            let mut body = json!(post_reply::AdoptionAccepted { ok: true });
             if let Some(fields) = result.as_object() {
                 body.as_object_mut().unwrap().extend(fields.clone());
             }
             HttpReply::json(200, body)
         }
-        Err(()) => HttpReply::json(500, json!({"ok":false,"error":"adoption_failed"})),
+        Err(()) => HttpReply::json(500, json!(post_reply::AdoptionRefused { ok: false, error: "adoption_failed" })),
     })
 }

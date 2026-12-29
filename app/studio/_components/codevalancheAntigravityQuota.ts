@@ -1,4 +1,5 @@
 import { isRecord } from "../../../lib/isRecord.ts"
+import type { UsageFields, UsageRow, UsageWindow } from "../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 
 export type AntigravityQuotaSnapshot = {
   readonly product: "antigravity"
@@ -17,6 +18,12 @@ function readTimestamp(value: unknown): string | null {
   return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null
 }
 
+function isoFromMs(value: unknown): string | null {
+  if (typeof value !== "number" || !(value > 0)) return null
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null
+}
+
 /**
  * The installed app's own reading (f94): the `antigravity` usage row the
  * native route files after asking Google, as a quota snapshot. Before this
@@ -24,20 +31,22 @@ function readTimestamp(value: unknown): string | null {
  * app never showed Antigravity (owner, 21 Nov 2026).
  */
 export function readAntigravityQuotaFromUsageRow(row: unknown): AntigravityQuotaSnapshot | null {
-  if (!isRecord(row) || !Array.isArray(row.rateLimitWindows)) return null
-  const observedMs = row.rateLimitObservedAt
-  if (typeof observedMs !== "number" || !Number.isFinite(observedMs) || observedMs <= 0) return null
-  const buckets = row.rateLimitWindows.flatMap((window) => {
-    if (!isRecord(window) || typeof window.windowName !== "string") return []
-    const used = window.usedPercent
-    const resetsAt = window.resetsAt
+  if (!isRecord(row)) return null
+  const { rateLimitWindows, rateLimitObservedAt: observedMs }: UsageFields<UsageRow> = row
+  if (!Array.isArray(rateLimitWindows)) return null
+  const observedAt = isoFromMs(observedMs)
+  if (!observedAt) return null
+  const buckets = rateLimitWindows.flatMap((window: unknown) => {
+    if (!isRecord(window)) return []
+    const { windowName, usedPercent: used, resetsAt }: UsageFields<UsageWindow> = window
+    if (typeof windowName !== "string") return []
     return [{
-      id: window.windowName,
+      id: windowName,
       remainingFraction: typeof used === "number" && Number.isFinite(used) ? Math.min(1, Math.max(0, 1 - used / 100)) : null,
-      resetAt: typeof resetsAt === "number" && Number.isFinite(resetsAt) && resetsAt > 0 ? new Date(resetsAt * 1000).toISOString() : null,
+      resetAt: typeof resetsAt === "number" ? isoFromMs(resetsAt * 1000) : null,
     }]
   })
-  return readAntigravityQuotaSnapshot({ product: "antigravity", observedAt: new Date(observedMs).toISOString(), buckets })
+  return readAntigravityQuotaSnapshot({ product: "antigravity", observedAt, buckets })
 }
 
 /** Project the quota fields only. The CLI's session and account metadata stay private. */

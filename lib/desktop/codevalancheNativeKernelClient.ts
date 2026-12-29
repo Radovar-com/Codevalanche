@@ -26,6 +26,7 @@ import {
   type HostApiTextSearchRequest,
   type HostApiWireNeedle,
 } from "../generated/contracts/host-api/text-search.ts"
+import type { HostRefusal } from "../generated/contracts/host-refusal.ts"
 import {
   HOST_API_KERNEL_CAPABILITIES,
   HOST_API_MUTATING_KERNEL_CAPABILITIES,
@@ -107,11 +108,6 @@ export type CodevalancheKernelBulkFrame =
   | { readonly type: "bulk_abort"; readonly transfer: string; readonly reason: string }
 
 const BULK_TRANSFER_ID = /^[A-Za-z0-9._-]{1,64}$/
-const SHA256_HEX = /^[a-f0-9]{64}$/
-
-function isSafeNonNegativeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
-}
 
 /** Plans exactly the `codevalanche-native-protocol` bulk-v2 wire shape. */
 export function planCodevalancheKernelBulkTransfer(
@@ -181,21 +177,6 @@ export type CodevalancheKernelHello = {
   readonly pid: number
 }
 
-/**
- * A refusal from the host, carrying the kernel's own code verbatim.
- *
- * `code` is never remapped on either side. Two vocabularies for one failure is
- * how a caller ends up handling `anchor_ambiguous` and missing
- * `ambiguous_match`.
- */
-export type CodevalancheKernelWireError = {
-  readonly kernel: string
-  readonly code: string
-  readonly detail: string
-  readonly path?: string
-  readonly callerFixable: boolean
-}
-
 export class CodevalancheKernelProtocolError extends Error {
   readonly code: string
   constructor(code: string, detail?: string) {
@@ -206,8 +187,8 @@ export class CodevalancheKernelProtocolError extends Error {
 }
 
 export class CodevalancheKernelRequestError extends Error {
-  readonly wire: CodevalancheKernelWireError
-  constructor(wire: CodevalancheKernelWireError) {
+  readonly wire: HostRefusal
+  constructor(wire: HostRefusal) {
     super(`${wire.kernel}/${wire.code}: ${wire.detail}`)
     this.name = "CodevalancheKernelRequestError"
     this.wire = wire
@@ -280,7 +261,7 @@ export function readCodevalancheKernelResponseEnvelope(
 ): { readonly id: number; readonly ok: true; readonly frame: Record<string, unknown> } | {
   readonly id: number
   readonly ok: false
-  readonly error: CodevalancheKernelWireError
+  readonly error: HostRefusal
 } | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null
   const frame = value as Record<string, unknown>
@@ -314,8 +295,14 @@ function readStudioRawResponseLine(line: string): Record<string, unknown> | null
   return { id, status: "ok", result: "studioAppUiState", response: { status: 200, noStore: true, bodyJson } }
 }
 
-/** Fail-closed reader for the refusal payload. */
-export function readCodevalancheKernelWireError(value: unknown): CodevalancheKernelWireError | null {
+/**
+ * Fail-closed reader for a refusal from the host, carrying the kernel's own code verbatim.
+ *
+ * `code` is never remapped on either side. Two vocabularies for one failure is
+ * how a caller ends up handling `anchor_ambiguous` and missing
+ * `ambiguous_match`.
+ */
+export function readCodevalancheKernelWireError(value: unknown): HostRefusal | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null
   const raw = value as Record<string, unknown>
   const kernel = typeof raw.kernel === "string" ? raw.kernel.trim() : ""
@@ -327,125 +314,9 @@ export function readCodevalancheKernelWireError(value: unknown): CodevalancheKer
   return { kernel, code, detail, path, callerFixable: raw.callerFixable }
 }
 
-export type CodevalancheLocalPrefixCacheCommittedResponse = {
-  readonly result: "localPrefixCacheCommitted"
-  readonly resource: "local-prefix-cache"
-  readonly operationId: string
-  readonly requestSha256: string
-  readonly requestLeaseId: string
-  readonly requestLeaseDigest: string
-  readonly cacheRootIdentitySha256: string
-  readonly cacheNamespaceSha256: string
-  readonly slotId: 0
-  readonly slotIdentityBeforeSha256: string | null
-  readonly slotIdentityAfterSha256: string
-  readonly save: {
-    readonly filename: string
-    readonly bytes: number
-    readonly sha256: string
-  }
-  readonly index: {
-    readonly filename: "index.json"
-    readonly beforeSha256: string | null
-    readonly afterSha256: string
-    readonly entryCountAfter: number
-    readonly totalBytesAfter: number
-    readonly identityAfterSha256: string
-  }
-  readonly deletedTargets: ReadonlyArray<{
-    readonly filename: string
-    readonly identitySha256: string
-  }>
-  readonly transactionReceiptSha256: string
-  readonly handlesRetainedThroughCommit: true
-  readonly durable: true
-  readonly committed: true
-}
-
-function isExactRecord(value: unknown, keys: ReadonlyArray<string>): value is Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false
-  const actual = Object.keys(value as Record<string, unknown>).sort()
-  const expected = [...keys].sort()
-  return actual.length === expected.length && actual.every((key, index) => key === expected[index])
-}
-
-function isSha256(value: unknown): value is string {
-  return typeof value === "string" && SHA256_HEX.test(value)
-}
-
-function isNonBlankString(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0
-}
-
-function isOptionalSha256(value: unknown): value is string | null {
-  return value === null || isSha256(value)
-}
-
-/**
- * Fail-closed reader for the correlated response nested in `borrowCommitted`.
- *
- * The three `true` observations are necessary but not sufficient; the caller
- * must still correlate every digest/identity field with its admitted request.
- */
-export function readCodevalancheLocalPrefixCacheCommittedResponse(
-  value: unknown,
-): CodevalancheLocalPrefixCacheCommittedResponse | null {
-  const keys = [
-    "result", "resource", "operationId", "requestSha256", "requestLeaseId",
-    "requestLeaseDigest", "cacheRootIdentitySha256", "cacheNamespaceSha256",
-    "slotId", "slotIdentityBeforeSha256", "slotIdentityAfterSha256", "save",
-    "index", "deletedTargets", "transactionReceiptSha256",
-    "handlesRetainedThroughCommit", "durable", "committed",
-  ]
-  if (!isExactRecord(value, keys)) return null
-  const raw = value
-  if (raw.result !== "localPrefixCacheCommitted" || raw.resource !== "local-prefix-cache") return null
-  if (!isNonBlankString(raw.operationId) || raw.operationId.length > 160) return null
-  if (!isSha256(raw.requestSha256) || !isNonBlankString(raw.requestLeaseId)) return null
-  if (!isSha256(raw.requestLeaseDigest) || !isSha256(raw.cacheRootIdentitySha256)) return null
-  if (!isSha256(raw.cacheNamespaceSha256) || raw.slotId !== 0) return null
-  if (!isOptionalSha256(raw.slotIdentityBeforeSha256) || !isSha256(raw.slotIdentityAfterSha256)) return null
-  if (raw.handlesRetainedThroughCommit !== true || raw.durable !== true || raw.committed !== true) return null
-  if (!isSha256(raw.transactionReceiptSha256)) return null
-
-  if (!isExactRecord(raw.save, ["filename", "bytes", "sha256"])) return null
-  if (!isNonBlankString(raw.save.filename) || !isSafeNonNegativeInteger(raw.save.bytes)) return null
-  if (!isSha256(raw.save.sha256)) return null
-
-  if (!isExactRecord(raw.index, [
-    "filename", "beforeSha256", "afterSha256", "entryCountAfter",
-    "totalBytesAfter", "identityAfterSha256",
-  ])) return null
-  if (raw.index.filename !== "index.json" || !isOptionalSha256(raw.index.beforeSha256)) return null
-  if (!isSha256(raw.index.afterSha256) || !isSha256(raw.index.identityAfterSha256)) return null
-  if (!isSafeNonNegativeInteger(raw.index.entryCountAfter)) return null
-  if (!isSafeNonNegativeInteger(raw.index.totalBytesAfter)) return null
-
-  if (!Array.isArray(raw.deletedTargets)) return null
-  for (const target of raw.deletedTargets) {
-    if (!isExactRecord(target, ["filename", "identitySha256"])) return null
-    if (!isNonBlankString(target.filename) || !isSha256(target.identitySha256)) return null
-  }
-  return raw as CodevalancheLocalPrefixCacheCommittedResponse
-}
-
 // ---------------------------------------------------------------------------
 // Request shapes
 // ---------------------------------------------------------------------------
-
-type CodevalancheKernelDiffOptions = {
-  readonly contextLines?: number
-  readonly ignoreTrailingWhitespace?: boolean
-  readonly ignoreWhitespaceRuns?: boolean
-  readonly ignoreAsciiCase?: boolean
-  readonly patience?: boolean
-}
-
-/** Rust `WireNeedle`, generated from its Serde type (lib/generated/contracts/host-api). */
-type CodevalancheKernelNeedle = HostApiWireNeedle
-
-/** How many occurrences a replacement is allowed to touch. */
-type CodevalancheKernelOccurrence = "first" | "last" | "all" | "onlyOne" | `nth:${number}`
 
 export type CodevalancheKernelRequest =
   | { readonly type: "usageProfileRead"; readonly input: Readonly<Record<string, unknown>> }
@@ -464,15 +335,6 @@ export type CodevalancheKernelRequest =
   | { readonly type: "desktopThirdPartyNoticesRead"; readonly cwd: string; readonly packagedResourcesPath?: string | null }
   | { readonly type: "studioAppUiStateRead"; readonly tenantRoot: string; readonly tenantIdUnits: readonly number[]; readonly userIdUnits: readonly number[]; readonly now: string; readonly rawResponse?: boolean }
   | { readonly type: "studioAppUiStateWrite"; readonly tenantRoot: string; readonly tenantIdUnits: readonly number[]; readonly userIdUnits: readonly number[]; readonly now: string; readonly body: string; readonly rawResponse?: boolean }
-  | { readonly type: "textDiff"; readonly old: string; readonly new: string; readonly options?: CodevalancheKernelDiffOptions }
-  | {
-      readonly type: "textFormatPatch"
-      readonly oldPath: string
-      readonly newPath: string
-      readonly old: string
-      readonly new: string
-      readonly options?: CodevalancheKernelDiffOptions
-    }
   | {
       readonly type: "textApplyPatch"
       readonly target: string
@@ -544,14 +406,6 @@ export type CodevalancheKernelRequest =
       /** Rung one only, for the re-resolution that must be byte-exact. */
       readonly exactOnly?: boolean
     }
-  | {
-      readonly type: "textReplace"
-      readonly subject: string
-      readonly needle: CodevalancheKernelNeedle
-      readonly replacement: string
-      readonly occurrence: CodevalancheKernelOccurrence
-      readonly previewOnly?: boolean
-    }
   | { readonly type: "workspaceRead"; readonly root: string; readonly path: string }
   | { readonly type: "workspaceStat"; readonly root: string; readonly path: string }
   | {
@@ -575,41 +429,6 @@ export type CodevalancheKernelRequest =
 
   | { readonly type: "fsBorrowOffer"; readonly offer: unknown }
 
-  | {
-      readonly type: "fsLocalPrefixCacheCommit"
-      readonly resource: "local-prefix-cache"
-      readonly operationId: string
-      readonly requestLeaseId: string
-      readonly requestLeaseDigest: string
-      readonly cacheRoot: string
-      readonly cacheRootIdentitySha256: string
-      readonly cacheNamespaceSha256: string
-      readonly slotId: 0
-      readonly affinitySha256: string
-      readonly slotIdentityBeforeSha256: string | null
-      readonly pendingFilename: string
-      readonly finalFilename: string
-      readonly publicationId: string
-      readonly saveBytes: number
-      readonly saveSha256: string
-      readonly indexFilename: "index.json"
-      readonly indexPendingFilename: "index.pending"
-      readonly indexBeforeSha256: string | null
-      readonly indexAfterSha256: string
-      readonly indexDocumentBase64: string
-      readonly entryCountAfter: number
-      readonly totalBytesAfter: number
-      readonly deleteTargets: ReadonlyArray<{
-        readonly filename: string
-        readonly identitySha256: string
-        readonly sizeBytes: number
-        readonly sha256: string
-      }>
-      readonly maxEntries: number
-      readonly fileUpperBoundBytes: number
-      readonly totalUpperBoundBytes: number
-    }
-
   | { readonly type: "cliQualify"; readonly input: unknown }
   | {
       readonly type: "indexWalk"
@@ -630,7 +449,7 @@ export type CodevalancheKernelRequest =
   | {
       readonly type: "indexCandidates"
       readonly root: string
-      readonly needle: CodevalancheKernelNeedle
+      readonly needle: HostApiWireNeedle
       readonly include?: ReadonlyArray<string>
       readonly exclude?: ReadonlyArray<string>
       readonly wholeWord?: boolean

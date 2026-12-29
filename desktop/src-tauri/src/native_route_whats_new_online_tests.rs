@@ -137,3 +137,31 @@ fn the_row_exists_only_with_its_switch() {
     assert!(build(&HashMap::from([(FLAG, "0")])).is_none());
     assert!(build(&HashMap::from([(FLAG, "1")])).is_some());
 }
+
+#[test]
+fn information_online() {
+    let sample = |file: Value| {
+        let (handler, _) = route(200, file);
+        let reply = handler.get();
+        assert_eq!(reply.headers, vec![("content-type".to_owned(), "application/json".to_owned()),
+            ("cache-control".to_owned(), "no-store".to_owned())]);
+        (reply.status, answer(&reply))
+    };
+    let full = || sample(file(json!([{"version":"1.1.90.4","copy":{"en":copy("New"),"fr":copy("Notes")}}])));
+    let ok = Notes::schema();
+    let unavailable = Unavailable::schema();
+    assert_eq!(full().1["notes"][0]["copy"]["fr"]["headline"], "Notes");
+    let a = wire::verify_message("localized", 200, ok.clone(), 22, full);
+    let b = wire::verify_message("empty", 200, ok.clone(), 2, || sample(file(json!([]))));
+    let c = wire::verify_message("fallback", 503, unavailable.clone(), 1, || sample(file(json!([{}]))));
+    assert_eq!(a + b + c, 78);
+    assert!(plain(Some(&json!("🍂".repeat(TITLE))), TITLE).is_some());
+    assert!(plain(Some(&json!("🍂".repeat(TITLE + 1))), TITLE).is_none());
+    let (handler, _) = route(200, file(json!([])));
+    let (method, action) = handler.methods()[0];
+    println!("\nCV_INFO_ROUTE {}", json!({"id":"online","mutations":a+b+c,"method":method,"action":action,"path":PATH,
+        "requestBytes":handler.max_body(&http::Method::GET,action),"responses":{"200":ok,"503":unavailable},
+        "deadlines":{"sourceMs":TIMEOUT_MS},"limits":{"responseBytes":MAX_RESPONSE_BYTES,
+            "notes":MAX_NOTES,"sections":MAX_SECTIONS,"scalars":{"title":TITLE,"body":BODY,
+                "detail":DETAIL,"headline":HEADLINE,"summary":SUMMARY}}}));
+}

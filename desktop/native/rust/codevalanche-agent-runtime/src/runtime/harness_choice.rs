@@ -3,7 +3,7 @@
 //! written once a run's model binding was ratified, so the models route's
 //! default follows the person (FN-2 reads it, `models/details.rs`). Ids only;
 //! total: a write that fails is a preference not saved, never a run's
-//! problem. Replayed against scripts/fn3/harness-choice-oracle.mts.
+//! problem. Replayed against the retired harness-choice oracle.
 use serde_json::{json, Value};
 use std::path::Path;
 use std::sync::Mutex;

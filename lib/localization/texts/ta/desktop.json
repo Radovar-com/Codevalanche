@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "உங்களுக்காகக் காத்திருக்கிறது",
   "desktop.terminal.stale": "பழையது — சமீபத்திய சிக்னல் இல்லை",
   "desktop.terminal.stopping": "நிறுத்துகிறது",
-  "desktop.terminal.unknown": "நிலை கிடைக்கவில்லை"
+  "desktop.terminal.unknown": "நிலை கிடைக்கவில்லை",
+  "desktop.tray.background": "உங்கள் Agents இன்னும் வேலை செய்கின்றன. சிஸ்டம் ட்ரேயிலிருந்து Codevalanche-ஐத் திறக்கவும்."
 }

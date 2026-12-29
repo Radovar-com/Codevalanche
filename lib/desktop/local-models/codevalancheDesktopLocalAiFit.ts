@@ -239,7 +239,9 @@ export function estimateCodevalancheDesktopLocalAiFitDetailed(
   const vramBudget = vramObserved
     ? Math.floor((availableVram !== null
       ? Math.min(availableVram, fingerprint.maxVramBytes as number)
-      : (fingerprint.maxVramBytes as number)) * VRAM_USABLE_FRACTION)
+      // Nobody measured it: keep the desktop's reserve, as the model catalog does.
+      : Math.max((fingerprint.maxVramBytes as number) - MIN_USEFUL_VRAM_BYTES, (fingerprint.maxVramBytes as number) / 2))
+      * VRAM_USABLE_FRACTION)
     : null
 
   const verdict = ((): CodevalancheDesktopLocalAiFitVerdict => {

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Sizni kutmoqda",
   "desktop.terminal.stale": "Eskirgan — yaqinda signal boʻlmagan",
   "desktop.terminal.stopping": "Toʻxtatilmoqda",
-  "desktop.terminal.unknown": "Holat mavjud emas"
+  "desktop.terminal.unknown": "Holat mavjud emas",
+  "desktop.tray.background": "Agentlaringiz hali ishlamoqda. Codevalancheʼni tizim treyidan oching."
 }

@@ -7,6 +7,8 @@ use std::{
     path::PathBuf,
     sync::{atomic::Ordering, Condvar, Mutex},
 };
+#[path = "inventory/display.rs"]
+mod display;
 #[path = "inventory/freshness.rs"]
 mod freshness;
 use freshness::update_in_progress;
@@ -99,7 +101,7 @@ impl Cache {
     pub fn resolve(&self, service: &ModelsService, ctx: &Context, request: &Request) -> Response {
         let mut steps = Vec::new();
         let response = match self.resolve_inner(service, ctx, request, true, &mut steps) {
-            Ok((inventory, _)) => Response::json(200, json!({"ok":true,"inventory":inventory})),
+            Ok((inventory, _)) => display::reply(inventory),
             Err(error) => error,
         };
         with_steps(response, &steps, true)

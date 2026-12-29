@@ -4,6 +4,14 @@
 #![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 
 fn main() {
+    // Native messaging uses binary stdio. Never bootstrap a window or log to stdout.
+    if let Some(code) = codevalanche_browser_bridge::try_host() {
+        std::process::exit(code);
+    }
+    #[cfg(all(feature = "account-idle-probe", debug_assertions))]
+    if !codevalanche_desktop_shell::fn7_auth::idle_probe::isolated_launch() {
+        std::process::exit(2);
+    }
     #[cfg(windows)]
     if !std::env::args_os().any(|arg| arg == "--test-mode")
         && codevalanche_conversations::voice::media_focus::dispatch()

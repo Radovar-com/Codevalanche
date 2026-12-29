@@ -1,5 +1,4 @@
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
-import { agentMessageRoutes, type AgentMessageRequests } from "../../../lib/generated/contracts/agent-message/index.ts"
+import { requestWorkspaceClose } from "../../../lib/agent/codevalancheWorkspaceClose.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import {
   closeCodevalancheStudioProjectTab,
@@ -9,12 +8,7 @@ import {
 
 /** A successful response means native workspace ownership has actually ended. */
 export async function closeCodevalancheStudioProjectWorkspace(workspaceId: string): Promise<void> {
-  const response = await requestCodevalancheRoute(agentMessageRoutes["workspaces.close"].path, {
-    method: agentMessageRoutes["workspaces.close"].method, headers: { "content-type": "application/json" }, timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
-    body: JSON.stringify({ workspaceId } satisfies AgentMessageRequests["workspaces.close"]),
-  })
-  const payload: unknown = await response.json()
-  if (!response.ok || !payload || typeof payload !== "object" || !("ok" in payload) || payload.ok !== true) {
+  if (!await requestWorkspaceClose(workspaceId)) {
     throw new CodevalancheStudioError("workspace_close_failed")
   }
 }

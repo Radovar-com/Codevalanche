@@ -2,7 +2,7 @@
 
 import { EmptyState } from "@/components/ui/screen-states"
 
-import { useEffect, useMemo, useRef, useState, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import {restoreCodevalancheDialogFocus} from "./useCodevalancheStudioPanelFocusReturn"
 import {
   ArrowLeft,
@@ -152,11 +152,12 @@ function CommandPaletteBody(input: CommandPaletteProps & { appearance: PaletteAp
   const { state: appearanceState, updateState, variant: appearanceVariant } = input.appearance
   const { translator, t: studioT } = useCodevalancheStudioLocalization()
   const [query, setQuery] = useState("")
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const [keyboardPlatform, setKeyboardPlatform] = useState<CodevalancheKeyboardPlatform>("other")
   const [desktopMenuKeyRouting, setDesktopMenuKeyRouting] = useState<CodevalancheDesktopMenuKeyRouting>("none")
-  useEffect(()=>{if(!input.open){setQuery("");setActiveIndex(0)}},[input.open])
+  useEffect(()=>{if(!input.open){setQuery("");setActiveId(null)}},[input.open])
   useEffect(() => {
     setKeyboardPlatform(resolveCodevalancheKeyboardPlatform(typeof navigator === "undefined" ? null : navigator))
     setDesktopMenuKeyRouting(readCodevalancheDesktopMenuKeyRouting())
@@ -222,9 +223,13 @@ function CommandPaletteBody(input: CommandPaletteProps & { appearance: PaletteAp
     },
     [appearanceState, appearanceVariant, input.extraItems, input.hiddenActions, keyboardPlatform, keyboardRows, query, translator.locale, translator.pseudo],
   )
-  const boundedActiveIndex = visibleItems.length === 0
-    ? -1
-    : Math.min(activeIndex, visibleItems.length - 1)
+  // Pin the first match before it is painted, even during rapid typing.
+  // If it disappears, Enter must wait for a new choice or a new search.
+  const firstId = visibleItems[0]?.id
+  useLayoutEffect(() => {
+    if (input.open && activeId === null && firstId !== undefined) setActiveId(firstId)
+  }, [input.open, activeId, firstId])
+  const boundedActiveIndex = visibleItems.findIndex(item => item.id === activeId)
   const activeItem = boundedActiveIndex >= 0 ? visibleItems[boundedActiveIndex] : null
   const activeDescendant = activeItem ? `codevalanche-studio-command-palette-option-${activeItem.id}` : undefined
 
@@ -281,7 +286,8 @@ function CommandPaletteBody(input: CommandPaletteProps & { appearance: PaletteAp
             : null
     if (intent) {
       event.preventDefault()
-      setActiveIndex(moveCodevalancheStudioCommandPaletteIndex(boundedActiveIndex, visibleItems.length, intent))
+      const next = moveCodevalancheStudioCommandPaletteIndex(boundedActiveIndex, visibleItems.length, intent)
+      if (next >= 0) setActiveId(visibleItems[next].id)
       return
     }
     if (event.key !== "Enter" || event.nativeEvent.isComposing || !activeItem) return
@@ -300,10 +306,11 @@ function CommandPaletteBody(input: CommandPaletteProps & { appearance: PaletteAp
         <div className="flex h-14 items-center gap-3 border-b border-[var(--ui-border-subtle)] px-4">
           <Search className="size-[var(--cv-icon)] shrink-0 text-[var(--ui-text-muted)]" aria-hidden />
           <Input
+            ref={searchRef}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
-              setActiveIndex(0)
+              setActiveId(null)
             }}
             onKeyDown={handleInputKeyDown}
             role="combobox"
@@ -333,7 +340,11 @@ function CommandPaletteBody(input: CommandPaletteProps & { appearance: PaletteAp
           className="relative max-h-[var(--cv-size-command-palette-max-h)] overflow-y-auto p-2"
         >
           {visibleItems.length === 0 ? (
-            <EmptyState message={studioT("studio.controls.palette.empty")} actionLabel={studioT("studio.core.clear")} onAction={() => setQuery("")} />
+            <EmptyState message={studioT("studio.controls.palette.empty")} actionLabel={studioT("studio.core.clear")} onAction={() => {
+              setQuery("")
+              setActiveId(null)
+              searchRef.current?.focus()
+            }} />
           ) : visibleItems.map((item, index) => {
             const Icon = item.icon
             const active = index === boundedActiveIndex
@@ -351,8 +362,10 @@ function CommandPaletteBody(input: CommandPaletteProps & { appearance: PaletteAp
                   role="option"
                   aria-selected={active}
                   data-testid={`codevalanche-studio-command-palette-action-${item.id}`}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onFocus={() => setActiveIndex(index)}
+                  onMouseMove={() => {
+                    if (!listRef.current?.contains(document.activeElement)) setActiveId(item.id)
+                  }}
+                  onFocus={() => setActiveId(item.id)}
                   onClick={() => selectItem(item)}
                   className={cn(
                     "cv-interactive flex min-h-12 w-full items-center gap-3 rounded-lg px-2 py-2 text-start",
@@ -369,7 +382,7 @@ function CommandPaletteBody(input: CommandPaletteProps & { appearance: PaletteAp
                     <Icon className="size-[var(--cv-icon)]" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-platform-label font-medium">{item.title}</span>
+                    <span className={cn("block text-platform-label font-medium", item.id.startsWith("task:") ? "[overflow-wrap:anywhere]" : "truncate")}>{item.title}</span>
                     <span className="block truncate text-platform-caption text-[var(--ui-text-muted)]">
                       {item.description}
                     </span>
@@ -387,8 +400,8 @@ function CommandPaletteBody(input: CommandPaletteProps & { appearance: PaletteAp
           })}
         </div>
         <div className="flex items-center gap-3 border-t border-[var(--ui-border-subtle)] px-4 py-2 text-platform-caption text-[var(--ui-text-muted)]">
-          <span>{studioT("studio.controls.palette.hintNavigate")}</span>
-          <span>{studioT("studio.controls.palette.hintRun")}</span>
+          {visibleItems.length > 0 ? <span>{studioT("studio.controls.palette.hintNavigate")}</span> : null}
+          {activeItem ? <span>{studioT("studio.controls.palette.hintRun")}</span> : null}
           <span>{studioT("studio.controls.palette.hintClose")}</span>
         </div>
     </>

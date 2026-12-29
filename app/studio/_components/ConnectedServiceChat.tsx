@@ -8,7 +8,7 @@ import { SETTINGS_CARD_CLASS } from "@/lib/ui/settings-layout-styles.ts"
 import { translateCodevalancheStudio as t, formatCodevalancheStudioDateTime } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime.ts"
 import { CodevalancheDesktopPluginIcon } from "../settings/_components/CodevalancheDesktopPluginIcons"
-import type { ConnectedServiceAction, ConnectedServiceId } from "@/lib/desktop/connected-services/serviceActionContracts.ts"
+import type { ConnectedServiceAction, ConnectedServiceId } from "@/lib/generated/contracts/workspace-routes/service-panel-reads.ts"
 export const SERVICE_NAMES: Record<ConnectedServiceId, string> = { supabase: "Supabase", notion: "Notion", vercel: "Vercel", cloudflare: "Cloudflare" }
 function serviceActionLabel(action: ConnectedServiceAction) {
   const key = action.outcome === "success" ? action.operation : action.outcome === "running" ? "unknown" : action.outcome === "reconnect" ? "failed" : action.outcome

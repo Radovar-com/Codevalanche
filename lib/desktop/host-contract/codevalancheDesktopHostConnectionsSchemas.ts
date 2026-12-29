@@ -1,3 +1,5 @@
+import type { ConnectionPrepareDisplay, ConnectionWriteDisplay } from "../../generated/contracts/inventory-display.ts"
+import { connectionErrors, metadataStates, runtimeStates } from "../../generated/contracts/connection-receipt-view.ts"
 import { z } from "zod"
 import {
   CodevalancheConnectionActivateRequestSchema,
@@ -10,33 +12,27 @@ import {
 } from "../../ai/codevalancheConnectionsContracts.ts"
 
 /** Closed native refusals. Neither an exception message nor a request is a public error. */
-const CODEVALANCHE_DESKTOP_CONNECTION_ERRORS = [
-  "unauthorized_sender", "host_authority_unavailable", "connection_request_invalid",
-  "connection_not_found", "connection_request_conflict", "connection_revision_conflict",
-  "connection_mutation_prepared", "connection_mutation_mismatch", "connection_credential_mismatch",
-  "connection_store_invalid", "connection_not_active", "connection_provider_unsupported",
-  "connection_decrypt_failed", "connection_publication_failed", "encryption_unavailable",
-  "encryption_failed", "unknown_provider", "empty_secret", "secret_too_large",
-  "secret_store_invalid_json", "secret_store_invalid_version", "secret_store_invalid_shape",
-  "secret_store_read_failed", "secret_store_permission_failed", "secret_store_write_failed",
-  "connection_deleted", "connection_delete_pending",
-] as const
-const FailureSchema = z.object({ ok: z.literal(false), error: z.enum(CODEVALANCHE_DESKTOP_CONNECTION_ERRORS) }).strict()
-const MetadataReceipt = { metadataState: z.enum(["current", "pending"]).optional() }
+const FailureSchema = z.object({ ok: z.literal(false), error: z.enum(connectionErrors) }).strict()
+const MetadataReceipt = { metadataState: z.enum(metadataStates).optional() }
 const ListSchema = z.union([
   z.object({ ok: z.literal(true), ...MetadataReceipt, connections: z.array(CodevalancheConnectionPublicDtoSchema).superRefine((rows, context) => {
     if (new Set(rows.map((row) => row.connectionId)).size !== rows.length) context.addIssue({ code: z.ZodIssueCode.custom, message: "duplicate_connection" })
   }) }).strict(), FailureSchema,
 ])
-const WriteSchema = z.union([z.object({ ok: z.literal(true), ...MetadataReceipt, connection: CodevalancheConnectionPublicDtoSchema }).strict(), FailureSchema])
-const ActivateSchema = z.union([z.object({ ok: z.literal(true), ...MetadataReceipt, connection: CodevalancheConnectionPublicDtoSchema, runtimeState: z.enum(["ready", "mutation_pending"]) }).strict(), FailureSchema])
-const PrepareSchema = z.union([z.object({
-  ok: z.literal(true), ...MetadataReceipt, connectionId: CodevalancheConnectionInstanceIdSchema,
+const writeFields = {
+  ok: z.literal(true),
+  connection: CodevalancheConnectionPublicDtoSchema,
+} satisfies { [K in keyof ConnectionWriteDisplay]: z.ZodType<ConnectionWriteDisplay[K]> }
+const WriteSchema = z.union([z.object({ ...writeFields, ...MetadataReceipt }).strict(), FailureSchema])
+const ActivateSchema = z.union([z.object({ ok: z.literal(true), ...MetadataReceipt, connection: CodevalancheConnectionPublicDtoSchema, runtimeState: z.enum(runtimeStates) }).strict(), FailureSchema])
+const prepareFields = {
+  ok: z.literal(true), connectionId: CodevalancheConnectionInstanceIdSchema,
   mutationId: z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/u),
   baseRevision: z.number().int().nonnegative().safe(), preparedRevision: z.number().int().positive().safe(),
-}).strict().refine((row) => row.preparedRevision === row.baseRevision + 1), FailureSchema])
+} satisfies { [K in keyof ConnectionPrepareDisplay]: z.ZodType<ConnectionPrepareDisplay[K]> }
+const PrepareSchema = z.union([z.object({ ...prepareFields, ...MetadataReceipt }).strict().refine((row) => row.preparedRevision === row.baseRevision + 1), FailureSchema])
 const DeleteSchema = z.union([z.object({ ok: z.literal(true), ...MetadataReceipt,
-  connectionId: CodevalancheConnectionInstanceIdSchema, runtimeState: z.enum(["ready", "mutation_pending"]),
+  connectionId: CodevalancheConnectionInstanceIdSchema, runtimeState: z.enum(runtimeStates),
 }).strict(), FailureSchema])
 
 /** Refuse getters, prototypes, symbols and non-JSON data before schema traversal. */

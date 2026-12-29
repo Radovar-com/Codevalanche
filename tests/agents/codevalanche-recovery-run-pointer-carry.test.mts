@@ -13,24 +13,15 @@
  * still be there.
  */
 import assert from "node:assert/strict"
-import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
 import test from "node:test"
 
-import { buildCodevalancheInterruptedRunReport } from "../../lib/codevalanche/recovery/interruptedRunReport.ts"
 import { createCodevalancheSessionAutosaveCoordinator } from "../../lib/codevalanche/recovery/sessionAutosaveCoordinator.ts"
 import { resolveCodevalancheSessionRunPointer } from "../../lib/codevalanche/recovery/sessionRunPointerCarry.ts"
 import {
   buildCodevalancheSessionSnapshot,
   type CodevalancheSessionRunPointer,
 } from "../../lib/codevalanche/recovery/sessionSnapshotContract.ts"
-import { createCodevalancheSessionSnapshotStore } from "../../lib/codevalanche/recovery/sessionSnapshotStore.ts"
-import {
-  driveFinishedRun,
-  driveRunReconciledAfterRestart,
-  tempRunLogRoot,
-} from "../fixtures/codevalanche-recovery-interrupted-run-driver.mts"
+import { engineReport, sessionRecordAsTheEngineKeepsIt } from "../_helpers/sessionRecordAsTheEngineKeepsIt.mts"
 
 const LOCAL: CodevalancheSessionRunPointer = {
   runId: "run_local",
@@ -106,13 +97,8 @@ test("no run anywhere stays no run", () => {
   )
 })
 
-test("the disposition is taken from the report, not from the snapshot's stale status", async () => {
-  const { state } = await driveRunReconciledAfterRestart(tempRunLogRoot("carry-truth"))
-  const report = buildCodevalancheInterruptedRunReport({
-    runState: state,
-    liveness: "worker_dead",
-    changedFiles: { state: "available", files: [] },
-  })
+test("the disposition is taken from the report, not from the snapshot's stale status", () => {
+  const report = engineReport("a run marked cut by a restart leaves its tool unverified")
   // The snapshot claims the run finished. The log says otherwise, and the log
   // is what decides whether the pointer may be released.
   const pointer = resolveCodevalancheSessionRunPointer({
@@ -123,13 +109,8 @@ test("the disposition is taken from the report, not from the snapshot's stale st
   assert.equal(pointer?.runId, "run_recovered")
 })
 
-test("a genuinely finished run is released even if the snapshot still says running", async () => {
-  const { state } = await driveFinishedRun(tempRunLogRoot("carry-finished"))
-  const report = buildCodevalancheInterruptedRunReport({
-    runState: state,
-    liveness: "worker_dead",
-    changedFiles: { state: "available", files: [] },
-  })
+test("a genuinely finished run is released even if the snapshot still says running", () => {
+  const report = engineReport("a finished run has nothing to recover")
   const pointer = resolveCodevalancheSessionRunPointer({
     localRun: null,
     recoveredRun: { ...RECOVERED, observedStatus: "running" },
@@ -142,9 +123,8 @@ test("a genuinely finished run is released even if the snapshot still says runni
 // The failure as it actually happened
 // --------------------------------------------------------------------------
 
-test("autosaving over a recovered session does not strand the interrupted run", async () => {
-  const rootDir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "codevalanche-recovery-carry-"))
-  const store = createCodevalancheSessionSnapshotStore({ rootDir })
+test("autosaving over a recovered session does not strand the interrupted run", () => {
+  const store = sessionRecordAsTheEngineKeepsIt()
 
   // A crashed window's record: a project, a draft, and an unfinished run.
   store.save(buildCodevalancheSessionSnapshot({
@@ -161,12 +141,7 @@ test("autosaving over a recovered session does not strand the interrupted run", 
   assert.ok(loaded.state === "loaded")
   const recoveredRun = loaded.snapshot.run
 
-  const { state } = await driveRunReconciledAfterRestart(tempRunLogRoot("carry-e2e"))
-  const report = buildCodevalancheInterruptedRunReport({
-    runState: state,
-    liveness: "worker_dead",
-    changedFiles: { state: "available", files: [] },
-  })
+  const report = engineReport("a run marked cut by a restart leaves its tool unverified")
 
   // The reopened window autosaves the session now on screen. It has no local
   // run id -- that died with the previous window.
@@ -199,7 +174,7 @@ test("autosaving over a recovered session does not strand the interrupted run", 
   if (saved.state === "conflict") assert.equal(coordinator.takeOverConflict().state, "saved")
 
   const afterAutosave = store.load()
-  assert.ok(afterAutosave.state === "loaded" || afterAutosave.state === "recovered")
+  assert.ok(afterAutosave.state === "loaded")
   assert.equal(
     afterAutosave.snapshot.run?.runId,
     "run_recovered",

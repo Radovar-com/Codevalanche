@@ -1,4 +1,5 @@
-import { isCodevalancheAgentApiResponse } from "../agent/codevalancheAgentProtocolParsers.ts"
+import { isRecord } from "../isRecord.ts"
+import { readCodevalancheAgentEnvelope } from "../agent/codevalancheAgentProtocolParsers.ts"
 import { BrowserRemoteError } from "./browserRemoteErrors.mjs"
 import {
   CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_MAX_EVENTS,
@@ -8,8 +9,9 @@ import {
   decodeCodevalancheAgentRunEventDetail,
   type CodevalancheAgentRunEventsPageGap,
 } from "../agent/codevalancheAgentRunEventsPage.ts"
+import { eventDetailPath, eventDetailQuery } from "../agent/codevalancheEventDetail.ts"
 import { hasCodevalancheAgentRunStatusCapability } from "../agent/codevalancheAgentRunStatusTable.ts"
-import type { CodevalancheAgentApiResponse } from "../agent/codevalancheAgentApiRuntime.ts"
+import type { CodevalancheAgentApiResponse } from "../agent/codevalancheAgentApiResponse.ts"
 import { agentMessageRoutes } from "../generated/contracts/agent-message/index.ts"
 import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
 
@@ -64,8 +66,9 @@ export function createBrowserRemoteStreams(jsonFetch: typeof fetch, options: {
           executionReceiptInvalid = !isMatchingDetachedReceipt(value, runId)
           return
         }
-        if (!isCodevalancheAgentApiResponse(value) || value.runId !== runId) executionUnknown = true
-        else execution = value
+        const answer = readCodevalancheAgentEnvelope(value, response.ok, runId)
+        if (answer?.runId !== runId) executionUnknown = true
+        else execution = answer
       }).catch(() => { executionUnknown = true })
     }
     let cursor = Number(rawCursor)
@@ -94,10 +97,10 @@ export function createBrowserRemoteStreams(jsonFetch: typeof fetch, options: {
           if (execute && executionStatus === 202) await executionReceipt
           if (executionReceiptInvalid) throw new BrowserRemoteError("browser_remote_execution_receipt_invalid")
           const response = await jsonFetch(`${agentMessageRoutes["runs.events"].path(runId)}?afterSeq=${cursor}&pageVersion=1&pageSize=${CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_MAX_EVENTS}`, { signal: controller.signal, cache: "no-store" })
-          const value: unknown = await response.json()
+          const value = readCodevalancheAgentEnvelope(await response.json(), response.ok, runId)
           if (execute && executionStatus === 202) await executionReceipt
           if (executionReceiptInvalid) throw new BrowserRemoteError("browser_remote_execution_receipt_invalid")
-          if (!response.ok || !isCodevalancheAgentApiResponse(value) || !value.ok || value.runId !== runId) throw new BrowserRemoteError("browser_remote_stream_read_unavailable")
+          if (!response.ok || !value?.ok || value.runId !== runId) throw new BrowserRemoteError("browser_remote_stream_read_unavailable")
           const read = readCodevalancheAgentRunEventsPage(value.page, { runId, afterSeq: cursor, pageSize: CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_MAX_EVENTS })
           if (!read.ok) throw new BrowserRemoteError(read.error)
           if (stopped) return
@@ -151,10 +154,9 @@ async function readDetail(gap: CodevalancheAgentRunEventsPageGap, jsonFetch: typ
   let digest: string | undefined
   while (offset < bytes.length) {
     await waitUntilVisible(visibility, signal)
-    const journal = gap.ref.journalLogId ? `&journalLogId=${encodeURIComponent(gap.ref.journalLogId)}` : ""
-    const response = await jsonFetch(`${codevalancheRoutePath("/api/codevalanche-desktop/agent/runs/:param/events/detail", gap.ref.runId)}?pageVersion=1&seq=${gap.ref.seq}&offset=${offset}${journal}`, { signal, cache: "no-store" })
-    const body = await response.json() as { ok?: boolean; detail?: unknown }
-    if (!response.ok || body.ok !== true) throw new BrowserRemoteError("browser_remote_detail_unavailable")
+    const response = await jsonFetch(`${eventDetailPath(gap.ref.runId)}?${eventDetailQuery(gap.ref, offset)}`, { signal, cache: "no-store" })
+    const body: unknown = await response.json()
+    if (!response.ok || !isRecord(body) || body.ok !== true) throw new BrowserRemoteError("browser_remote_detail_unavailable")
     const chunk = readCodevalancheAgentRunEventDetailChunk(body.detail, { gap, offset, ...(digest ? { sha256: digest } : {}) })
     if (!chunk.ok) throw new BrowserRemoteError(chunk.error)
     bytes.set(chunk.bytes, offset); offset = chunk.nextOffset; digest = chunk.sha256

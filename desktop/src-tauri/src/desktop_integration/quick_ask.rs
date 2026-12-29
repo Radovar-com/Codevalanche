@@ -63,6 +63,10 @@ pub fn classify_navigation(url: &tauri::Url, origin: &str) -> QuickAskNavigation
     }
 }
 
+pub(crate) fn shown_script() -> String {
+    format!("window.dispatchEvent(new CustomEvent('{SHOWN_EVENT}'))")
+}
+
 /// Open the box, or put it away when it is already in front.
 ///
 /// Main thread. Before the Studio has a runtime there is no page to show, so
@@ -83,7 +87,7 @@ pub fn toggle<R: Runtime>(app: &AppHandle<R>) {
             let _ = window.center();
             let _ = window.show();
             let _ = window.set_focus();
-            let _ = window.eval(format!("window.dispatchEvent(new CustomEvent('{SHOWN_EVENT}'))"));
+            let _ = window.eval(shown_script());
         }
         return;
     }

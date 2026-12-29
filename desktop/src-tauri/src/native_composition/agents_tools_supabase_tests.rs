@@ -1,6 +1,6 @@
 //! L4b parity: the Supabase tools in a run replay the incumbent's own
 //! `runSupabaseTool` over `runServiceAction` and the service approvals
-//! (scripts/fn3/supabase-tools-oracle.mts →
+//! (the retired supabase-tools oracle →
 //! tests/fixtures/fn3-agent-runtime/supabase-tools-node.json). The leaves are
 //! scripted exactly as the oracle scripts them; everything else is this
 //! module's own code.

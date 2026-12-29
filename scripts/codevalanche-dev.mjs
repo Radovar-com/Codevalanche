@@ -16,7 +16,7 @@ createRequire(import.meta.url)('../lib/desktop/runtime-shared/legacy-env-bridge.
 //
 // Every argument is forwarded, so `npm run dev -- -p 3799` still works.
 
-import { spawn, execFileSync } from "node:child_process"
+import { spawn } from "node:child_process"
 import path from "node:path"
 import process from "node:process"
 import { fileURLToPath } from "node:url"
@@ -64,7 +64,7 @@ function readDevProbeEnv() {
 
 async function assertDevIsolation(probeEnv) {
   const { assertCodevalancheDevManagedLocalEngineIsolation } = await import(
-    new URL("../lib/desktop/local-models/codevalancheDesktopManagedLocalEngineConfig.ts", import.meta.url).href
+    new URL("../tools/runtime-packs/codevalancheDesktopManagedLocalEngineConfig.ts", import.meta.url).href
   )
   const verdict = assertCodevalancheDevManagedLocalEngineIsolation(probeEnv)
   if (verdict.ok) return
@@ -132,9 +132,6 @@ try {
   }
 }
 
-execFileSync(process.execPath, [path.join(repoRoot, "scripts/build-codevalanche-journal-worker.mjs")], {
-  cwd: repoRoot, stdio: "inherit", windowsHide: true,
-})
 const child = spawn(nextBin, ["dev", ...process.argv.slice(2)], {
   cwd: repoRoot,
   stdio: "inherit",

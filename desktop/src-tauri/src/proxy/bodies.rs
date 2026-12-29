@@ -32,6 +32,7 @@ use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Full};
 use hyper::body::{Body, Frame, SizeHint};
 use tokio::sync::OwnedSemaphorePermit;
+use super::http_ingress::extensions::{StreamCheck, StreamDelivery, StreamProgress};
 
 /// 256 MiB. Large enough for the workspace and attachment uploads Studio makes,
 /// small enough that a runaway request fails fast instead of swapping the host.
@@ -624,7 +625,7 @@ pub fn event_stream_for_webkit(headers: &http::HeaderMap, body: ProxyBody) -> Pr
 /// inside an event: a large one arrives in pieces ([`native_stream_body`]), and
 /// a comment's blank line between two of them would cut that event in two.
 pub fn nudge_event_stream(body: ProxyBody) -> ProxyBody {
-    NudgedEventStream { inner: body, timer: None, next: 0, tail: Vec::new() }.boxed()
+    NudgedEventStream { inner: body, timer: None, next: 0, tail: EventTail::default() }.boxed()
 }
 
 struct NudgedEventStream {
@@ -632,18 +633,25 @@ struct NudgedEventStream {
     timer: Option<Pin<Box<tokio::time::Sleep>>>,
     /// Index of the pause the timer is running.
     next: usize,
-    /// The last bytes seen: the blank line that ends an event can be cut
-    /// between two frames.
-    tail: Vec<u8>,
+    tail: EventTail,
+}
+
+/// Both kinds of SSE comments must respect blank lines split across chunks.
+#[derive(Default)]
+struct EventTail(Vec<u8>);
+
+impl EventTail {
+    fn push(&mut self, data: &[u8]) {
+        self.0.extend_from_slice(&data[data.len().saturating_sub(4)..]);
+        self.0.drain(..self.0.len().saturating_sub(4));
+    }
+
+    fn partial(&self) -> bool {
+        !self.0.is_empty() && !self.0.ends_with(b"\n\n") && !self.0.ends_with(b"\r\n\r\n")
+    }
 }
 
 impl NudgedEventStream {
-    /// Whether the stream stands between two events after `data`.
-    fn ends_an_event(&mut self, data: &[u8]) -> bool {
-        self.tail.extend_from_slice(&data[data.len().saturating_sub(4)..]);
-        self.tail.drain(..self.tail.len().saturating_sub(4));
-        self.tail.ends_with(b"\n\n") || self.tail.ends_with(b"\r\n\r\n")
-    }
     fn arm(&mut self, index: usize) {
         self.next = index;
         self.timer = EVENT_STREAM_NUDGE_PAUSES_MS.get(index).map(|ms| {
@@ -662,7 +670,8 @@ impl Body for NudgedEventStream {
         match Pin::new(&mut self.inner).poll_frame(cx) {
             Poll::Ready(Some(Ok(frame))) => {
                 if let Some(data) = frame.data_ref().filter(|data| !data.is_empty()) {
-                    if self.ends_an_event(data) {
+                    self.tail.push(data);
+                    if !self.tail.partial() {
                         self.arm(0);
                     } else {
                         self.timer = None;
@@ -698,41 +707,147 @@ pub fn native_stream_body(
     mut source: Box<dyn super::http_ingress::extensions::ExtensionStream>,
 ) -> ProxyBody {
     use super::http_ingress::extensions::StreamFrame;
+    let delivery = source.delivery();
     let (sender, receiver) = tokio::sync::mpsc::channel::<Bytes>(8);
+    // Keep the original eight-piece budget even with one chunk awaiting
+    // authorization outside the channel. The pump owns and releases the permit.
+    let delivery_slot = if delivery.is_some() {
+        let Ok(slot) = sender.clone().try_reserve_owned() else { return empty_body() };
+        Some(slot)
+    } else {
+        None
+    };
+    let body = ChannelBody::new(receiver, delivery);
     let spawned = std::thread::Builder::new()
         .name("native-stream-body".into())
-        .spawn(move || 'pump: loop {
-            match source.next_frame(NATIVE_STREAM_WAIT) {
-                StreamFrame::Data(bytes) => {
-                    const CHUNK: usize = 64 * 1024;
-                    if bytes.len() <= CHUNK {
-                        if sender.blocking_send(Bytes::from(bytes.into_boxed_slice())).is_err() {
-                            break;
-                        }
-                    } else {
-                        // Offsets into one Bytes would pin the entire original
-                        // allocation while the consumer holds its last piece.
-                        for part in bytes.chunks(CHUNK) {
-                            if sender.blocking_send(Bytes::copy_from_slice(part)).is_err() {
-                                break 'pump;
+        .spawn(move || {
+            let _slot = delivery_slot;
+            'pump: while !sender.is_closed() {
+                match source.next_frame(NATIVE_STREAM_WAIT) {
+                    StreamFrame::Data(bytes) => {
+                        const CHUNK: usize = 64 * 1024;
+                        if bytes.len() <= CHUNK {
+                            if sender.blocking_send(Bytes::from(bytes.into_boxed_slice())).is_err() {
+                                break;
+                            }
+                        } else {
+                            // Offsets into one Bytes would pin the entire original
+                            // allocation while the consumer holds its last piece.
+                            for part in bytes.chunks(CHUNK) {
+                                if sender.blocking_send(Bytes::copy_from_slice(part)).is_err() {
+                                    break 'pump;
+                                }
                             }
                         }
                     }
+                    StreamFrame::Pending => {}
+                    StreamFrame::End => break,
                 }
-                StreamFrame::Pending if sender.is_closed() => break,
-                StreamFrame::Pending => {}
-                StreamFrame::End => break,
             }
         });
     if spawned.is_err() {
         return empty_body();
     }
-    ChannelBody { receiver }.boxed()
+    body.boxed()
+}
+
+type WaitingChunk = Pin<Box<dyn Future<Output = Result<Option<Bytes>, ProxyBodyError>> + Send + Sync>>;
+type ProducerNotice = Pin<Box<dyn Future<Output = bool> + Send + Sync>>;
+
+/// No idle timer. Only while the producer is inside a blocking authorization
+/// do we need to watch local revocation on its behalf.
+fn producer_notice(delivery: &StreamDelivery) -> ProducerNotice {
+    let mut progress = delivery.progress.subscribe();
+    let session = delivery.current.clone();
+    Box::pin(async move {
+        loop {
+            let busy = *progress.borrow() == StreamProgress::Authorizing;
+            if busy {
+                if !session(StreamCheck::Continuity) {
+                    return false;
+                }
+                tokio::time::sleep(NATIVE_STREAM_WAIT).await;
+            } else if progress.changed().await.is_err() {
+                return false;
+            } else if *progress.borrow() == StreamProgress::KeepAlive {
+                return session(StreamCheck::Continuity);
+            }
+        }
+    })
+}
+
+/// A slow reader can outlive an authorization, even part way through a single
+/// large frame. Only the blocking pool may contact the account service. Watch
+/// for a local logout even while that call is still in flight.
+async fn revalidate_chunk(
+    delivery: StreamDelivery,
+    bytes: Bytes,
+) -> Result<Option<Bytes>, ProxyBodyError> {
+    loop {
+        if !delivery.check(StreamCheck::Continuity) {
+            return Ok(None);
+        }
+        let worker = delivery.clone();
+        let mut refresh = tokio::task::spawn_blocking(move || worker.check(StreamCheck::Authorize));
+        let authorized = loop {
+            match tokio::time::timeout(NATIVE_STREAM_WAIT, &mut refresh).await {
+                Ok(done) => break done.map_err(|_| ProxyBodyError::Stream("stream_authorization".into()))?,
+                Err(_) if !delivery.check(StreamCheck::Continuity) => return Ok(None),
+                Err(_) => {}
+            }
+        };
+        let since = std::time::Instant::now();
+        loop {
+            if !delivery.check(StreamCheck::Continuity) {
+                return Ok(None);
+            }
+            if delivery.check(StreamCheck::Ready) {
+                return Ok(Some(bytes));
+            }
+            // After a first refusal wait locally for the independent watcher.
+            // After a success that already aged out, the next attempt is due.
+            tokio::time::sleep(NATIVE_STREAM_WAIT).await;
+            if authorized || since.elapsed() >= StreamDelivery::RETRY {
+                break;
+            }
+        }
+    }
 }
 
 struct ChannelBody {
-    receiver: tokio::sync::mpsc::Receiver<Bytes>,
+    receiver: Option<tokio::sync::mpsc::Receiver<Bytes>>,
+    delivery: Option<StreamDelivery>,
+    notice: Option<ProducerNotice>,
+    waiting: Option<WaitingChunk>,
+    tail: EventTail,
 }
+
+impl ChannelBody {
+    fn new(receiver: tokio::sync::mpsc::Receiver<Bytes>, delivery: Option<StreamDelivery>) -> Self {
+        let notice = delivery.as_ref().map(producer_notice);
+        Self { receiver: Some(receiver), delivery, notice, waiting: None, tail: EventTail::default() }
+    }
+
+    fn revoke(&mut self, mut revoked: Vec<u8>) -> Frame<Bytes> {
+        // Drop queued data and unblock the sender before the one terminal event.
+        self.receiver.take();
+        if self.tail.partial() {
+            revoked.splice(..0, *b"\n\n");
+        }
+        Frame::data(Bytes::from(revoked))
+    }
+
+    fn data(&mut self, bytes: Bytes) -> Frame<Bytes> {
+        self.tail.push(&bytes);
+        Frame::data(bytes)
+    }
+
+    fn fail_closed(&mut self) -> Poll<Option<Result<Frame<Bytes>, ProxyBodyError>>> {
+        self.receiver.take();
+        Poll::Ready(Some(Err(ProxyBodyError::Stream("stream_authorization".into()))))
+    }
+}
+
 impl Body for ChannelBody {
     type Data = Bytes;
     type Error = ProxyBodyError;
@@ -740,9 +855,42 @@ impl Body for ChannelBody {
         mut self: Pin<&mut Self>,
         cx: &mut Context<'_>,
     ) -> Poll<Option<Result<Frame<Bytes>, Self::Error>>> {
-        self.receiver
-            .poll_recv(cx)
-            .map(|frame| frame.map(|bytes| Ok(Frame::data(bytes))))
+        let this = self.as_mut().get_mut();
+        let Some(receiver) = this.receiver.as_mut() else { return Poll::Ready(None) };
+        let Some(delivery) = this.delivery.as_ref() else {
+            return receiver.poll_recv(cx).map(|part| part.map(|bytes| Ok(Frame::data(bytes))));
+        };
+        if this.waiting.is_none() {
+            let bytes = match receiver.poll_recv(cx) {
+                Poll::Ready(Some(bytes)) => bytes,
+                Poll::Ready(None) => return Poll::Ready(None),
+                Poll::Pending => loop {
+                    let Some(notice) = this.notice.as_mut() else { return this.fail_closed() };
+                    if !std::task::ready!(notice.as_mut().poll(cx)) {
+                        return Poll::Ready(Some(Ok(this.revoke((delivery.revoked)()))));
+                    }
+                    this.notice = Some(producer_notice(delivery));
+                    if !this.tail.partial() {
+                        return Poll::Ready(Some(Ok(Frame::data(Bytes::from_static(EVENT_STREAM_NUDGE)))));
+                    }
+                },
+            };
+            if delivery.check(StreamCheck::Ready) {
+                return Poll::Ready(Some(Ok(this.data(bytes))));
+            }
+            this.waiting = Some(Box::pin(revalidate_chunk(delivery.clone(), bytes)));
+        }
+        let Some(pending) = this.waiting.as_mut() else { return this.fail_closed() };
+        let result = std::task::ready!(pending.as_mut().poll(cx));
+        this.waiting = None;
+        match result {
+            Ok(Some(bytes)) => Poll::Ready(Some(Ok(this.data(bytes)))),
+            Ok(None) => Poll::Ready(Some(Ok(this.revoke((delivery.revoked)())))),
+            Err(error) => {
+                this.receiver.take();
+                Poll::Ready(Some(Err(error)))
+            }
+        }
     }
 }
 

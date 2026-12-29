@@ -32,7 +32,12 @@ pub(super) fn read(root: &Path, skip: u32) -> ProjectsResult<(Vec<Value>, bool)>
         .filter(|record| !record.trim().is_empty())
         .map(|record| {
             let parts = record.trim_start_matches('\n').splitn(4, '\u{1f}').collect::<Vec<_>>();
-            json!({"sha":parts.first(),"createdAt":parts.get(1),"author":parts.get(2),"subject":parts.get(3)})
+            json!(super::wire::LoggedCommit {
+                sha: parts.first().copied(),
+                created_at: parts.get(1).copied(),
+                author: parts.get(2).copied(),
+                subject: parts.get(3).copied(),
+            })
         })
         .collect::<Vec<_>>();
     let more = commits.len() > PAGE;

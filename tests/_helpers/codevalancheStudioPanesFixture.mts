@@ -87,7 +87,7 @@ export function buildCodevalancheStudioPanesFixtureEntry(input: {
             bar={<CodevalancheStudioPaneBar openKinds={panes.openKinds} badges={{changedFileCount:null,terminalBusy:false,sideChatUnread:false}} onToggle={panes.toggle}/>}>
             <div ref={composerHostRef}>${conversation}</div>
             <CodevalancheStudioPaneHost panes={panes} renderPane={(kind,chrome)=><CodevalancheStudioPaneContent kind={kind} name={chrome.name} controls={chrome.controls} hidden={chrome.hidden}
-              renderProps={{}} selectedWorkspaceId={selected.workspace.id} workspaceName="Fixture" workspaceRoot="C:/fixture" tree={[]} selectedPath={null} filesLoading={false}
+              renderProps={{ currentModelSelection: { isCurrent: false } }} selectedWorkspaceId={selected.workspace.id} workspaceName="Fixture" workspaceRoot="C:/fixture" tree={[]} selectedPath={null} filesLoading={false}
               fileEditorController={fileEditorController} previewUrl={null} previewState={{}} inspectorState={{}} previewDispatch={()=>{}} previewInspectorEnabled={false} onRefreshPreview={()=>{}}
               browserTabsScope={browserTabsScope} browserConversationId={selected.selectedConversationId}
               sideChat={sideChat} sideChatUnread={new Set()} renderSideChat={()=><p>Side chat body</p>} onLastSideChatClosed={()=>void panes.close("chat")}/>}/>

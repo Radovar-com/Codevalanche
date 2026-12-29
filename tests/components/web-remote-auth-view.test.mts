@@ -10,7 +10,7 @@ const stubsByModule = { 'lib/localization/codevalancheStudioLocalization': CODEV
 const shared = `const React=require('react');const{createRoot}=require('react-dom/client');const root=createRoot(document.getElementById('root'));const noop=()=>{};
 const{translateCodevalancheStudio:studioT}=require('@/lib/localization/codevalancheStudioLocalization');`
 
-test('the shared Welcome view retains the desktop 1.1.87 markup and control sizes', async t => {
+test('the shared Welcome view keeps its pinned markup and control sizes', async t => {
   const entry = `${shared}
     const{CodevalancheWelcomeView}=require('@/app/_components/CodevalancheWelcomeView');
     root.render(<CodevalancheWelcomeView studioT={studioT} showGoogle showApple showGithub canSkip startAccountAuth={noop} skipForNow={noop}/>);globalThis.__ready=true;`
@@ -34,19 +34,20 @@ test('the shared Welcome view retains the desktop 1.1.87 markup and control size
   const current = markup.replace('rounded-cv-surface', 'rounded-[var(--ui-radius-xl)]')
   assert.deepEqual([...current.matchAll(/\bclass="([^"]*)"/gu)].map(match => scaleOwnedClasses(match[1]!).join(' ')).filter(Boolean), WELCOME_SCALE_CLASSES)
   assert.match(await page.getByTestId('welcome-create-account').getAttribute('class') ?? '', /\bcv-text-target\b/u)
-  // Generated separately by rendering the released view (2d61ee669d) with
+  // Pinned from the 1.1.92.2 view, whose card and legal links scroll together in a short window; rendered with
   // sourceRevision. Pin all markup, including glyphs, without private Git history.
-  assert.equal(createHash('sha256').update(current).digest('hex'), 'ad04f55861e3076cff6e6b4a32c5ff1897725a24ddbedc2fc4cc5a74fc6b9b7f')
+  assert.equal(createHash('sha256').update(current).digest('hex'), '8b203bbdcfea59109b8cf795cebc9a19629f20c669852606e7f47a5420dffd94')
   assert.deepEqual(errors, [])
 })
 
 const signIn = (weight: string, gap = 'gap-3 ') => `h-[var(--cv-control-lg)] ${gap}rounded-full px-6 text-platform-body-md ${weight}`
 const WELCOME_SCALE_CLASSES: readonly string[] = [
-  'rounded-[var(--ui-radius-xl)] px-6 pb-8 pt-8', 'h-[var(--cv-size-signin-mark)]', 'mt-6 text-platform-h1 font-semibold', 'mt-2 text-platform-body-md', 'mt-8 space-y-2',
+  // Short windows scroll, tighten the card and keep the legal links below it instead of over it.
+  'px-4 pt-9', 'rounded-[var(--ui-radius-xl)] px-6 py-8 [@media(max-height:740px)]:py-4', 'h-[var(--cv-size-signin-mark)]', 'mt-6 [@media(max-height:740px)]:mt-3 text-platform-h1 font-semibold', 'mt-2 text-platform-body-md', 'mt-8 space-y-2 [@media(max-height:740px)]:mt-4',
   signIn('font-semibold'), signIn('font-semibold'),
   'gap-4 py-2 text-xs', 'h-px', 'h-px',
   signIn('font-medium'), signIn('font-medium'), signIn('font-medium', ''),
-  'mt-4 text-sm', 'font-semibold', 'pb-6 text-xs', 'mt-2', 'mx-2 h-[var(--cv-size-status-dot)] rounded-full',
+  'mt-4 text-sm', 'font-semibold', 'text-xs mt-4 pb-4', 'mt-2', 'mx-2 h-[var(--cv-size-status-dot)] rounded-full',
 ]
 
 async function auth(t: Parameters<typeof openCodevalancheChromiumBundle>[0], state = 'signed-out') {

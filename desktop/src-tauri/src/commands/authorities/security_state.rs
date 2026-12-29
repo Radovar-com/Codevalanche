@@ -46,7 +46,9 @@ use super::safe_reset::SafeResetAuthorityImpl;
 use super::secrets_custody::OsCryptCustody;
 use super::secrets_store::{self, StoredSecret};
 
+pub(super) mod reload_view;
 mod sidecar_state;
+pub(crate) use sidecar_state::SidecarFrame;
 pub use sidecar_state::{sidecar_diagnostic_frame, sidecar_frame, supervised_sidecar_frame};
 
 pub const PATHS: &[&str] = &[
@@ -237,16 +239,7 @@ impl SecurityStateAuthorityImpl {
 
     /// The report the `.cjs` appends to every successful mutation.
     pub(super) fn runtime_report(&self, kind: &str, provider_id: &str) -> Value {
-        if (self.config.reload_secrets)(kind, provider_id) {
-            json!({ "runtimeState": "ready" })
-        } else {
-            // Saved, but the running process is still using the old value. Said
-            // plainly rather than implied by a bare `ok`.
-            json!({
-                "runtimeState": "restart_required",
-                "warning": "secret_runtime_reload_failed",
-            })
-        }
+        reload_view::notification((self.config.reload_secrets)(kind, provider_id))
     }
 
     fn set_secret(&self, request: &Value) -> Value {

@@ -1,5 +1,6 @@
 import type { CodevalancheStudioMessage } from "@/lib/localization/codevalancheStudioLocalization.ts"
-import type { buildCodevalancheStudioWorkspaceDurabilityStatus } from "./codevalancheStudioWorkspaceDurability"
+import type { z } from "zod"
+import type { studioPanelsReply } from "@/lib/generated/contracts/workspace-routes/review-panel-replies.ts"
 import type { CodevalancheWorkspaceIntakeReport } from "@/lib/codevalanche/workspace/workspaceIntake.ts"
 import type {
   CodevalancheWorkspaceActivityLedgerReport,
@@ -81,6 +82,7 @@ export type CodevalancheStudioShellProps = {
      */
     startProvenance: CodevalancheStudioStartProvenance | null
     activityLedgerReport: CodevalancheWorkspaceActivityLedgerReport | null
+    activityLedgerUnread?: CodevalancheStudioActivityLedgerUnread | null
     activityLedgerEnabled: boolean
     previewInspectorEnabled: boolean
     studioModelPreference: CodevalancheWorkspaceStudioModelPreference | null
@@ -101,14 +103,18 @@ export type CodevalancheStudioShellProps = {
   arrivalNotice?: CodevalancheStudioMessage | null
 }
 
+/** The report of recent activity is there and cannot be read whole: the counts it still gives. */
+export type CodevalancheStudioActivityLedgerUnread = { blockedCount: number; warningCount: number }
+
 export type CodevalancheStudioWorkspacePanels = {
   previewSession: CodevalancheWorkspacePreviewSession | null
   latestWorkspaceSnapshotId: string | null
-  workspaceDurability: ReturnType<typeof buildCodevalancheStudioWorkspaceDurabilityStatus> | null
+  workspaceDurability: z.infer<typeof studioPanelsReply>["panels"]["workspaceDurability"] | null
   activityLedgerReport: CodevalancheWorkspaceActivityLedgerReport | null
+  activityLedgerUnread?: CodevalancheStudioActivityLedgerUnread | null
 }
 
-export type CodevalancheStudioWorkspaceFiles = {
+type CodevalancheStudioWorkspaceFiles = {
   latestReviewCompare: CodevalancheWorkspaceCompareResult | null
   latestReviewRunId: string | null
   tree: CodevalancheWorkspaceTreeEntry[]
@@ -117,7 +123,7 @@ export type CodevalancheStudioWorkspaceFiles = {
   selectedFileContent: string | null
   agentCopy?: string | null
   selectedFileUnsupported: { kind: "binary" | "not_utf8" | "too_large"; sizeBytes: number } | null
-  intakeReport: CodevalancheWorkspaceIntakeReport
+  intakeReport: CodevalancheWorkspaceIntakeReport | null
 }
 
 export type CodevalancheStudioResolvedWorkspaceFiles = {
@@ -133,13 +139,6 @@ export type CodevalancheStudioResolvedWorkspacePanels = {
     panels: CodevalancheStudioWorkspacePanels | null
   } | null
 
-export type CodevalancheStudioCreatedWorkspaceResponse = {
-      workspace?: { id?: string }
-      error?: string
-    }
-
 export type CodevalancheStudioDesktopMenuWindowBridge = {
-      codevalancheDesktop?: {
-        onMenuAction?: (callback: (action: string) => void) => () => void
-      }
+      codevalancheDesktop?: import("../../../lib/generated/contracts/desktop-host/index.ts").DesktopMenuBridge
     }

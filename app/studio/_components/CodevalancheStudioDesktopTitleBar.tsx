@@ -232,28 +232,13 @@ const codevalancheStudioDesktopNoDragStyle = {
   WebkitAppRegion: "no-drag",
 } as CSSProperties & { WebkitAppRegion: "no-drag" }
 
-/**
- * File ▸ Exit — THE SAME DOOR THE CAPTION X USES.
- *
- * `windowControls.close` is the bridge's call to the shell command the close
- * button already invokes (`window_close`, desktop/src-tauri/src/window/
- * controls.rs). That command calls `close()` on the Studio window, which is a
- * close REQUEST: the shell's `CloseRequested` → `Destroyed` teardown runs, so
- * the auxiliary windows are destroyed, the authorities are shut down and the
- * job object the sidecar tree lives in is closed. Nothing new is added to the
- * IPC surface — the command is already registered and already allow-listed.
- *
- * Read off the bridge rather than through `useCodevalancheWindowControlsModel`
- * ON PURPOSE: that model empties its button list wherever the OS paints the
- * caption itself, and this row has to work there too. Where the bridge is
- * absent there is no menu either — the whole nav sits behind `isNativeWindow`.
- */
+// File ▸ Exit asks to quit even when the caption X would leave agents working.
 function requestCodevalancheStudioDesktopExit() {
-  const close = (window as Window & {
-    codevalancheDesktop?: { windowControls?: { close?: () => Promise<unknown> } }
-  }).codevalancheDesktop?.windowControls?.close
-  if (typeof close !== "function") return
-  void close().catch(() => {})
+  const closeGate = (window as Window & {
+    codevalancheDesktop?: { windowControls?: { closeGate?: (signal: string) => Promise<unknown> } }
+  }).codevalancheDesktop?.windowControls?.closeGate
+  if (typeof closeGate !== "function") return
+  void closeGate("exit").catch(() => undefined)
 }
 
 /**
@@ -349,7 +334,7 @@ export function CodevalancheStudioDesktopTitleBar(input: {
   useEffect(() => {
     let active = true
     void getCodevalancheDesktopBuildInfoFromGlobal().then((info) => {
-      if (active && info) setBuildInfo(info)
+      if (active && info && !("kind" in info)) setBuildInfo(info)
     })
     return () => {
       active = false

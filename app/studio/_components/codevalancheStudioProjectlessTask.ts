@@ -1,4 +1,5 @@
 "use client"
+import { readCreatedProject, readProjectTask } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
@@ -42,7 +43,7 @@ export async function createCodevalancheStudioProjectlessTask(input: {
   readonly fetchImpl?: typeof fetch
 }): Promise<{
   readonly workspaceId: string
-  readonly conversation: CodevalancheWorkspaceConversationSummary
+  readonly conversation: Pick<CodevalancheWorkspaceConversationSummary, "id" | "title">
 }> {
   const fetchImpl = input.fetchImpl ?? ((route: string | URL | Request, init?: RequestInit) =>
     requestCodevalancheRoute(String(route), { ...init, timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS }))
@@ -68,16 +69,12 @@ export async function createCodevalancheStudioProjectlessTask(input: {
       reservedRole: "projectless_task",
     }),
   })
-  const workspacePayload = await workspaceResponse.json().catch(() => ({})) as {
-    ok?: boolean
-    workspace?: { id?: string }
-    error?: string
-  }
-  const workspaceId = workspacePayload.workspace?.id
-  if (!workspaceResponse.ok || workspacePayload.ok === false || !workspaceId) {
+  const workspacePayload = await readCreatedProject(workspaceResponse, { role: "projectless_task" })
+  if (!workspacePayload.ok) {
     throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.projectlessTaskPrepareSpaceFailed, workspacePayload.error || studioT("studio.task.prepareSpaceFailed"))
   }
 
+  const workspaceId = workspacePayload.workspace.id
   const conversationResponse = await fetchImpl(
     codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", workspaceId),
     {
@@ -88,12 +85,8 @@ export async function createCodevalancheStudioProjectlessTask(input: {
       body: JSON.stringify({ title, titleIsPlaceholder: true, projectlessTask: true }),
     },
   )
-  const conversationPayload = await conversationResponse.json().catch(() => ({})) as {
-    ok?: boolean
-    conversation?: CodevalancheWorkspaceConversationSummary
-    error?: string
-  }
-  if (!conversationResponse.ok || conversationPayload.ok !== true || !conversationPayload.conversation) {
+  const conversationPayload = await readProjectTask(conversationResponse, workspaceId)
+  if (!conversationPayload.ok) {
     throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.projectlessTaskCreateFailed, conversationPayload.error || studioT("studio.task.createFailed"))
   }
   return { workspaceId, conversation: conversationPayload.conversation }

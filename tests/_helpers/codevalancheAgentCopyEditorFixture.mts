@@ -47,18 +47,18 @@ export function createAgentCopyEditorFixture() {
       const body = JSON.parse(init.body!)
       const now = disk[body.path]
       if (body.expectedPreviousContentSha256 !== (now === undefined ? "absent" : sha256(now))) {
-        return Response.json({ code: "workspace_file_conflict" }, { status: 409 })
+        return Response.json({ ok: false, code: "workspace_file_conflict" }, { status: 409 })
       }
       disk[body.path] = body.content
-      return Response.json({ ok: true })
+      return Response.json({ ok: true, workspace: { id: "ws" }, path: body.path })
     }
     const content = disk[asked.searchParams.get("path")!]
     if (asked.pathname.endsWith("/status")) {
-      return Response.json({ ok: true, agentCopy: copy, probe: content === undefined ? { state: "absent" }
+      return Response.json({ ok: true, path: asked.searchParams.get("path"), agentCopy: copy, probe: content === undefined ? { state: "absent" }
         : { state: "present", kind: "text", sizeBytes: content.length, sha256: sha256(content) } })
     }
-    return content === undefined ? Response.json({ code: "workspace_file_not_found" }, { status: 404 })
-      : Response.json({ ok: true, agentCopy: copy, content })
+    return content === undefined ? Response.json({ ok: false, code: "workspace_file_not_found" }, { status: 404 })
+      : Response.json({ ok: true, path: asked.searchParams.get("path"), agentCopy: copy, content })
   }
   globalThis.fetch = ((url: string, init: { method?: string; body?: string }) => engine(url, init)) as typeof fetch
 

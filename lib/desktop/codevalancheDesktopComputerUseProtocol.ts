@@ -1,16 +1,10 @@
 import { COMPUTER_USE_PROTOCOL_VERSION } from "../generated/contracts/wire-constants/wire-constants.ts"
 import { isRecord } from "../isRecord.ts"
+import type { CodevalancheComputerUseControlTier, CodevalancheComputerUseApplication, CodevalancheComputerUseApplicationRule, CodevalancheComputerUseSession, CodevalancheComputerUseCapabilitySnapshot, CodevalancheComputerUseTarget, CodevalancheComputerUseApplicationIdentity } from "./codevalancheDesktopComputerUseTypes.ts"
+export type { CodevalancheComputerUseControlTier, CodevalancheComputerUseApplication, CodevalancheComputerUseApplicationRule, CodevalancheComputerUseSession, CodevalancheComputerUseCapabilitySnapshot, CodevalancheComputerUseApplicationIdentity } from "./codevalancheDesktopComputerUseTypes.ts"
 
 /** `codevalanche_computer_use_protocol::PROTOCOL_VERSION` (generated). */
 export const CODEVALANCHE_COMPUTER_USE_PROTOCOL_VERSION = COMPUTER_USE_PROTOCOL_VERSION
-
-/**
- * The request id the native host writes on a line nobody asked for (the host's
- * `HOST_EVENT_REQUEST_ID`). Today that is one event: the user pressed Esc and
- * the host ended the session. The client routes such a line to its event
- * listeners instead of treating it as a reply.
- */
-export const CODEVALANCHE_COMPUTER_USE_HOST_EVENT_REQUEST_ID = "codevalanche-host-event" as const
 
 const CODEVALANCHE_COMPUTER_USE_ERROR_CODES = [
   "unavailable", "permission_required", "app_approval_required", "action_confirmation_required",
@@ -24,46 +18,10 @@ type CodevalancheComputerUseErrorCode = typeof CODEVALANCHE_COMPUTER_USE_ERROR_C
 
 const COMPUTER_USE_ERROR_CODE_SET: ReadonlySet<string> = new Set(CODEVALANCHE_COMPUTER_USE_ERROR_CODES)
 
-export type CodevalancheComputerUseError = Readonly<{
+type CodevalancheComputerUseError = Readonly<{
   code: CodevalancheComputerUseErrorCode
   message: string
   retryable: boolean
-}>
-
-export type CodevalancheComputerUseControlTier = "full" | "view_only" | "click_only" | "denied"
-
-type CodevalancheComputerUseTarget = Readonly<{
-  id: string
-  appId: string
-  title: string | null
-  bounds: Readonly<{ x: number; y: number; width: number; height: number }>
-  scaleFactor: number
-  controlTier: CodevalancheComputerUseControlTier
-}>
-
-export type CodevalancheComputerUseApplicationIdentity = Readonly<{
-  canonicalId: string
-  digest: string
-}>
-
-export type CodevalancheComputerUseApplication = Readonly<{
-  id: string
-  identity: CodevalancheComputerUseApplicationIdentity
-  displayName: string
-  isRunning: boolean
-  windows: readonly CodevalancheComputerUseTarget[]
-}>
-
-export type CodevalancheComputerUseApplicationRule = Readonly<{
-  grantId: string
-  identity: CodevalancheComputerUseApplicationIdentity
-  displayName: string
-  controlTier: CodevalancheComputerUseControlTier
-  decision: "allow" | "deny"
-  scope: "once" | "session" | "always"
-  sessionId: string | null
-  approvedAtMs: number
-  revokedAtMs: number | null
 }>
 
 export type CodevalancheComputerUseScreenshot = Readonly<{
@@ -91,24 +49,6 @@ export type CodevalancheComputerUseObservation = Readonly<{
   accessibility: CodevalancheComputerUseAccessibilityState | null
 }>
 
-export type CodevalancheComputerUseSession = Readonly<{
-  id: string
-  runId: string
-  turnId: string
-  target: CodevalancheComputerUseTarget
-  startedAtMs: number
-}>
-
-export type CodevalancheComputerUseCapabilitySnapshot = Readonly<{
-  platform: "windows" | "macos" | "unsupported"
-  capture: boolean
-  accessibility: boolean
-  input: boolean
-  globalEscape: boolean
-  screenRecordingPermission: "granted" | "denied" | "not_required" | "unknown"
-  accessibilityPermission: "granted" | "denied" | "not_required" | "unknown"
-}>
-
 export const CODEVALANCHE_COMPUTER_USE_UNAVAILABLE_CAPABILITIES: CodevalancheComputerUseCapabilitySnapshot = Object.freeze({
   platform: "unsupported",
   capture: false,
@@ -134,18 +74,10 @@ type CodevalancheComputerUseResponse =
   | Readonly<{ type: "shutdown" }>
   | Readonly<{ type: "error"; error: CodevalancheComputerUseError }>
 
-export type CodevalancheComputerUseResponseEnvelope = Readonly<{
+type CodevalancheComputerUseResponseEnvelope = Readonly<{
   protocolVersion: typeof CODEVALANCHE_COMPUTER_USE_PROTOCOL_VERSION
   requestId: string
   response: CodevalancheComputerUseResponse
-}>
-
-export type CodevalancheComputerUseRequestEnvelope = Readonly<{
-  protocolVersion: typeof CODEVALANCHE_COMPUTER_USE_PROTOCOL_VERSION
-  requestId: string
-  runId: string
-  turnId: string
-  request: Readonly<Record<string, unknown> & { type: string }>
 }>
 
 export type DurableCodevalancheComputerUseObservation = Readonly<{
@@ -357,13 +289,4 @@ function isSessionIdentityList(value: unknown): value is readonly string[] {
 function isPolicySessionProjection(value: Record<string, unknown>): boolean {
   return isSessionIdentityList(value.invalidatedSessionIds) && isSessionIdentityList(value.activeSessionIds)
     && !value.invalidatedSessionIds.some(id => (value.activeSessionIds as readonly string[]).includes(id))
-}
-
-// Normalize for decisions only. Preserve the physical keypad location on the wire.
-export function canonicalActionKey(key: string): string {
-  switch (key) {
-    case "kp_enter": case "numpadenter": case "return": return "enter"
-    case "kp_delete": case "numpaddelete": case "del": return "delete"
-    default: return key
-  }
 }

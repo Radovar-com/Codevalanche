@@ -1,5 +1,6 @@
 import { requestCodevalancheRoute, type CodevalancheRouteRequestInit } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+import { fileReply } from "../../../lib/generated/contracts/workspace-routes/file-snapshot-replies.ts"
 import { scopeCodevalancheAgentCopyUrl } from "./codevalancheStudioAgentCopyScope.ts"
 
 /**
@@ -20,4 +21,18 @@ import { scopeCodevalancheAgentCopyUrl } from "./codevalancheStudioAgentCopyScop
  */
 export function requestCodevalancheWorkspace(workspaceId: string, pathAndQuery: string, init?: CodevalancheRouteRequestInit): Promise<Response> {
   return requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param", workspaceId)}${pathAndQuery}`), init)
+}
+
+// The inspector only needs state. A watcher validates the optional hash
+// and size separately, so a newer probe must keep all extension fields.
+const status = fileReply.Status.body
+const observation = status.extend({ probe: status.shape.probe.pick({ state: true }) })
+
+export function readWorkspaceFileProbe(value: unknown, path: string) {
+  const { data } = observation.safeParse(value)
+  if (!data || "error" in data || data.path !== path) return null
+  const { probe, agentCopy = null } = data
+  if (probe.state !== "present" && probe.state !== "absent") return null
+  if (agentCopy !== null && !agentCopy.trim()) return null
+  return { probe, agentCopy }
 }

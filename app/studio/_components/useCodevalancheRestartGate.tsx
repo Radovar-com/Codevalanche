@@ -13,9 +13,8 @@
  * person's language. `describeRefusal` is the same for a refused restart: a
  * plain sentence, never the refusal code.
  *
- * The dialog is the app's existing `ConfirmDialog` (Radix alert dialog: focus
- * trapped, Escape and the cancel button both mean "Not now"). Nothing new is
- * drawn here.
+ * The normal gate uses ConfirmDialog. When Mix owns a native dialog, the
+ * same quit decision is presented in the top layer alongside the Mix risk.
  *
  * Callers render `dialog` somewhere in their tree; each surface holds its own
  * instance, and all of them ask the same question from the same rule.
@@ -23,6 +22,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { CodevalancheStudioMixQuit } from "./CodevalancheStudioMixQuit"
+import { readStudioMixProtection } from "./codevalancheStudioMixProtection.ts"
 import {
   translateCodevalancheStudio as studioT,
   type CodevalancheStudioMessage,
@@ -79,6 +80,7 @@ function describeRefusal(error: string, operation: CodevalancheRestartOperation)
 
 export function useCodevalancheRestartGate(): CodevalancheRestartGate {
   const [question, setQuestion] = useState<CodevalancheRestartConfirmationCopy | null>(null)
+  const [mix, setMix] = useState<ReturnType<typeof readStudioMixProtection>>(null)
   const answerRef = useRef<((confirmed: boolean) => void) | null>(null)
   const mountedRef = useRef(false)
   const generationRef = useRef(0)
@@ -87,6 +89,7 @@ export function useCodevalancheRestartGate(): CodevalancheRestartGate {
     const answer = answerRef.current
     answerRef.current = null
     setQuestion(null)
+    setMix(null)
     answer?.(confirmed)
   }, [])
 
@@ -108,27 +111,34 @@ export function useCodevalancheRestartGate(): CodevalancheRestartGate {
       const generation = generationRef.current
       const current = () => mountedRef.current && generationRef.current === generation
       if (!current()) return "declined"
+      const ask = (copy: CodevalancheRestartConfirmationCopy | null) => new Promise<boolean>((resolve) => {
+        if (!current()) return resolve(false)
+        const protection = reason === "quit" ? readStudioMixProtection() : null
+        if (!copy && !protection?.text) return resolve(true)
+        // One question at a time: an older one still open is answered "Not now".
+        answerRef.current?.(false)
+        answerRef.current = confirmed => resolve(confirmed && (protection?.current() ?? true))
+        options?.onAsk?.()
+        setMix(protection)
+        setQuestion(copy)
+      })
       const verdict = await runCodevalancheRestartGate({
         reason,
         // Lot E — E5 (Q87): quitting waits at most 3 s for the answer, then asks "could not check".
         read: () => reason === "quit"
           ? readCodevalancheRunsARestartWouldStop({ timeoutMs: CODEVALANCHE_QUIT_GATE_READ_TIMEOUT_MS })
           : readCodevalancheRunsARestartWouldStop(),
-        ask: (copy) => new Promise<boolean>((resolve) => {
-          if (!current()) return resolve(false)
-          // One question at a time: an older one still open is answered "Not now".
-          answerRef.current?.(false)
-          answerRef.current = resolve
-          options?.onAsk?.()
-          setQuestion(copy)
-        }),
+        ask,
       })
+      if (reason === "quit" && verdict === "clear" && !await ask(null)) return "declined"
       return current() ? verdict : "declined"
     },
     [],
   )
 
-  const dialog = (
+  const dialog = mix ? (
+    <CodevalancheStudioMixQuit risk={mix.text} tasks={question ? question.body.map(say).join(" ") : ""} answer={settle} />
+  ) : (
     <ConfirmDialog
       open={question !== null}
       onOpenChange={(open) => {

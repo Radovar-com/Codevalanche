@@ -174,20 +174,87 @@ fn reply(status: u16, headers: &[(&str, &str)], body: Vec<u8>) -> ExtensionRespo
         body,
     }
 }
-fn no_store(status: u16, body: &str) -> ExtensionResponse {
-    reply(status, &[("content-type", JSON), ("cache-control", NO_STORE)], body.as_bytes().to_vec())
+// The snapshot has already been encoded by js_json. Borrow its raw JSON so
+// isolated UTF-16 escapes, ordering and the reviewed contents stay intact.
+#[derive(serde::Serialize)]
+struct Prepared<'a> {
+    ok: bool,
+    token: &'a str,
+    preview: &'a serde_json::value::RawValue,
 }
-/// `readCodevalancheRouteJsonObjectBody`'s refusals (no `cache-control`).
-fn invalid_request(with_issue: bool) -> ExtensionResponse {
-    let body = if with_issue {
-        r#"{"ok":false,"error":"diagnostic_request_invalid","issues":[{"code":"invalid_json","path":[],"message":"Request body is not valid JSON."}]}"#
+#[derive(serde::Serialize)]
+struct Acknowledgement {
+    ok: bool,
+}
+#[derive(serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+enum DiagnosticFailure {
+    DiagnosticExportFailed,
+    DiagnosticRequestInvalid,
+}
+#[derive(serde::Serialize)]
+struct DiagnosticIssue {
+    code: &'static str,
+    path: [&'static str; 0],
+    message: &'static str,
+}
+#[derive(serde::Serialize)]
+struct Refused {
+    ok: bool,
+    error: DiagnosticFailure,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    issues: Option<[DiagnosticIssue; 1]>,
+}
+
+fn command_reply(status: u16, no_store: bool, value: impl serde::Serialize) -> ExtensionResponse {
+    let bytes = serde_json::to_vec(&value).unwrap_or_default();
+    if no_store {
+        reply(status, &[("content-type", JSON), ("cache-control", NO_STORE)], bytes)
     } else {
-        r#"{"ok":false,"error":"diagnostic_request_invalid"}"#
-    };
-    reply(400, &[("content-type", JSON)], body.as_bytes().to_vec())
+        reply(status, &[("content-type", JSON)], bytes)
+    }
 }
-fn failed() -> ExtensionResponse {
-    no_store(400, r#"{"ok":false,"error":"diagnostic_export_failed"}"#)
+enum DiagnosticReply<'a> {
+    Prepared { token: &'a str, preview: &'a str },
+    Discarded,
+    Download(Vec<u8>),
+    Busy,
+    Failed,
+    Invalid { with_issue: bool },
+}
+
+impl DiagnosticReply<'_> {
+    fn send(self) -> ExtensionResponse {
+        match self {
+            Self::Prepared { token, preview } => {
+                let Ok(preview) = serde_json::from_str::<&serde_json::value::RawValue>(preview) else {
+                    return Self::Failed.send();
+                };
+                command_reply(200, true, Prepared { ok: true, token, preview })
+            }
+            Self::Discarded => command_reply(200, true, Acknowledgement { ok: true }),
+            Self::Busy => command_reply(409, true, Acknowledgement { ok: false }),
+            Self::Failed => command_reply(400, true, Refused {
+                ok: false, error: DiagnosticFailure::DiagnosticExportFailed, issues: None,
+            }),
+            // Invalid JSON and a non-object request have no cache-control header.
+            Self::Invalid { with_issue } => command_reply(400, false, Refused {
+                ok: false, error: DiagnosticFailure::DiagnosticRequestInvalid,
+                issues: with_issue.then_some([DiagnosticIssue {
+                    code: "invalid_json", path: [], message: crate::native_route_extensions::projects::INVALID_JSON,
+                }]),
+            }),
+            Self::Download(zip) => reply(
+                200,
+                &[
+                    ("cache-control", NO_STORE),
+                    ("content-type", "application/zip"),
+                    ("content-disposition", r#"attachment; filename="codevalanche-diagnostics.zip""#),
+                ],
+                zip,
+            ),
+        }
+    }
 }
 
 fn text_of(value: Option<&JsValue>) -> Option<&[u16]> {
@@ -303,11 +370,11 @@ impl DiagnosticPack {
         let text = String::from_utf8_lossy(body);
         let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
         let Ok(parsed) = js_json::parse(text) else {
-            return Ok(invalid_request(true));
+            return Ok(DiagnosticReply::Invalid { with_issue: true }.send());
         };
         let parsed = JsValueGuard::new(parsed);
         if !matches!(*parsed, JsValue::Object(_)) {
-            return Ok(invalid_request(false));
+            return Ok(DiagnosticReply::Invalid { with_issue: false }.send());
         }
         // Without a profile there are no roots to read.
         self.roots()?;
@@ -317,7 +384,7 @@ impl DiagnosticPack {
         let _held = if preparing {
             match self.gate.begin() {
                 Some(held) => Some(held),
-                None => return Ok(no_store(409, r#"{"ok":false}"#)),
+                None => return Ok(DiagnosticReply::Busy.send()),
             }
         } else {
             None
@@ -329,7 +396,7 @@ impl DiagnosticPack {
             if is(action, "download") {
                 match self.sessions.snapshot(owner, &token) {
                     Some(snapshot) => captured = Some(snapshot),
-                    None => return Ok(failed()),
+                    None => return Ok(DiagnosticReply::Failed.send()),
                 }
             } else if is(action, "discard") {
                 self.sessions.discard(owner, &token);
@@ -342,34 +409,25 @@ impl DiagnosticPack {
             "defaultAppVersionJson": default_version,
         }));
         if validation["ok"] != true {
-            return Ok(failed());
+            return Ok(DiagnosticReply::Failed.send());
         }
         match validation["action"].as_str() {
             Some("prepare") => {
                 let version = validation["appVersionJson"].as_str().unwrap_or(&default_version).to_owned();
-                let Some(preview) = self.collect(&version) else { return Ok(failed()) };
+                let Some(preview) = self.collect(&version) else { return Ok(DiagnosticReply::Failed.send()) };
                 let token = self.sessions.prepare(owner, preview.clone());
-                let body = format!(r#"{{"ok":true,"token":"{token}","preview":{preview}}}"#);
-                Ok(reply(200, &[("content-type", JSON), ("cache-control", NO_STORE)], body.into_bytes()))
+                Ok(DiagnosticReply::Prepared { token: &token, preview: &preview }.send())
             }
-            Some("discard") if validation["token"].is_string() => Ok(no_store(200, r#"{"ok":true}"#)),
+            Some("discard") if validation["token"].is_string() => Ok(DiagnosticReply::Discarded.send()),
             Some("download") => {
                 let (Some(_), Some(selected)) = (validation["token"].as_str(), validation["selectedJson"].as_str()) else {
-                    return Ok(failed());
+                    return Ok(DiagnosticReply::Failed.send());
                 };
-                let Some(snapshot) = captured else { return Ok(failed()) };
-                let Some(zip) = self.zip(&snapshot, selected) else { return Ok(failed()) };
-                Ok(reply(
-                    200,
-                    &[
-                        ("cache-control", NO_STORE),
-                        ("content-type", "application/zip"),
-                        ("content-disposition", r#"attachment; filename="codevalanche-diagnostics.zip""#),
-                    ],
-                    zip,
-                ))
+                let Some(snapshot) = captured else { return Ok(DiagnosticReply::Failed.send()) };
+                let Some(zip) = self.zip(&snapshot, selected) else { return Ok(DiagnosticReply::Failed.send()) };
+                Ok(DiagnosticReply::Download(zip).send())
             }
-            _ => Ok(failed()),
+            _ => Ok(DiagnosticReply::Failed.send()),
         }
     }
 }

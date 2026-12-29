@@ -1,5 +1,5 @@
 // GET /agent/runs and GET /agent/running against the retained Node owners
-// (scripts/fn3/runs-list-oracle.mts).
+// (the retired runs-list oracle).
 #[path = "support/agent_message_wire.rs"]
 mod agent_message_wire;
 #[allow(dead_code)]
@@ -723,6 +723,37 @@ fn a_start_reads_no_ended_run_from_the_journal_again_and_a_changed_file_is_not_b
     assert!(read() - before <= read_first - SETTLED);
 }
 
+// 27 Dec 2026: the kept rows are written at the end of the request. One that fails after reading
+// the runs leaves them to the next, which reads none of them again and still writes them.
+#[test]
+fn rows_read_by_a_request_that_failed_are_kept_on_disk_by_the_next_one() {
+    let f = node();
+    let (temp, elsewhere, runtime, ctx, _) = fixture(None);
+    let root = temp.path().to_str().unwrap().to_owned();
+    let service = RunsService::new(runtime.clone());
+    let status = |query: &[(&str, String)]| service.dispatch(&ctx, &get(RUNS, query, &[]), &Lease).expect("native runs list").status;
+    let file = runtime.store.journal_root().join("events.history-rows.json");
+    let here = [("workspaceRoot", root.clone())];
+    let kept = || std::fs::read_to_string(&file).is_ok_and(|text| text.contains("run_settled"));
+    // The fixture's own open run is recovered by this one, so only the failed request reads an ended run below.
+    assert_eq!(status(&here), 200);
+    let start = |root: &str| {
+        let mut start = f["events"][0]["payload"].clone();
+        replace_root(&mut start, "local:/fixture", &format!("local:{root}"));
+        start
+    };
+    let mut detached = start(elsewhere.path().to_str().unwrap());
+    detached["workspace"]["id"] = json!("fixture_detached_volume");
+    for (run, start) in [("run_settled", start(&root)), ("run_detached", detached)] {
+        runtime.store.append(run, "run.started", &start, "2026-10-29T08:00:00.000Z").unwrap();
+        runtime.store.append(run, "run.finished", &json!({"reason": "completed"}), "2026-10-29T08:00:01.000Z").unwrap();
+    }
+    assert_eq!(status(&[]), 500);
+    assert!(!kept());
+    assert_eq!(status(&here), 200);
+    assert!(kept(), "the rows the failed request read");
+}
+
 // Settled runs of one conversation now cost one read of it per request; each
 // run is still decided by its own root and archived id.
 #[test]
@@ -738,6 +769,7 @@ fn a_list_over_two_hundred_settled_runs_reads_each_conversation_once() {
         runtime.store.append(&run, "run.finished", &json!({"reason": "completed"}), "2026-10-29T08:00:01.000Z").unwrap();
     }
     let service = RunsService::new(runtime.clone());
+    let written = service.history_rows_written_to_disk();
     let before = runtime_fixture::READ_SCOPES.load(std::sync::atomic::Ordering::SeqCst);
     let started = std::time::Instant::now();
     let response = service.dispatch(&ctx, &get(RUNS, &[], &[]), &Lease).expect("native runs list");
@@ -748,6 +780,8 @@ fn a_list_over_two_hundred_settled_runs_reads_each_conversation_once() {
     assert!(listed >= 200, "every settled run is still listed: {listed}");
     assert!(reads <= 10, "{reads} scope reads over {listed} runs: one per conversation, not one per run");
     assert!(elapsed < std::time::Duration::from_secs(5), "{elapsed:?}");
+    // The fixture's own open run is recovered and read a second time by this request.
+    assert_eq!(service.history_rows_written_to_disk() - written, 1, "the kept rows are written once per answer");
 }
 
 /// A run at work, in this caller's own root, whose only tool takes output.

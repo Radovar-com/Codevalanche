@@ -11,6 +11,7 @@ import { applyCodevalanchePageProposals, type PageProposal } from "@/lib/desktop
 import { comparePageSources } from "@/lib/desktop/codevalanchePageProposalTask.ts"
 import { isCodevalanchePageSource } from "@/lib/desktop/codevalancheDesktopPageFrame"
 import { newPageRequestId } from "@/lib/desktop/codevalanchePageRequestId.ts"
+import { readPageEditReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { postStudioPage, readStudioPage } from "./codevalancheStudioPageRequests.ts"
 import { readPageDocument, type PageDocument } from "./codevalancheStudioPublishedPages.ts"
@@ -61,8 +62,8 @@ export function CodevalancheStudioPageProposals({ workspaceId, doc, previous, pr
       if (request.current?.source !== source) request.current = { source, id: newPageRequestId() }
       const response = await postStudioPage({ action: "editPageVersion", expectedWorkspaceId: workspaceId, pageId: doc.pageId,
         version: doc.version, requestId: request.current.id, source }, { timeoutMs: 45_000 })
-      const receipt = await pageResult(response, "editPageVersion")
-      if (typeof receipt.version !== "number" || receipt.version < doc.version) throw Error()
+      const receipt = readPageEditReceipt(await pageResult(response, "editPageVersion"), workspaceId, doc.pageId, doc.version)
+      if (!receipt) throw Error()
       setState("idle")
       onSaved(receipt.version)
     } catch (cause) { setState({ failure: pageFailureKey(cause, "studio.artifacts.saveFailure") }) }

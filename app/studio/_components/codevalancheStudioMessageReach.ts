@@ -8,7 +8,7 @@ type ConversationReader = {
   olderRemaining: number; loading: boolean; incomplete: boolean
   requestWhole?: () => void
   /** The message an attempt left in what was read, drawn or folded. */
-  messageOfRun?: (runId: string) => string | null
+  messageOfRun?: (runId: string, owner?: boolean) => string | null
 }
 const readers = new Set<{ readonly current: ConversationReader }>()
 const waiting = new Set<() => void>()
@@ -31,11 +31,11 @@ export function useCodevalancheStudioMessageReader(reader: ConversationReader): 
  * F07/P03: brings one message of a conversation, or what one attempt wrote, into its transcript: the folded turns open as far as it, and history
  * that was never read is asked for once (again only while each answer brings more). `true` while an answer is awaited.
  */
-export function createCodevalancheStudioMessageReach(target: { workspaceId: string; conversationId: string } & ({ messageId: string } | { runId: string })): () => boolean {
+export function createCodevalancheStudioMessageReach(target: { workspaceId: string; conversationId: string } & ({ messageId: string } | { runId: string; owner?: boolean })): () => boolean {
   let asked: number | null = null, answered = false
   return () => {
     const reader = [...readers].map(entry => entry.current).find(entry => entry.workspaceId === target.workspaceId && entry.conversationId === target.conversationId)
-    const written = "runId" in target ? reader?.messageOfRun?.(target.runId) ?? null : null
+    const written = "runId" in target ? reader?.messageOfRun?.(target.runId, target.owner) ?? null : null
     // A saved message is an entry named `message:<id>`; one just written has its own id.
     const names = "messageId" in target ? [target.messageId, `message:${target.messageId}`] : written ? [written] : []
     for (const messageId of names) publishCodevalancheTranscriptRevealRequest({ conversationKey: target.conversationId, messageId })

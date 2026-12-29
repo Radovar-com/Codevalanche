@@ -5,39 +5,22 @@ import {
   codevalanchePreviewWorkspaceConversationImportRequest,
 } from "../../generated/contracts/workspace-routes/index.ts"
 
-export type TransferPreview = {
-  title: string
-  total: number
-  pending: number
-  willCreateConversation: boolean
-  messages: Array<{ role: "user" | "assistant"; title: string; body: string; createdAt: string }>
-}
-
-export type TransferResult = {
-  conversationId: string
-  total: number
-  pending: number
-  imported: number
-  createdConversation: boolean
-}
+import { readTransferFile, transferStatus, readTransferPreview, readTransferResult, transferFailure, transferFileBytes,
+  type TransferPreview, type TransferResult } from "../../generated/contracts/workspace-routes/transfer-replies.ts"
+export type { TransferPreview, TransferResult }
 
 export type PreparedConversationTransfer = {
   preview: TransferPreview
   commit: () => Promise<TransferResult>
 }
 
-const MAX_FILE_BYTES = 8 * 1024 * 1024
 const fetchConversationRead = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
 
 export function createConversationTransfer(fetchLocal?: typeof fetch) {
-  async function request(path: string, init: RequestInit, defaultFetch: typeof fetch = codevalancheRouteFetch) {
+  async function request(operation: keyof typeof transferStatus, path: string, init: RequestInit, defaultFetch: typeof fetch = codevalancheRouteFetch) {
     const response = await (fetchLocal ?? defaultFetch)(path, { ...init, cache: "no-store", credentials: "same-origin" })
-    if (!response.ok) {
-      const failure: { errorCode?: string } | null = await response.json().catch(() => null)
-      const code = failure?.errorCode
-      throw new Error(code === "conversation_transfer_active" || code === "conversation_transfer_unrepresentable"
-        ? code
-        : "conversation_transfer_failed")
+    if (!response.ok || (response.status !== undefined && response.status !== transferStatus[operation])) {
+      throw transferFailure(await response.json().catch(() => null))
     }
     return response
   }
@@ -45,24 +28,26 @@ export function createConversationTransfer(fetchLocal?: typeof fetch) {
   return {
     async exportFile(workspaceId: string, conversationId: string): Promise<Blob> {
       const { path, method } = codevalancheExportWorkspaceConversationRequest(workspaceId, conversationId)
-      const response = await request(path, { method }, fetchConversationRead)
-      return response.blob()
+      const response = await request("export", path, { method }, fetchConversationRead)
+      return readTransferFile(await response.blob())
     },
     async preview(workspaceId: string, file: File): Promise<PreparedConversationTransfer> {
-      if (file.size > MAX_FILE_BYTES) throw new Error("conversation_transfer_file_too_large")
+      if (file.size > transferFileBytes) throw new Error("conversation_transfer_file_too_large")
       const previewRequest = codevalanchePreviewWorkspaceConversationImportRequest(workspaceId)
       const init = {
         headers: { "Content-Type": "application/json" },
         body: await file.text(),
       }
-      const response = await request(previewRequest.path, { ...init, method: previewRequest.method }, fetchConversationRead)
-      const preview: TransferPreview = await response.json()
+      const response = await request("preview", previewRequest.path, { ...init, method: previewRequest.method }, fetchConversationRead)
+      const preview = readTransferPreview(await response.json())
+      const { incomplete, total, pending } = preview
       return {
         preview,
         async commit() {
+          if (incomplete) throw transferFailure(null)
           const { path, method } = codevalancheImportWorkspaceConversationRequest(workspaceId)
-          const imported = await request(path, { ...init, method })
-          return imported.json()
+          const imported = await request("import", path, { ...init, method })
+          return readTransferResult(await imported.json(), total, pending)
         },
       }
     },

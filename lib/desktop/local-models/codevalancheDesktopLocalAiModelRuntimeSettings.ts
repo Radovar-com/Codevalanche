@@ -1,5 +1,5 @@
 /** Wire schema shared by the disk writer, UI and engine reader. Null = Automatic. */
-export type CodevalancheLocalAiModelBinding = {
+type CodevalancheLocalAiModelBinding = {
   readonly modelId: string
   readonly artifactSha256: string
 }

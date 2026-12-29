@@ -1,6 +1,6 @@
 {
-  "lines": 445,
-  "hooks": 460,
+  "lines": 434,
+  "hooks": 449,
   "files": {
     "app/_components/LoginModal.tsx": {
       "lines": 2,
@@ -110,13 +110,9 @@
       "lines": 1,
       "hooks": 1
     },
-    "app/studio/_components/CodevalancheStudioAssistantTable.tsx": {
+    "app/studio/_components/CodevalancheStudioAutomationsDialog.tsx": {
       "lines": 1,
       "hooks": 1
-    },
-    "app/studio/_components/CodevalancheStudioAutomationsDialog.tsx": {
-      "lines": 2,
-      "hooks": 2
     },
     "app/studio/_components/CodevalancheStudioBrowserPanel.tsx": {
       "lines": 5,
@@ -222,10 +218,6 @@
       "lines": 2,
       "hooks": 2
     },
-    "app/studio/_components/CodevalancheStudioHomeBoards.tsx": {
-      "lines": 1,
-      "hooks": 1
-    },
     "app/studio/_components/CodevalancheStudioMissingWorkspace.tsx": {
       "lines": 1,
       "hooks": 1
@@ -330,10 +322,6 @@
       "lines": 1,
       "hooks": 1
     },
-    "app/studio/_components/CodevalancheStudioShellWorkspaceView.tsx": {
-      "lines": 1,
-      "hooks": 1
-    },
     "app/studio/_components/CodevalancheStudioSidebarCard.tsx": {
       "lines": 1,
       "hooks": 1
@@ -358,13 +346,9 @@
       "lines": 2,
       "hooks": 2
     },
-    "app/studio/_components/CodevalancheSubagentGroupRow.tsx": {
+    "app/studio/_components/CodevalancheVisualProof.tsx": {
       "lines": 3,
       "hooks": 3
-    },
-    "app/studio/_components/CodevalancheVisualProof.tsx": {
-      "lines": 4,
-      "hooks": 4
     },
     "app/studio/_components/CodevalancheVoiceModeDock.tsx": {
       "lines": 1,
@@ -463,8 +447,8 @@
       "hooks": 2
     },
     "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx": {
-      "lines": 4,
-      "hooks": 4
+      "lines": 3,
+      "hooks": 3
     },
     "app/studio/_components/project-settings/CodevalancheStudioProjectSettingsWindow.tsx": {
       "lines": 1,
@@ -755,8 +739,8 @@
       "hooks": 2
     },
     "app/studio/settings/_components/CodevalancheTerminalCommandRow.tsx": {
-      "lines": 2,
-      "hooks": 2
+      "lines": 1,
+      "hooks": 1
     },
     "app/studio/settings/_components/CodevalancheVercelSettings.tsx": {
       "lines": 4,
@@ -767,8 +751,8 @@
       "hooks": 3
     },
     "app/studio/settings/_components/disk-cleanup/CodevalancheDiskCleanupSection.tsx": {
-      "lines": 2,
-      "hooks": 2
+      "lines": 1,
+      "hooks": 1
     },
     "app/studio/settings/_components/feedback/CodevalancheProvideFeedbackPanel.tsx": {
       "lines": 5,

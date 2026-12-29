@@ -10,7 +10,7 @@ For native callers, `BridgeHost::acquire()` obtains the shared listener. Prepare
 
 Directories are hardened before writing bearer material: protected owner-only DACL on Windows, mode700 on POSIX, mode600 for POSIX configurations. `resolve_private_root` and `ensure_private_root` expose the configured profile's `harness-private` location without making profile discovery ambient in the API.
 
-The native bridge embeds `src/catalog.json`. Run `node tests/agents/fn3a-permission-tools.mts --generate` to print the TypeScript reference as JSON for comparison. Keep this output separate from the embedded catalog. It lacks native groups including missions and pages. The differential test checks equality and compares replies to identical messages from the generated Node MCP server and the native bridge.
+The native bridge embeds `src/catalog.json`. It is the only list of these tools. `fn3a-permission-catalog.test.mts` checks it against the native owners and the frozen page and Missions definitions; `fn3a-permission-differential.test.mts` runs the built bridge and checks what each run lists, sends, refuses and cancels.
 
 Verification from the repository root:
 

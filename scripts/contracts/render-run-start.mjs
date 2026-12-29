@@ -1,0 +1,74 @@
+import { isDeepStrictEqual as equal } from "node:util"
+import { readNativeReply } from "./native-replies.mjs"
+import { stripRustComments } from "./wire-constant-readers.mjs"
+
+const positive = (entry, unit) => entry?.unit === unit && Number.isSafeInteger(entry.value) && entry.value > 0
+const root = "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/"
+
+export function startOperation(read, reads, streams) {
+  const operation = readNativeReply(read, "runs.start")
+  if (!operation.response.properties?.receipt) throw Error("Missing native runs.start response")
+  const { policy, request, studio, sse, browser } = operation
+  const { deadlines, limits, errors } = policy
+  const frames = streams["runs.observe"]
+  const send = request.properties.send
+  if (policy.values.successStatus !== 200 || operation.method !== "POST" || operation.action !== "agent.run" || operation.path !== reads["runs.list"].path ||
+      !equal(deadlines.observationRenewal, frames.policy.deadlines.engine) ||
+      !positive(deadlines.firstReceipt, "ms") || !positive(limits.decisionFrame, "bytes") ||
+      !equal(studio.required, ["id", "acceptedPrompt", "workspace"]) ||
+      !equal(send.required, ["voiceTurn", "capabilityId", "providerId", "toolInput"]) ||
+      send.properties.voiceTurn.type !== "boolean" ||
+      !equal(send.properties.toolInput.required, ["workspaceRoot", "prompt"]) ||
+      request.properties.incidentId.pattern !== reads["admissions.receipt"].request.properties.admissionKey.pattern ||
+      browser.payload.incidentId !== "boundedText:" + request.properties.incidentId.maxLength ||
+      !["agent_event", "heartbeat", "projects_action", "lagged", "error"].every(key => equal(sse[key], frames.sse[key])) ||
+      !equal(Object.keys(sse).sort(), ["agent_event", "error", "final_response", "heartbeat", "lagged",
+        "projects_action", "run_decisions", "run_state", "send_receipt"]) ||
+      errors.length !== 13 || new Set(errors).size !== errors.length) throw Error("Unsupported start declaration")
+
+  const code = name => stripRustComments(read(root + name + ".rs")).replace(/"(?:\\.|[^"\\])*"|\s+/gu, token => token.startsWith('"') ? token : "")
+  const admission = code("start"), sender = code("send_stream")
+  function must(source, fragment) {
+    if (!source.includes(fragment)) throw Error("Start transport changed: " + fragment)
+  }
+  must(code("service"), "ifletSome(response)=self.dispatch_list(ctx,request,lease){returnSome(response);}")
+  must(code("listing"), 'ifmethod=="POST"&&path==RUNS_PATH{returnmatchself.start(ctx,request,lease){')
+  must(sender, "letadmission=self.admit_send_stream(ctx,request,lease);self.observe_send_stream(ctx,request,lease,admission,identity,project)")
+  must(sender, "Duration::from_millis(pump::OBSERVATION_MAX_MS)")
+  must(admission, "pub(super)modcontract;")
+  must(admission, 'letpath=super::listing::RUNS_PATH;ifrequest.method!="POST"||request.path!=path')
+  must(admission, "matchself.start(ctx,request,lease){Ok(answer)=>answer,Err(error)=>Some(start_failure(error)),}")
+  must(admission, "letparsed=edge::schema(contract::SCHEMA,&body,edge::INVALID_REQUEST_BODY,None,&[]);")
+  must(admission, 'ifbody.get("send").is_some()&&!valid_send(&body,&requested_root){')
+  for (const key of ["capabilityId", "providerId"]) {
+    const values = send.properties[key].enum
+    if (values.length !== 1) throw Error("Unsupported Send provider")
+    must(admission, 'send["' + key + '"]!=' + JSON.stringify(values[0]))
+  }
+  const writer = code("start/reply")
+  must(admission, "reply::busy(&ctx.request_id,None)")
+  must(admission, "reply::busy(&ctx.request_id,run.as_deref())")
+  must(writer, "Reply::send_cached(409,Blocked{request,ok:Flag,error:QUEUE_CLAIM_ACTIVE,reason:Some(BUSY),holding})")
+  must(admission, "reply::not_persisted(&run)")
+  must(admission, "reply::not_persisted_after_reap(&run_id)")
+  must(writer, "Reply::send_cached(500,NotPersisted{ok:Flag,error:PROMPT_NOT_PERSISTED,run})")
+  must(writer, "Reply::send_cached(500,Reaped{ok:Flag,run,error:PROMPT_NOT_PERSISTED})")
+  const replay = code("start_queue")
+  must(replay, 'letmismatch=||Some(reply(409,json!({"ok":false,"error":BINDING_MISMATCH}),true));')
+  must(replay, 'letrefuse=||Some(reply(409,json!({"requestId":ctx.request_id,"ok":false,"error":BINDING_MISMATCH}),true));')
+  const [sendInvalid, rootRequired, callerRequired, cancelled, conflict] = errors.slice(7, -1).map(value => JSON.stringify(value))
+  must(admission, "reply::error(400," + sendInvalid + ")")
+  for (const error of [rootRequired, callerRequired]) must(admission, "reply::error(403," + error + ")")
+  must(admission, "reply::refused(409,&ctx.request_id,None," + cancelled + ")")
+  must(admission, "reply::refused(status,&ctx.request_id,existing.as_deref()," + conflict + ")")
+  must(sender, 'Completion::Thrown(' + JSON.stringify(errors.at(-1)) + '.into())')
+  return operation
+}
+
+export function renderStartPolicy(operation) {
+  return [
+    "// Generated by scripts/contracts/generate-message-contract.mjs.",
+    "export const sendPolicy = " + JSON.stringify(operation.policy, null, 2) + " as const",
+    "",
+  ].join("\n")
+}

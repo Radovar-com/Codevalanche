@@ -1,6 +1,5 @@
-use crate::{BrowserAnswer, data::js_len};
+use crate::{BrowserAnswer, PortProcess, data::js_len};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 use std::{
     io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
@@ -136,6 +135,30 @@ pub fn read_reachability(value: &str) -> Option<(ReachabilityTarget, Option<bool
     let reachable = combine_reachability(&answers);
     Some((target, reachable))
 }
+
+#[derive(Serialize)]
+pub struct ReachabilityObservation {
+    pub ok: bool,
+    pub origin: String,
+    pub reachable: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub process: Option<PortProcess>,
+}
+
+#[derive(Serialize)]
+pub enum ReachabilityError {
+    #[serde(rename = "local_browser_url_invalid")]
+    InvalidUrl,
+    #[serde(rename = "local_browser_reachability_unavailable")]
+    Unavailable,
+}
+
+#[derive(Serialize)]
+pub struct ReachabilityRefusal {
+    pub ok: bool,
+    pub error: ReachabilityError,
+}
+
 /// Only TCP is attempted: no URL path, HTTP request, TLS bytes or DNS lookup.
 pub fn reachability_route(
     _data_dir: &Path,
@@ -165,22 +188,30 @@ pub fn reachability_route(
         None
     };
     let mut answer = match observation {
-        None => BrowserAnswer::json(
+        None => BrowserAnswer::serialized(
             400,
-            &json!({"ok":false,"error":"local_browser_url_invalid"}),
+            &ReachabilityRefusal {
+                ok: false,
+                error: ReachabilityError::InvalidUrl,
+            },
         ),
-        Some((_, None)) => BrowserAnswer::json(
+        Some((_, None)) => BrowserAnswer::serialized(
             503,
-            &json!({"ok":false,"error":"local_browser_reachability_unavailable"}),
+            &ReachabilityRefusal {
+                ok: false,
+                error: ReachabilityError::Unavailable,
+            },
         ),
-        Some((target, Some(reachable))) => {
-            let mut body = json!({"ok":true,"origin":target.origin,"reachable":reachable});
-            // Which program holds the port, when exactly one does.
-            if let Some(process) = reachable.then(|| crate::port_process(target.port)).flatten() {
-                body["process"] = json!(process);
-            }
-            BrowserAnswer::json(200, &body)
-        }
+        Some((target, Some(reachable))) => BrowserAnswer::serialized(
+            200,
+            &ReachabilityObservation {
+                ok: true,
+                origin: target.origin,
+                reachable,
+                // Which program holds the port, when exactly one does.
+                process: reachable.then(|| crate::port_process(target.port)).flatten(),
+            },
+        ),
     };
     answer
         .headers

@@ -31,6 +31,7 @@ pub fn thread_spawner() -> Spawner {
 /// is settled: callers waiting on it wake, and the entry is free for the next
 /// recheck.
 pub(super) struct Recheck {
+    pub(super) reason: traffic::Reason,
     pub(super) custody: Arc<SupabaseCustody>,
     pub(super) key: String,
     pub(super) subject: String,
@@ -42,9 +43,10 @@ pub(super) struct Recheck {
 
 impl Recheck {
     pub(super) fn run(mut self) {
-        let outcome = self.custody.verify_access(&self.token, &self.subject);
+        let mut retry = None;
+        let outcome = traffic::during(self.reason, || self.custody.check_access(&self.token, &self.subject, &mut retry));
         self.settled = true;
-        self.custody.settle_recheck(&self.key, self.generation, outcome, &self.flight);
+        self.custody.settle_recheck(&self.key, self.generation, outcome, retry, &self.flight);
     }
 }
 
@@ -52,7 +54,7 @@ impl Drop for Recheck {
     fn drop(&mut self) {
         if !self.settled {
             // As an unreachable account service: no strike, no sign-out.
-            self.custody.settle_recheck(&self.key, self.generation, Err(codes::STATUS_UNAVAILABLE), &self.flight);
+            self.custody.settle_recheck(&self.key, self.generation, Err(codes::STATUS_UNAVAILABLE), None, &self.flight);
         }
     }
 }
@@ -88,7 +90,7 @@ impl SupabaseCustody {
     /// function used to sign people out and clear their saved sign-in.
     fn provider_ended_session(&self, token: &str, target: &Target) -> bool {
         let Ok(url) = target.url.join(PROVIDER_USER_PATH) else { return false };
-        let answer = self.service.send(&ServiceRequest {
+        let answer = self.traffic.send(traffic::Reason::Provider, self.service.as_ref(), &ServiceRequest {
             method: "GET",
             url: url.as_str(),
             bearer: token,

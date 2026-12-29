@@ -1,3 +1,4 @@
+import { gitPrListLimit } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import { translateCodevalancheStudio as studioT, type CodevalancheStudioLocaleKey } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 // Pure presentation model for the Studio pull request view. It owns no state,
 // runs no process and reaches no network: the route is the only authority for
@@ -22,7 +23,7 @@ import { buildCodevalancheDiffStatsSnapshot } from "../../../lib/codevalanche/wo
 import type { CodevalancheDiffStatCounts, CodevalancheDiffStatsReason, CodevalancheDiffStatsSnapshot } from "../../../lib/codevalanche/workspace/diff-stats/diffStatTypes.ts"
 
 /** The most the route lists in one read; without `limit` it stops at 30 and says nothing. */
-export const CODEVALANCHE_STUDIO_PULL_REQUEST_LIST_LIMIT = 100
+export const CODEVALANCHE_STUDIO_PULL_REQUEST_LIST_LIMIT = gitPrListLimit
 
 export type CodevalancheStudioPullRequestRow = {
   readonly number: number

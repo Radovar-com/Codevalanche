@@ -182,7 +182,7 @@ export function buildCodevalancheWorkspaceDiffStatusByPath(
 export function buildCodevalancheWorkspaceTouchedPathSet(runs: CodevalancheWorkspaceAgentLoopRun[]) {
   const paths = new Set<string>()
   for (const run of runs) {
-    for (const path of run.changedPaths) {
+    for (const path of run.changedPaths ?? []) {
       paths.add(path)
     }
   }

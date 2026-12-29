@@ -8,7 +8,7 @@ use codevalanche_native_protocol::bulk::base64_encode;
 use serde_json::{json, Value};
 
 const FILE_NAME: &str = "THIRD-PARTY-NOTICES.txt";
-const MAX_BYTES: u64 = 32 * 1024 * 1024;
+pub const MAX_BYTES: u64 = 32 * 1024 * 1024;
 
 pub fn read(cwd: &Path, packaged_resources_path: Option<&str>) -> Value {
     for candidate in candidates(cwd, packaged_resources_path) {

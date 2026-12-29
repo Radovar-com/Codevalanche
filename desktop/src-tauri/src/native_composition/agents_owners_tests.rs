@@ -503,3 +503,6 @@ fn a_message_given_back_at_stop_leaves_the_conversation_alone_and_once() {
     assert!(Fn4RunConversations.forget(&fixture.ctx, &scope, "desktop-run-user:run_a").is_err());
     assert_eq!(ids().len(), 2);
 }
+
+#[path = "frozen_archive_tests.rs"]
+mod frozen_answers;

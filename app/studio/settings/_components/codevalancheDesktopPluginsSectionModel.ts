@@ -1,3 +1,5 @@
+import type { ConnectorAction } from "../../../../lib/generated/contracts/workspace-routes/plugin-operations.ts"
+import type { ConnectorDisconnectReceipt } from "../../../../lib/generated/contracts/connector-disconnect-receipt.ts"
 import { connectDesktopService, type ConnectorReply } from "../../../../lib/client-runtime/codevalancheConnectorWait.ts"
 import type {
   CodevalancheDesktopPluginAvailability,
@@ -9,6 +11,14 @@ import type {
   CodevalancheDesktopPluginKind,
   CodevalancheDesktopPluginOrigin,
 } from "@/lib/desktop/codevalancheDesktopPluginRegistry.ts"
+
+type CodevalancheConnectorStatus = Readonly<{
+  connectorId: string
+  entryId: string
+  state: "connected" | "needs_sign_in"
+  accountLabel: string | null
+  connectedAt: string
+}>
 
 /** Client-side shape of `GET /api/codevalanche-desktop/plugins` (MCP secrets already redacted). */
 export type CodevalancheDesktopPluginsRegistryEntryView = Readonly<{
@@ -67,15 +77,6 @@ export type CodevalancheDesktopPluginsCatalogEntryView = Readonly<{
   connect?: Readonly<{ state: "available" | "hidden" | "token"; reason?: string }> | null
 }>
 
-/** A connected service's sign-in as the route reports it: status only, never a token. */
-type CodevalancheDesktopPluginsConnectorStatusView = Readonly<{
-  connectorId: string
-  entryId: string
-  state: "connected" | "needs_sign_in"
-  accountLabel: string | null
-  connectedAt: string
-}>
-
 /** What a launch of one harness would carry, as the route reports it. */
 type CodevalancheDesktopPluginsLaunchView = Readonly<{
   enabledEntryIds: readonly string[]
@@ -106,7 +107,7 @@ export type CodevalancheDesktopPluginsSnapshot = Readonly<{
   connectors?: Readonly<{
     storeAvailable: boolean
     pendingConnectorIds: readonly string[]
-    items: readonly CodevalancheDesktopPluginsConnectorStatusView[]
+    items: readonly CodevalancheConnectorStatus[]
   }>
   platform: string
 }>
@@ -413,7 +414,7 @@ export function buildCodevalancheDesktopPluginsRows(input: {
 export function resolveCodevalancheDesktopPluginsRowConnector(input: {
   entry: CodevalancheDesktopPluginsRegistryEntryView
   catalog: CodevalancheDesktopPluginsCatalogEntryView | null
-  items: readonly CodevalancheDesktopPluginsConnectorStatusView[]
+  items: readonly CodevalancheConnectorStatus[]
   storeAvailable?: boolean
 }): CodevalancheDesktopPluginsRowConnector | null {
   const byEntry = input.items.find((item) => item.entryId === input.entry.id)
@@ -688,7 +689,7 @@ export function createCodevalancheDesktopPluginsLabels(
  */
 export async function runCodevalancheDesktopConnectorSignIn(input: {
   row: CodevalancheDesktopPluginsRow
-  postConnector: (body: Record<string, unknown>, signal: AbortSignal) => Promise<ConnectorReply>
+  postConnector: (body: ConnectorAction, signal: AbortSignal) => Promise<ConnectorReply>
   signal?: AbortSignal
   openSignInPage: typeof openCodevalancheDesktopConnectorSignInPage
   resolveFailureKey: typeof resolveCodevalancheDesktopConnectorFailureKey
@@ -735,7 +736,7 @@ export async function runCodevalancheDesktopConnectorSignIn(input: {
 /** Lane O: revoke at the service when it offers that, then delete here. */
 export async function runCodevalancheDesktopConnectorDisconnect(input: {
   row: CodevalancheDesktopPluginsRow
-  postConnector: (body: Record<string, unknown>) => Promise<ConnectorReply>
+  postConnector: (body: ConnectorAction) => Promise<ConnectorReply>
   setBusyRowId: (rowId: string | null) => void
   setError: (value: string | null) => void
   setNotice: (value: string | null) => void
@@ -754,7 +755,7 @@ export async function runCodevalancheDesktopConnectorDisconnect(input: {
       input.setError(input.translate("settings.plugins.connector.disconnectFailed", { name: input.row.name }))
       return
     }
-    const revoked = result.payload.revoked
+    const revoked = (result.payload as Partial<ConnectorDisconnectReceipt>).revoked
     input.setNotice(revoked === "no"
       ? input.translate("settings.plugins.connector.disconnectedNotConfirmed", { name: input.row.name })
       : revoked === "not_offered"

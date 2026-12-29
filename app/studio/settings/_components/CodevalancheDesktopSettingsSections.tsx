@@ -1,4 +1,6 @@
 "use client"
+import { NotificationSounds } from "./NotificationSounds"
+import { silenceDesktopSounds } from "@/lib/desktop/notifications/desktopSounds"
 import { codevalancheNotificationChoicePatch, readCodevalancheNotificationChoice, type CodevalancheNotificationChoice } from "@/lib/desktop/codevalancheNotificationChoice"
 import { ProgressBar } from "@/components/ui/progress"
 import { CARD_SURFACE_CLASS } from "@/lib/ui/surface-styles"
@@ -37,7 +39,7 @@ import {
   type CodevalancheDesktopUpdateCommand,
   type CodevalancheDesktopUpdateState,
 } from "@/lib/desktop/codevalancheDesktopUpdateUiContract"
-import { planCodevalancheDesktopPoll } from "@/lib/desktop/codevalancheDesktopBackgroundActivityPolicy"
+import { planCodevalancheDesktopPoll } from "@/lib/desktop/codevalancheDesktopBackgroundActivityPolicy.ts"
 import {
   getCodevalancheDesktopUpdateStateOwner,
   type CodevalancheDesktopUpdateObservation,
@@ -230,6 +232,7 @@ export function CodevalancheDesktopUpdateDownloadCard(input: { readonly inline?:
   return (
     <div data-update-presentation={input.inline ? "inline" : "card"}
       className={input.inline ? "min-w-0 [&_button]:focus-visible:ring-[var(--cv-border-strong)]" : `cv-card ${CARD_SURFACE_CLASS} p-4`}>
+      {installCoordinator.dialog}
       <div className={input.inline ? "flex min-w-0 flex-wrap items-center gap-3" : "flex min-w-0 items-start justify-between gap-4"}>
         <div className="min-w-0">
           {!input.inline ? <div className="text-platform-body font-semibold text-[var(--cv-fg)]">
@@ -347,7 +350,7 @@ export function CodevalancheDesktopSettingsNotificationsSection(input: {
           title={settingsT("settings.surface.enableNotifications")}
           checked={input.settings.enabled}
           disabled={disabled}
-          onCheckedChange={(enabled) => patch({ enabled })}
+          onCheckedChange={(enabled) => { if (!enabled) silenceDesktopSounds(); patch({ enabled }) }}
         />
         {input.settings.enabled ? <CodevalancheSettingsRow title={settingsT("settings.surface.notifyWhen")}>
           <Select value={readCodevalancheNotificationChoice(input.settings)} disabled={disabled}
@@ -398,8 +401,11 @@ export function CodevalancheDesktopSettingsNotificationsSection(input: {
           title={settingsT("settings.surface.sound")}
           checked={input.settings.sound}
           disabled={rulesDisabled}
-          onCheckedChange={(sound) => patch({ sound })}
+          onCheckedChange={(sound) => { if (!sound) silenceDesktopSounds(); patch({ sound }) }}
         />
+        {input.settings.enabled && input.settings.sound && (
+          <NotificationSounds settings={input.settings} disabled={rulesDisabled} patch={patch} />
+        )}
         <CodevalancheDesktopSettingsNotificationToggleRow
           title={settingsT("settings.surface.hideSensitiveDetails")}
           checked={input.settings.hideSensitiveDetails}

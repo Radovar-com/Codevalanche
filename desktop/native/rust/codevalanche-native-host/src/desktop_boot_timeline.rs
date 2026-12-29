@@ -54,6 +54,76 @@ const EVENTS: &[&str] = &[
     "main.crash",
 ];
 
+#[path = "desktop_information.rs"]
+mod wire;
+use wire::{Field, Flag};
+type InfoNode = Value;
+fn info_string(text: String) -> Value { Value::String(text) }
+fn info_object(fields: Vec<(String, Value)>) -> Value {
+    Value::Object(fields.into_iter().collect())
+}
+
+const MAX_EVENTS: usize = 100;
+const DEDICATED_BYTES: usize = 64 * 1024;
+const RECOVERED_BYTES: usize = 128 * 1024;
+
+impl Field for f64 {
+    fn write(self) -> Value { json!(self) }
+    #[cfg(test)]
+    fn schema() -> Value { json!({"type":"number"}) }
+}
+
+impl Field for serde_json::Number {
+    fn write(self) -> Value { Value::Number(self) }
+    #[cfg(test)]
+    fn schema() -> Value { f64::schema() }
+}
+
+wire::record! { #[derive(Clone)] Edge {
+    required event: String => "event",
+    required label: String => "label",
+    required elapsed: f64 => "elapsedMs",
+    required critical: bool => "critical",
+}}
+wire::record! { #[derive(Clone)] Phase {
+    required event: String => "event",
+    required label: String => "label",
+    required elapsed: f64 => "elapsedMs",
+    required duration: f64 => "durationMs",
+    required outcome: Option<String> => "outcome",
+    required waited: Option<f64> => "waitedMs",
+    required probes: Option<f64> => "probes",
+    required utc: String => "utc",
+    required edges: Vec<Edge> => "dependsOn",
+    required cost: f64 => "ownCostMs",
+    required concurrent: Vec<String> => "concurrentWith",
+    required critical: bool => "onCriticalPath",
+    required early: bool => "reportedBeforePrerequisite",
+}}
+wire::record! { Summary {
+    required started: Option<String> => "startedAt",
+    required total: serde_json::Number => "totalMs",
+    required phases: Vec<Phase> => "phases",
+    required slowest: Option<Phase> => "slowestPhase",
+    required degraded: bool => "degraded",
+    required path: Vec<String> => "criticalPath",
+    required critical_ms: serde_json::Number => "criticalPathMs",
+    required slowest_critical: Option<Phase> => "slowestCriticalPhase",
+    required parallel: Option<serde_json::Number> => "parallelMs",
+}}
+wire::tags! { Availability { Available => "available", Unavailable => "unavailable" } }
+wire::record! { Timeline {
+    required ok: Flag<true> => "ok",
+    required status: Availability => "status",
+    required summary: Summary => "summary",
+}}
+
+pub fn timeline(events: &[Value]) -> (u16, Value) {
+    let summary = summarize(&events[events.len().saturating_sub(MAX_EVENTS)..]);
+    let status = if summary.phases.is_empty() { Availability::Unavailable } else { Availability::Available };
+    (wire::status(200), Timeline { ok: Flag, status, summary }.write())
+}
+
 pub fn handle(request: &Value) -> Value {
     match request["operation"].as_str() {
         Some("read") => read(request["userDataRoot"].as_str()),
@@ -62,9 +132,7 @@ pub fn handle(request: &Value) -> Value {
                 .as_array()
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
-            let events = &events[events.len().saturating_sub(100)..];
-            let summary = summarize(events);
-            json!({"ok":true,"status":if summary["phases"].as_array().is_some_and(|a| !a.is_empty()) {"available"} else {"unavailable"},"summary":summary})
+            timeline(events).1
         }
         Some("interactive") => json!({"ok":true,"outcome":request["outcome"]}),
         _ => json!({"ok":false,"error":"unsupported_operation"}),
@@ -76,10 +144,10 @@ fn read(root: Option<&str>) -> Value {
         return json!({"dedicated":[],"recovered":[]});
     };
     let logs = root.join("logs");
-    let dedicated = generations(&logs.join("boot-timeline.jsonl"), root, 64 * 1024)
+    let dedicated = generations(&logs.join("boot-timeline.jsonl"), root, DEDICATED_BYTES)
         .map(|s| parse(&s, false))
         .unwrap_or_default();
-    let recovered = generations(&logs.join("main.log"), root, 128 * 1024)
+    let recovered = generations(&logs.join("main.log"), root, RECOVERED_BYTES)
         .map(|s| parse(&s, true))
         .unwrap_or_default();
     json!({"dedicated":dedicated,"recovered":recovered})
@@ -304,14 +372,18 @@ fn dependencies(name: &str) -> &'static [&'static str] {
 fn number(v: &Value) -> Option<f64> {
     v.as_f64().filter(|n| n.is_finite() && *n >= 0.0)
 }
+// `number` admits only finite readings, so the zero is never used.
+fn milliseconds(reading: f64) -> serde_json::Number {
+    serde_json::Number::from_f64(reading).unwrap_or_else(|| 0.into())
+}
 fn text(v: &Value) -> Option<&str> {
     v.as_str().map(str::trim).filter(|s| !s.is_empty())
 }
-fn phase_number(v: &Value, key: &str) -> f64 {
-    v[key].as_f64().unwrap_or(0.0)
-}
-fn summarize(events: &[Value]) -> Value {
-    let empty = || json!({"startedAt":null,"totalMs":0,"phases":[],"slowestPhase":null,"degraded":false,"criticalPath":[],"criticalPathMs":0,"slowestCriticalPhase":null,"parallelMs":0});
+fn summarize(events: &[Value]) -> Summary {
+    let empty = || Summary {
+        started: None, total: 0.into(), phases: vec![], slowest: None, degraded: false,
+        path: vec![], critical_ms: 0.into(), slowest_critical: None, parallel: Some(0.into()),
+    };
     let Some(start) = events.iter().rposition(|e| e["event"] == "main.start") else {
         return empty();
     };
@@ -364,25 +436,30 @@ fn summarize(events: &[Value]) -> Value {
                 binding = Some(*edge);
             }
         }
-        let edges:Vec<_>=observed.iter().map(|(n,ms)|json!({"event":n,"label":label(n),"elapsedMs":ms,"critical":binding.is_some_and(|b|b.0==*n)})).collect();
+        let edges = observed.iter().map(|(n, ms)| Edge {
+            event: (*n).to_owned(), label: label(n).to_owned(), elapsed: *ms,
+            critical: binding.is_some_and(|b| b.0 == *n),
+        }).collect();
         starts.push(binding.map(|b| elapsed.min(b.1)).unwrap_or(0.0));
-        phases.push(json!({"event":name,"label":label(name),"elapsedMs":elapsed,"durationMs":(elapsed-previous).max(0.0),"outcome":outcome,"waitedMs":number(&e["waitedMs"]),"probes":number(&e["probes"]),"utc":text(&e["utc"]).unwrap_or(""),"dependsOn":edges,"ownCostMs":binding.map(|b|(elapsed-b.1).max(0.0)).unwrap_or(elapsed),"concurrentWith":[],"onCriticalPath":false,"reportedBeforePrerequisite":binding.is_some_and(|b|elapsed<b.1)}));
+        phases.push(Phase {
+            event: name.to_owned(), label: label(name).to_owned(), elapsed,
+            duration: (elapsed - previous).max(0.0), outcome: outcome.map(str::to_owned),
+            waited: number(&e["waitedMs"]), probes: number(&e["probes"]),
+            utc: text(&e["utc"]).unwrap_or("").to_owned(), edges,
+            cost: binding.map(|b| (elapsed - b.1).max(0.0)).unwrap_or(elapsed),
+            concurrent: vec![], critical: false, early: binding.is_some_and(|b| elapsed < b.1),
+        });
         previous = elapsed;
     }
     let mut by_event = HashMap::new();
     for (i, p) in phases.iter().enumerate() {
-        by_event.insert(p["event"].as_str().unwrap().to_owned(), i);
+        by_event.insert(p.event.clone(), i);
     }
     let mut cursor = ["studio.interactive", "studio.did-finish-load", "main.fatal"]
         .iter()
         .find(|n| by_event.contains_key(**n))
         .map(|s| s.to_string())
-        .or_else(|| {
-            phases
-                .last()
-                .and_then(|p| p["event"].as_str())
-                .map(str::to_owned)
-        });
+        .or_else(|| phases.last().map(|p| p.event.clone()));
     let mut critical = Vec::new();
     let mut visited = HashSet::new();
     while let Some(name) = cursor {
@@ -392,14 +469,12 @@ fn summarize(events: &[Value]) -> Value {
         critical.insert(0, name.clone());
         cursor = by_event
             .get(&name)
-            .and_then(|i| phases[*i]["dependsOn"].as_array())
-            .and_then(|edges| edges.iter().find(|e| e["critical"] == true))
-            .and_then(|e| e["event"].as_str())
-            .map(str::to_owned);
+            .and_then(|i| phases[*i].edges.iter().find(|e| e.critical))
+            .map(|edge| edge.event.clone());
     }
     fn ancestors(
         name: &str,
-        phases: &[Value],
+        phases: &[Phase],
         by: &HashMap<String, usize>,
         guard: &mut HashSet<String>,
     ) -> HashSet<String> {
@@ -408,8 +483,8 @@ fn summarize(events: &[Value]) -> Value {
             return result;
         }
         if let Some(i) = by.get(name) {
-            for edge in phases[*i]["dependsOn"].as_array().unwrap() {
-                let n = edge["event"].as_str().unwrap();
+            for edge in &phases[*i].edges {
+                let n = edge.event.as_str();
                 if guard.contains(n) {
                     continue;
                 }
@@ -424,7 +499,7 @@ fn summarize(events: &[Value]) -> Value {
         .iter()
         .map(|p| {
             ancestors(
-                p["event"].as_str().unwrap(),
+                p.event.as_str(),
                 &phases,
                 &by_event,
                 &mut HashSet::new(),
@@ -432,55 +507,84 @@ fn summarize(events: &[Value]) -> Value {
         })
         .collect();
     for i in 0..phases.len() {
-        let name = phases[i]["event"].as_str().unwrap().to_owned();
+        let name = phases[i].event.clone();
         let concurrent: Vec<_> = phases
             .iter()
             .enumerate()
             .filter(|(j, p)| {
-                let other = p["event"].as_str().unwrap();
+                let other = p.event.as_str();
                 other != name
                     && !ancestry[i].contains(other)
                     && !ancestry[*j].contains(&name)
-                    && starts[*j] < phase_number(&phases[i], "elapsedMs")
-                    && starts[i] < phase_number(p, "elapsedMs")
+                    && starts[*j] < phases[i].elapsed
+                    && starts[i] < p.elapsed
             })
-            .map(|(_, p)| p["event"].clone())
+            .map(|(_, p)| p.event.clone())
             .collect();
-        phases[i]["concurrentWith"] = json!(concurrent);
-        phases[i]["onCriticalPath"] = json!(critical.contains(&name));
+        phases[i].concurrent = concurrent;
+        phases[i].critical = critical.contains(&name);
     }
     let mut slowest = None;
     let mut critical_slowest = None;
     let mut parallel = 0.0;
     for p in &phases {
-        if p["event"] == "main.start" {
+        if p.event == "main.start" {
             continue;
         }
         if slowest
-            .is_none_or(|s: &Value| phase_number(p, "durationMs") > phase_number(s, "durationMs"))
+            .is_none_or(|s: &Phase| p.duration > s.duration)
         {
             slowest = Some(p);
         }
-        if p["onCriticalPath"] == true {
+        if p.critical {
             if critical_slowest
-                .is_none_or(|s: &Value| phase_number(p, "ownCostMs") > phase_number(s, "ownCostMs"))
+                .is_none_or(|s: &Phase| p.cost > s.cost)
             {
                 critical_slowest = Some(p);
             }
         } else {
-            parallel += phase_number(p, "ownCostMs");
+            parallel += p.cost;
         }
     }
     let started = phases
         .iter()
-        .find(|p| p["event"] == "main.start")
-        .and_then(|p| text(&p["utc"]))
-        .or_else(|| text(&phases[0]["utc"]));
-    json!({"startedAt":started,"totalMs":phases.last().map(|p|&p["elapsedMs"]),"phases":phases,"slowestPhase":slowest,"degraded":degraded,"criticalPath":critical,"criticalPathMs":critical.last().and_then(|n|by_event.get(n)).map(|i|phase_number(&phases[*i],"elapsedMs")).unwrap_or(0.0),"slowestCriticalPhase":critical_slowest,"parallelMs":parallel})
+        .find(|p| p.event == "main.start")
+        .map(|p| &p.utc).filter(|s| !s.is_empty())
+        .or_else(|| (!phases[0].utc.is_empty()).then_some(&phases[0].utc));
+    let critical_ms = critical.last().and_then(|n| by_event.get(n)).map(|i| phases[*i].elapsed).unwrap_or(0.0);
+    Summary {
+        started: started.cloned(), total: milliseconds(previous),
+        slowest: slowest.cloned(), degraded, path: critical,
+        critical_ms: milliseconds(critical_ms),
+        slowest_critical: critical_slowest.cloned(), phases,
+        // A sum of otherwise finite durations can overflow. JSON writes null.
+        parallel: serde_json::Number::from_f64(parallel),
+    }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn information_boot_get() {
+        let shape = Timeline::schema();
+        let events = json!([
+            {"event":"main.start","elapsedMs":0,"utc":"2026-01-01T00:00:00.000Z"},
+            {"event":"window.created","elapsedMs":5.5,"outcome":"slow","waitedMs":1,"probes":2}
+        ]);
+        let emit = || timeline(events.as_array().unwrap());
+        let data = emit().1;
+        assert_eq!(data["summary"]["criticalPath"], json!(["main.start","window.created"]));
+        assert_eq!(data["summary"]["degraded"], true);
+        let empty = wire::verify_message("empty", 200, shape.clone(), 12, || timeline(&[]));
+        let full = wire::verify_message("phases", 200, shape.clone(), 76, emit);
+        assert_eq!(empty + full, 266);
+        let mut old = vec![json!({"event":"main.start","elapsedMs":0})];
+        old.resize(MAX_EVENTS + 1, json!({"event":"main.fatal","elapsedMs":1}));
+        assert_eq!(timeline(&old).1["status"], "unavailable");
+        println!("\nCV_INFO_BODY {}", json!({"id":"bootRead","response":shape,"mutations":empty+full,"limits":{
+            "events":MAX_EVENTS,"dedicatedBytes":DEDICATED_BYTES,"recoveredBytes":RECOVERED_BYTES
+        }}));
+    }
     #[test]
     fn empty_profile_has_the_complete_unavailable_contract() {
         let answer = handle(&json!({"operation":"summarize","events":[]}));

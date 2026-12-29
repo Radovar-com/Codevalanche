@@ -9,8 +9,13 @@ type Answer = { ok: boolean; status: number; failure?: string; body: unknown }
 const plan = { mode: "operation", operationRunId: "external_turn-a", operationRevision: "c".repeat(64), affectedPaths: ["a.txt"] }
 const card = { workspaceId: "w", conversationId: "c", runId: "turn-a", paths: ["a.txt"] }
 const result = (completedIntendedScope: boolean) => ({
-  fileChanges: [{ path: "a.txt" }],
-  recoveryReport: { operation: "operation-undo", result: completedIntendedScope ? "full" : "failed", completedIntendedScope },
+  fileChanges: [{ path: "a.txt", changeType: "updated", previousLineCount: 1, nextLineCount: 1, lineDelta: 0 }],
+  recoveryReport: {
+    version: 1, operation: "operation-undo", result: completedIntendedScope ? "full" : "failed", completedIntendedScope,
+    surfaces: ["filesystem", "git", "run-events", "conversation-projection", "sandbox", "browser", "database", "external-services", "memory"]
+      .map(surface => surface === "filesystem" ? { surface, state: completedIntendedScope ? "verified" : "unverified", evidenceRef: "receipt:test" }
+        : { surface, state: "not-covered" }),
+  },
 })
 const accepted = (body: object): Answer => ({ ok: true, status: 200, body: { ok: true, ...body } })
 const refused = (status: number, body: object): Answer => ({ ok: false, failure: "http", status, body: { ok: false, ...body } })
@@ -31,7 +36,7 @@ async function press(input: { plan?: object; answers?: Answer[]; again?: boolean
     },
     "@/lib/client-runtime/studioRequest.ts": {
       async studioRequest(_url: string, init: { json?: object }) {
-        if (!init.json) return accepted({ plan: input.plan ?? plan })
+        if (!init.json) return accepted({ plan: input.plan ?? { ...plan, inverseOperationCount: 1, operationKinds: ["Edit"], createdAt: "2026-01-01T00:00:00Z" } })
         seen.posts.push(init.json)
         return answers.shift()
       },
@@ -79,6 +84,30 @@ test("a file that does not read back as it was is never reported as reverted", a
     assert.equal(seen.errors.at(-1), studioT("studio.undo.unconfirmed"))
     assert.equal(seen.refreshes, 1)
   }
+})
+
+test("a partial Undo that did change files keeps its way back", async () => {
+  // Files recorded by an older version without proof of creation are kept; the others are restored and read back.
+  const report = result(false)
+  report.recoveryReport.result = "partial"
+  report.recoveryReport.surfaces[0]!.state = "verified"
+  report.recoveryReport.surfaces[1] = { surface: "git", state: "unverified" }
+  const body = { selection: { workspaceId: "w", ...plan }, result: report, redoSnapshotId: "redo" }
+  for (const answer of [accepted(body), refused(500, body)]) {
+    const seen = await press({ answers: [answer] })
+    assert.deepEqual(seen.toasts, [{ kind: "error", message: studioT("studio.undo.unconfirmed"), reapply: true }])
+    assert.equal(seen.refreshes, 1)
+  }
+})
+
+test("an Undo that claims to be complete with files not verified is refused", async () => {
+  const report = result(true)
+  report.recoveryReport.surfaces[0]!.state = "unverified"
+  const seen = await press({ answers: [accepted({ selection: { workspaceId: "w", ...plan }, result: report, redoSnapshotId: "redo" })] })
+  assert.equal(seen.toasts.length, 1)
+  assert.equal(seen.toasts[0].kind, "error")
+  assert.notEqual(seen.toasts[0].message, studioT("studio.undo.unconfirmed"))
+  assert.equal(seen.toasts[0].reapply, false)
 })
 
 test("a reapply that did not bring every file back says so too", async () => {

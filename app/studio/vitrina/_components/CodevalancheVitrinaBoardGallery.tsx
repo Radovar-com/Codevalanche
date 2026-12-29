@@ -33,7 +33,7 @@ import { CodevalancheStudioAutomationList } from "../../_components/codevalanche
 import type { CodevalancheStudioAutomationListItem } from "../../_components/codevalancheStudioAutomationsData"
 import { CodevalancheStudioPagesBoardView } from "../../_components/CodevalancheStudioPagesBoard"
 import type { CodevalancheStudioPageOrBoard } from "../../_components/codevalancheStudioPagesBoardModel"
-import type { CodevalancheStudioBoardView } from "../../_components/codevalancheStudioBoardViewPreference"
+import type { CodevalancheStudioBoardView } from "../../_components/codevalancheStudioBoardViewFormat"
 
 const ANCHOR = "#workspace-cards"
 const FIXTURE_TIME = "2026-11-26T09:00:00.000Z"
@@ -145,6 +145,8 @@ const taskFixtures = [
   { id: "preview-changes", titleKey: "studio.remaining.changedFiles", provider: "codex", label: "GPT-5.5", waiting: false, working: true },
   { id: "preview-summary", titleKey: "studio.handoff.summary", provider: "codex", label: "GPT-5.5", waiting: false, working: false },
   { id: "preview-automations", titleKey: "studio.boards.automationsSubtitle", provider: "anthropic", label: "Haiku 5.5", waiting: false, working: false },
+  { id: "preview-drafts", titleKey: "studio.boards.conversations", provider: "anthropic", label: "Opus 5.5", waiting: false, working: false },
+  { id: "preview-projects", titleKey: "studio.boards.projectsSubtitle", provider: "codex", label: "GPT-5.5", waiting: false, working: false },
   { id: "preview-pages", titleKey: "studio.boards.pagesSubtitle", provider: "codex", label: "GPT-5.5", waiting: false, working: false },
 ] as const
 
@@ -192,18 +194,18 @@ function TasksExample() {
           waiting: task.waiting, working: task.working,
           card: <ContextMenu.Root>
             <ContextMenu.Trigger asChild><CodevalancheStudioConversationRowView presentation={{
-              conversation, href: ANCHOR, tabIndex: 0, isActive: opened === task.id, isRouteActive: opened === task.id,
+              conversation, href: ANCHOR, tabIndex: -1, isActive: opened === task.id, isRouteActive: opened === task.id,
               agentDriverId: task.provider, modelLabel: task.label, branch: "main", boardCard: true,
               isUnread: conversation.readAt === null, isPinned: conversation.pinned,
               isAwaitingApproval: task.waiting, isRunning: task.working,
               onClick: event => { event.preventDefault(); setOpened(task.id) },
               actions: <div className="cv-sbc-acts">
-                <Button variant="native" size="unstyled" type="button" className="cv-sbc-act" aria-pressed={conversation.pinned}
+                <Button variant="native" size="unstyled" type="button" tabIndex={-1} className="cv-sbc-act" aria-pressed={conversation.pinned}
                   aria-label={t(conversation.pinned ? "studio.boards.removeFavorite" : "studio.boards.addFavorite")}
                   onClick={() => patch(conversation, { pinned: !conversation.pinned })}>
                   <Star aria-hidden="true" fill={conversation.pinned ? "currentColor" : "none"} />
                 </Button>
-                <CodevalancheConversationOptionsMenu rowMenu {...menuProps} triggerClassName="cv-sbc-act h-6 w-6 rounded-[var(--cv-radius-control)]" />
+                <CodevalancheConversationOptionsMenu rowMenu triggerTabIndex={-1} {...menuProps} triggerClassName="cv-sbc-act h-6 w-6 rounded-[var(--cv-radius-control)]" />
               </div>,
             }} /></ContextMenu.Trigger>
             <CodevalancheConversationOptionsContextMenu {...menuProps} />
@@ -329,7 +331,7 @@ function PagesExample() {
       { value: "loading", label: t("studio.core.loading") }, { value: "empty", label: t("studio.boards.firstPagesTitle") },
     ]} />
     <CodevalancheStudioPagesBoardView key={state} embedded items={state === "loading" || state === "empty" ? [] : items}
-      loading={state === "loading"} incomplete={state === "incomplete"} retry={() => setState("ready")} onOpen={noop}
+      loading={state === "loading"} unreadProjects={state === "incomplete" ? ["Atlas"] : []} retry={() => setState("ready")} onOpen={noop}
       renderThumbnail={() => <Files className="cv-board-page-mark" />}
       renderIcon={item => <CodevalancheStudioProjectIconMark icon={null} fallbackName={item.projectName} size={16} />} />
   </div>

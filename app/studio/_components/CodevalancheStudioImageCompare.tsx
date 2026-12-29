@@ -149,12 +149,23 @@ function CompareStage(input: {
             <ArrowLeftRight size="sm" />
           </span>
         </div>
-        <span className="pointer-events-none absolute start-2 top-2 rounded-[var(--cv-radius-control)] bg-[var(--cv-surface)] px-2 py-1 text-platform-caption font-medium text-[var(--cv-fg)]">
-          {input.spec.beforeLabel}
-        </span>
-        <span className="pointer-events-none absolute end-2 top-2 rounded-[var(--cv-radius-control)] bg-[var(--cv-accent)] px-2 py-1 text-platform-caption font-medium text-[var(--cv-accent-contrast)]">
-          {input.spec.afterLabel}
-        </span>
+        {/* The divider and image clip use physical coordinates even in RTL. */}
+        {input.pos > 0 ? (
+          <span
+            style={{ maxWidth: `calc(${input.pos}% - 1rem)` }}
+            className="pointer-events-none absolute left-2 top-2 truncate rounded-[var(--cv-radius-control)] bg-[var(--cv-surface)] px-2 py-1 text-platform-caption font-medium text-[var(--cv-fg)]"
+          >
+            {input.spec.beforeLabel}
+          </span>
+        ) : null}
+        {input.pos < 100 ? (
+          <span
+            style={{ maxWidth: `calc(${100 - input.pos}% - 1rem)` }}
+            className="pointer-events-none absolute right-2 top-2 truncate rounded-[var(--cv-radius-control)] bg-[var(--cv-accent)] px-2 py-1 text-platform-caption font-medium text-[var(--cv-accent-contrast)]"
+          >
+            {input.spec.afterLabel}
+          </span>
+        ) : null}
       </div>
     </div>
   )

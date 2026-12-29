@@ -22,6 +22,7 @@ test("cleanup confirmation uses the displayed revisions and refreshes blocked co
   const page = await browser.newPage()
   const id = "a".repeat(64), revision = "b".repeat(64)
   const requests: unknown[] = []
+  const empty = ["undo", "journals"].map(id => ({ id, bytes: 0, reclaimableBytes: 0 }))
   let projectReads = 0, spaceReads = 0
   await page.route("**/*", async route => {
     const req = route.request()
@@ -42,11 +43,11 @@ test("cleanup confirmation uses the displayed revisions and refreshes blocked co
         spaceReads++
         if (spaceReads === 3) {
           return route.fulfill({ json: { ok: true, rows: [
-            { id: "worktrees", bytes: 91, reclaimableBytes: 91 },
+            ...empty, { id: "worktrees", bytes: 91, reclaimableBytes: 91 },
           ] } })
         }
         const first = spaceReads === 1
-        return route.fulfill({ json: { ok: true, rows: [{
+        return route.fulfill({ json: { ok: true, rows: [...empty, {
           id: "worktrees", bytes: first ? 42 : 87, reclaimableBytes: first ? 42 : 0, revision,
         }] } })
       }

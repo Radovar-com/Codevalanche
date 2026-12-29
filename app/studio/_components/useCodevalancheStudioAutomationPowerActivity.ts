@@ -145,23 +145,27 @@ export function useCodevalancheStudioAutomationPowerActivity(
      */
     let lastRoundStartedAtMs = 0
     let cadenceMs = AUTOMATION_POWER_IDLE_POLL_MS
+    let confirmedIdle = false
+    let deferredMs: number | undefined
     const controller = new AbortController()
     /** Reads every root once; resolves to the observed items, or null on failure. */
-    const read = async (): Promise<readonly CodevalancheStudioAutomationListItem[] | null> => {
-      // A round slower than the interval must not stack another one on top of
-      // it. Skipping is the honest behaviour: the next tick is three seconds
-      // away, and this surface only reports whether work is in flight.
-      if (reading) return null
+    const read = async (background: boolean): Promise<readonly CodevalancheStudioAutomationListItem[] | null> => {
       reading = true
       let succeeded = false
+      deferredMs = undefined
       lastRoundStartedAtMs = Date.now()
       const generation = readGeneration.current.issue()
       try {
         const scheduler = await runCodevalancheStudioBackgroundRead(
-          () => fetchCodevalancheStudioAutomationSchedulerHealth({ signal: controller.signal }),
+          () => fetchCodevalancheStudioAutomationSchedulerHealth({ signal: controller.signal, background }),
           controller.signal,
         )
         if (cancelled || !readGeneration.current.isCurrent(generation)) return null
+        if (scheduler.deferredMs !== undefined) {
+          deferredMs = scheduler.deferredMs
+          return null
+        }
+        confirmedIdle = false
         // No heartbeat is not evidence of a run: the claims are released, as
         // for any other failed read.
         if (!scheduler.ok || !scheduler.health) {
@@ -169,6 +173,7 @@ export function useCodevalancheStudioAutomationPowerActivity(
           return null
         }
         if ((scheduler.health.runningRunIds ?? []).length === 0) {
+          confirmedIdle = true
           setObserved({ rootsKey, items: [] })
           succeeded = true
           return []
@@ -189,13 +194,14 @@ export function useCodevalancheStudioAutomationPowerActivity(
         setObserved({ rootsKey, items })
         return items
       } catch {
+        confirmedIdle = false
         if (!cancelled && readGeneration.current.isCurrent(generation)) {
           setObserved({ rootsKey, items: [] })
         }
         return null
       } finally {
         reading = false
-        if (!cancelled) notifications.reportRead('automations', succeeded)
+        if (!cancelled && deferredMs === undefined) notifications.reportRead('automations', succeeded)
       }
     }
     const schedule = (delayMs: number) => {
@@ -203,18 +209,20 @@ export function useCodevalancheStudioAutomationPowerActivity(
       if (timer !== null) window.clearTimeout(timer)
       timer = null
       if (notifications.healthy('automations') && delayMs === AUTOMATION_POWER_IDLE_POLL_MS) return
-      timer = window.setTimeout(() => void tick(), delayMs)
+      // Only a timer after a confirmed idle round may wait for the guard.
+      const next = document.visibilityState === "hidden" ? delayMs : deferredMs ?? delayMs
+      timer = window.setTimeout(() => void tick(confirmedIdle), next)
     }
-    const tick = async () => {
+    const tick = async (background = false) => {
       if (cancelled) return
-      if (reading && notifications.healthy('automations')) { queued = true; return }
+      if (reading) { if (!background) queued = true; return }
       // Nothing to keep the machine awake for on behalf of a window nobody is
       // looking at; the visibility listener below resumes the fast cadence.
       if (document.visibilityState === "hidden") {
         schedule(AUTOMATION_POWER_IDLE_POLL_MS)
         return
       }
-      const items = await read()
+      const items = await read(background)
       cadenceMs = items !== null && items.length > 0 ? AUTOMATION_POWER_POLL_MS : AUTOMATION_POWER_IDLE_POLL_MS
       if (queued) { queued = false; void tick(); return }
       schedule(cadenceMs)

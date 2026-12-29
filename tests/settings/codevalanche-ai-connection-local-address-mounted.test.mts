@@ -31,3 +31,21 @@ test('a server address that is not on this PC is explained beside the field and 
   }
   assert.deepEqual(errors,[])
 })
+
+test('Ollama is one click away: its button fills the address Codex speaks to',async t=>{
+  const {page,errors}=await mountMotionRegression(t,{stubsByModule:{
+    'lib/localization/codevalancheSettingsLocalization':"exports.translateCodevalancheSettings=key=>key;exports.translateCodevalancheSettingsMessage=()=>'';",
+  },entry:`
+    import React from 'react';import {createRoot} from 'react-dom/client';
+    import {AiConnectionConnectFields} from '@/app/studio/settings/_components/AiConnectionFields';
+    window.__sent=[];
+    createRoot(document.getElementById('root')).render(
+      <AiConnectionConnectFields offer={{id:'x',driverId:'openai-compatible-local',title:'Local',method:'local',requiresEndpoint:true}} onSubmit={value=>window.__sent.push(value.endpoint)}/>);
+    window.__ready=true;
+  `})
+  assert.equal(await page.getByRole('button',{name:'Ollama'}).count(),1)
+  await page.getByRole('button',{name:'Ollama'}).click()
+  await page.locator('button[type=submit]').click()
+  assert.deepEqual(await page.evaluate(()=>(window as unknown as {__sent:string[]}).__sent),['http://127.0.0.1:11434/v1'])
+  assert.deepEqual(errors,[])
+})

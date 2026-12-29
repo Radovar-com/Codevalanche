@@ -2,7 +2,12 @@
 import type { ReactNode } from "react"
 import { CircleUser, Compass, RotateCw, Warning } from "@/components/ui/icons"
 import { AgentPlan, type PlanStep } from "@/components/ui/agent-activity"
+import { useCodevalancheStudioCoordinator } from "./codevalancheStudioCoordinatorContext.tsx"
+import { ProjectMessageRows } from "./CodevalancheStudioProjectExchange.tsx"
 import { EventLine } from "@/components/ui/event-line"
+import { AnchoredPopover } from "@/components/ui/anchored-popover"
+import { Button } from "@/components/ui/button"
+import { studioOwnerRunRef } from "./codevalancheStudioRequestAnchor.ts"
 import { FromBox } from "@/components/ui/from-box"
 import { CHAT_META_CLASS } from "@/lib/ui/conversation-styles"
 import type { CodevalancheStudioLocaleKey } from "../../../lib/localization/codevalancheStudioLocaleKeys.ts"
@@ -56,6 +61,36 @@ export function useCodevalancheStudioFromCoordinatorRow(input: {
   id?: string; role: string; conversationId?: string | null; body: string; runId?: string | null; createdAt?: string | null
 }): { replace?: ReactNode; after?: ReactNode } | null {
   const coordinator = useCodevalancheStudioAgentWindowCoordinator(), { t } = useCodevalancheStudioLocalization()
+  const surface = useCodevalancheStudioCoordinator()
+  if (input.role === "user" && input.runId && surface && surface.conversationId === input.conversationId) {
+    const sources = surface.overview?.answerSources?.find(row => row.runId === input.runId)?.sources
+    if (sources?.some(source => source.projectMessage?.kind === "from")) return { replace: <ProjectMessageRows sources={sources} /> }
+    const rows = sources?.some(source => source.projectMessage?.kind === "asked") ? <ProjectMessageRows sources={sources} /> : null
+    const reports = surface.overview?.messageReceipts
+    const receipt = Array.isArray(reports) ? reports.find(row => row?.requestId === input.runId) : undefined
+    if (!receipt || !Array.isArray(receipt.recipients) || !receipt.total || receipt.recipients.length !== receipt.total ||
+      !Number.isInteger(receipt.received) || receipt.received < 0 || receipt.received > receipt.total ||
+      receipt.recipients.some(row => !row?.agentId)) return rows ? { after: rows } : null
+    // Acknowledgement of delivery only, attached to this owner turn even after the agent moves on.
+    const received = t("studio.coordinator.message.received")
+    return { after: <>{rows}<div className="flex justify-end" dir="auto">
+      <AnchoredPopover testId="request-recipients" label={received} align="end" openOnFocus
+        className="max-w-(--radix-popper-available-width) max-h-[var(--radix-popper-available-height)]"
+        content={({ close }) => <ul className="grid p-2">{receipt.recipients.map(recipient => {
+          const task = surface.overview?.tasks?.find(row => row.assignmentId === recipient.agentId)
+          const status = recipient.state === "received" ? received : recipient.state === "queued" ? t("studio.coordinator.message.queued")
+            : recipient.state === "failed" ? t("studio.midRun.notDelivered") : t("studio.midRun.notConfirmed")
+          return <li key={recipient.agentId}><Button type="button" size="sm" variant="ghost" className="w-full justify-between"
+            disabled={!task?.conversationId} onClick={() => { close(); if (task?.conversationId) surface.openThread(task.conversationId) }}>
+            <bdi className="truncate">{task?.title || t("studio.coordinator.sources.gone")}</bdi>
+            <span className="text-platform-caption text-[var(--cv-fg-muted)]">{status}</span>
+          </Button></li>
+        })}</ul>}>
+        <Button type="button" variant="ghost" size="xs" data-testid="request-receipt" className="text-[var(--cv-fg-muted)]">
+          {received} <bdi dir="ltr">{receipt.received}/{receipt.total}</bdi>
+        </Button>
+      </AnchoredPopover></div></> }
+  }
   // Sol 24 Nov 2026 (P7): a correction taken into a running turn read as the agent's own text.
   // SOL-24n: the conversation report gives the same row as the Coordinator's input
   // (kind user) under its entry id, `message:missions-delivered:…`.
@@ -71,6 +106,15 @@ export function useCodevalancheStudioFromCoordinatorRow(input: {
   if (!task && !deliveredIntoRun && !fromProjects) return null
   const words = input.body.trim()
   const readable = (text: string) => text.replace(TASK_LINE, (_line, label: string, rest: string) => t(TASK_LINES[label]!, { text: rest }))
+  // A steer can belong to a newer request than the turn it entered. Never infer from task.requestId.
+  const origins = task?.requestOrigins
+  const origin = Array.isArray(origins) ? origins.find(item => deliveredIntoRun
+    ? item?.row === rowId : !!input.runId && item?.run === input.runId) : undefined
+  const source = surface && origin && typeof origin.requestId === "string" && origin.requestId.trim() ?
+    <Button type="button" variant="link" size="xs" data-testid="origin-request"
+      onClick={() => surface.openThread(surface.conversationId, studioOwnerRunRef(origin.requestId))}>
+      {t("studio.recipes.text")}
+    </Button> : undefined
   const labels = { showAllLabel: t("studio.coordinator.fromBox.showAll"), showLessLabel: t("studio.coordinator.fromBox.showLess") }
   if (task && !deliveredIntoRun && task.instructions && words === task.instructions.trim()) {
     // The steps show as the checklist under the card, ticking itself, not as text inside it.
@@ -84,7 +128,7 @@ export function useCodevalancheStudioFromCoordinatorRow(input: {
       label: step.mark ? <>{step.title}<span className="ms-1.5 text-[var(--cv-fg-muted)]" data-testid="coordinator-step-new">{t("studio.planInChat.stepNew")}</span></> : step.title,
       status: step.state === "in_progress" ? "current" : step.state }))
     return { replace: <>
-      <FromBox data-testid="coordinator-task-hero" variant="hero" lines={3} icon={<Compass />} {...labels}
+      <FromBox data-testid="coordinator-task-hero" variant="hero" actions={source} lines={3} icon={<Compass />} {...labels}
         from={t("studio.coordinator.fromBox.task", { project: coordinator.workspaceName ?? "" })} rich>
         <CodevalancheStudioQuotedAnswer id={input.id ?? "task"} body={readable(shown)} workspaceId={coordinator.workspaceId} conversationId={input.conversationId} /></FromBox>
       {(task.environmentNotices ?? []).map(notice => <p key={notice} role="status" className={`mt-[var(--cv-chat-gap-block)] flex gap-2 ${CHAT_META_CLASS}`}><Warning aria-hidden className="mt-1 size-[var(--cv-icon)] shrink-0 text-[var(--cv-warning)]" />{t(notice === "submodules_missing" ? "studio.projectSettings.window.g3bSubmodule" : "studio.projectSettings.window.g3bLfs")}</p>)}
@@ -108,7 +152,7 @@ export function useCodevalancheStudioFromCoordinatorRow(input: {
     // F03: the owner's note on the task is the owner's here too, not the Coordinator's.
     const from: CodevalancheStudioLocaleKey = own?.mixed ? "studio.coordinator.fromBox.youAndCoordinator" : own ? waitingForNextTurn ? "studio.coordinator.fromBox.youNextTurn" : "studio.coordinator.fromBox.you"
       : waitingForNextTurn ? "studio.coordinator.fromBox.coordinatorNextTurn" : "studio.coordinator.fromBox.coordinator"
-    return { replace: <>{line}<FromBox data-testid={own ? "from-owner-box" : "from-coordinator-box"} icon={own ? <CircleUser /> : <Compass />} {...labels} from={t(from)}
+    return { replace: <>{line}<FromBox data-testid={own ? "from-owner-box" : "from-coordinator-box"} icon={own ? <CircleUser /> : <Compass />} {...labels} actions={own || again ? undefined : source} from={t(from)}
       time={clock(input.createdAt)} rich><CodevalancheStudioQuotedAnswer id={input.id ?? `${input.runId}`} body={fromProjects ? readable(shown) : shown} workspaceId={coordinator.workspaceId} conversationId={input.conversationId} /></FromBox></> }
   }
   return null

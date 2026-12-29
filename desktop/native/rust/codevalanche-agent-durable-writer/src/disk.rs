@@ -220,6 +220,11 @@ pub fn optional_lease(path: &Path) -> Result<Option<Value>> {
     let bytes = codevalanche_fs_atomic::io_scope::read(path).map_err(err)?;
     serde_json::from_slice(&bytes).map(Some).map_err(err)
 }
+/// A power cut can leave a file's name, or its size, without its bytes. Leases
+/// are renamed into place whole, so no running writer ever leaves this.
+pub fn left_blank(path: &Path) -> bool {
+    read(path).is_ok_and(|bytes| bytes.iter().all(|byte| *byte == 0))
+}
 
 #[cfg(test)]
 mod lease_read_tests {
@@ -332,11 +337,28 @@ fn publish_append_lock(path: &Path, bytes: &[u8]) -> Result<()> {
     }
     result
 }
-pub fn append(path: &Path, bytes: &[u8]) -> Result<()> {
+/// How long one commit waits, for both files together, for a reader that refuses writers.
+pub const SHARING_BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
+/// Opens a journal file for a commit that has written nothing yet. The compaction's version
+/// witness, or a scanner, holds it for a moment without admitting writers, and Windows answers
+/// ERROR_SHARING_VIOLATION (32): waited out until `deadline`, as the renames are.
+pub fn open_append(path: &Path, deadline: std::time::Instant) -> Result<codevalanche_fs_atomic::io_scope::Tracked<fs::File>> {
     plain(path)?;
-    let file = codevalanche_fs_atomic::atomic::open_append_existing(path).map_err(err)?;
+    let mut pause = std::time::Duration::from_millis(1);
+    let file = loop {
+        match codevalanche_fs_atomic::atomic::open_append_existing(path) {
+            Err(e) if cfg!(windows) && e.raw_os_error() == Some(32) && std::time::Instant::now() < deadline => {
+                std::thread::sleep(pause);
+                pause = (pause * 2).min(std::time::Duration::from_millis(20));
+            }
+            opened => break opened.map_err(err)?,
+        }
+    };
     let offset = if codevalanche_fs_atomic::io_scope::Scope::current().is_some() { file.metadata().map_err(err)?.len() } else { 0 };
-    let mut f = codevalanche_fs_atomic::io_scope::Tracked::new(file, path, offset);
+    Ok(codevalanche_fs_atomic::io_scope::Tracked::new(file, path, offset))
+}
+/// Takes the handle: it is closed before the caller stamps the files.
+pub fn append(mut f: codevalanche_fs_atomic::io_scope::Tracked<fs::File>, bytes: &[u8]) -> Result<()> {
     f.write_all(bytes).map_err(err)?;
     slow_disk::sync(1);
     f.sync_all().map_err(err)

@@ -217,26 +217,34 @@ fn component_flags(path: &Path) -> std::io::Result<(bool, bool)> {
 ///
 /// A name seen on the way can be gone at the next look while another writer
 /// replaces that file. The whole walk is then made again, a few times at most.
+/// Windows can also answer with where it keeps the replaced file until it is
+/// closed, outside every folder, so a path that leaves the root is looked at again
+/// too: only a walk that finds it inside ever lets it through.
 pub fn verify_contained(root: &Path, components: &[String]) -> Result<PathBuf, Refusal> {
-    verify_looking(root, components, |path| std::fs::canonicalize(path))
+    verify_looking(root, components, |path| std::fs::canonicalize(path), crate::hard_link::link_count)
 }
 
 const LOOKS: usize = 4;
 
-fn verify_looking(root: &Path, components: &[String], mut canonicalize: impl FnMut(&Path) -> std::io::Result<PathBuf>) -> Result<PathBuf, Refusal> {
+fn verify_looking(
+    root: &Path,
+    components: &[String],
+    mut canonicalize: impl FnMut(&Path) -> std::io::Result<PathBuf>,
+    mut link_count: impl FnMut(&Path) -> std::io::Result<u32>,
+) -> Result<PathBuf, Refusal> {
     assert_plain_components(components)?;
     for _ in 1..LOOKS {
-        match walk(root, components, &mut canonicalize) {
+        match walk(root, components, &mut canonicalize, &mut link_count) {
             Err(Stopped { gone: true, .. }) => std::thread::yield_now(),
             verdict => return verdict.map_err(|stopped| stopped.refusal),
         }
     }
-    walk(root, components, &mut canonicalize).map_err(|stopped| stopped.refusal)
+    walk(root, components, &mut canonicalize, &mut link_count).map_err(|stopped| stopped.refusal)
 }
 
 struct Stopped {
     refusal: Refusal,
-    /// What the walk had just seen was no longer there.
+    /// What the walk had just seen was no longer there, or no longer under that name.
     gone: bool,
 }
 impl From<Refusal> for Stopped {
@@ -250,7 +258,12 @@ impl Stopped {
     }
 }
 
-fn walk(root: &Path, components: &[String], canonicalize: &mut impl FnMut(&Path) -> std::io::Result<PathBuf>) -> Result<PathBuf, Stopped> {
+fn walk(
+    root: &Path,
+    components: &[String],
+    canonicalize: &mut impl FnMut(&Path) -> std::io::Result<PathBuf>,
+    link_count: &mut impl FnMut(&Path) -> std::io::Result<u32>,
+) -> Result<PathBuf, Stopped> {
     let mut walked = root.to_path_buf();
     let mut deepest_existing = root.to_path_buf();
     let mut still_existing = true;
@@ -271,13 +284,13 @@ fn walk(root: &Path, components: &[String], canonicalize: &mut impl FnMut(&Path)
                 // A hard link carries no reparse tag and canonicalises to itself, so
                 // neither check above can see it. Link count is the only signal.
                 if is_file {
-                    match crate::hard_link::link_count(&walked) {
+                    match link_count(&walked) {
                         Ok(1) => {}
-                        Ok(_) => {
-                            return Err(Refusal::PathHardLink {
-                                component: component.clone(),
-                            }
-                            .into())
+                        // No name left: the file was replaced after it was opened. Two or
+                        // more names are refused at the first look.
+                        Ok(links) => {
+                            let refusal = Refusal::PathHardLink { component: component.clone() };
+                            return Err(Stopped { refusal, gone: links == 0 });
                         }
                         // Unknown link count denies, like every other uncertainty here.
                         Err(error) => return Err(Stopped::after_seen("read link count", &error)),
@@ -300,7 +313,7 @@ fn walk(root: &Path, components: &[String], canonicalize: &mut impl FnMut(&Path)
     let resolved = canonicalize(&deepest_existing)
         .map_err(|error| Stopped::after_seen("canonicalise resolved ancestor", &error))?;
     if resolved != root && !resolved.starts_with(root) {
-        return Err(Refusal::PathEscapesRoot { resolved }.into());
+        return Err(Stopped { refusal: Refusal::PathEscapesRoot { resolved }, gone: true });
     }
     Ok(walked)
 }
@@ -338,6 +351,7 @@ pub fn assert_plain_components(components: &[String]) -> Result<(), Refusal> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hard_link::link_count;
     use std::io::{Error, ErrorKind};
 
     /// 25 Dec 2026: creating a conversation answered 400, rarely, when another
@@ -353,22 +367,41 @@ mod tests {
         let found = verify_looking(&root, &components, |path| {
             looks += 1;
             if looks == 1 { Err(Error::from(ErrorKind::NotFound)) } else { std::fs::canonicalize(path) }
-        });
+        }, link_count);
         assert_eq!((found.unwrap(), looks), (root.join("rows.json"), 2));
 
         // Never without end, never for another error, and the second look refuses what the first would.
         for (kind, expected) in [(ErrorKind::NotFound, LOOKS), (ErrorKind::PermissionDenied, 1)] {
             let mut looks = 0;
-            let refused = verify_looking(&root, &components, |_| { looks += 1; Err(Error::from(kind)) });
+            let refused = verify_looking(&root, &components, |_| { looks += 1; Err(Error::from(kind)) }, link_count);
             assert!(matches!(refused, Err(Refusal::Io { .. })), "{refused:?}");
             assert_eq!(looks, expected);
         }
+        // Windows names a file replaced while still open by where it waits to be closed.
+        let mut looks = 0;
+        let replaced = verify_looking(&root, &components, |path| {
+            looks += 1;
+            if looks == 1 { Ok(PathBuf::from("/$Extend/$Deleted/0001")) } else { std::fs::canonicalize(path) }
+        }, link_count);
+        assert_eq!((replaced.unwrap(), looks), (root.join("rows.json"), 2));
         let mut looks = 0;
         let outside = verify_looking(&root, &components, |_| {
             looks += 1;
             if looks == 1 { Err(Error::from(ErrorKind::NotFound)) } else { Ok(PathBuf::from("/elsewhere/rows.json")) }
-        });
+        }, link_count);
         assert!(matches!(outside, Err(Refusal::PathEscapesRoot { .. })), "{outside:?}");
+        assert_eq!(looks, LOOKS);
+
+        // Windows counts no names for a file replaced after it was opened; a second name is another matter.
+        for (counts, expected, passes) in [(&[0, 1][..], 2, true), (&[0], LOOKS, false), (&[2], 1, false), (&[0, 2], 2, false)] {
+            let mut looks = 0;
+            let found = verify_looking(&root, &components, |path| std::fs::canonicalize(path), |_| {
+                looks += 1;
+                Ok(*counts.get(looks - 1).or(counts.last()).unwrap())
+            });
+            assert_eq!(looks, expected, "{counts:?}");
+            assert!(if passes { found.is_ok() } else { matches!(found, Err(Refusal::PathHardLink { .. })) }, "{counts:?}");
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

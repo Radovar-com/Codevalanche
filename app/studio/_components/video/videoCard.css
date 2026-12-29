@@ -1,0 +1,23 @@
+.cv-video-cover{position:relative;display:grid;place-items:center;width:100%;height:100%;overflow:hidden;background:var(--ui-bg-page)}
+.cv-video-cover>*{grid-area:1/1}
+.cv-video-cover-back{width:100%;height:100%;object-fit:cover;transform:scale(1.2);filter:blur(18px) brightness(.6)}
+.cv-video-cover-frame{position:relative;display:grid;place-items:center;overflow:hidden;height:88%;aspect-ratio:9/16;border-radius:var(--cv-radius-control);background:#0b0c10;color:#fff}
+.cv-video-cover-frame:not([data-format]),.cv-video-cover-frame[data-format=youtube]{height:100%;width:100%;aspect-ratio:auto;border-radius:0}
+.cv-video-cover-frame>img{width:100%;height:100%;object-fit:contain}
+.cv-video-cover-frame:is([data-format=tiktok],[data-format=reels])>img{object-fit:cover}
+.cv-video-cover-play{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#000000a6;color:#fff;transition:transform 150ms ease}
+.cv-video-cover-play svg{width:16px;height:16px;fill:currentColor}
+.cv-video-cover-ratio,.cv-video-cover-length{position:absolute;inset-block-end:8px;border-radius:var(--cv-radius-control);background:#000000b8;color:#fff;padding:1px 6px;font-size:12px;font-variant-numeric:tabular-nums}
+.cv-video-cover-ratio{inset-inline-start:8px}
+.cv-video-cover-length{inset-inline-end:8px}
+:is(button,a):is(:hover,:focus-visible)>:is(.cv-video-cover,.cv-board-page-thumb) .cv-video-cover-play{transform:scale(1.1)}
+.cv-video-card{display:flex;flex-direction:column;width:100%;max-width:340px;overflow:hidden;border:1px solid var(--ui-border-subtle);border-radius:var(--cv-radius-surface);background:var(--ui-bg-surface);color:var(--ui-text-primary);text-align:start}
+.cv-video-card:is(:hover,:focus-visible){border-color:var(--cv-accent)}
+.cv-video-card>.cv-video-cover{height:auto;aspect-ratio:16/9}
+.cv-video-card-words{display:block;width:100%;min-width:0;padding:8px 12px 10px}
+.cv-video-formats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.cv-video-formats .cv-video-cover{height:170px;border-radius:var(--cv-radius-control)}
+.cv-video-formats .cv-video-cover-frame{height:80%;border-radius:var(--cv-radius-control)}
+.cv-video-formats .cv-video-cover-frame[data-format=youtube]{height:auto;width:80%;aspect-ratio:16/9}
+.cv-video-formats .cv-video-cover-play{display:none}
+@media (prefers-reduced-motion:reduce){.cv-video-cover-play{transition:none}:is(button,a):is(:hover,:focus-visible)>:is(.cv-video-cover,.cv-board-page-thumb) .cv-video-cover-play{transform:none}}

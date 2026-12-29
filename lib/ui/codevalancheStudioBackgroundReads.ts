@@ -220,7 +220,7 @@ export function runAfterCodevalancheStudioBootAdmission<Result>(
  * case, and deferring it is not free: it does not delay a surface, it re-keys
  * one, later, under the person using it.
  *
- * MEASURED, not reasoned. `app/studio/page.tsx:329` server-renders
+ * MEASURED, not reasoned. The first Studio payload carries
  * `previewSession: null` and the studio-panels read supplies the real one; the
  * inspector treats a `pageUrl` transition as a NEW DOCUMENT and resets
  * (`InspectorContainer.tsx:366-368`). Behind the barrier that transition moved

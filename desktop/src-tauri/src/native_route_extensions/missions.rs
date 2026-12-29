@@ -12,6 +12,7 @@ use crate::native_composition::missions as engine;
 use crate::proxy::http_ingress::extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse, ExtensionStream, StreamFrame};
 use crate::proxy::http_ingress::session::AdmittedSession;
 use ::http::Method;
+use codevalanche_projects::notifications::panel;
 use codevalanche_missions::{memory, views, MissionsError, Project};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
@@ -27,7 +28,7 @@ use missions_forge::forge_summaries;
 pub const FLAG: &str = engine::FLAG;
 const METHODS: &[(&str, &str)] = &[("GET", "workspace.read"), ("POST", "workspace.edit")];
 const BODY_LIMIT: usize = 1024 * 1024;
-const KEEPALIVE: Duration = Duration::from_secs(15);
+const KEEPALIVE: Duration = Duration::from_secs(panel::KEEPALIVE_SECONDS);
 /// Only for a path `matches` already refused (never reached).
 const NOT_MINE: &str = "missions_path";
 
@@ -49,6 +50,9 @@ pub enum Kind {
     /// n10 A3 0005: "try again" on one of them.
     OwnerCardRetry(i64),
 }
+
+#[path = "missions_owner_approvals.rs"]
+mod owner_approvals;
 
 /// `/api/codevalanche/workspaces/<id>/projects[/attention[/stream]]` (or the
 /// `/api/creator/` alias): the decoded id and which route.
@@ -128,6 +132,11 @@ fn invalid() -> ExtensionResponse {
 }
 
 fn failure(error: &MissionsError) -> ExtensionResponse {
+    let (status, body) = failure_body(error);
+    answer(status, body)
+}
+
+fn failure_body(error: &MissionsError) -> (u16, Value) {
     let status = if matches!(error.status, 400 | 401) { error.status } else { 409 };
     let mut body = json!({"ok": false, "error": error.code, "message": error.message});
     if let Some(reason) = error.reason {
@@ -135,7 +144,7 @@ fn failure(error: &MissionsError) -> ExtensionResponse {
     }
     if !error.running.is_empty() { body["stillRunning"] = json!(error.running); } // B1: what kept it from archiving
     if let Some(current) = &error.current { body["current"] = current.clone(); } // B3/B4: the thing as it is now
-    answer(status, body)
+    (status, body)
 }
 
 /// `withSession`'s workspace door: the session's tenant and owner must see
@@ -156,7 +165,7 @@ fn presentation(project: &Project, root_has_head: bool) -> Value {
     let mut settings = views::settings_json(project);
     let actions: Vec<&str> = match project.lifecycle {
         codevalanche_missions::Lifecycle::Archived => vec![],
-        _ => vec!["restart", "archive"],
+        _ => codevalanche_missions::controls::SETTINGS_ACTIONS.to_vec(),
     };
     settings["capabilities"] = json!({"actions": actions, "worktreesSupported": root_has_head});
     json!({
@@ -481,7 +490,9 @@ impl MissionsIngress {
             "restart" => {
                 let keys_ok = body.as_object().is_some_and(|b| b.keys().all(|k| matches!(k.as_str(), "action" | "requestId" | "reason" | "selection")));
                 let text_ok = |key: &str, max: usize| body[key].as_str().is_some_and(|t| !t.trim().is_empty() && t.chars().count() <= max);
-                if !keys_ok || !text_ok("requestId", 256) || !text_ok("reason", 2000) {
+                if !keys_ok || !text_ok("requestId", codevalanche_missions::controls::RESTART_REQUEST_SCALARS)
+                    || !text_ok("reason", codevalanche_missions::controls::RESTART_REASON_SCALARS)
+                {
                     return Ok(invalid());
                 }
                 match body.get("selection").filter(|s| !s.is_null()) {
@@ -537,13 +548,16 @@ impl MissionsIngress {
 
     /// Node's refusals: no conversation is 400, a workspace without a
     /// project or a conversation that is not its coordinator's is 403.
-    fn attention(&self, ctx: &codevalanche_projects::ProjectsContext, workspace: &str, q: &BTreeMap<String, String>) -> Result<Value, ExtensionResponse> {
-        let Some(conversation) = q.get("conversationId").filter(|c| !c.is_empty() && c.chars().count() <= 256) else {
-            let error = MissionsError::invalid("projects_attention_conversation_required", "projects_attention_conversation_required");
-            return Err(failure(&error));
+    fn attention(&self, ctx: &codevalanche_projects::ProjectsContext, workspace: &str, q: &BTreeMap<String, String>) -> Result<panel::Attention, ExtensionResponse> {
+        let Some(conversation) = q.get(panel::CONVERSATION).filter(|c| !c.is_empty() && c.chars().count() <= panel::CONVERSATION_SCALARS) else {
+            let (status, body) = panel::missing_conversation();
+            return Err(answer(status, body));
         };
         let missions = engine::engine().ok_or_else(unavailable)?;
-        let forbidden = || answer(403, json!({"ok": false}));
+        let forbidden = || {
+            let (status, body) = panel::forbidden();
+            answer(status, body)
+        };
         let project = project_or_migrated(&missions, ctx, workspace).map_err(|error| failure(&error))?.ok_or_else(forbidden)?;
         if conversation != &project.coordinator_conversation_id {
             return Err(forbidden());
@@ -559,7 +573,7 @@ impl MissionsIngress {
                 .map(|(_, _, _, _, message, _)| message.clone())
         };
         let requests = |agent: &codevalanche_missions::Agent| engine::ports().and_then(|p| p.attention_rows(&project, agent));
-        Ok(views::attention_from_rows(&project, &agents, &message, &requests))
+        Ok(views::http_views::attention_from_rows(&project, &agents, &message, &requests))
     }
 }
 
@@ -852,16 +866,16 @@ impl ExtensionHandler for MissionsIngress {
                 };
                 self.post_projects(&ctx, request.session, &workspace, &body)
             }
-            (Kind::Attention, "GET") => {
-                let answered = admit(request.session, &workspace, "workspace.read").and_then(|ctx| self.attention(&ctx, &workspace, &q));
+            (Kind::Attention, method) if method == panel::ATTENTION.method => {
+                let answered = admit(request.session, &workspace, panel::ATTENTION.action).and_then(|ctx| self.attention(&ctx, &workspace, &q));
                 Ok(match answered {
-                    Ok(view) => ok(view),
+                    Ok(view) => attention_response(view),
                     Err(refusal) => refusal,
                 })
             }
             // Read only: settling goes through the owner's `external_action_settle`.
             (Kind::Approvals, "GET") => {
-                if let Err(refusal) = admit(request.session, &workspace, "workspace.read") {
+                if let Err(refusal) = admit(request.session, &workspace, owner_approvals::READ.action) {
                     return Ok(refusal);
                 }
                 let Some(missions) = engine::engine() else { return Ok(unavailable()) };
@@ -870,13 +884,9 @@ impl ExtensionHandler for MissionsIngress {
                         // n10 E2 add-on: every tab reads this route, so the
                         // owner's open questions, D1's check requests and
                         // I3's routine proposals come with it.
-                        let mut view = json!({"openActions": actions});
-                        if let (Some(view), Value::Object(extras)) = (view.as_object_mut(), missions.approvals_extras(&workspace)) {
-                            view.extend(extras);
-                        }
-                        ok(view)
+                        ok((owner_approvals::READ.response)(actions, missions.approvals_extras(&workspace)))
                     }
-                    Err(error) => failure(&error),
+                    Err(error) => owner_approvals::failure(&error),
                 })
             }
             (Kind::OwnerCards, "GET") => {
@@ -899,26 +909,35 @@ impl ExtensionHandler for MissionsIngress {
     }
     fn serve_stream(&self, request: &ExtensionRequest<'_>) -> Option<Result<(ExtensionResponse, Option<Box<dyn ExtensionStream>>), &'static str>> {
         let (workspace, kind) = route_of(request.uri.path())?;
-        if kind != Kind::Stream || *request.method != Method::GET {
+        if kind != Kind::Stream || request.method.as_str() != panel::STREAM.method {
             return None;
         }
         Some((|| {
             let q = query(request);
-            if let Err(refusal) = admit(request.session, &workspace, "workspace.read").and_then(|ctx| self.attention(&ctx, &workspace, &q)) {
+            if let Err(refusal) = admit(request.session, &workspace, panel::STREAM.action).and_then(|ctx| self.attention(&ctx, &workspace, &q)) {
                 return Ok((refusal, None));
             }
-            let head = ExtensionResponse {
-                status: 200,
-                headers: vec![
-                    ("content-type".into(), "text/event-stream".into()),
-                    ("cache-control".into(), "no-store".into()),
-                    ("connection".into(), "keep-alive".into()),
-                ],
-                body: Vec::new(),
-            };
+            let head = attention_stream_head();
             let stream = AttentionStream { workspace, last: None, last_frame: Instant::now() };
             Ok((head, Some(Box::new(stream) as Box<dyn ExtensionStream>)))
         })())
+    }
+}
+
+fn attention_response(view: panel::Attention) -> ExtensionResponse {
+    let (status, body) = panel::ATTENTION.send(view);
+    answer(status, body)
+}
+
+fn attention_stream_head() -> ExtensionResponse {
+    ExtensionResponse {
+        status: panel::STREAM.status(),
+        headers: vec![
+            ("content-type".into(), panel::STREAM.media.into()),
+            ("cache-control".into(), "no-store".into()),
+            ("connection".into(), "keep-alive".into()),
+        ],
+        body: Vec::new(),
     }
 }
 
@@ -947,8 +966,7 @@ impl ExtensionStream for AttentionStream {
             if self.last != Some(revision) {
                 self.last = Some(revision);
                 self.last_frame = Instant::now();
-                let frame = json!({"registryRevision": revision, "materializationRevision": revision});
-                return StreamFrame::Data(format!("data: {frame}\n\n").into_bytes());
+                return StreamFrame::Data(panel::STREAM.frame(revision));
             }
             if self.last_frame.elapsed() >= KEEPALIVE {
                 self.last_frame = Instant::now();

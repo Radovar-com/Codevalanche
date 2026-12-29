@@ -95,7 +95,7 @@ mod tests {
         assert!(packs_source.contains(&format!("/releases/download/{ENGINE_BUILD}/")));
 
         let ts = std::fs::read_to_string(
-            repo().join("lib/desktop/local-models/codevalancheDesktopManagedLocalEngineSupportedArchitectures.ts"),
+            repo().join("tools/runtime-packs/codevalancheDesktopManagedLocalEngineSupportedArchitectures.ts"),
         )
         .unwrap();
         let body = ts.split("new Set<string>([").nth(1).unwrap().split("])").next().unwrap();

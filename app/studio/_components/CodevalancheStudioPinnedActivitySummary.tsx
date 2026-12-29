@@ -75,6 +75,7 @@ import {
 } from "./CodevalancheStudioActivityGitSection"
 import { buildCodevalancheStudioPinnedActivitySections } from "./codevalancheStudioPinnedActivitySummaryModel"
 import { useCodevalancheActivityOverlayAutoOpen } from "./codevalancheStudioActivityOverlayAutoOpen"
+import type { CodevalancheStudioActivityLedgerUnread } from "./codevalancheStudioShellProps"
 import type { StudioConversationTransientState } from "./containers/studioConversationProjectionState"
 import { useCodevalancheStudioActivitySettings } from "./codevalancheStudioActivitySettings"
 import { useCodevalancheOverlayMenuPresence } from './codevalancheStudioOverlayMenuPresence.ts'
@@ -113,8 +114,12 @@ import {
   openRepositoryUrl,
   readComputerUsePipBridge,
   readWorkspaceRevealBridge,
-  type CodevalancheStudioComputerUseSession,
+  type CodevalancheStudioComputerUseCard,
+  isActivitySession,
 } from "./codevalancheStudioActivityHelpers"
+import { readComputerPipResult } from "../../../lib/generated/contracts/computer-display-results.ts"
+import { readActivityReceipt } from "../../../lib/generated/contracts/computer-decision-display.ts"
+import { readComputerActivity } from "../../../lib/generated/contracts/workspace-routes/computer-activity.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 const NO_ENTRIES: CodevalancheWorkspaceConversationReport["entries"] = []
@@ -129,6 +134,7 @@ export function CodevalancheStudioPinnedActivitySummary(input: {
   open: boolean
   report: CodevalancheWorkspaceConversationReport | null
   activityLedgerReport: CodevalancheWorkspaceActivityLedgerReport | null
+  activityLedgerUnread?: CodevalancheStudioActivityLedgerUnread | null
   conversationSummaries: CodevalancheWorkspaceConversationSummary[]
   conversationTransientStates: Record<string, StudioConversationTransientState>
   previewSession: CodevalancheWorkspacePreviewSession | null
@@ -158,7 +164,7 @@ export function CodevalancheStudioPinnedActivitySummary(input: {
   const environmentUnavailable = activityRead.freshness === "unavailable"
   const [automations, setAutomations] = useState<CodevalancheStudioAutomationListItem[]>([])
   const [workspaceRevealAvailable, setWorkspaceRevealAvailable] = useState(false)
-  const [computerUseSession, setComputerUseSession] = useState<CodevalancheStudioComputerUseSession | null>(null)
+  const [computerUseSession, setComputerUseSession] = useState<CodevalancheStudioComputerUseCard | null>(null)
   const [computerUsePipVisible, setComputerUsePipVisible] = useState(false)
   const [computerUseDecisionPending, setComputerUseDecisionPending] = useState(false)
   const [actionError, setActionError] = useState<CodevalancheStudioDisplayMessage | null>(null)
@@ -235,8 +241,8 @@ export function CodevalancheStudioPinnedActivitySummary(input: {
         { cache: "no-store", signal: controller.signal },
       ).catch(() => null)
       if (!response?.ok || cancelled) return
-      const payload = await response.json() as { ok?: boolean; session?: CodevalancheStudioComputerUseSession | null }
-      if (!cancelled && payload.ok === true) setComputerUseSession(payload.session ?? null)
+      const row = readComputerActivity(await response.json(), isActivitySession)
+      if (!cancelled && row !== undefined) setComputerUseSession(row)
     }
     const cancelPoll = startVisibleCompletionScheduledBrowserPoll(load, 5_000)
     return () => {
@@ -270,6 +276,7 @@ export function CodevalancheStudioPinnedActivitySummary(input: {
     conversationSummaries: input.conversationSummaries,
     conversationTransientStates: input.conversationTransientStates,
     activityLedgerReport: input.activityLedgerReport,
+    activityLedgerUnread: input.activityLedgerUnread,
   })
 
   // Every optional module answers the same question through the same function:
@@ -296,21 +303,21 @@ export function CodevalancheStudioPinnedActivitySummary(input: {
       setActionError(createCodevalancheStudioMessage("studio.core.computerUsePictureInPictureIsAvailableOnlyInCodevalancheDesktop"))
       return
     }
-    const result = await bridge.computerUsePip(
+    const result = readComputerPipResult(await bridge.computerUsePip(
       input.workspaceId,
       action,
       computerUseSession.url,
       computerUseSession.sessionId,
       computerUseSession.updatedAt,
-    ).catch(() => null)
-    if (result?.ok !== true) {
+    ).catch(() => null))
+    if (!result?.ok) {
       setComputerUsePipVisible(false)
       setActionError(result?.error === "computer_use_pip_session_stale"
         ? createCodevalancheStudioMessage("studio.core.computerUsePictureInPictureSessionEnded")
         : createCodevalancheStudioMessage("studio.core.computerUsePictureInPictureCouldNotControl"))
       return
     }
-    setComputerUsePipVisible(result.visible === true)
+    setComputerUsePipVisible(result.visible)
   }
 
   const decideComputerUse = async (
@@ -329,14 +336,10 @@ export function CodevalancheStudioPinnedActivitySummary(input: {
           body: JSON.stringify({ action, nonce }),
         },
       )
-      const payload = await response.json() as {
-        ok?: boolean
-        error?: string
-        session?: CodevalancheStudioComputerUseSession
-      }
+      const payload = readActivityReceipt(await response.json(), isActivitySession)
       if (!response.ok || payload.ok !== true) {
-        setActionError(createCodevalancheStudioMessage(payload.error === "computer_use_decision_stale" ? "studio.core.computerUseDecisionStale"
-          : payload.error === "computer_use_authority_unavailable" ? "studio.core.computerUseNotReady" : "studio.core.codevalancheCouldNotApplyComputerUseDecision"))
+        setActionError(createCodevalancheStudioMessage(!payload.ok && payload.error === "computer_use_decision_stale" ? "studio.core.computerUseDecisionStale"
+          : !payload.ok && payload.error === "computer_use_authority_unavailable" ? "studio.core.computerUseNotReady" : "studio.core.codevalancheCouldNotApplyComputerUseDecision"))
         return
       }
       if (payload.session) setComputerUseSession(payload.session)
@@ -360,7 +363,7 @@ export function CodevalancheStudioPinnedActivitySummary(input: {
           body: JSON.stringify({ action: "stop", sessionId: computerUseSession.sessionId }),
         },
       )
-      const payload = await response.json() as { ok?: boolean; error?: string }
+      const payload = readActivityReceipt(await response.json(), isActivitySession)
       if (!response.ok || payload.ok !== true) {
         setActionError(createCodevalancheStudioMessage("studio.core.codevalancheCouldNotStopComputerUse"))
         return
@@ -775,7 +778,7 @@ export function CodevalancheActivityExtensions(input: {
   preferences: CodevalancheActivityInboxPreferences
   background: CodevalancheWorkspaceActivityLedgerReport["entries"]
   previewSession: CodevalancheWorkspacePreviewSession | null
-  computerUseSession: CodevalancheStudioComputerUseSession | null
+  computerUseSession: CodevalancheStudioComputerUseCard | null
   computerUsePipVisible: boolean
   computerUseDecisionPending: boolean
   onComputerUsePip: (action: "show" | "hide" | "focus") => void

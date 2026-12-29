@@ -17,7 +17,7 @@
 use crate::proxy::http_ingress::extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse};
 use crate::proxy::http_ingress::session::AdmittedSession;
 use ::http::Method;
-use codevalanche_projects::{files::tree, fs as pfs, ProjectsContext, ProjectsError};
+use codevalanche_projects::{files::tree, fs as pfs, pages::BoardFiles, ProjectsContext, ProjectsError};
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -28,8 +28,14 @@ use std::{
 
 #[path="artifacts_scope.rs"]
 mod file_scope;
+#[path="artifacts_media.rs"]
+mod media;
 #[path="artifacts_page_export.rs"]
 mod page_export;
+#[path = "artifact_replies.rs"]
+pub(crate) mod replies;
+use replies::{Echo, Flag, Omit};
+
 pub const FLAG: &str = super::agents::FLAG;
 pub const ARTIFACT_HTML_CSP: &str = "default-src 'none'; script-src 'none'; connect-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox";
 const PREFIX: &str = "/api/codevalanche/workspaces/";
@@ -223,8 +229,8 @@ fn rows<'a>(document: &'a Value, key: &str) -> &'a [Value] {
 
 /// One `.creator/` history document, normalized by its captured reader
 /// schema; absent or empty is the empty document.
-fn history(ctx: &ProjectsContext, manifest: &Value, kind: &str, file: &str) -> Result<Value, ProjectsError> {
-    let path = ctx.metadata_root(manifest)?.join(".creator").join(file);
+fn history(metadata: &Path, kind: &str, file: &str) -> Result<Value, ProjectsError> {
+    let path = metadata.join(".creator").join(file);
     if !path.exists() || std::fs::read_to_string(&path).map(|s| s.trim().is_empty()).unwrap_or(false) {
         return Ok(Value::Null);
     }
@@ -250,15 +256,36 @@ fn projects_action(entry: &Value) -> Option<&Value> {
 
 /// Every record agents left of the files they wrote (`listWorkspaceArtifacts`).
 pub fn records(ctx: &ProjectsContext, manifest: &Value, workspace_id: &str) -> Result<Vec<Record>, ProjectsError> {
-    let activity = history(ctx, manifest, "activity", "activity.json")?;
-    let assistant = history(ctx, manifest, "assistant", "assistant-history.json")?;
-    let loops = history(ctx, manifest, "loops", "agent-loops.json")?;
+    recorded(ctx, manifest, workspace_id, None, |chats, _| {
+        codevalanche_projects::pages::files_left(ctx, workspace_id, chats)
+    })
+}
+
+fn recorded(
+    ctx: &ProjectsContext, manifest: &Value, workspace_id: &str,
+    board_metadata: Option<&Path>,
+    files_left: impl FnOnce(&[String], &[Record]) -> Result<Vec<(String, String, Value)>, ProjectsError>,
+) -> Result<Vec<Record>, ProjectsError> {
+    #[cfg(test)]
+    media::observe_read();
+    let read = |kind: &str, file: &str| match board_metadata {
+        Some(metadata) => history(metadata, kind, file),
+        None => history(&ctx.metadata_root(manifest)?, kind, file),
+    };
+    let activity = read("activity", "activity.json")?;
+    let assistant = read("assistant", "assistant-history.json")?;
+    let loops = read("loops", "agent-loops.json")?;
     let conversations = codevalanche_conversations::Context::new(ctx.clone());
     let messages: Vec<Value> = codevalanche_conversations::messages::list_all(&conversations, workspace_id)
         .map_err(|error| ProjectsError::new(error.status, "", error.message))?
-        .iter()
-        .filter_map(|message| serde_json::to_value(message).ok())
+        .into_iter()
+        .filter_map(|message| match board_metadata {
+            Some(_) => media::message_fields(message),
+            None => serde_json::to_value(message).ok(),
+        })
         .collect();
+    #[cfg(test)]
+    media::observe_messages(messages.len());
     let mut owners: HashMap<String, (String, String)> = HashMap::new();
     for run in rows(&loops, "runs") {
         if let Some(id) = text(&run["id"]) {
@@ -318,11 +345,12 @@ pub fn records(ctx: &ProjectsContext, manifest: &Value, workspace_id: &str) -> R
         }
     }
     // What each finished turn left on disk: agent runs write none of the records above.
-    let chats: std::collections::BTreeSet<String> = messages.iter().filter_map(|m| text(&m["conversationId"])).map(str::to_owned).collect();
-    for (chat, path, left) in codevalanche_projects::pages::files_left(ctx, workspace_id, &chats.into_iter().collect::<Vec<_>>())? {
+    let chats: Vec<_> = messages.iter().filter_map(|m| text(&m["conversationId"])).map(str::to_owned)
+        .collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+    for (chat, path, left) in files_left(&chats, &out)? {
         let agent = owners.get(text(&left["runId"]).unwrap_or("")).map(|(_, a)| a.clone()).unwrap_or_default();
         let at = left["observedAtMs"].as_i64().map(codevalanche_missions::views::iso).unwrap_or_default();
-        push(&json!(path), chat, agent, &json!(at));
+        out.push(Record { path, conversation_id: chat, agent, created_at: at });
     }
     Ok(out)
 }
@@ -363,12 +391,22 @@ fn status(target: &Target) -> Option<Status> {
     }
 }
 
-fn status_json(status: &Status) -> Value {
-    json!({"missing": status.missing, "modifiedAt": status.modified_at, "size": status.size})
+pub fn list(ctx: &ProjectsContext, manifest: &Value, workspace_id: &str, conversation: &str) -> Result<Vec<Value>, ProjectsError> {
+    Ok(list_rows(ctx, manifest, workspace_id, conversation)?.into_iter().map(|row| json!(row)).collect())
 }
 
-pub fn list(ctx: &ProjectsContext, manifest: &Value, workspace_id: &str, conversation: &str) -> Result<Vec<Value>, ProjectsError> {
-    let projected = file_scope::group(ctx,manifest,workspace_id,records(ctx,manifest,workspace_id)?,conversation)?;
+fn list_rows(ctx: &ProjectsContext, manifest: &Value, workspace_id: &str, conversation: &str) -> Result<Vec<replies::ArtifactRow>, ProjectsError> {
+    documents(ctx, manifest, workspace_id, records(ctx,manifest,workspace_id)?, conversation, None)
+}
+
+fn documents(
+    ctx: &ProjectsContext, manifest: &Value, workspace_id: &str, records: Vec<Record>,
+    conversation: &str, board: Option<&BoardFiles<'_>>,
+) -> Result<Vec<replies::ArtifactRow>, ProjectsError> {
+    let projected = file_scope::group(manifest, records, conversation, |chat| match board {
+        Some(view) => view.conversation(chat),
+        None => codevalanche_projects::pages::ConversationFiles::load(ctx, manifest, workspace_id, chat),
+    })?;
     Ok(projected
         .into_iter()
         .filter_map(|(record, scoped)| {
@@ -376,46 +414,53 @@ pub fn list(ctx: &ProjectsContext, manifest: &Value, workspace_id: &str, convers
                 Some(manifest)=>status(&resolve(ctx,manifest,&record.path)?)?,
                 None=>Status {missing:true,modified_at:None,size:0},
             };
-            let mut document = json!({"path": record.path, "conversationId": record.conversation_id, "agent": record.agent, "createdAt": record.created_at});
-            if scoped.copy {document["fromAgentCopy"]=json!(true);}
-            document.as_object_mut()?.extend(status_json(&status).as_object()?.clone());
-            Some(document)
+            Some(replies::ArtifactRow {
+                path: record.path, conversation_id: record.conversation_id, agent: record.agent,
+                created_at: record.created_at, from_agent_copy: Omit(scoped.copy.then_some(true)),
+                missing: status.missing, modified_at: status.modified_at, size: status.size,
+            })
         })
         .collect())
 }
 
 /// `readWorkspaceArtifact`.
 pub fn read(ctx: &ProjectsContext, manifest: &Value, path: &str) -> Option<Value> {
+    read_document(ctx, manifest, path).map(|file| json!(file))
+}
+
+fn read_document(ctx: &ProjectsContext, manifest: &Value, path: &str) -> Option<replies::ArtifactFile> {
     let target = resolve(ctx, manifest, path)?;
     let status = status(&target)?;
     let kind = artifact_kind(&target.path)?;
     let title = target.path.rsplit('/').next().unwrap_or("").to_owned();
-    let mut result = json!({"path": target.path, "kind": kind.name(), "title": title});
-    result.as_object_mut()?.extend(status_json(&status).as_object()?.clone());
-    result["content"] = Value::Null;
+    let mut result = replies::ArtifactFile {
+        path: target.path, kind: kind.name().to_owned(), title,
+        missing: status.missing, modified_at: status.modified_at, size: status.size,
+        content: None, html: Omit(None),
+    };
     if status.missing || matches!(kind, Kind::Image | Kind::External) {
         return Some(result);
     }
     let read = tree::read_at(&target.absolute, false).ok()?;
     if read["state"] == "absent" {
-        result["missing"] = json!(true);
+        result.missing = true;
         return Some(result);
     }
     let Some(content) = read["kind"].as_str().filter(|k| *k == "text").and_then(|_| read["content"].as_str()) else {
         return Some(result);
     };
-    result["content"] = json!(content);
+    result.content = Some(content.to_owned());
     if kind == Kind::Markdown {
         // `/^#\s+(.+)$/mu`: the first heading line's text.
         let heading = content.lines().find_map(|line| {
             line.strip_prefix('#').filter(|rest| rest.starts_with(char::is_whitespace)).map(str::trim_start).filter(|t| !t.is_empty())
         });
         if let Some(heading) = heading {
-            result["title"] = json!(heading);
+            result.title = heading.to_owned();
         }
     }
     if kind == Kind::Html {
-        result["html"] = json!(sandbox_html(content));
+        result.html = Omit(Some(sandbox_html(content)));
     }
     Some(result)
 }
@@ -427,6 +472,8 @@ fn can_open() -> bool {
 }
 
 fn answer(status: u16, body: Value, no_store: bool) -> ExtensionResponse {
+    #[cfg(test)]
+    let status = replies::tests::status(status);
     let mut headers = vec![("content-type".to_owned(), "application/json".to_owned())];
     if no_store {
         headers.push(("cache-control".into(), "no-store".into()));
@@ -435,8 +482,27 @@ fn answer(status: u16, body: Value, no_store: bool) -> ExtensionResponse {
     ExtensionResponse { status, headers, body: serde_json::to_vec(&body).unwrap_or_default() }
 }
 
+fn read_reply(body: impl replies::Read) -> ExtensionResponse {
+    answer(200, json!(body), true)
+}
+
+fn write_reply(body: impl replies::Write) -> ExtensionResponse {
+    answer(200, json!(body), false)
+}
+
+fn page_saved(workspace: &str, page_id: Echo<String>, receipt: &Value) -> ExtensionResponse {
+    write_reply(replies::PageSaved {
+        ok: Flag, workspace_id: workspace.into(), page_id,
+        version: Echo::from_owner(&receipt["version"]),
+    })
+}
+
+fn failure(status: u16, code: &str, no_store: bool) -> ExtensionResponse {
+    answer(status, json!(replies::ArtifactFailure { ok: Flag, code: code.into() }), no_store)
+}
+
 fn refused(no_store: bool) -> ExtensionResponse {
-    answer(400, json!({"ok": false, "code": "artifact_path_refused"}), no_store)
+    failure(400, "artifact_path_refused", no_store)
 }
 
 fn open_externally(path: &Path) -> bool {
@@ -445,15 +511,15 @@ fn open_externally(path: &Path) -> bool {
 
 pub struct Artifacts {
     base: ProjectsContext,
+    media: media::Cache,
 }
 
 impl Artifacts {
     pub fn new(base: ProjectsContext) -> Self {
-        Self { base }
+        Self { base, media: media::Cache::default() }
     }
 
-    /// `withSession`'s workspace door, refused as FN-1's workspace rows refuse.
-    fn admit(&self, session: &AdmittedSession, workspace: &str, action: &str) -> Result<(ProjectsContext, Value), ExtensionResponse> {
+    fn context(&self, session: &AdmittedSession) -> Result<ProjectsContext, ExtensionResponse> {
         let mut ctx = self.base.clone();
         ctx.tenant_id = session.tenant_id.clone();
         ctx.owner_id = session.user_id.clone();
@@ -462,6 +528,13 @@ impl Artifacts {
             refused(ProjectsError::new(500, "projects_clock", "projects_clock"))
         })?;
         ctx.authorization = Some(Arc::new(crate::native_composition::projects_owners::LocalDevWorkspaceAuthorization));
+        Ok(ctx)
+    }
+
+    /// `withSession`'s workspace door, refused as FN-1's workspace rows refuse.
+    fn admit(&self, session: &AdmittedSession, workspace: &str, action: &str) -> Result<(ProjectsContext, Value), ExtensionResponse> {
+        let ctx = self.context(session)?;
+        let refused = |error| super::projects::response(codevalanche_projects::http::error_response(error));
         let manifest = codevalanche_projects::registry::read_manifest(&ctx, workspace).map_err(refused)?;
         ctx.authorize_workspace(&manifest, action).map_err(refused)?;
         Ok((ctx, manifest))
@@ -474,11 +547,17 @@ impl Artifacts {
             && bounded("conversationId", 160)
             && query.get("path").is_none_or(|p| !p.is_empty() && p.chars().count() <= 4096)
             && query.get("view").is_none_or(|v| v == "html");
+        let valid = shaped && query.get("expectedWorkspaceId").map(String::as_str) == Some(workspace);
+        if valid {
+            if let Some(result) = self.board_request(session, workspace, query) {
+                return result;
+            }
+        }
         let (ctx, manifest) = match self.admit(session, workspace, "workspace.read") {
             Ok(admitted) => admitted,
             Err(refusal) => return refusal,
         };
-        if !shaped || query.get("expectedWorkspaceId").map(String::as_str) != Some(workspace) {
+        if !valid || query.contains_key("recordedMedia") {
             return refused(true);
         }
         if let Some(board_id) = query.get("boardId") {
@@ -501,7 +580,7 @@ impl Artifacts {
             let source=ctx.root(&manifest).and_then(|root|
                 codevalanche_projects::pages::read_working_html(&ctx,workspace,&root,path));
             return match source {
-                Ok(source)=>answer(200,json!({"ok":true,"workspaceId":workspace,"path":path,"source":source}),true),
+                Ok(source)=>read_reply(replies::PageSource { ok: Flag, workspace_id: workspace.into(), path: path.clone(), source }),
                 Err(e)=>super::projects::response(codevalanche_projects::http::error_response(e)),
             };
         }
@@ -535,7 +614,7 @@ impl Artifacts {
         }
         let Some(path) = query.get("path") else {
             let conversation = query.get("conversationId").map(String::as_str).unwrap_or("");
-            // "only": the Pages screen asks every project at once and shows no loose files, so their scan is skipped.
+            // Pages and boards are independent of the later recordedMedia read.
             let pages_only = query.get("includePages").is_some_and(|value| value == "only");
             let pages = if pages_only || query.get("includePages").is_some_and(|value| value == "1") {
                 match codevalanche_projects::pages::list(&ctx, workspace) {
@@ -543,25 +622,26 @@ impl Artifacts {
                     Err(error) => return super::projects::response(codevalanche_projects::http::error_response(error)),
                 }
             } else { None };
-            return match if pages_only { Ok(Vec::new()) } else { list(&ctx, &manifest, workspace, conversation) } {
+            return match if pages_only { Ok(Vec::new()) } else { list_rows(&ctx, &manifest, workspace, conversation) } {
                 Ok(documents) => {
-                    let mut result = json!({"ok": true, "workspaceId": workspace, "documents": documents, "canOpenExternally": can_open()});
-                    if let Some(rows) = pages {
-                        result["pagesAtLimit"] = json!(rows.len() >= codevalanche_projects::pages::MAX_PAGES);
-                        result["pages"] = json!(rows);
-                        result["boards"] = match codevalanche_projects::pages::boards(&ctx,workspace) {
-                            Ok(boards)=>json!(boards),
-                            Err(e)=>return super::projects::response(codevalanche_projects::http::error_response(e)),
-                        };
-                    }
-                    answer(200, result, true)
+                    let boards = if pages.is_some() {
+                        match codevalanche_projects::pages::boards(&ctx,workspace) {
+                            Ok(rows) => Some(rows),
+                            Err(e) => return super::projects::response(codevalanche_projects::http::error_response(e)),
+                        }
+                    } else { None };
+                    read_reply(replies::ArtifactList {
+                        ok: Flag, workspace_id: workspace.into(), documents, can_open_externally: can_open(),
+                        pages_at_limit: Omit(pages.as_ref().map(|rows| rows.len() >= codevalanche_projects::pages::MAX_PAGES)),
+                        pages: Omit(pages), boards: Omit(boards),
+                    })
                 }
                 Err(_) => refused(true),
             };
         };
-        let Some(document) = read(&ctx, &manifest, path) else { return refused(true) };
+        let Some(document) = read_document(&ctx, &manifest, path) else { return refused(true) };
         if query.get("view").is_some() {
-            let Some(html) = document["html"].as_str().filter(|_| document["missing"] != true) else {
+            let Some(html) = document.html.0.as_deref().filter(|_| !document.missing) else {
                 return ExtensionResponse { status: 404, headers: vec![("cache-control".into(), "no-store".into()), ("x-content-type-options".into(), "nosniff".into())], body: Vec::new() };
             };
             return ExtensionResponse {
@@ -576,7 +656,7 @@ impl Artifacts {
                 body: html.as_bytes().to_vec(),
             };
         }
-        answer(200, json!({"ok": true, "workspaceId": workspace, "document": document, "canOpenExternally": can_open()}), true)
+        read_reply(replies::ArtifactDocument { ok: Flag, workspace_id: workspace.into(), document, can_open_externally: can_open() })
     }
 
     fn page_action(&self,ctx:&ProjectsContext,workspace:&str,body:&serde_json::Map<String,Value>)->ExtensionResponse {
@@ -589,7 +669,7 @@ impl Artifacts {
             let base = body.get("baseVersion").and_then(Value::as_u64).filter(|n|*n>0);
             if body.len()!=5 + usize::from(base.is_some()) {return refused(false);}
             return match codevalanche_projects::pages::restore_version_at(ctx,workspace,page_id,version,request,base) {
-                Ok(receipt)=>answer(200,json!({"ok":true,"workspaceId":workspace,"pageId":page_id,"version":receipt["version"]}),false),
+                Ok(receipt)=>page_saved(workspace, Echo::Current(page_id.into()), &receipt),
                 Err(e)=>super::projects::response(codevalanche_projects::http::error_response(e)),
             };
         }
@@ -613,7 +693,7 @@ impl Artifacts {
             codevalanche_projects::pages::browser_export(ctx,workspace,page_id,version,|source|page_export::standalone(source,themes))
                 .and_then(|file| if open_externally(&file){Ok(())} else {Err(ProjectsError::new(400,"artifact_open_failed","artifact_open_failed"))})
         };
-        match result {Ok(())=>answer(200,json!({"ok":true,"workspaceId":workspace,"pageId":page_id}),false),
+        match result {Ok(())=>write_reply(replies::PageAction {ok: Flag, workspace_id: workspace.into(), page_id: page_id.into()}),
             Err(e)=>super::projects::response(codevalanche_projects::http::error_response(e))}
     }
 
@@ -659,9 +739,7 @@ impl Artifacts {
                 |source| check_person_page(workspace, source),
             )};
             return match result {
-                Ok(receipt) => answer(200, json!({
-                    "ok": true, "workspaceId": workspace, "pageId": edit.page_id, "version": receipt["version"]
-                }), false),
+                Ok(receipt) => page_saved(workspace, Echo::Current(edit.page_id), &receipt),
                 Err(e) => super::projects::response(codevalanche_projects::http::error_response(e)),
             };
         }
@@ -672,7 +750,7 @@ impl Artifacts {
                     || page_export::theme_style(themes).is_err() || !crate::native_composition::page_checker::set_themes(workspace,themes) {
                     return refused(false);
                 }
-                return answer(200,json!({"ok":true}),false);
+                return write_reply(replies::ArtifactOpened { ok: Flag });
             }
             if matches!(object.get("action").and_then(Value::as_str),Some("deletePage"|"openPage"|"pageThread"|"restorePageVersion")) {
                 return self.page_action(&ctx,workspace,object);
@@ -684,7 +762,7 @@ impl Artifacts {
                 if copy.is_some_and(|v|!v.is_string()) || object.len()!=4+usize::from(copy.is_some()) || object.get("expectedWorkspaceId").and_then(Value::as_str)!=Some(workspace) {return refused(false);}
                 return match codevalanche_projects::pages::keep_file_as_page_from(&ctx,workspace,path,request,copy.and_then(Value::as_str),
                     |source| check_person_page(workspace, source)) {
-                    Ok(receipt)=>answer(200,json!({"ok":true,"workspaceId":workspace,"pageId":receipt["page_id"],"version":receipt["version"]}),false),
+                    Ok(receipt)=>page_saved(workspace, Echo::from_owner(&receipt["page_id"]), &receipt),
                     Err(e)=>super::projects::response(codevalanche_projects::http::error_response(e)),
                 };
             }
@@ -704,13 +782,13 @@ impl Artifacts {
         let manifest=match file_scope::select(&ctx,&manifest,workspace,Some(path),field("artifactConversationId"),field("artifactFromCopy"),field("agentConversationId")) {
             Ok(m)=>m,Err(e)=>return super::projects::response(codevalanche_projects::http::error_response(e)),
         };
-        let failed = || answer(400, json!({"ok": false, "code": "artifact_open_failed"}), false);
-        let Some(document) = read(&ctx, &manifest, path) else { return failed() };
-        if document["missing"] == true {
-            return answer(404, json!({"ok": false, "code": "artifact_missing"}), false);
+        let failed = || failure(400, "artifact_open_failed", false);
+        let Some(document) = read_document(&ctx, &manifest, path) else { return failed() };
+        if document.missing {
+            return failure(404, "artifact_missing", false);
         }
         match resolve(&ctx, &manifest, path) {
-            Some(target) if open_externally(&target.absolute) => answer(200, json!({"ok": true}), false),
+            Some(target) if open_externally(&target.absolute) => write_reply(replies::ArtifactOpened { ok: Flag }),
             _ => failed(),
         }
     }

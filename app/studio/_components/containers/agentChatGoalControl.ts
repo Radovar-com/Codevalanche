@@ -54,7 +54,7 @@ export type AgentChatGoalControlTarget = {
   couldCancel: boolean
   interruption: AgentChatGoalRunInterruption
 }
-export type AgentChatGoalControlState = {
+export type AgentChatGoalControlProgress = {
   pendingOperationId: string | null
   retryIntent: AgentChatGoalControlTarget | null
   /** The registry's live visit and the latest admitted write for each target. */
@@ -141,7 +141,7 @@ const GOAL_SET_TOASTS = {
 const AGENT_CHAT_GOAL_OBJECTIVE_MAX_LENGTH = 4000
 
 export type AgentChatGoalControlDeps = {
-  state: AgentChatGoalControlState
+  state: AgentChatGoalControlProgress
   captureScope: () => AgentChatGoalScope
   isScopeCurrent: (scope: AgentChatGoalScope) => boolean
   readActiveGoal: () => GoalRecordLike | null

@@ -915,15 +915,14 @@ fn git_env(
         // repository inside this one, with that repository's settings.
         actual.insert(1, "--quiet".into());
     }
-    if args
-        .first()
-        .is_some_and(|s| ["diff", "show", "log"].contains(s))
-    {
+    if args.first().is_some_and(|s| ["diff", "show", "log"].contains(s)) {
         actual.splice(1..1, ["--no-ext-diff".into(), "--no-textconv".into()]);
     }
     spec.args.extend(actual);
     spec.timeout_ms = timeout;
     spec.max_output = 16 * 1024 * 1024;
+    // Git's own lock would refuse this beside a branch change made in Activity.
+    let _turn = changes_files.then(|| codevalanche_projects::git::repository_turn(root));
     let mut output = ctx
         .processes
         .run(&spec, &req.cancelled)

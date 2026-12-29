@@ -574,7 +574,7 @@ fn fn2_accounts_metadata_home_sanitizes_tokens_and_withdraws_exact_source_rotati
 }
 #[test]
 fn fn2_accounts_request_string_limits_count_code_points_like_zod() {
-    // zod 4 counts code points (scripts/fn3/zod-length-oracle.mts): 1025
+    // zod 4 counts code points (the retired zod-length oracle): 1025
     // emoji pass `max(1024)` in no measure, 513 emoji (1026 UTF-16 units) do.
     let root = tempfile::tempdir().unwrap();
     let ctx = context(root.path());

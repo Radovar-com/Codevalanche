@@ -10,7 +10,7 @@ pub(super) fn scope(m: &Value, id: &str) -> String {
 }
 
 pub(super) fn stale() -> Response {
-    Response::json(409, json!({"ok":false,"code":"watch_fix_changed"}))
+    crate::pr_reply::code(409, "watch_fix_changed")
 }
 
 pub(super) fn validate(

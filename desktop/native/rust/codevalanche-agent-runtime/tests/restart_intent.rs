@@ -1,6 +1,6 @@
 // H104 restart intent: the route's edge, the validity window and the run
 // owner's consumer, against the retained Node owners
-// (scripts/fn3/restart-steer-edge-oracle.mts).
+// (the retired restart-steer-edge oracle).
 include!("support/run_runtime.rs");
 use codevalanche_agent_runtime::{
     http::{runs::service::RunsService, AgentRequest, RequestLease},

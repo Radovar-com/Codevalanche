@@ -6,14 +6,14 @@
 import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
 
+import * as ptyFacts from "../_helpers/codevalanchePtyReplies.ts"
 import { createHookHost, loadWholeModule } from "../_helpers/repair-r13/searchReplaceHookHarness.mts"
 
 const settle = () => new Promise((resolve) => setImmediate(resolve))
 const workspaceRoot = "C:/synthetic"
 
 async function openTerminal(t: TestContext) {
-  const owner = { kind: "user", seam: "user_terminal_ui", agentId: null, agentLabel: null, agentRunId: null }
-  const session = (sessionId: string) => ({ sessionId, owner, shell: "powershell", cwd: workspaceRoot, workspaceRoot, pid: 4242, startedAt: "2026-09-10T08:00:00.000Z" })
+  const session = (sessionId: string) => ptyFacts.live(sessionId, { workspaceRoot })
   let emit: (event: unknown) => void = () => {}
   let replay: unknown = null
   const forbidden = () => { throw new Error("not part of this test") }
@@ -23,7 +23,7 @@ async function openTerminal(t: TestContext) {
   scope.codevalancheDesktop = { platform: "win32", pty: {
     plan: forbidden, start: forbidden, write: forbidden, resize: forbidden, interrupt: forbidden, close: forbidden,
     replay: async () => ({ ok: true, replay }),
-    list: async () => ({ ok: true, sessions: [session("s1"), session("s2")], ended: [] }),
+    list: async () => ({ ok: true, supportsBoundedReplay: true, sessions: [session("s1"), session("s2")], ended: [] }),
     subscribe: (listener: typeof emit) => { emit = listener; return () => {} },
   } }
   const host = createHookHost()

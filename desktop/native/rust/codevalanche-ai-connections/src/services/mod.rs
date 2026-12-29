@@ -18,6 +18,8 @@ mod launch;
 mod local_mcp;
 mod oauth;
 mod registry;
+mod public_catalog;
+pub use public_catalog::plugin_snapshot_contract;
 mod supabase;
 pub use history::ServiceScope;
 pub use launch::{codex_home_mcp_server_keys, codex_toml_mcp_server_keys, normalize_registry, project_launch};
@@ -46,6 +48,8 @@ pub struct Services {
     pub(crate) shared: Arc<Shared>,
     pub(crate) authority: Option<Arc<dyn NativeServicesAuthority>>,
     pub(crate) definitions: Option<Vec<ConnectorDefinition>>,
+    /// How long a sign-in waits for the browser.
+    pub(crate) sign_in_ms: i64,
 }
 impl Default for Services {
     fn default() -> Self {
@@ -68,6 +72,7 @@ impl Services {
                 .clone(),
             authority: None,
             definitions: None,
+            sign_in_ms: 600_000,
         }
     }
     pub fn with_authority(mut self, authority: Arc<dyn NativeServicesAuthority>) -> Self {

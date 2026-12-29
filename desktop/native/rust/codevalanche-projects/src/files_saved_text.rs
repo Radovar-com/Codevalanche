@@ -1,18 +1,22 @@
 //! The text an editor save left on disk, when it is not the text it sent.
 use crate::{files::tree, fs};
-use serde_json::{json, Value};
+use crate::files::reply::{Saved, Workspace, Yes};
+use serde_json::Value;
 use std::path::Path;
 
 /// A file keeps its byte-order mark and its line endings, so a save may write
 /// more than the editor sent. The answer then carries the written text: the
 /// editor compares the file with it, and would take its own save for a change
 /// made outside. A file changed again since is left to the editor's next look.
-pub(in crate::files) fn answer(root: &Path, result: &Value, raw: &str) -> Value {
-    let mut out = json!({"ok":true,"workspace":result["workspace"],"path":raw});
-    if let Some(text) = written(root, result) {
-        out["content"] = json!(text);
+pub(in crate::files) fn answer(root: &Path, result: &Value, raw: &str) -> Saved {
+    Saved {
+        ok: Yes,
+        workspace: Workspace(result["workspace"].clone()),
+        path: raw.into(),
+        content: written(root, result),
+        completion: None,
+        refusal: None,
     }
-    out
 }
 
 fn written(root: &Path, result: &Value) -> Option<String> {

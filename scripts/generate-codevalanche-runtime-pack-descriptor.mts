@@ -24,7 +24,7 @@ import { createReadStream, readFileSync, writeFileSync, existsSync } from "node:
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { CODEVALANCHE_LLAMA_SERVER_DISTRIBUTIONS } from "../lib/desktop/codevalancheDesktopLlamaServerDistribution.ts"
+import { CODEVALANCHE_LLAMA_SERVER_DISTRIBUTIONS } from "../tools/runtime-packs/codevalancheDesktopLlamaServerDistribution.ts"
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const toolsRoot = path.resolve(repoRoot, "..", "tools")

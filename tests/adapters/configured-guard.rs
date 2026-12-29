@@ -1,5 +1,5 @@
 // Replays tests/fixtures/fn3-agent-runtime/managed-guard-node.json, which
-// scripts/fn3/managed-guard-oracle.mts wrote by running Node's real
+// the retired managed-guard oracle wrote by running Node's real
 // `captureCodevalancheDesktopManagedConnectionRunGuard` over real profile
 // folders: what a run of a native slot or an account captures, whether a new
 // prompt may be dispatched, and the source fence a send holds. Everything is
@@ -96,4 +96,55 @@ fn apply(ctx: &mut Context, root: &Path, op: &[Value]) {
 
 fn locks(user: &Path) -> usize {
     std::fs::read_dir(user).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().starts_with("managed-connection-source-")).count()
+}
+
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
+
+#[test]
+fn every_frozen_run_guard_dispatches_and_fences_the_same() {
+    let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
+    let said = |answer: Result<(), &'static str>| json!(answer.err().unwrap_or("ran"));
+    let mut wrong = Vec::new();
+    for case in fixture["cases"].as_array().unwrap() {
+        let folder = tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").expect("owned test root")).unwrap();
+        let root = app_folder(folder.path());
+        let user = root.join("user");
+        for dir in [&user, &root.join("home")] {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let env = [("HOME", root.join("home")), ("CODEVALANCHE_DESKTOP_USER_DATA_DIR", user.clone())];
+        let env = env.into_iter().map(|(k, v)| (k.to_owned(), v.display().to_string())).collect();
+        let mut ctx = Context::new(user.clone(), env, 1_800_000_000_000, Arc::new(NoNetwork), Arc::new(Offline)).unwrap();
+        for op in case["setup"].as_array().unwrap() {
+            apply(&mut ctx, &root, op.as_array().unwrap());
+        }
+        let mut guard = RunGuard::capture(&ctx, "", None);
+        for (step, result) in case["steps"].as_array().unwrap().iter().zip(case["results"].as_array().unwrap()) {
+            for (name, value) in step["env"].as_object().into_iter().flatten() {
+                apply(&mut ctx, &root, &[json!("env"), json!(name), value.clone()]);
+            }
+            for op in step["fs"].as_array().into_iter().flatten() {
+                apply(&mut ctx, &root, op.as_array().unwrap());
+            }
+            if let Some(driver) = step["capture"]["driver"].as_str() {
+                guard = RunGuard::capture(&ctx, driver, result["captured"]["legacy"].as_str());
+            }
+            let before = locks(&user);
+            // Node's `adopt` held the source over a whole turn; `begin` is that hold here.
+            let adopt = said(guard.begin().map(drop));
+            let mut nested = Value::Null;
+            let send = said(guard.send(|| nested = said(guard.send(|| ()))));
+            let native = json!({
+                "configuredConnectionId": guard.configured_connection_id(), "canDispatch": guard.can_dispatch_new_prompt(),
+                "send": send, "nested": nested, "locksBefore": before, "locksAfter": locks(&user), "adopt": adopt,
+            });
+            let mut frozen = result.clone();
+            frozen.as_object_mut().unwrap().retain(|name, _| name != "captured" && name != "changed");
+            if native != frozen {
+                wrong.push(format!("{}: {} {}\n  frozen {frozen}\n  native {native}", case["id"], step["label"], result["captured"]));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} answers differ:\n{}", wrong.len(), wrong.join("\n"));
 }

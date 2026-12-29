@@ -32,15 +32,16 @@ pub const PATHS: &[&str] = &[
     "windowMaterial.set",
 ];
 
-const REQUEST_INVALID: &str = "platform_request_invalid";
+pub(super) const REQUEST_INVALID: &str = "platform_request_invalid";
+pub(super) const MAX_BADGE: u64 = 1_000_000;
 const PIP_REQUEST_INVALID: &str = "computer_use_pip_request_invalid";
-const RESULT_INVALID: &str = "platform_result_invalid";
+pub(super) const RESULT_INVALID: &str = "platform_result_invalid";
 
 pub const APP_ICON_IDS: &[&str] = &["default", "light", "blue", "midnight"];
 /// Every native surface an icon apply may name. Names only — a path here would
 /// leak where the icons live, which is what the `iconPath` ban exists for.
 pub const ICON_SURFACES: &[&str] = &["window", "taskbar", "shortcut", "dock"];
-const MAX_ICON_SURFACES: usize = 8;
+pub(super) const MAX_ICON_SURFACES: usize = 8;
 const PIP_ACTIONS: &[&str] = &["show", "hide", "focus"];
 const MATERIALS: &[&str] = &["opaque", "translucent"];
 const MAX_WORKSPACE_ID: usize = 160;
@@ -83,7 +84,7 @@ pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
         "appIcon.setBadge" => {
             let object = exact_object(request, &["count"], &[], REQUEST_INVALID)?;
             match object.get("count").and_then(Value::as_u64) {
-                Some(count) if count <= 1_000_000 => Ok(()),
+                Some(count) if count <= MAX_BADGE => Ok(()),
                 _ => Err(Refusal(REQUEST_INVALID)),
             }
         }
@@ -154,7 +155,7 @@ pub fn validate_response(path: &str, response: &Value) -> Checked<()> {
             exact_object(response, &["ok", "count", "applied"], &[], RESULT_INVALID)?;
             if object.get("ok").and_then(Value::as_bool) == Some(true)
                 && object.get("applied").and_then(Value::as_bool) == Some(true)
-                && object.get("count").and_then(Value::as_u64).is_some_and(|count| count <= 1_000_000) { Ok(()) }
+                && object.get("count").and_then(Value::as_u64).is_some_and(|count| count <= MAX_BADGE) { Ok(()) }
             else { Err(Refusal(RESULT_INVALID)) }
         }
         "appIcon.get" | "appIcon.set" => {

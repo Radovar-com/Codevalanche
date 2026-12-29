@@ -5,7 +5,7 @@
 //! storage root) names that run as unfinished (`readAutomationOriginsForRoots`
 //! in `app/api/codevalanche-desktop/agent/running/route.ts`, reading through
 //! `listCodevalancheDesktopAutomationRuns({ workspaceRoot, limit: 120 })` in
-//! `lib/desktop/codevalancheDesktopAutomationStore.ts`).
+//! the retired Node automation store).
 //!
 //! The ledger is read the way `createBoundedJsonLedger` reads it: absent or
 //! blank is empty, a non-array document is empty, and the document is parsed
@@ -126,7 +126,7 @@ fn trigger(v: &Value) -> bool {
         && opt(o, "weekday", |v| int(v).is_some_and(|n| (1.0..=7.0).contains(&n)))
 }
 
-/// `automationRetryPolicySchema` (its clamp transform cannot fail).
+/// `automationRetrySchema` (its clamp transform cannot fail).
 fn retry_policy(v: &Value) -> bool {
     let Some(o) = object(v) else { return false };
     req(o, "strategy", |v| one_of(v, &["none", "fixed", "exponential"]))
@@ -279,7 +279,8 @@ pub fn valid_run(v: &Value) -> bool {
                 &["computer_asleep", "previous_run_running", "another_automation_running", "app_closed", "cooldown_active"],
             )
         })
-        && req(o, "mode", |v| one_of(v, &["worktree", "local"]))
+        // Older versions saved every retention run as "propose".
+        && req(o, "mode", |v| one_of(v, &["worktree", "local", "propose"]))
         && opt(o, "worktreePath", s)
         && req(o, "findings", |v| array_of(v, None, finding))
         && req(o, "changedPaths", |v| array_of(v, None, |p| p.is_string()))

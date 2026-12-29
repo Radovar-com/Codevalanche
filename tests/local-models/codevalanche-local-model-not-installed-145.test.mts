@@ -8,7 +8,6 @@ import {
   formatCodevalancheAgentFailureClassSentence,
   readCodevalancheAgentFailureClassKey,
 } from "../../lib/agent/codevalancheAgentErrorPresentation.ts"
-import { executeCodevalancheDesktopLocalAiRuntimeLifecycleAction } from "../../lib/desktop/local-models/codevalancheDesktopLocalAiRouteRuntimeLifecycle.ts"
 import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 /**
@@ -52,24 +51,26 @@ test("an installed, imported or cloud default, or no evidence yet, is never call
   )
 })
 
-test("a run on a model this PC does not have ends on one plain sentence with the way out, not the refusal's prose (#145)", async () => {
-  // The start lifecycle every local run waits through, for the owner's coder role.
-  const started = await executeCodevalancheDesktopLocalAiRuntimeLifecycleAction(
-    { action: "start_model", modelId: "creator-local:qwen3-coder:30b" },
-    { readRuntimeState: async () => ({}) as never },
-  )
-  assert.equal(started.ok, false)
-  assert.equal(started.error, "unknown_local_model")
+test("a run on a model this PC does not have ends on one plain sentence with the way out, not the refusal's prose (#145)", () => {
   const expected = "This local model is no longer installed on this PC. Choose an installed model, or download it again under Local Models."
   for (const [code, message] of [
-    [started.error, started.message],
+    // The start every local run waits through; the native side answers it for a model it does not know
+    // (codevalanche-agent-runtime/tests/frozen_engine_answers.rs, "unknown model").
+    ["unknown_local_model", "Choose an installed local model first."],
     // The engine's own refusals of a catalog model whose file is gone, and of a tag it never had.
     ["codevalanche_managed_model_not_installed", "Qwen2.5 0.5B is not installed on this PC."],
     ["codevalanche_managed_model_unknown", "Choose an installed local model first."],
   ] as const) {
-    assert.equal(formatCodevalancheAgentFailureClassSentence(code!, message), expected, code!)
-    assert.equal(readCodevalancheAgentFailureClassKey(code, message), "studio.runStatus.failureLocalModelNotInstalled", code!)
+    assert.equal(formatCodevalancheAgentFailureClassSentence(code, message), expected, code)
+    assert.equal(readCodevalancheAgentFailureClassKey(code, message), "studio.runStatus.failureLocalModelNotInstalled", code)
   }
   const romanian = (CODEVALANCHE_STUDIO_MESSAGES_RO as Record<string, string>)["studio.runStatus.failureLocalModelNotInstalled"]
   assert.ok(romanian && romanian !== expected, "the sentence reads in the reader's language")
+})
+
+test("a run whose local model was stopped or replaced under it ends on the local engine's sentence, not a bare code", () => {
+  // Rust sends it with its own English sentence (`round_rpc.rs`) or bare (`provider_routes/engine.rs`).
+  for (const message of ["The model was stopped while its round was being acquired.", "local_engine_instance_changed"]) {
+    assert.equal(readCodevalancheAgentFailureClassKey("local_engine_instance_changed", message), "studio.runStatus.failureLocalEngine", message)
+  }
 })

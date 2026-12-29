@@ -316,6 +316,8 @@ export const PROVIDER_BRAND_BY_DRIVER_ID: Record<CodevalancheProviderDriverId, P
   "zai-plan": "zai",
   moonshot: "moonshot",
   meta: "meta",
+  // A gateway to many vendors: the neutral hosted glyph, never one vendor's mark.
+  openrouter: "compatible-cloud",
   "creator-local": "creator-local",
   lmstudio: "lmstudio",
   "openai-compatible-local": "openai-compatible",

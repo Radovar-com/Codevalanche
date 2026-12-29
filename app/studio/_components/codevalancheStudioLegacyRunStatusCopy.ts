@@ -47,7 +47,7 @@ import { formatCodevalancheAgentUserFacingError } from "../../../lib/agent/codev
 /**
  * The ONE conversation-entry family whose `relatedId` is the id of the run
  * that wrote the body: the persisted transcript row built at
- * `lib/codevalanche/workspace/workspaceConversation.ts:170-204`, which is the
+ * `codevalanche-conversations/src/projection/entries.rs`, which is the
  * only producer of an `id` starting with `message:` and the only one that
  * sets `relatedId: message.runId`.
  *
@@ -56,7 +56,7 @@ import { formatCodevalancheAgentUserFacingError } from "../../../lib/agent/codev
  *
  * - `activity:<id>`   -> `relatedId: entry.turnId`  (an activity summary)
  * - `assistant:<id>`  -> `relatedId: turn.id`, body built TODAY by
- *   `normalizeCodevalancheWorkspaceAssistantConversationBody`, which still
+ *   `readableAssistantBody`, which still
  *   emits "Modificarile au fost respinse.", "Run-ul nu a reusit." and
  *   "Modificarile sunt pregatite pentru verificare." and joins the body with
  *   SINGLE newlines. Re-rendering that family printed two Romanian lines

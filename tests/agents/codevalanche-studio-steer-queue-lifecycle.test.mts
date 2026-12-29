@@ -73,6 +73,7 @@ import {
 import { createAgentChatFailedSendRetryMarkers } from "../../app/studio/_components/containers/agentChatFailedSendRetryMarker.ts"
 import { forgetAgentChatMessageInBox, readAgentChatMessageInBox } from "../../app/studio/_components/containers/agentChatLostFollowUps.ts"
 import { readAgentChatPersonStops, returnAgentChatFollowUp, standAgentChatFollowUpApart } from "../../app/studio/_components/containers/agentChatReturnedFollowUp.ts"
+import { isLeavingComposerSend } from "../../app/studio/_components/containers/agentChatLeavingComposerCarry.ts"
 import { createAgentChatQueueHydrationDrainCoordinator } from "../../app/studio/_components/containers/agentChatRunReceipts.ts"
 import type { StudioChatPromptDraft } from "../../app/studio/_state/studioReducer.ts"
 import { buildCodevalancheStudioSteerMessageId } from "../../app/studio/_components/containers/codevalancheStudioSteerSegments.ts"
@@ -584,6 +585,7 @@ function createH99SubmitHarness(options: H99Options) {
     queueHandOverChainRef: { current: new Map<string, Promise<void>>() },
     isEditingQueuedPrompt: () => false,
     readAgentChatPersonStops,
+    isLeavingComposerSend,
     returnAgentChatFollowUp, standAgentChatFollowUpApart,
     forgetAgentChatMessageInBox, keepAgentChatLostFollowUp, readAgentChatMessageInBox,
     // No annotation chips on the composer in these cases (the annotated-turn

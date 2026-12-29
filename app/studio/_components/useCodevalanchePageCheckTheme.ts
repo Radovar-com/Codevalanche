@@ -1,6 +1,7 @@
 /** Synchronize just the active project's computed palettes with the hidden, native page renderer. */
 "use client"
 
+import { isPageThemeReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import { useEffect } from "react"
 import { readCodevalanchePageThemes } from "@/lib/desktop/codevalanchePageTheme"
@@ -28,7 +29,7 @@ export function useCodevalanchePageCheckTheme(workspaceId: string | null | undef
             const response = await postStudioPage({
               action: "setPageCheckThemes", expectedWorkspaceId: workspaceId!, themes,
             }, { cache: "no-store", signal: abort.signal })
-            if (response.ok) last = serialized
+            if (response.ok) last = isPageThemeReceipt(await response.json(), response.status) ? serialized : ""
           } catch {
             // A lost reply leaves the renderer's palette unknown. Only a queued or
             // subsequent appearance change should trigger another publication.

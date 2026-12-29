@@ -1,3 +1,4 @@
+import { CODEVALANCHE_EXTERNAL_IMAGE_PROXY_MAX_URL_CHARACTERS } from "../../../lib/generated/contracts/image-response.ts"
 import { buildProducedChatAttachmentPreviewUrl } from "./codevalancheStudioChatPanelModel.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -30,7 +31,7 @@ import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspac
 export const CODEVALANCHE_STUDIO_EXTERNAL_IMAGE_PROXY_ROUTE = codevalancheRoutePath("/api/codevalanche-desktop/image-proxy")
 const CODEVALANCHE_STUDIO_ASSISTANT_IMAGE_MAX_ALT_CHARACTERS = 240
 /** Longer remote URLs are refused before a request: an image needs no novel in its address. */
-export const CODEVALANCHE_STUDIO_ASSISTANT_IMAGE_MAX_URL_CHARACTERS = 2048
+export const CODEVALANCHE_STUDIO_ASSISTANT_IMAGE_MAX_URL_CHARACTERS = CODEVALANCHE_EXTERNAL_IMAGE_PROXY_MAX_URL_CHARACTERS
 export const CODEVALANCHE_STUDIO_ASSISTANT_DATA_IMAGE_MAX_CHARACTERS = 1024 * 1024
 const WORKSPACE_IMAGE_PATH_MAX_CHARACTERS = 1024
 const WORKSPACE_IMAGE_EXTENSION = /\.(?:png|jpe?g|webp|gif)$/iu

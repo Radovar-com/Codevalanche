@@ -18,6 +18,9 @@ use std::sync::LazyLock;
 #[path = "history_running_plan.rs"]
 mod plan;
 use plan::{plan_envelope, Plan};
+#[path = "history_running_order.rs"]
+mod order;
+pub use order::locale_compare;
 #[path = "history_running_facts.rs"]
 mod facts;
 pub(super) use facts::{harness_of, Facts};
@@ -33,6 +36,12 @@ const LISTED: [&str; 8] = [
     "interrupted",
     "external_diff_ready",
 ];
+const CHILD_ACTIVITY_DETAIL_UTF16: usize = 200;
+const CHILD_ACTIVITY_RESULT_PREVIEW_UTF16: usize = 4000;
+const AGENT_PLAN_STEP_TITLE_UTF16: usize = 200;
+const AGENT_PLAN_ACTIVITY_TARGET_UTF16: usize = 200;
+const AGENT_PLAN_ACTIVITY_TOOL_NAME_UTF16: usize = 80;
+const AGENT_PLAN_MAX_STEPS: usize = 60;
 const CHILD_FORMATS: [&str; 2] = ["codevalanche.child_activity.v1", "creator.child_activity.v1"];
 static CODEX_ITEM: LazyLock<regex::Regex> = LazyLock::new(|| {
     regex::Regex::new(r#"^\{"schema":"(?:codevalanche|creator)\.harness_semantic_event\.v1","harnessId":"codex","eventType":"item[/.](?:started|completed)""#).unwrap()
@@ -146,8 +155,8 @@ fn child_envelope(wire: &Value) -> Option<(String, String)> {
     let present = |k: &str| p.as_object().is_some_and(|o| o.contains_key(k));
     for (key, max) in [
         ("rootRunId", 200),
-        ("detail", 200),
-        ("resultPreview", 4000),
+        ("detail", CHILD_ACTIVITY_DETAIL_UTF16),
+        ("resultPreview", CHILD_ACTIVITY_RESULT_PREVIEW_UTF16),
         ("correlationId", 160),
         ("goalId", 200),
     ] {
@@ -968,37 +977,10 @@ pub fn compose(
     })
 }
 
-/// `String.prototype.localeCompare` under the root collation, for the ASCII
-/// ids runs carry: primary order (punctuation, symbols, digits, then letters
-/// without case), then lower case before upper case. A non-ASCII pair falls
-/// back to UTF-16 order.
-pub fn locale_compare(left: &str, right: &str) -> std::cmp::Ordering {
-    const VARIABLE: &str = "\t\n\x0B\x0C\r _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
-    if !left.is_ascii() || !right.is_ascii() {
-        return left.encode_utf16().cmp(right.encode_utf16());
-    }
-    let primary = |c: char| -> u32 {
-        if let Some(i) = VARIABLE.find(c) {
-            return i as u32;
-        }
-        if c.is_ascii_digit() {
-            return 100 + c as u32 - '0' as u32;
-        }
-        if c.is_ascii_alphabetic() {
-            return 200 + c.to_ascii_lowercase() as u32 - 'a' as u32;
-        }
-        300 + c as u32
-    };
-    left.chars()
-        .map(primary)
-        .cmp(right.chars().map(primary))
-        .then_with(|| {
-            left.chars()
-                .map(|c| c.is_ascii_uppercase())
-                .cmp(right.chars().map(|c| c.is_ascii_uppercase()))
-        })
-}
-
 #[cfg(test)]
 #[path = "history_running_network_tests.rs"]
 mod network_tests;
+
+#[cfg(test)]
+#[path = "history_running_limits_tests.rs"]
+mod limits_tests;

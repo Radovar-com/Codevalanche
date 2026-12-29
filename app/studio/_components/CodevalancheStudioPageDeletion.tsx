@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { translateCodevalancheStudio as t } from "@/lib/localization/codevalancheStudioLocalization"
+import { readPageActionReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import type { PublishedPage } from "./codevalancheStudioPublishedPages.ts"
@@ -16,7 +17,8 @@ export function PageDeletion({ workspaceId, page, onDeleted }: { workspaceId: st
     if (step === "deleting") return
     setStep("deleting")
     try {
-      await pageResult(await postStudioPage({ action: "deletePage", expectedWorkspaceId: workspaceId, pageId: page.pageId }))
+      const response = await postStudioPage({ action: "deletePage", expectedWorkspaceId: workspaceId, pageId: page.pageId })
+      if (!readPageActionReceipt(await pageResult(response), workspaceId, page.pageId, response.status)) throw Error()
       onDeleted()
     } catch (cause) { setStep({ failure: pageFailureKey(cause, "studio.artifacts.error") }) }
   }

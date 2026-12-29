@@ -17,6 +17,7 @@ const PORTURI = new Set([
 const MOBILE = 'desktop/src-tauri/src/commands/authorities/mobile_bridge/access_preferences.rs'
 const GEMINI = 'desktop/native/rust/codevalanche-agent-runtime/src/http/metadata/gemini_settings.rs'
 const GEMINI_SHELL = 'desktop/src-tauri/src/native_composition/agents_owners_gemini.rs'
+const CLAUDE = 'desktop/native/rust/codevalanche-claude-adapter/src/launch.rs'
 const GEMINI_SYSTEM = new Set([
   '/Library/Application Support/GeminiCli/settings.json',
   'C:\\ProgramData\\gemini-cli\\settings.json',
@@ -49,6 +50,9 @@ function altaConfiguratie(cale, literal, context, proprietar) {
   if (cale === GEMINI_SHELL) return literal === 'settings.json'
     && (context.endsWith('workspace.join(".gemini").join(')
       || (proprietar === 'fn selected_auth_type' && context.endsWith('root.join(')))
+  // Claude Code's own user and project documents, only read, to learn whether the person set a value there.
+  if (cale === CLAUDE) return literal === 'settings.json' && proprietar === 'fn wait_for_the_person'
+    && (context.endsWith('own.map(|own|own.join(') || context.endsWith('.chain([project.join('))
   return false
 }
 

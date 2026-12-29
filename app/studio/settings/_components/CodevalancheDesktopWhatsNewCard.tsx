@@ -23,7 +23,8 @@ function LinkArrow() {
  */
 export function CodevalancheDesktopWhatsNewCard(input: {
   readonly version: string
-  readonly copy: CodevalancheDesktopWhatsNewCopy
+  /** A version without notes of its own has only the headline. */
+  readonly copy: Pick<CodevalancheDesktopWhatsNewCopy, "headline"> & { readonly summary?: string }
   readonly placement?: "floating" | "inline"
   readonly onOpen: () => void
   readonly onDismiss: () => void
@@ -66,7 +67,7 @@ export function CodevalancheDesktopWhatsNewCard(input: {
         >
           {input.copy.headline}
         </h2>
-        <p className="mt-1 line-clamp-2 text-platform-body text-[var(--cv-fg-muted)]">{input.copy.summary}</p>
+        {input.copy.summary ? <p className="mt-1 line-clamp-2 text-platform-body text-[var(--cv-fg-muted)]">{input.copy.summary}</p> : null}
         <Button
           variant="link"
           size="unstyled"

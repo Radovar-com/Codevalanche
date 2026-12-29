@@ -53,6 +53,7 @@ import {
 import { localizeCodevalancheDesktopSettingsFailure, readCodevalancheFailureTechnicalText } from "./codevalancheDesktopSettingsFailure.ts"
 
 export function CodevalancheDesktopSettingsGeneralSection(input: {
+  titleInTab?: boolean
   model: CodevalancheDesktopSettingsPanelModel | null
   isLoading: boolean
   isSaving: boolean
@@ -213,7 +214,7 @@ export function CodevalancheDesktopSettingsGeneralSection(input: {
 
   return (
     <div className={SETTINGS_PAGE_CLASS}>
-      <h2 className={SETTINGS_PAGE_TITLE_CLASS}>{settingsT("settings.common.general")}</h2>
+      <h2 className={input.titleInTab ? "sr-only" : SETTINGS_PAGE_TITLE_CLASS}>{settingsT("settings.common.general")}</h2>
 
       <section className={SETTINGS_GROUP_CLASS}>
         <h3 className={SETTINGS_GROUP_TITLE_CLASS}>{settingsT("settings.general.account.title")}</h3>

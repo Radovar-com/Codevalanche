@@ -54,7 +54,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import {
   CODEVALANCHE_LLAMA_SERVER_DISTRIBUTIONS,
   codevalancheLlamaServerDistributionDescriptor,
-} from "../lib/desktop/codevalancheDesktopLlamaServerDistribution.ts"
+} from "../tools/runtime-packs/codevalancheDesktopLlamaServerDistribution.ts"
 
 /** Operator overrides. Explicitly pointed-at sources MUST verify or the run refuses. */
 export const CODEVALANCHE_LLAMA_SERVER_VENDOR_DIR_ENV = "CODEVALANCHE_LLAMA_SERVER_VENDOR_DIR"

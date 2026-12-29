@@ -1,4 +1,8 @@
+import type { MetadataState, RuntimeState } from "../generated/contracts/connection-receipt-view.ts"
 import { z } from "zod"
+import {
+  activationRecord, credentialRef, opaqueId as OpaqueIdSchema, revision as RevisionSchema,
+} from "../generated/contracts/connection-rows.ts"
 import type { CodevalancheProviderInstanceId } from "./codevalancheProviderContracts.ts"
 import { CODEVALANCHE_CONNECTION_INSTANCE_ID_PATTERN } from "./codevalancheConnectionIdentity.ts"
 import { normalizeCodevalancheCompatibleCloudBaseUrl } from "./codevalancheCompatibleCloudEndpointPolicy.ts"
@@ -8,9 +12,6 @@ export const CODEVALANCHE_CONNECTION_CREDENTIAL_PROVIDER_IDS = [
   "anthropic", "openai", "gemini", "openrouter", "deepseek", "grok", "zai", "moonshot", "meta", "groq", "openai-compatible-cloud",
 ] as const
 export type CodevalancheConnectionCredentialProviderId = typeof CODEVALANCHE_CONNECTION_CREDENTIAL_PROVIDER_IDS[number]
-
-const CODEVALANCHE_CONNECTION_API_KEY_POLICY_ID = "codevalanche-api-key" as const
-const CODEVALANCHE_CONNECTION_API_KEY_POLICY_REVISION = 1 as const
 
 export const CodevalancheCompatibleCloudRunConfigSchema = z.object({
   baseUrl: z.string().transform((value, context) => {
@@ -22,29 +23,12 @@ export const CodevalancheCompatibleCloudRunConfigSchema = z.object({
   protocol: z.literal("chat_completions"),
 }).strict()
 export const CodevalancheConnectionRunConfigSchema = z.union([z.object({}).strict(), CodevalancheCompatibleCloudRunConfigSchema])
-export type CodevalancheConnectionRunConfig = z.infer<typeof CodevalancheConnectionRunConfigSchema>
 
-const OpaqueIdSchema = z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/u)
-const RevisionSchema = z.number().int().nonnegative().safe()
 export const CodevalancheConnectionInstanceIdSchema = z.string()
   .regex(CODEVALANCHE_CONNECTION_INSTANCE_ID_PATTERN)
   .transform((value) => value as CodevalancheProviderInstanceId)
-export const CodevalancheConnectionCredentialRefSchema = z.object({
-  credentialId: OpaqueIdSchema,
-  version: OpaqueIdSchema,
-}).strict()
-
-export const CodevalancheConnectionActivationRecordSchema = z.object({
-  activationId: OpaqueIdSchema,
-  connectionId: CodevalancheConnectionInstanceIdSchema,
-  configRevision: RevisionSchema.refine((value) => value > 0),
-  credentialRef: CodevalancheConnectionCredentialRefSchema.nullable(),
-  storeEpoch: OpaqueIdSchema,
-  policyId: z.literal(CODEVALANCHE_CONNECTION_API_KEY_POLICY_ID),
-  policyRevision: z.literal(CODEVALANCHE_CONNECTION_API_KEY_POLICY_REVISION),
-  enabledForNewRuns: z.boolean(),
-}).strict()
-export type CodevalancheConnectionActivationRecord = z.infer<typeof CodevalancheConnectionActivationRecordSchema>
+export const CodevalancheConnectionCredentialRefSchema = credentialRef
+export const CodevalancheConnectionActivationRecordSchema = activationRecord(CodevalancheConnectionInstanceIdSchema)
 
 /**
  * What the page may say about a saved key without reading it (owner, 9 Nov 2026): its last four characters,
@@ -142,16 +126,16 @@ export const CodevalancheConnectionDeleteRequestSchema = z.object({
 }).strict()
 export type CodevalancheConnectionDeleteRequest = z.infer<typeof CodevalancheConnectionDeleteRequestSchema>
 export type CodevalancheConnectionDeleteResult =
-  | ({ readonly ok: true; readonly connectionId: CodevalancheProviderInstanceId; readonly runtimeState: "ready" | "mutation_pending" } & CodevalancheConnectionMetadataReceipt)
+  | ({ readonly ok: true; readonly connectionId: CodevalancheProviderInstanceId; readonly runtimeState: RuntimeState } & CodevalancheConnectionMetadataReceipt)
   | CodevalancheConnectionMutationFailure
 
 type CodevalancheConnectionMutationFailure = { readonly ok: false; readonly error: string }
-type CodevalancheConnectionMetadataReceipt = { readonly metadataState?: "current" | "pending" }
+type CodevalancheConnectionMetadataReceipt = { readonly metadataState?: MetadataState }
 export type CodevalancheConnectionListResult =
   | ({ readonly ok: true; readonly connections: readonly CodevalancheConnectionPublicDto[] } & CodevalancheConnectionMetadataReceipt)
   | CodevalancheConnectionMutationFailure
 export type CodevalancheConnectionWriteResult =
-  | ({ readonly ok: true; readonly connection: CodevalancheConnectionPublicDto; readonly runtimeState?: "ready" | "mutation_pending" } & CodevalancheConnectionMetadataReceipt)
+  | ({ readonly ok: true; readonly connection: CodevalancheConnectionPublicDto; readonly runtimeState?: RuntimeState } & CodevalancheConnectionMetadataReceipt)
   | CodevalancheConnectionMutationFailure
 export type CodevalancheConnectionPrepareResult =
   | ({ readonly ok: true; readonly mutationId: string; readonly connectionId: CodevalancheProviderInstanceId; readonly baseRevision: number; readonly preparedRevision: number } & CodevalancheConnectionMetadataReceipt)

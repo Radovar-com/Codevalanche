@@ -205,7 +205,7 @@ export function CodevalancheStudioSidebarUpdateNotice({ placement = "sidebar" }:
     installCoordinator.defer(state.latestVersion)
   }
 
-  return <CodevalancheStudioUpdateNoticeView
+  return <>{installCoordinator.dialog}<CodevalancheStudioUpdateNoticeView
     state={state}
     rail={rail}
     busy={busy}
@@ -217,7 +217,7 @@ export function CodevalancheStudioSidebarUpdateNotice({ placement = "sidebar" }:
     send={send}
     deferVersion={deferVersion}
     onInstall={requestInstall}
-  />
+  /></>
 }
 
 export function CodevalancheStudioUpdateNoticeView({

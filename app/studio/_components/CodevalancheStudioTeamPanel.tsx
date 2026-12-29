@@ -54,11 +54,23 @@ export function CodevalancheStudioTeamPanel(input: {
   const list = useRef<HTMLDivElement>(null)
   const [reading, setReading] = useState({ pointer: false, focus: false })
   const [opened, setOpened] = useState<ReadonlySet<TeamSection>>(new Set())
+  const firstRevealed = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const key = firstRevealed.current
+    firstRevealed.current = null
+    if (key && document.activeElement === document.body) {
+      list.current?.querySelector<HTMLElement>(`[data-team-row="${CSS.escape(key)}"]`)?.focus()
+    }
+  }, [opened])
   const drawn = useRef<{ id: TeamSection; keys: string[] }[]>([])
   const drawnFor = useRef<TeamFilter | null>(null)
   const found = team ? filterCodevalancheStudioTeam(team, filter) : null
   const holds = (reading.pointer || reading.focus) && drawnFor.current === filter
   const sections = found ? holds ? holdCodevalancheStudioTeamOrder(drawn.current, found.sections) : found.sections : []
+  // A decision can arrive on an existing row before the list has a decisions heading.
+  const heldDecisions = holds && !sections.some(section => section.id === "decide")
+    ? found?.sections.find(section => section.id === "decide") : undefined
+  const decisionHeading = heldDecisions && sections.find(section => section.rows.some(row => row.section === "decide"))
   // While they read, the row under the pointer (else the focused one, else the first in view) stays at its place on
   // the screen: what came above it scrolls out of view, and is counted below. The list is lengthened when it is too short to scroll.
   const spacer = useRef<HTMLDivElement>(null)
@@ -89,12 +101,20 @@ export function CodevalancheStudioTeamPanel(input: {
   const updates = scrolled === "below" ? found?.sections.flatMap(section => section.rows).filter(row => seen.current.get(row.key) !== news(row)).length ?? 0 : 0
   // Back from a thread: the same place in the list, with the focus on the row it was opened from.
   const restored = useRef(false)
+  const search = useRef<HTMLInputElement>(null)
+  const retryFocus = useRef(false)
   const known = team !== null
   useLayoutEffect(() => {
-    if (restored.current || !known || !list.current) return
+    if (!known || !list.current) return
+    const fromRetry = retryFocus.current
+    retryFocus.current = false
+    if (restored.current && !fromRetry) return
     restored.current = true
     list.current.scrollTop = input.top
+    // Replace the vanished retry button only if the reader hasn't moved on.
+    if (fromRetry && (!document.hasFocus() || document.activeElement !== document.body)) return
     const row = input.row ? list.current.querySelector<HTMLElement>(`[data-team-row="${CSS.escape(input.row)}"]`) : null
+    if (fromRetry && !row) search.current?.focus({ preventScroll: true })
     row?.focus({ preventScroll: true })
     const at = row?.getBoundingClientRect(), box = list.current.getBoundingClientRect()
     if (at && (at.bottom <= box.top || at.top >= box.bottom)) row!.scrollIntoView({ block: "nearest" })
@@ -104,7 +124,10 @@ export function CodevalancheStudioTeamPanel(input: {
   useEffect(() => () => leave.current(place.current), [])
 
   if (!team || !found) return input.failed
-    ? <ErrorState presentation="panel" testId="team-unavailable" message={t("studio.coordinator.unavailable")} retryLabel={t("studio.core.tryAgain")} onRetry={input.onRetry} />
+    ? <ErrorState presentation="panel" testId="team-unavailable" message={t("studio.coordinator.unavailable")} retryLabel={t("studio.core.tryAgain")} onRetry={() => {
+        retryFocus.current = !!document.activeElement?.closest("[data-screen-error]")
+        input.onRetry()
+      }} />
     : <LoadingState testId="team-loading" label={t("studio.core.loading")} className="p-3" />
 
   const filtered = filter.scope !== "project" || filter.state !== "all" || filter.agent !== null || filter.model !== null
@@ -123,10 +146,16 @@ export function CodevalancheStudioTeamPanel(input: {
     event.preventDefault()
     rows[event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + (event.key === "ArrowDown" ? 1 : -1)))]?.focus()
   }
-  const line = (row: TeamRow) => describeCodevalancheStudioTeamRow(row, t, formatCodevalancheSettingsRelativeTime)
+  const line = (row: TeamRow) => {
+    const words = describeCodevalancheStudioTeamRow(row, t, formatCodevalancheSettingsRelativeTime)
+    const kind = row.state === "asks" ? row.decision?.kind : null
+    if (kind === "question" || kind === "coordinator_question") return [t("studio.steps.kind.question"), words].join(" · ")
+    if (kind === "approval") return [t("studio.steps.kind.approval"), words].join(" · ")
+    return words
+  }
   return <div className="flex min-h-0 flex-1 flex-col" data-testid="team-panel">
     <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
-      <SearchField size="sm" className="min-w-64 flex-1" data-testid="team-search" value={filter.query} aria-label={t("studio.coordinator.team.search")}
+      <SearchField ref={search} size="sm" className="min-w-64 flex-1" data-testid="team-search" value={filter.query} aria-label={t("studio.coordinator.team.search")}
         placeholder={t("studio.coordinator.team.search")} onValueChange={query => input.onFilter({ ...filter, query })} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="sm" data-testid="team-filter" aria-pressed={filtered} className="shrink-0 gap-1.5 aria-pressed:bg-[var(--cv-surface-selected)]">
@@ -167,11 +196,16 @@ export function CodevalancheStudioTeamPanel(input: {
       {updates ? <div className="sticky top-2 z-10 flex h-0 justify-center"><Button type="button" variant="outline" size="sm" data-testid="team-new-updates" className="bg-[var(--ui-bg-surface)]"
         onClick={() => list.current?.scrollTo({ top: 0 })}>{t("studio.coordinator.team.newUpdates", { count: updates })}</Button></div> : null}
       {sections.map(({ id, rows }) => {
+        // Reading holds the rows in place, but the counts must follow their current states.
+        const currentRows = holds ? found.sections.find(section => section.id === id)?.rows ?? [] : rows
         // The row the owner came from was in the part "+N more" opens: it is open when they come back.
         const shown = everything || opened.has(id) || rows.findIndex(row => row.key === input.row) >= SECTION_ROWS ? rows : rows.slice(0, SECTION_ROWS)
         return <section key={id} data-testid={`team-section-${id}`} aria-labelledby={`team-${id}`} className="pt-2">
           <h3 id={`team-${id}`} className="flex items-center gap-2 px-2 py-1 text-platform-caption font-medium text-[var(--cv-fg-muted)]">
-            {t(TEAM_SECTION_KEY[id])}<span className="tabular-nums">{formatCodevalancheStudioNumber(countCodevalancheStudioTeamSection(id, rows))}</span></h3>
+            {heldDecisions && decisionHeading?.id === id && <bdi>{t("studio.coordinator.team.countDecide", {
+              count: countCodevalancheStudioTeamSection("decide", heldDecisions.rows),
+            })} ·</bdi>}
+            {t(TEAM_SECTION_KEY[id])}<span className="tabular-nums">{formatCodevalancheStudioNumber(countCodevalancheStudioTeamSection(id, currentRows))}</span></h3>
           <ul className="grid grid-cols-1">{shown.map(row => {
             const words = line(row), changed = row.updatedAt ? t("studio.coordinator.team.changed", { time: formatCodevalancheStudioDateTime(row.updatedAt) }) : undefined
             const apart = apartOf(row)
@@ -190,17 +224,23 @@ export function CodevalancheStudioTeamPanel(input: {
                     <span className="hidden group-focus-visible:inline">{formatCodevalancheStudioDateTime(row.updatedAt)}</span></time> : null}
                 </span>
                 {/* What the owner has to decide is read whole; the rest keeps to one line. */}
-                <span className={cn("text-platform-caption text-[var(--cv-fg-secondary)]", id === "decide" ? "[overflow-wrap:anywhere]" : "truncate")} title={words}>{words}</span>
+                <span className={cn("text-platform-caption text-[var(--cv-fg-secondary)]", row.section === "decide" ? "[overflow-wrap:anywhere]" : "truncate")} title={words}>{words}</span>
               </span>
             </a></li>
           })}</ul>
-          {shown.length < rows.length ? <Button type="button" variant="ghost" size="sm" data-testid={`team-more-${id}`} onClick={() => setOpened(now => new Set([...now, id]))}>
+          {shown.length < rows.length ? <Button type="button" variant="ghost" size="sm" data-testid={`team-more-${id}`} onClick={event => {
+            if (event.detail === 0) firstRevealed.current = rows[shown.length]?.key ?? null
+            setOpened(now => new Set([...now, id]))
+          }}>
             {t("studio.coordinator.awayLine.more", { count: formatCodevalancheStudioNumber(rows.length - shown.length) })}</Button> : null}
         </section>
       })}
       {!sections.length ? team.rows.length === 0
         ? <EmptyState variant="inline" testId="team-empty" className="px-2 py-3 text-platform-label text-[var(--cv-fg-muted)]" message={t("studio.coordinator.team.empty")} />
-        : <EmptyState testId="team-no-match" message={t("studio.coordinator.team.noMatch")} actionLabel={t("studio.boards.showAll")} onAction={() => input.onFilter(CODEVALANCHE_STUDIO_TEAM_NO_FILTER)} /> : null}
+        : <EmptyState testId="team-no-match" message={t("studio.coordinator.team.noMatch")} actionLabel={t("studio.boards.showAll")} onAction={() => {
+          input.onFilter(CODEVALANCHE_STUDIO_TEAM_NO_FILTER)
+          list.current?.parentElement?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
+        }} /> : null}
       {found.decisionsElsewhere > 0 ? <p data-testid="team-elsewhere" className="px-2 pt-2 text-platform-caption text-[var(--cv-fg-muted)]">{t("studio.coordinator.team.decisionsElsewhere", { count: found.decisionsElsewhere })}</p> : null}
       {found.unknownRequest > 0 ? <p data-testid="team-unknown-request" className="px-2 pt-1 text-platform-caption text-[var(--cv-fg-muted)]">{t("studio.coordinator.team.olderUnknown", { count: found.unknownRequest })}</p> : null}
       <div ref={spacer} aria-hidden />

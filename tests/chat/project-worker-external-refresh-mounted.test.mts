@@ -33,7 +33,7 @@ async function fixtureScript(stubs: Record<string, string> = {}) {
     import{CodevalancheStudioProjectWorkerPanel}from'@/app/studio/_components/CodevalancheStudioProjectWorkerPanel';
     import{TooltipProvider}from'@/components/ui/tooltip';
     import{CodevalancheStudioCoordinatorContext}from'@/app/studio/_components/codevalancheStudioCoordinatorContext';
-    import{replayCodevalancheAgentRunState as replay}from'@/lib/agent/codevalancheAgentRunStateReducer';
+    import{windowRunState as replay}from'@/tests/_helpers/windowRunStates';
     import{writeStoredAppModelPreference}from'@/app/studio/_components/containers/studioComposerDraftStorage';
     import{getCodevalancheSessionSnapshot,refreshCodevalancheSession}from'@/lib/codevalanche/session/codevalancheSessionStore';
     window.codevalancheDesktop={enabled:true,source:'local-sidecar',platform:'windows'};

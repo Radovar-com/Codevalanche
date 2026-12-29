@@ -38,7 +38,7 @@
       {
         "driverId": "grok",
         "harnessId": "codex",
-        "dialect": "openai_chat",
+        "dialect": "openai_responses",
         "baseUrl": "https://api.x.ai/v1",
         "credentialEnvKey": "XAI_API_KEY",
         "vendorLabel": "xAI",
@@ -47,10 +47,19 @@
       {
         "driverId": "meta",
         "harnessId": "codex",
-        "dialect": "openai_chat",
-        "baseUrl": "https://api.llama.com/compat/v1",
+        "dialect": "openai_responses",
+        "baseUrl": "https://api.meta.ai/v1",
         "credentialEnvKey": "META_API_KEY",
-        "vendorLabel": "Meta Llama",
+        "vendorLabel": "Meta",
+        "wireModelIds": {}
+      },
+      {
+        "driverId": "openrouter",
+        "harnessId": "codex",
+        "dialect": "openai_responses",
+        "baseUrl": "https://openrouter.ai/api/v1",
+        "credentialEnvKey": "OPENROUTER_API_KEY",
+        "vendorLabel": "OpenRouter",
         "wireModelIds": {}
       }
     ],
@@ -304,6 +313,56 @@
         "driverId": "meta",
         "model": "  ",
         "wire": ""
+      },
+      {
+        "driverId": "openrouter",
+        "model": "deepseek-flash",
+        "wire": "deepseek-flash"
+      },
+      {
+        "driverId": "openrouter",
+        "model": "deepseek-v4-pro",
+        "wire": "deepseek-v4-pro"
+      },
+      {
+        "driverId": "openrouter",
+        "model": "deepseek-chat",
+        "wire": "deepseek-chat"
+      },
+      {
+        "driverId": "openrouter",
+        "model": "deepseek-reasoner",
+        "wire": "deepseek-reasoner"
+      },
+      {
+        "driverId": "openrouter",
+        "model": "glm-5.2",
+        "wire": "glm-5.2"
+      },
+      {
+        "driverId": "openrouter",
+        "model": "kimi-k3",
+        "wire": "kimi-k3"
+      },
+      {
+        "driverId": "openrouter",
+        "model": "grok-4",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "openrouter",
+        "model": " grok-4 ",
+        "wire": "grok-4"
+      },
+      {
+        "driverId": "openrouter",
+        "model": "",
+        "wire": ""
+      },
+      {
+        "driverId": "openrouter",
+        "model": "  ",
+        "wire": ""
       }
     ],
     "lookup": [
@@ -325,6 +384,10 @@
       },
       {
         "driverId": "meta",
+        "found": true
+      },
+      {
+        "driverId": "openrouter",
         "found": true
       },
       {
@@ -356,7 +419,8 @@
       ],
       "codex": [
         "grok",
-        "meta"
+        "meta",
+        "openrouter"
       ]
     },
     "maxRetries": 5

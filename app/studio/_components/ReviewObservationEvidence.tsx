@@ -7,11 +7,14 @@ import { fetchCodevalancheAgentRunSteps } from "@/lib/agent/codevalancheAgentRun
 import { codevalancheRouteFetchWithin } from "@/lib/client-runtime/codevalancheRouteRequest"
 import type { CodevalancheWorkspaceConversationEntry as Entry } from "@/lib/codevalanche/workspace/schemas/delivery"
 import { isTurnPath } from "@/lib/contracts/workspace/agentTurnChanges"
+import { runState, statePolicy } from "../../../lib/agent/codevalanchePassiveReads.ts"
+import { invalidRunId } from "../../../lib/agent/codevalancheRunRecoveryRead.ts"
 import { agentMessageRoutes } from "@/lib/generated/contracts/agent-message"
 import { codevalancheWorkspaceFileStatusRequests } from "@/lib/generated/contracts/workspace-routes"
 import { formatCodevalancheStudioDateTime, translateCodevalancheStudio as t } from "@/lib/localization/codevalancheStudioLocalization"
 import { readTurnProof } from "./agentTurnJournalClient"
 import type { ReviewEvidenceRenderer } from "./codevalancheStudioChangedFilesCardProps"
+import { readWorkspaceFileProbe } from "./codevalancheStudioWorkspaceRequest.ts"
 import { parseCodevalancheStudioFileWatchStatus } from "./containers/useCodevalancheStudioFileWatcher"
 import { subscribeCodevalancheStudioWorkspaceFilesChanged } from "./codevalancheStudioWorkspaceFilesEvent"
 import { reviewCommands, workChecks } from "./workChecks"
@@ -23,12 +26,14 @@ type Target = Parameters<ReviewEvidenceRenderer>[0]
 type FollowUp = { runId: string; version: string }
 
 async function runInScope(scope: string, runId: string, signal: AbortSignal): Promise<boolean> {
-  const response = await request(agentMessageRoutes["runs.read"].path(runId), { signal, cache:"no-store" })
-  const data = await response.json()
-  const workspace = data?.state?.workspace
-  return Boolean(!signal.aborted && response.ok && data?.ok === true && data.runId === runId
-    && data.state?.runId === runId && workspace?.id && workspace.conversationId
-    && JSON.stringify([workspace.id,workspace.conversationId]) === scope)
+  if (invalidRunId(runId)) return false
+  const route = agentMessageRoutes["runs.read"]
+  const response = await codevalancheRouteFetchWithin(statePolicy.deadlines.review.value)(route.path(runId), {
+    signal, cache: "no-store", method: route.method,
+  })
+  const workspace = runState(response.ok, await response.json(), runId)?.workspace
+  return Boolean(!signal.aborted && workspace?.id && workspace.conversationId
+    && JSON.stringify([workspace.id, workspace.conversationId]) === scope)
 }
 
 // A newer read or a closed panel invalidates any late answer.
@@ -96,8 +101,8 @@ async function readEvidence({workspace,conversation,target,later}: Props, signal
     request(path + "?path=" + encodeURIComponent(target.path), {signal,cache:"no-store"}),
     fetchCodevalancheAgentRunSteps(runId, (url,init) => request(url,{...init,signal})),
   ])
-  const file = response.ok ? await response.json() : null
-  const probe = file?.ok === true && file.path === target.path ? parseCodevalancheStudioFileWatchStatus(file.probe) : null
+  const file = response.ok ? readWorkspaceFileProbe(await response.json(), target.path) : null
+  const probe = parseCodevalancheStudioFileWatchStatus(file?.probe)
   if (probe?.state === "absent" || (probe?.sha256 && probe.sha256 !== version) || proof?.current === false) return "changed"
   if (probe?.state !== "present" || probe.sha256 !== version || !proof?.current || proof.modifiedMs === null
     || proof.createdAtMs <= Date.parse(target.createdAt) || !steps.ok || workChecks(runId, steps.snapshot)?.incomplete !== false) return null

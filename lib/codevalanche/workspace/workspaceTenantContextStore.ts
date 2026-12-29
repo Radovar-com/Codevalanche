@@ -64,13 +64,6 @@ export function getActiveCodevalancheWorkspaceTenantContext(): CodevalancheWorks
   return tenantContextStorage.getStore() || null
 }
 
-export function runWithCodevalancheWorkspaceTenantContext<T>(
-  tenantContext: CodevalancheWorkspaceTenantContext,
-  callback: () => T,
-): T {
-  return tenantContextStorage.run(tenantContext, callback)
-}
-
 /**
  * The raw store read, for the one caller that must distinguish "no context" from
  * "a context with falsy fields" — the authority module's own refusal path.

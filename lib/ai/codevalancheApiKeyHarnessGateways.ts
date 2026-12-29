@@ -33,7 +33,7 @@
  * WHY A GATEWAY WORKS AT ALL. Every vendor below publishes an endpoint that
  * speaks somebody else's protocol: an Anthropic Messages endpoint (which Claude
  * Code drives with `ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN`) or an
- * OpenAI-compatible chat endpoint (which Codex drives through a
+ * OpenAI-compatible Responses endpoint (which Codex drives through a
  * `[model_providers.*]` entry with `base_url`, `wire_api` and `env_key`). That
  * is the SAME mechanism `claude-code-local` and `codex-local` already use for
  * Codevalanche's loopback engine — see `claudeCliLocalEngineHome.ts` and
@@ -56,9 +56,9 @@ export type CodevalancheApiKeyGatewayHarnessId = "claude-code" | "codex"
  * decides WHICH harness can drive it.
  *
  *   anthropic_messages  POST <base>/v1/messages — Claude Code's native wire.
- *   openai_chat         POST <base>/chat/completions — Codex `wire_api = "chat"`.
+ *   openai_responses    POST <base>/responses — Codex `wire_api = "responses"`, the only wire Codex still speaks.
  */
-type CodevalancheApiKeyGatewayDialect = "anthropic_messages" | "openai_chat"
+type CodevalancheApiKeyGatewayDialect = "anthropic_messages" | "openai_responses"
 
 export type CodevalancheApiKeyHarnessGateway = {
   /** The Codevalanche driver id, i.e. the qualified model prefix (`deepseek:…`). */
@@ -114,7 +114,7 @@ export type CodevalancheApiKeyHarnessGateway = {
  * It cannot be built as a row: a dispatch id belongs to exactly ONE harness.
  * `resolveCodevalancheDesktopExternalAgentExecutionAuthority` returns the bare
  * driver id as the provider id for a cloud driver, and
- * `createCodevalancheHarnessRuntimeRegistry.resolve` then finds the harness by
+ * `resolveCodevalancheHarnessForDispatch` then finds the harness by
  * scanning `dispatchProviderIds`. With `gemini` declared by both `gemini-cli`
  * and `codex`, every Gemini run would reach whichever harness the registry
  * lists first — INCLUDING runs where the user picked the other one. Two
@@ -191,11 +191,11 @@ export const CODEVALANCHE_API_KEY_HARNESS_GATEWAYS: readonly CodevalancheApiKeyH
   {
     driverId: "grok",
     harnessId: "codex",
-    dialect: "openai_chat",
+    dialect: "openai_responses",
     // xAI publishes ONE documented API root and it is OpenAI-compatible:
     // `https://api.x.ai/v1`. No Anthropic-compatible endpoint appears in their
-    // documentation (checked 2026-09-11), so this row rides Codex with
-    // `wire_api = "chat"` — and NOT the withdrawn legacy `grok` harness, whose
+    // documentation (checked 2026-09-11), so this row rides Codex over
+    // `/v1/responses` — and NOT the withdrawn legacy `grok` harness, whose
     // whole offence was generating Codevalanche-owned configuration and
     // substituting providers.
     baseUrl: "https://api.x.ai/v1",
@@ -208,15 +208,28 @@ export const CODEVALANCHE_API_KEY_HARNESS_GATEWAYS: readonly CodevalancheApiKeyH
   {
     driverId: "meta",
     harnessId: "codex",
-    dialect: "openai_chat",
-    // Meta's Llama API documents an OpenAI-compatibility root at
-    // `https://api.llama.com/compat/v1/` (trailing slash trimmed; the harness
-    // appends `/chat/completions`).
-    baseUrl: "https://api.llama.com/compat/v1",
+    dialect: "openai_responses",
+    // Meta's Model API serves Muse Spark over `POST /v1/responses`, with
+    // function calls and replayed reasoning items. The older Llama API root
+    // (`api.llama.com/compat/v1`) only had chat completions, which Codex no
+    // longer speaks, and it does not serve the Muse models the catalog names.
+    baseUrl: "https://api.meta.ai/v1",
     credentialEnvKey: "META_API_KEY",
-    vendorLabel: "Meta Llama",
-    docUrl: "https://llama.developer.meta.com/docs/features/compatibility/",
-    attestedOn: "2026-09-11",
+    vendorLabel: "Meta",
+    docUrl: "https://dev.meta.ai/docs/protocols/responses",
+    attestedOn: "2026-12-27",
+    wireModelIds: {},
+  },
+  {
+    driverId: "openrouter",
+    harnessId: "codex",
+    dialect: "openai_responses",
+    // OpenRouter's Codex guide names this root and `env_key` authentication.
+    baseUrl: "https://openrouter.ai/api/v1",
+    credentialEnvKey: "OPENROUTER_API_KEY",
+    vendorLabel: "OpenRouter",
+    docUrl: "https://openrouter.ai/docs/cookbook/coding-agents/codex-cli",
+    attestedOn: "2026-12-27",
     wireModelIds: {},
   },
 ]

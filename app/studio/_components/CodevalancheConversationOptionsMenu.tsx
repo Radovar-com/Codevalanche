@@ -1,11 +1,16 @@
 "use client"
+import { setWatch, soundSkipped, watchableRun, watches } from "@/lib/desktop/notifications/desktopSounds"
+import { translateCodevalancheSettings as soundT } from "@/lib/localization/codevalancheSettingsLocalization"
+import { readStudioEngineRunningWork } from "./codevalancheStudioEngineState"
+import { mayLeaveStudioConversation } from "./codevalancheStudioLeaveConversation.ts"
+import { readProjectChatRemoval } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 
 import { createCodevalancheStudioRequestError } from "./codevalancheStudioFailureMessage.ts" // #155 (b), #191
 import { createCodevalancheStudioMessage, translateCodevalancheStudio as studioT, translateCodevalancheStudioDisplayMessage, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { showToast } from "@/components/ui/toast"
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react"
 import { useRouter } from "next/navigation"
-import { Archive, CircleCheck, FileDiff, FolderOpen, SquareCheck, GitBranch, Link2, Mail, MailOpen, Ellipsis as MoreHorizontal, Pencil, Pin, PinOff, RefreshCw, RotateCcw, SquarePen, Star, Trash2, Image } from "@/components/ui/icons"
+import { AlarmClock, Archive, CircleCheck, FileDiff, FolderOpen, SquareCheck, GitBranch, Link2, Mail, MailOpen, Ellipsis as MoreHorizontal, Pencil, Pin, PinOff, RefreshCw, RotateCcw, SquarePen, Star, Trash2, Image } from "@/components/ui/icons"
 import * as ContextMenu from "@/components/ui/context-menu"
 import type { CodevalancheConversationLabelToggle } from "./CodevalancheStudioConversationLabelsMenu.tsx"
 import { copyTextToClipboard } from "./containers/agentChatContainerHelpers"
@@ -184,6 +189,9 @@ function useConversationActions(input: ConversationActionsInput) {
     })
   }
 
+  /** The open conversation goes away with its unfinished work, so that work asks first. */
+  const mayRemove = (id: string) => !isConversationOpenInRoute(id, input.workspaceId, input.isActive, window.location.href) || mayLeaveStudioConversation()
+
   async function handleArchiveConversation() {
     if (!archiveConversation) return
     if (input.preview) {
@@ -192,6 +200,7 @@ function useConversationActions(input: ConversationActionsInput) {
       return
     }
     const archiveHref = window.location.href
+    if (!mayRemove(archiveConversation.id)) return setArchiveConversation(null)
     setIsMutating(true)
     setArchiveError(null)
     try {
@@ -230,14 +239,15 @@ function useConversationActions(input: ConversationActionsInput) {
       return
     }
     const deletionHref = window.location.href
+    if (!mayRemove(deleteConversation.id)) return setDeleteConversation(null)
     setIsMutating(true)
     setDeleteError(null)
     try {
       const response = await requestCodevalancheRoute(buildWorkspaceConversationApiPath(input.workspaceId, deleteConversation.id), {
         method: "DELETE",
       })
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; error?: string }
-      if (!response.ok || payload.ok === false) {
+      const payload = await readProjectChatRemoval(response, { workspaceId: input.workspaceId, conversationId: deleteConversation.id })
+      if (!payload.ok) {
         throw createCodevalancheStudioRequestError(payload, studioT("studio.controls.confirm.chatDeleteFailed"))
       }
       forgetDeletedConversationComposerDrafts(input.workspaceId, deleteConversation.id)
@@ -392,6 +402,20 @@ export function CodevalancheConversationOptionsMenu(input: {
   openAt?: { x: number; y: number } | null
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [watch, setWatchItem] = useState<{ id: string; selected: boolean } | null>(null)
+  const menuVisible = input.open ?? menuOpen
+  useEffect(() => {
+    if (!menuVisible || input.goal || input.preview || input.project || input.conversation.archived) return
+    const target = { workspaceId: input.workspaceId, conversationId: input.conversation.id }
+    const runs = readStudioEngineRunningWork().items.filter(row => row.workspaceId === target.workspaceId &&
+      row.conversationId === target.conversationId && row.liveness === "live")
+    if (runs.length !== 1) return
+    let disposed = false
+    void watchableRun(target, runs[0]!.runId).then(id => {
+      if (id && !disposed) setWatchItem({ id, selected: watches().includes(id) })
+    }).catch(soundSkipped)
+    return () => { disposed = true; setWatchItem(null) }
+  }, [menuVisible, input.goal, input.preview, input.project, input.workspaceId, input.conversation.id, input.conversation.archived])
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   // Measured after the commit, so the trigger's box and direction are the ones on screen.
   const [placementAt, setPlacementAt] = useState<ReturnType<typeof dropdownMenuPlacementAtPoint>>(null)
@@ -530,6 +554,10 @@ export function CodevalancheConversationOptionsMenu(input: {
           {input.goal ? input.goal.items : input.project && !canToggleRead ? null : <DropdownMenuItem disabled={!canToggleRead} onSelect={handleToggleRead}>
             {isUnread ? <MailOpen className="size-[var(--cv-icon)]" /> : <Mail className="size-[var(--cv-icon)]" />}
             {isUnread ? studioT("studio.remaining.markAsRead") : studioT("studio.remaining.markAsUnread")}
+          </DropdownMenuItem>}
+          {watch && <DropdownMenuItem onSelect={() => setWatch(watch.id, !watch.selected)}>
+            <AlarmClock className="size-[var(--cv-icon)]" />
+            {soundT(watch.selected ? "settings.surface.soundUnwatch" : "settings.surface.soundWatch")}
           </DropdownMenuItem>}
           {!input.goal && !input.preview && !input.rowMenu ? <DropdownMenuItem onSelect={() => setVisualOpen(true)}><Image className="size-[var(--cv-icon)]" />{studioT("studio.visual.conversationBackground")}</DropdownMenuItem> : null}
           {input.project?.viewChanges ? <DropdownMenuItem data-testid="conversation-menu-view-changes" onSelect={input.project.viewChanges}>

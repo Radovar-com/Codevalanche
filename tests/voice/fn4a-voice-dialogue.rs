@@ -10,16 +10,12 @@ fn root() -> PathBuf {
 }
 /// The live TypeScript oracle (the speech projection still exists in TS).
 fn oracle(request: Value) -> Value {
-    node("tests/voice/fn4a-voice-adapter-oracle.mts", &request)
-}
-
-fn node(script: &str, request: &Value) -> Value {
     let mut child =
         Command::new(std::env::var_os("FN4A_NODE_EXE").map_or_else(
             || root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"),
             PathBuf::from,
         ))
-            .arg(script)
+            .arg("tests/voice/fn4a-voice-adapter-oracle.mts")
             .current_dir(root())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -42,29 +38,16 @@ fn node(script: &str, request: &Value) -> Value {
 }
 
 /// The TypeScript voice dialogue these tests were written against was removed
-/// in b53deec15 (11 Nov 2026 note): its answers are kept in
-/// tests/voice/fixtures/, recorded from b53deec15^ with
-/// FN4A_RECORD_TS_ORACLE=1 while those files were put back for the run. The
-/// Rust module stays held to them; a changed case list fails here until it is
-/// recorded again from the old TypeScript.
-fn recorded(name: &str, script: &str, request: Value) -> Value {
+/// in b53deec15: its frozen answers are kept in tests/voice/fixtures/. The Rust
+/// module stays held to them; a changed case list fails here.
+fn recorded(name: &str, request: Value) -> Value {
     let fixture = root().join(format!("tests/voice/fixtures/fn4a-voice-{name}-ts-oracle.json"));
-    if std::env::var("FN4A_RECORD_TS_ORACLE").as_deref() == Ok("1") {
-        let response = node(script, &request);
-        std::fs::create_dir_all(fixture.parent().unwrap()).unwrap();
-        std::fs::write(
-            &fixture,
-            serde_json::to_string_pretty(&json!({"request":request,"response":response})).unwrap() + "\n",
-        )
-        .unwrap();
-        return response;
-    }
-    let kept: Value = serde_json::from_slice(&std::fs::read(&fixture).unwrap_or_else(|error| {
+    let mut kept: Value = serde_json::from_slice(&std::fs::read(&fixture).unwrap_or_else(|error| {
         panic!("{}: {error}", fixture.display())
     }))
     .unwrap();
-    assert_eq!(kept["request"], request, "the cases changed: record {name} again from the old TypeScript");
-    kept["response"].clone()
+    assert_eq!(kept["request"], request, "the {name} cases changed: they have no frozen answer");
+    kept["response"].take()
 }
 
 #[test]
@@ -101,7 +84,7 @@ fn dialogue_decisions_and_user_authority_match_the_actual_ts_controller() {
     cases.push(
         json!({"proposed":"none","text":"yes","pending":pending,"targetRunId":"other-worker"}),
     );
-    let expected = recorded("dialogue", "tests/voice/fn4a-voice-adapter-oracle.mts", json!({"op":"dialogue","nowMs":1000,"cases":cases}));
+    let expected = recorded("dialogue", json!({"op":"dialogue","nowMs":1000,"cases":cases}));
     for (input, want) in cases.iter().zip(expected.as_array().unwrap()) {
         if let Some(raw) = input["raw"].as_str() {
             match dialogue::parse_decision(raw) {
@@ -482,7 +465,7 @@ fn execution_context_admits_only_the_exact_owned_prompt_and_model_binding() {
         input["input"]["displayPrompt"] = json!(prompt);
         cases.push(json!({"session":changed,"request":input}));
     }
-    let expected = recorded("context", "tests/voice/fn4a-voice-context-oracle.mts", json!({"cases":cases}));
+    let expected = recorded("context", json!({"cases":cases}));
     for (fixture, want) in cases.iter().zip(expected.as_array().unwrap()) {
         host.sessions
             .insert(SESSION.into(), fixture["session"].clone());
@@ -516,7 +499,7 @@ fn spoken_markdown_projection_matches_ts_for_fences_tables_unicode_and_sentence_
         json!({"markdown":"**bold** __also__ *word* _word_","maxChars":0}),
         json!({"markdown":"\u{0085} retain \u{feff} whitespace.","maxChars":1200}),
     ];
-    let expected = oracle(json!({"op":"speech","cases":cases}));
+    let expected = oracle(json!({"cases":cases}));
     for (input, want) in cases.iter().zip(expected.as_array().unwrap()) {
         assert_eq!(
             dialogue::prepare_speech_text(

@@ -1,5 +1,6 @@
 //! Compatible qualified permission snapshot format. Invalid slots are discarded;
 //! no unsupported or guessed profile is promoted into a qualified catalog.
+use super::permissions::PermissionProfile;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
@@ -54,7 +55,7 @@ pub fn qualified_payload(value: &Value) -> Option<Value> {
         }) {
             return None;
         }
-        rows.push(json!({"id":id,"description":description,"allowed":allowed}));
+        rows.push(PermissionProfile { id: id.into(), description: description.map(str::to_owned), allowed });
     }
     let mut out = json!({"ok":true,"harnessId":harness,"providerSupported":true,"profiles":rows});
     if let Some(vocab) = value.get("vocabularyProfileIds") {

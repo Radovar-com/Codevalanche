@@ -4,10 +4,10 @@ import {
   CODEVALANCHE_AGENT_RESTART_CLOSED_APPROVAL_REASONS,
   findCodevalancheAgentStudioRestartClosedApproval,
 } from '../../lib/agent/codevalancheAgentStudioPendingApproval.ts'
-import { CODEVALANCHE_AGENT_EXPIRED_NATIVE_REQUEST_REASON } from '../../lib/agent/codevalancheAgentRunOwner.ts'
-import { createEmptyCodevalancheAgentRunState, reduceCodevalancheAgentRunState, type CodevalancheAgentEvent } from '../../lib/agent/codevalancheAgentPlatformKernel.ts'
+import type { CodevalancheAgentEvent } from '../../lib/agent/codevalancheAgentPlatformKernel.ts'
 import { buildCodevalancheAgentStudioProjection } from '../../lib/agent/codevalancheAgentStudioProjection.ts'
 import { buildCodevalancheResponseTimelineParts } from '../../app/studio/_components/codevalancheResponseTimelineModel.ts'
+import { engineRunState } from '../_helpers/engineRunStates.mts'
 
 // Sol, 1.1.17 (3 Nov 2026): a pending "Allow once" card was gone after the app
 // reopened; only the interrupted-run card was left, so the answer could not be given.
@@ -33,7 +33,8 @@ test('no card once the person answered, the run was carried on, or the run is no
 })
 
 test('both runtimes\' restart reasons are recognised', () => {
-  assert.ok(CODEVALANCHE_AGENT_RESTART_CLOSED_APPROVAL_REASONS.has(CODEVALANCHE_AGENT_EXPIRED_NATIVE_REQUEST_REASON))
+  // Written by codevalanche-agent-runtime/src/runtime/recovery.rs.
+  assert.ok(CODEVALANCHE_AGENT_RESTART_CLOSED_APPROVAL_REASONS.has('Native request expired because its runtime restarted.'))
   assert.ok(CODEVALANCHE_AGENT_RESTART_CLOSED_APPROVAL_REASONS.has('external_agent_interrupted_by_runtime_restart'))
 })
 
@@ -49,7 +50,7 @@ function cardOf(...closing: Array<[string, unknown]>) {
   ]
   const events = steps.map(([kind, payload], index) => ({ v: 1, runId: 'run_restart', seq: index + 1,
     ts: new Date(Date.UTC(2026, 11, 23, 10, 0, index)).toISOString(), kind, payloadV: 1, payload })) as unknown as CodevalancheAgentEvent[]
-  const state = events.reduce(reduceCodevalancheAgentRunState, createEmptyCodevalancheAgentRunState())
+  const state = engineRunState(events)
   const projection = buildCodevalancheAgentStudioProjection({ state, events })
   const card = buildCodevalancheResponseTimelineParts({ projection, runningElapsedMs: null, showLiveStatus: true,
     runningReviewCompare: null, workspaceRevisionNotice: null } as never).find(part => part.kind === 'approval')

@@ -306,6 +306,29 @@ fn lower_letter(letter: char) -> char {
 mod tests {
     use super::*;
 
+    /// The renderer must compare the exact text at a reported hit before
+    /// selecting it. Export the engine's full non-identity table, including
+    /// exclusions for multi-unit conversions, independently of browser ICU.
+    #[test]
+    fn export_studio_search_fold() {
+        let mut pairs = Vec::new();
+        let mut input = String::new();
+        let mut output = String::new();
+        for ch in (0..=0xffff).filter_map(char::from_u32) {
+            input.push(ch);
+            let mapped = lowered(ch).unwrap_or(ch);
+            output.push(mapped);
+            if ch != mapped {
+                assert_eq!(mapped.len_utf16(), 1);
+                pairs.push([ch as u32, mapped as u32]);
+            }
+        }
+        // Every astral scalar is unchanged, as the search works in UTF-16 units.
+        assert!((0x10000..=0x10ffff).filter_map(char::from_u32).all(|ch| lowered(ch).is_none()));
+        assert_eq!(parity_fold_mapped(&input).as_str(), output);
+        println!("\nCV_STUDIO_SEARCH_FOLD {}", serde_json::to_string(&pairs).unwrap());
+    }
+
     /// The 26 BMP code points whose lowercase is a different number of UTF-8
     /// bytes, paired with that lowercase.
     ///

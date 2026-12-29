@@ -57,6 +57,7 @@ pub struct TrayWords {
     pub quit: &'static str,
     /// The tooltip's second half while at least one run is active.
     pub working: &'static str,
+    pub background: &'static str,
 }
 
 /// English first, then the others in the order of the language list.

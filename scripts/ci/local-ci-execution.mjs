@@ -1,4 +1,5 @@
 import { getEnvironment } from '../../lib/config/environment.ts'
+import { rustEnvironment } from '../rust-toolchain.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -27,7 +28,7 @@ export function withDependencies(selected, all) {
   return result
 }
 function probe(command, root) {
-  return spawnSync(`${command} --version`, {cwd:root,shell:true,encoding:'utf8',windowsHide:true,timeout:15000})
+  return spawnSync(`${command} --version`, {cwd:root,env:rustEnvironment(),shell:true,encoding:'utf8',windowsHide:true,timeout:15000})
 }
 export function runtimeVersions(root) {
   const rustRoot = path.join(root,'desktop/native/rust')
@@ -57,7 +58,8 @@ export async function preflight(step, root, runtime) {
   }
   return null
 }
-function launch(step, root, log, env) {
+function launch(step, root, log, inherited) {
+  const env=rustEnvironment(inherited)
   return new Promise(resolve => {
     const startedAt=Date.now()
     const fd=openSync(path.join(root,log),'a')

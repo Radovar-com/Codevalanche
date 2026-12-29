@@ -1,4 +1,7 @@
 use serde_json::{json, Value};
+#[path = "../../shared/codex_retained_context.rs"]
+mod codex_retained_context;
+include!("activity_wire_constants.generated.rs");
 pub fn normalize_item_type(item_type: &str) -> String {
     item_type.replace(['_', '-'], "").to_lowercase()
 }
@@ -105,17 +108,7 @@ pub fn read_context_window(input: &Value) -> Value {
     {
         return Value::Null;
     }
-    let last = if token["last"].is_object() {
-        &token["last"]
-    } else {
-        token
-    };
-    // Cached tokens are part of the input and reasoning is part of the output:
-    // neither is added again. Without both counts the context is not known.
-    let active = number(alias(last, "totalTokens", "total_tokens")).or_else(|| {
-        number(alias(last, "inputTokens", "input_tokens"))?.checked_add(number(alias(last, "outputTokens", "output_tokens"))?)
-    });
-    let Some(active) = active else {
+    let Some((active, window)) = codex_retained_context::retained(token, number) else {
         return Value::Null;
     };
     let limit = if input["localEngine"].is_object() {
@@ -126,17 +119,10 @@ pub fn read_context_window(input: &Value) -> Value {
             .cloned()
             .unwrap_or(Value::Null)
     } else {
-        let raw = token
-            .get("modelContextWindow")
-            .filter(|v| !v.is_null())
-            .or_else(|| {
-                token
-                    .get("modelContextWindowTokens")
-                    .filter(|v| !v.is_null())
-            })
-            .or_else(|| token.get("model_context_window_tokens"))
-            .unwrap_or(&Value::Null);
-        number(raw).map_or(Value::Null, |n| json!(n))
+        if window == Some(0) {
+            return Value::Null;
+        }
+        json!(window)
     };
     json!({"format":"codevalanche.codex_app_server.context_window.v1","status":"exact","source":"thread_token_usage_last","selectedModelId":input["selectedModelId"],"connectionId":input["connectionId"],"threadId":input["threadId"],"turnId":input["turnId"],"activeContextTokens":active,"modelContextWindowTokens":limit})
 }
@@ -160,7 +146,7 @@ pub fn read_plan(item_type: &str, item: &Value) -> Value {
         return Value::Null;
     };
     let mut steps = Vec::new();
-    for (index, step) in raw.iter().take(60).enumerate() {
+    for (index, step) in raw.iter().take(AGENT_PLAN_MAX_STEPS).enumerate() {
         if !step.is_object() {
             return Value::Null;
         }
@@ -183,7 +169,7 @@ pub fn read_plan(item_type: &str, item: &Value) -> Value {
             "pending"
         };
         steps.push(
-            json!({"id":format!("step_{}",index+1),"title":bounded(title,200),"state":state}),
+            json!({"id":format!("step_{}",index+1),"title":bounded(title, AGENT_PLAN_STEP_TITLE_UTF16),"state":state}),
         );
     }
     json!(steps)
@@ -208,7 +194,7 @@ pub fn classify_activity(item_type: &str, item: &Value) -> Value {
             if name.is_empty() {
                 Value::Null
             } else {
-                json!({"kind":"tool","toolName":bounded(name,79)})
+                json!({"kind":"tool","toolName":bounded(name, AGENT_PLAN_ACTIVITY_TOOL_NAME_UTF16 - 1)})
             }
         }
         "websearch" => with_target("web_search", item["query"].as_str().unwrap_or("").trim()),
@@ -221,7 +207,7 @@ fn with_target(kind: &str, target: &str) -> Value {
     if target.is_empty() {
         json!({"kind":kind})
     } else {
-        json!({"kind":kind,"target":bounded(target,199)})
+        json!({"kind":kind,"target":bounded(target, AGENT_PLAN_ACTIVITY_TARGET_UTF16 - 1)})
     }
 }
 fn collapse(text: &str) -> String {
@@ -427,6 +413,18 @@ fn words(text: &str) -> Option<Vec<String>> {
     }
     Some(tokens)
 }
+#[cfg(test)]
+#[test]
+fn shared_context_occupancy_projection() {
+    codex_retained_context::check_shared_readings(|usage| {
+        let window = read_context_window(&json!({"threadId":"t","turnId":"u","tokenUsage":usage}));
+        if window.is_null() {
+            return Value::Null;
+        }
+        json!([window["activeContextTokens"], window["modelContextWindowTokens"]])
+    });
+}
+
 #[cfg(test)]
 #[test]
 fn a_context_without_a_total_adds_no_token_twice_and_guesses_none() {

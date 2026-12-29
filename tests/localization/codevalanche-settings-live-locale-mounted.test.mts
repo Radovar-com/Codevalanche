@@ -34,7 +34,7 @@ before(async () => {
       }
       refreshCodevalancheSession().then(() => createRoot(document.querySelector("main")).render(<Studio />))
     ` },
-    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
+    bundle: true, loader: { ".css": "empty", ".module.css": "empty" }, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   script = result.outputFiles[0]!.text

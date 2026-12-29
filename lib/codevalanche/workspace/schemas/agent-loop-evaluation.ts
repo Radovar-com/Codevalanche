@@ -1,20 +1,18 @@
-import { z } from "zod"
+/** What an evaluation run found, as its saved record keeps it. */
+export type CodevalancheWorkspaceAgentLoopEvaluationReport = {
+  findings: {
+    title: string
+    detail: string
+    severity: "info" | "warning" | "blocker"
+    path?: string
+  }[]
+  recommendations: string[]
+  responseContract?: CodevalancheWorkspaceAgentLoopResponseContract
+}
 
-export const CodevalancheWorkspaceAgentLoopEvaluationReportSchema = z.object({
-  findings: z.array(z.object({
-    title: z.string().min(1),
-    detail: z.string().min(1),
-    severity: z.enum(["info", "warning", "blocker"]).prefault("info"),
-    path: z.string().min(1).optional(),
-  })).max(20).prefault([]),
-  recommendations: z.array(z.string().min(1)).max(12).prefault([]),
-  responseContract: z.object({
-    status: z.enum(["valid", "recovered", "fallback"]),
-    invocationCount: z.number().int().min(1).max(2),
-    issue: z.string().min(1).max(1_000).nullable(),
-  }).optional(),
-})
-
-export type CodevalancheWorkspaceAgentLoopEvaluationReport = z.infer<
-  typeof CodevalancheWorkspaceAgentLoopEvaluationReportSchema
->
+/** How the model's structured answer was obtained. */
+export type CodevalancheWorkspaceAgentLoopResponseContract = {
+  status: "valid" | "recovered" | "fallback"
+  invocationCount: number
+  issue: string | null
+}

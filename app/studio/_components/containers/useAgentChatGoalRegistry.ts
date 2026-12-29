@@ -9,7 +9,7 @@ import { createCodevalancheStudioMessage, type CodevalancheStudioDisplayMessage 
 import { buildStudioChatConversationKey } from "./studioConversationChatState"
 import { fetchAgentChatConversationGoals, isAgentChatGoalRunnable, postAgentChatConversationGoalAction, type AgentChatGoalsApiResult } from "./agentChatGoals"
 import { mergeAgentChatGoalSnapshots } from "./agentChatGoalSnapshots"
-import type { AgentChatGoalControlState, AgentChatGoalScope } from "./agentChatGoalControl"
+import type { AgentChatGoalControlProgress, AgentChatGoalScope } from "./agentChatGoalControl"
 
 export type AgentChatGoalActionPending = "set" | "complete" | "pause" | "resume" | "stop" | null
 
@@ -26,7 +26,7 @@ export function useAgentChatGoalRegistry(input: UseAgentChatGoalRegistryInput) {
   const key = JSON.stringify([input.authorityIdentity, input.workspaceId, input.conversationId])
   const authority = JSON.stringify([input.authorityIdentity, input.workspaceId])
   const owner = useRef({ key, authority, generation: 0, mounted: true })
-  const goalControlStateRef = useRef<AgentChatGoalControlState>({ pendingOperationId: null, retryIntent: null })
+  const goalControlStateRef = useRef<AgentChatGoalControlProgress>({ pendingOperationId: null, retryIntent: null })
   if (owner.current.key !== key) {
     if (owner.current.authority !== authority) goalControlStateRef.current.writes?.clear()
     owner.current = { key, authority, generation: owner.current.generation + 1, mounted: true }
@@ -87,8 +87,8 @@ export function useAgentChatGoalRegistry(input: UseAgentChatGoalRegistryInput) {
     try {
       const result = await fetchAgentChatConversationGoals({ ...scope, signal: options.signal })
       if (!isGoalScopeCurrent(scope) || options.signal?.aborted) return result
-      if (result.ok) apply(scope, result, options.showList)
-      else input.setError(result.error || studioT("studio.goal.loadFailed"))
+      if (result.ok || result.partial) apply(scope, result, options.showList)
+      if (!result.ok) input.setError(result.error || studioT("studio.goal.loadFailed"))
       return result
     } catch (error) {
       const message = error instanceof Error ? error.message : studioT("studio.goal.loadFailed")

@@ -107,8 +107,7 @@ pub enum PathRestore {
 #[serde(rename_all = "camelCase")]
 struct Snapshot {
     record: TurnRecord,
-    /// The start of the process `owner_pid` names: a crash frees that number for a stranger.
-    /// Missing in older manifests.
+    /// Process start distinguishes a reused owner_pid. Older manifests lack it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     owner_start: Option<String>,
     before: Tree,
@@ -118,15 +117,16 @@ struct Snapshot {
     // Busy paths left out of either side; undo and redo never touch them.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     volatile: Volatile,
-    // Another run wrote in this folder during the interval. Its changes cannot
-    // be told apart from this turn's, so the turn finishes with no undo.
+    /// Names present but ignored at the start. Only folder names for ignored subtrees.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    ignored: Volatile,
+    // Another writer's changes cannot be separated from this turn's, so Undo is unavailable.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) shared: bool,
     /// n10-G2b: a zone turn's stamps of the rest of the folder at its start.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) outside_before: Stamps,
-    /// n11696: a zone turn begun with `begin_zone_alone` walks only its zone
-    /// and the folders above it, at every capture, and reports nothing outside.
+    /// n11696: `begin_zone_alone` walks only the zone and its ancestors, reporting nothing outside.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) outside_unwatched: bool,
 }
@@ -438,7 +438,7 @@ impl TurnStore {
             self.sweep_index(now_ms, history, &self.blobs, false)?;
         }
         let started = std::time::Instant::now();
-        let (before, volatile, outside_before) = match self.begin_capture_in(&self.blobs.remembering(), &scope, watch_outside) {
+        let (before, volatile, outside_before, ignored) = match self.begin_capture_in(&self.blobs.remembering(), &scope, watch_outside) {
             // Copies that are damaged, or prepared ones that fill the room the changed files
             // need, cost the time they saved, never the turn. Out of time, there is no second try.
             Err(error) if error.code == FsErrorCode::JournalCorrupt || prepared && !turn_tree::out_of_time(&error)
@@ -469,6 +469,7 @@ impl TurnStore {
             after: None,
             rekeyed_from: None,
             volatile,
+            ignored,
             shared: false,
             outside_before,
             outside_unwatched: !watch_outside,
@@ -500,10 +501,9 @@ impl TurnStore {
         let scope = snapshot.record.scope.clone();
         let blobs = self.blobs.remembering();
         let captured = (|| -> FsResult<(Tree, Stamps)> {
-            let (mut after, volatile, outside) = self.stable_capture_in(&blobs, &scope, !snapshot.outside_unwatched)?;
+            let (mut after, volatile, outside, ignored) = self.stable_capture_in(&blobs, &scope, !snapshot.outside_unwatched)?;
             snapshot.volatile.extend(volatile);
-            // A turn cannot hide already-captured files by editing ignore rules.
-            self.keep_baseline(&snapshot.before, &mut after, &mut snapshot.volatile)?;
+            self.keep_baseline(&snapshot.before, &snapshot.ignored, &mut after, &ignored, &mut snapshot.volatile)?;
             self.check_quota()?;
             Ok((after, outside))
         })();
@@ -685,7 +685,7 @@ impl TurnStore {
                 if self.filesystem.metadata(path)?.is_some_and(|metadata| metadata.is_dir()) {
                     for name in self.filesystem.names(path)? {
                         let rel = path.join(name);
-                        if !source.contains_key(&rel) {
+                        if !source.contains_key(&rel) || !paths.contains(&rel) {
                             conflicts.push(rel.to_string_lossy().into_owned());
                         }
                     }

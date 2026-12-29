@@ -1,0 +1,51 @@
+{
+  "v": 1,
+  "pcs": [
+    {
+      "bridgeId": "bridge_one",
+      "hostName": "Office",
+      "name": "Home",
+      "deviceId": "dev_0101010101010101",
+      "spkiSha256": "pin",
+      "endpoints": [
+        "https://192.168.1.20:7788"
+      ],
+      "relay": {
+        "url": "wss://relay.example/v1/companion-relay/room_one",
+        "roomId": "room_one",
+        "epoch": 3
+      },
+      "pairedAt": 1,
+      "approval": "approved",
+      "unresolved": [
+        {
+          "commandId": "cmd_fixture_one",
+          "kind": "stop"
+        }
+      ]
+    },
+    {
+      "bridgeId": "bridge_two",
+      "hostName": "Office",
+      "deviceId": "dev_0202020202020202",
+      "spkiSha256": "pin",
+      "endpoints": [
+        "https://192.168.1.20:7788"
+      ],
+      "pairedAt": 1,
+      "approval": "pending"
+    },
+    {
+      "bridgeId": "bridge_three",
+      "hostName": "Office",
+      "deviceId": "dev_0303030303030303",
+      "spkiSha256": "pin",
+      "endpoints": [
+        "https://192.168.1.20:7788"
+      ],
+      "pairedAt": 1,
+      "approval": "pending",
+      "revoked": true
+    }
+  ]
+}

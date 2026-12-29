@@ -8,15 +8,19 @@ pub(super) struct FinalAnswer {
     pub provenance: Value,
 }
 
-fn next_claude_turn(event: &Value) -> bool {
+/// The person's message, read between two answers: the later one answers it,
+/// the earlier one still answers what came before.
+fn next_question(event: &Value) -> bool {
     let Some(line) = event["payload"]["chunk"].as_str() else { return false };
     if !line.contains(STEER_PICKED_UP_FORMAT) {
         return false;
     }
     let Ok(pickup) = serde_json::from_str::<Value>(line) else { return false };
-    pickup["format"] == STEER_PICKED_UP_FORMAT && pickup["source"] == "claude_cli"
+    pickup["format"] == STEER_PICKED_UP_FORMAT 
         && event["runId"].is_string() && pickup["runId"] == event["runId"]
-        && pickup["sameTurn"] == false && pickup["evidence"]["kind"] == "native_user_message_replay"
+        // Codex answers a message it reads after its answer in the same turn.
+        && (pickup["source"] == "codex_cli" || pickup["source"] == "claude_cli" && pickup["sameTurn"] == false)
+        && pickup["evidence"]["kind"] == "native_user_message_replay"
         && pickup["messageId"].as_str().is_some_and(|id| !id.is_empty())
 }
 
@@ -34,7 +38,7 @@ pub(super) fn project(events: &[Value], tool_call_id: &str) -> Option<FinalAnswe
             continue;
         }
         let Some(seq) = event["seq"].as_u64().filter(|seq| *seq > 0) else { continue };
-        if event["kind"] == "tool.stdout" && previous_session.is_some() && next_claude_turn(event) {
+        if event["kind"] == "tool.stdout" && selected.is_some() && next_question(event) {
             follow_up = true;
         }
         if event["kind"] != "evidence.added" || payload["kind"] != "stream_json" {
@@ -53,8 +57,11 @@ pub(super) fn project(events: &[Value], tool_call_id: &str) -> Option<FinalAnswe
         {
             continuation = Default::default();
             previous_session = None;
-            follow_up = false;
-            ("codex_final_answer", raw["item"]["text"].as_str().map(str::to_owned))
+            let mut body = raw["item"]["text"].as_str().filter(|text| !text.trim().is_empty()).map(str::to_owned);
+            if let (true, Some(first), Some(next)) = (body.is_some() && std::mem::take(&mut follow_up), &selected, &body) {
+                body = Some(format!("{}\n\n{next}", first.text));
+            }
+            ("codex_final_answer", body)
         } else if (!semantic || matches!(frame["harnessId"].as_str(), Some("claude" | "claude-code")))
             && raw["parent_tool_use_id"].is_null()
         {

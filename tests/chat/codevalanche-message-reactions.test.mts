@@ -8,7 +8,7 @@ import {
   changeCodevalancheMessageReactions,
   codevalancheMessageReactionTarget,
   isCodevalancheReactionTool,
-  readCodevalancheMessageReactions,
+  readReactionReply,
   type CodevalancheMessageReaction,
 } from "../../app/studio/_components/codevalancheMessageReactions.ts"
 
@@ -39,14 +39,21 @@ test("the person's click changes only their own reaction, once", () => {
   assert.deepEqual(changeCodevalancheMessageReactions([agent], { target: agent.target, emoji: "heart", on: false }), [agent])
 })
 
-test("an answer the chat cannot read is told apart from no reactions, and a newer emoji is skipped", () => {
-  assert.equal(readCodevalancheMessageReactions({ ok: false }), null)
-  assert.deepEqual(readCodevalancheMessageReactions({ reactions: [] }), [])
+test("an answer the chat cannot read is told apart from no reactions, and a newer emoji is skipped", async () => {
+  const read = (body: unknown) => readReactionReply(Response.json(body), { workspaceId: "w", conversationId: "c" })
+  assert.equal(await read({ ok: false }), null)
+  assert.deepEqual(await read({ ok: true, reactions: [] }), [])
   const known = { target: "answer:r", emoji: "eyes", by: "user" }
-  assert.deepEqual(readCodevalancheMessageReactions({ reactions: [known, { ...known, emoji: "rocket" }, { ...known, emoji: "toString" }, null] }), [known])
+  const saved = { ...known, at: "today" }
+  assert.deepEqual(await read({ ok: true, reactions: [saved, { ...saved, emoji: "rocket" }, { ...saved, emoji: "toString" }, null] }), [known])
 })
 
 test("the agent's reaction is recognised under each harness's name for the tool", () => {
   assert.ok(isCodevalancheReactionTool("codevalanche_react") && isCodevalancheReactionTool("mcp__codevalanche_permission__codevalanche_react"))
+  // Gemini CLI and the ACP agents.
+  for (const name of ["codevalanche_react (codevalanche_peer MCP Server)", "mcp_cvpeer_0f_codevalanche_react", "codevalanche_peer_codevalanche_react", "codevalanche_peer/codevalanche_react"]) assert.ok(isCodevalancheReactionTool(name), name)
+  assert.ok(isCodevalancheReactionTool("mcp__emoji_reaction_to_message__codevalanche_react") && isCodevalancheReactionTool("codevalanche_react(emoji: like)"))
+  // A row that only contains the name says what it did.
+  for (const other of ["rm -rf dist # codevalanche_react", "codevalanche_react && rm -rf dist", "mcp__other__codevalanche_react", "codevalanche_react(emoji: like, path: a)", "codevalanche_react\nrm -rf dist"]) assert.ok(!isCodevalancheReactionTool(other), other)
   assert.ok(!isCodevalancheReactionTool("codevalanche_reactivate") && !isCodevalancheReactionTool(null))
 })

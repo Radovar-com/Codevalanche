@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { CodevalancheComposerExecutionContext } from "./workspaceExecutionContext.ts"
+export type { CodevalancheComposerExecutionContext }
 
 export const CodevalancheComposerExecutionContextSchema = z.object({
   additionalFolderPaths: z.array(z.string().min(1).max(4096)).max(32),
@@ -9,9 +10,3 @@ export const CodevalancheComposerExecutionContextSchema = z.object({
   ]).nullable(),
 }).strict()
 
-export function normalizeCodevalancheComposerExecutionContext(value: unknown): CodevalancheComposerExecutionContext | undefined {
-  if (value === undefined || value === null) return undefined
-  const parsed = CodevalancheComposerExecutionContextSchema.safeParse(value)
-  if (!parsed.success) throw new Error("workspace_execution_context_invalid")
-  return parsed.data
-}

@@ -12,7 +12,6 @@
  * nothing is inferred, nothing falls back silently.
  */
 
-import type { CodevalancheAgentProviderExecutor } from "../agent/codevalancheAgentRunOwner.ts"
 import {
   listCodevalancheApiKeyGatewayDriverIdsForHarness,
   resolveCodevalancheApiKeyHarnessGateway,
@@ -520,31 +519,6 @@ export const CODEVALANCHE_HARNESS_REGISTRY: readonly CodevalancheHarnessDescript
     },
   },
 ]
-
-type CodevalancheHarnessRuntimeBindings = Partial<Record<
-  CodevalancheHarnessId,
-  Readonly<Record<string, CodevalancheAgentProviderExecutor>>
->>
-
-export type CodevalancheHarnessRuntimeRegistry = {
-  readonly resolve: (dispatchProviderId: string) => CodevalancheAgentProviderExecutor | null
-}
-
-/**
- * Binds an exact declared dispatch id to its exact native adapter. There is no
- * harness-wide or neighboring-provider fallback.
- */
-export function createCodevalancheHarnessRuntimeRegistry(
-  bindings: CodevalancheHarnessRuntimeBindings,
-): CodevalancheHarnessRuntimeRegistry {
-  return Object.freeze({
-    resolve(dispatchProviderId: string): CodevalancheAgentProviderExecutor | null {
-      const harnessId = resolveCodevalancheHarnessForDispatch(dispatchProviderId)
-      if (!harnessId) return null
-      return bindings[harnessId]?.[dispatchProviderId] ?? null
-    },
-  })
-}
 
 export function resolveCodevalancheHarnessForDispatch(dispatchProviderId: string): CodevalancheHarnessId | null {
   return CODEVALANCHE_HARNESS_REGISTRY.find(

@@ -4,7 +4,8 @@ import ts from "typescript"
 import { chromium } from "@playwright/test"
 import { randomUUID } from "node:crypto"
 import { buildCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB } from "./codevalancheChromiumComponentBundle.mts"
-import { SteerReceiptSchema, steerBodyHash, steerIntentKey } from "../../lib/agent/codevalancheSteerDeliveryContracts.ts"
+import { SteerReceiptSchema } from "../../lib/agent/codevalancheSteerWire.ts"
+import { steerBodyHash, steerIntentKey } from "./steerReceiptHash.mts"
 
 export function sol02Receipt(runId: string, messageId: string, message: string, overrides: any = {}, harnessId = "codex") {
   const scope = { tenantId: "tenant", userId: "user", workspaceId: "workspace_A", conversationId: "conversation_A", runId, intentId: messageId, ...overrides }

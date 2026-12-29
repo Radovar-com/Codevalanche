@@ -84,3 +84,33 @@ pub fn file_identity(file: &std::fs::File) -> std::io::Result<(u64, u64)> {
     let metadata = file.metadata()?;
     Ok((metadata.dev(), metadata.ino()))
 }
+
+/// Finishes a publication that a crash cut in half: `published` still carries the staged
+/// name it was linked from, and every reader refuses a file with two names. Only a sibling
+/// that `is_stage` recognises and that is the very same file loses its name; the data keeps
+/// `published`. Any other second name stays, and stays refused. The caller has already
+/// contained the folder.
+pub fn drop_staged_twin(published: &Path, is_stage: impl Fn(&str) -> bool) -> std::io::Result<bool> {
+    let twin = staged_twin(published, is_stage)?;
+    twin.map_or(Ok(false), |staged| std::fs::remove_file(staged).map(|()| true))
+}
+
+/// The staged name `published` still carries, for a reader that must leave the folder as it is.
+pub fn staged_twin(published: &Path, is_stage: impl Fn(&str) -> bool) -> std::io::Result<Option<std::path::PathBuf>> {
+    let plain = std::fs::symlink_metadata(published)?;
+    let Some(folder) = published.parent().filter(|_| plain.is_file()) else {
+        return Ok(None);
+    };
+    if link_count(published)? != 2 {
+        return Ok(None);
+    }
+    let same = file_identity(&std::fs::File::open(published)?)?;
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let staged = entry.file_name().to_str().is_some_and(&is_stage) && entry.file_type()?.is_file();
+        if staged && file_identity(&std::fs::File::open(entry.path())?)? == same {
+            return Ok(Some(entry.path()));
+        }
+    }
+    Ok(None)
+}

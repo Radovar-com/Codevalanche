@@ -30,7 +30,7 @@ function metadata() {
   ], { encoding: "utf8", env: satelliteSpawnEnvironment(), timeout: 15000, maxBuffer: 32 << 20 }))
   const ids = new Set(cargo.workspace_members)
   const members = cargo.packages.filter(p => ids.has(p.id))
-  assert.equal(ids.size, 90)
+  assert.equal(ids.size, 91)
   assert.equal(members.length, ids.size)
   assert.equal(new Set(members.map(p => p.name)).size, members.length)
   return members
@@ -44,7 +44,7 @@ function graphOf(packages) {
   }))
 }
 
-test("kernel packages are separate libraries and have exactly one owner in the same 90 Cargo members", () => {
+test("kernel packages are separate libraries and have exactly one owner in the same 91 Cargo members", () => {
   const members = metadata()
   const fleet = discoverRustFleet({
     readCargoMetadata: ({ args, timeoutMs }) => JSON.parse(execFileSync(resolveCargoExecutable(), [...args, "--locked"], {

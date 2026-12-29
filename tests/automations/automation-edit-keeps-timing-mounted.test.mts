@@ -8,13 +8,17 @@ const entry = `
   import { CodevalancheStudioAutomationsBoard } from "@/app/studio/_components/CodevalancheStudioAutomationsDialog"
   import { TooltipProvider } from "@/components/ui/tooltip"
   const automation = { id: "atm_mission_" + "0".repeat(32), name: "First", description: "", instructions: "Look.", modelId: "", trigger: { type: "manual" }, enabled: true, revision: 1,
+    kind: "agent", slug: "demo", executionLocality: "local", runMode: "local", workspaceRoot: "/w", workspaceId: "w",
+    connectionId: null, harnessId: null, reasoningEffort: null, nativePermission: null,
+    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
     misfirePolicy: "run_once",
     retryPolicy: { strategy: "exponential", maxAttempts: 4, baseDelayMs: 1000, maxDelayMs: 90000, retryCanceled: false },
     cooldown: { enabled: true, afterConsecutiveFailures: 3, cooldownMs: 100000 } }
   window.patches = []
   window.fetch = async (url, init) => {
     if (init?.method && init.method !== "GET") window.patches.push(JSON.parse(init.body))
-    const item = { automation, running: false, runningRunId: null, lastRun: null, nextRunAt: null }
+    const item = { automation, scheduleLabel: "Manual", currentAttempt: 1, pendingRetry: null, cooldownUntil: null, cancelRequested: false, retryAttemptsExhausted: false,
+      running: false, runningRunId: null, lastRun: null, nextRunAt: null }
     return new Response(JSON.stringify({ ok: true, items: [item], automation, runs: [], models: [], occurrences: [] }), { headers: { "content-type": "application/json" } })
   }
   document.body.insertAdjacentHTML("beforeend", '<div id="codevalanche-studio-board-slot"></div>')
@@ -38,6 +42,7 @@ test("an edit changes only the retry and cooldown times that were edited", async
     return (sent.patch ?? sent) as Record<string, any>
   }
 
+  await page.getByRole("button", { name: "First", exact: true }).click()
   const renamed = await save(() => page.getByRole("textbox", { name: "Name" }).fill("Second"))
   assert.equal(renamed.name, "Second")
   assert.deepEqual([renamed.retryPolicy, renamed.cooldown], [undefined, undefined])

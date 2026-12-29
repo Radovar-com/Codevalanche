@@ -3,7 +3,6 @@ import test from "node:test"
 
 import { deriveProviderReportedOccupancyPercent } from "../../app/studio/_components/contextWindowUsage.ts"
 import { createLiveCodevalancheAgentContextOccupancyReader } from "../../lib/agent/codevalancheAgentContextOccupancy.ts"
-import { readContextWindow } from "../../lib/desktop/codexCliRunNotificationProjection.ts"
 
 // Codex counts cached tokens inside the input and reasoning inside the output.
 // The Rust readers have the same rows: codevalanche-codex-adapter/src/projection.rs
@@ -25,7 +24,5 @@ for (const [name, last, percent] of rows) {
     const read = createLiveCodevalancheAgentContextOccupancyReader({ selectedModelId: "codex:gpt-5", connectionId: "a".repeat(32) })
     const report = read({ kind: "evidence.added", payload: { stdoutLine: true, content } } as unknown as Parameters<typeof read>[0])
     assert.equal(report && deriveProviderReportedOccupancyPercent({ ...report, kind: "retained_context" } as Parameters<typeof deriveProviderReportedOccupancyPercent>[0]), percent)
-    const window = readContextWindow({ tokenUsage, selectedModelId: "codex:gpt-5", connectionId: "c", threadId: "thread", turnId: "turn" })
-    assert.equal(window?.activeContextTokens ?? null, percent === null ? null : 120)
   })
 }

@@ -68,17 +68,13 @@ fn automatic_methods_match_actual_next_without_calling_domain_owners() {
     let (_temp, ctx, host, owners) = fixture();
     owners.denied.store(true, Ordering::SeqCst);
     let inventory: Value = serde_json::from_str(include_str!("fn4-route-inventory.json")).unwrap();
-    let output = std::process::Command::new(support::node())
-        .arg(support::repository().join("tests/chat/fn4-auto-methods-oracle.mjs"))
-        .arg(inventory["routes"].to_string())
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let expected: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    // Next's own automatic OPTIONS answer for each route of the inventory, recorded from its code.
+    let expected = json!([
+        {"path": "/api/codevalanche-desktop/voice/dialogue", "status": 204, "allow": "OPTIONS, POST"},
+    ]);
+    let expected = expected.as_array().unwrap();
+    let paths = |rows: &Value| rows.as_array().unwrap().iter().map(|row| row["path"].clone()).collect::<Vec<_>>();
+    assert_eq!(paths(&inventory["routes"]), expected.iter().map(|row| row["path"].clone()).collect::<Vec<_>>());
     for row in expected {
         let path = row["path"]
             .as_str()

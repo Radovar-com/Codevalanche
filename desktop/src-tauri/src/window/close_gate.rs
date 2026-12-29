@@ -43,6 +43,7 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use crate::commands::shell_reply::{Ack, CloseGate, Flag, Refused};
 use serde_json::{json, Value};
 use tauri::{Manager, Runtime, State, WebviewWindow};
 
@@ -77,6 +78,8 @@ pub enum CloseGateSignal {
     Quit,
     /// The person chose Cancel.
     Stay,
+    /// File Exit: close for real, through the ordinary question, never to the tray.
+    Exit,
 }
 
 impl CloseGateSignal {
@@ -90,6 +93,7 @@ impl CloseGateSignal {
             "accepted" => Some(Self::Accepted),
             "quit" => Some(Self::Quit),
             "stay" => Some(Self::Stay),
+            "exit" => Some(Self::Exit),
             _ => None,
         }
     }
@@ -103,6 +107,7 @@ impl CloseGateSignal {
             Self::Accepted => "accepted",
             Self::Quit => "quit",
             Self::Stay => "stay",
+            Self::Exit => "exit",
         }
     }
 }
@@ -154,6 +159,7 @@ struct GateState {
     /// The close this gate issued itself (after `quit`, or when the page did
     /// not answer): it goes through without asking again.
     pass_next_close: bool,
+    explicit_exit: bool,
 }
 
 impl Default for GateState {
@@ -164,6 +170,7 @@ impl Default for GateState {
             held_since: None,
             requests: 0,
             pass_next_close: false,
+            explicit_exit: false,
         }
     }
 }
@@ -199,6 +206,20 @@ pub struct StudioCloseGate {
 }
 
 impl StudioCloseGate {
+    pub(crate) fn mark_exit(&self, requested: bool) {
+        if let Ok(mut state) = self.state.lock() {
+            state.explicit_exit = requested;
+        }
+    }
+
+    /// The question, its answer and the close it releases always stay together.
+    pub(crate) fn close_to_tray(&self, active: usize, available: bool, exiting: bool) -> bool {
+        let Ok(mut state) = self.state.lock() else { return false };
+        !std::mem::take(&mut state.explicit_exit)
+            && !state.pass_next_close && !state.holding()
+            && !exiting && available && active > 0
+    }
+
     /// Diagnostic provenance before on_close_requested consumes the one-shot
     /// release. Distinguishes the original click's event from the later quit
     /// continuation so its short handler time cannot hide the gate's wait.
@@ -284,6 +305,8 @@ impl StudioCloseGate {
                     nothing
                 }
             }
+            // The close it asks for arrives as its own CloseRequested.
+            CloseGateSignal::Exit => nothing,
             CloseGateSignal::Stay => {
                 if state.holding() {
                     GateStep {
@@ -330,8 +353,15 @@ impl StudioCloseGate {
     }
 }
 
-fn close_requested_script() -> String {
+pub(crate) fn close_requested_script() -> String {
     format!("window.dispatchEvent(new Event('{CLOSE_REQUESTED_EVENT}'))")
+}
+
+/// File Exit and tray Quit still go through the ordinary close question.
+pub(crate) fn request_exit<R: Runtime>(studio: &WebviewWindow<R>) -> tauri::Result<()> {
+    let gate = studio.state::<StudioCloseGate>();
+    gate.mark_exit(true);
+    studio.close().inspect_err(|_| gate.mark_exit(false))
 }
 
 fn millis(duration: Duration) -> u64 {
@@ -339,9 +369,9 @@ fn millis(duration: Duration) -> u64 {
 }
 
 /// The `CloseRequested` half, called by `src/lib.rs` before any teardown.
-/// `true`: the close is held and the Studio was asked — the caller prevents it.
+/// `true`: the Studio is staying in the tray or was asked to confirm the close.
 pub fn hold_for_the_studio<R: Runtime>(window: &tauri::Window<R>) -> bool {
-    hold_within(window, ACK_DEADLINE)
+    crate::desktop_integration::background::hold(window) || hold_within(window, ACK_DEADLINE)
 }
 
 fn hold_within<R: Runtime>(window: &tauri::Window<R>, deadline: Duration) -> bool {
@@ -433,11 +463,14 @@ pub fn window_close_gate(
 ) -> Value {
     let received = Instant::now();
     if let Err(error) = authorize_studio_caller(&window, &state) {
-        return json!({ "ok": false, "error": error });
+        return CloseGate::send(Refused::new(error));
     }
     let Some(signal) = CloseGateSignal::parse(&signal) else {
-        return json!({ "ok": false, "error": "close_gate_signal_unknown" });
+        return CloseGate::send(Refused::new("close_gate_signal_unknown"));
     };
+    if signal == CloseGateSignal::Exit && request_exit(&window).is_err() {
+        return CloseGate::send(Refused::new("window_close_failed"));
+    }
     let step = gate.on_signal(signal);
     if let Some(held) = step.held_for {
         crate::logging::info(
@@ -453,7 +486,7 @@ pub fn window_close_gate(
     {
         // A generic command ACK without a live pending window is not proof
         // that this accepted close actually disappeared.
-        return json!({ "ok": false, "error": "close_gate_request_not_pending" });
+        return CloseGate::send(Refused::new("close_gate_request_not_pending"));
     }
     match (step.action, studio) {
         (GateAction::BringToFront, Some(studio)) => {
@@ -465,7 +498,7 @@ pub fn window_close_gate(
             if crate::window::hide_now::hide_and_confirm(&studio.as_ref().window()).is_err() {
                 crate::logging::warn("accepted close could not hide window", None);
                 let _ = studio.show();
-                return json!({ "ok": false, "error": "window_close_hide_failed" });
+                return CloseGate::send(Refused::new("window_close_hide_failed"));
             }
             crate::logging::info("accepted close window hidden", Some(json!({
                 "signalToHideUs": received.elapsed().as_micros() as u64,
@@ -476,7 +509,7 @@ pub fn window_close_gate(
         }
         _ => {}
     }
-    json!({ "ok": true })
+    CloseGate::send(Ack { ok: Flag })
 }
 
 #[cfg(test)]
@@ -646,11 +679,12 @@ mod tests {
             CloseGateSignal::Showing,
             CloseGateSignal::Accepted,
             CloseGateSignal::Quit,
+            CloseGateSignal::Exit,
             CloseGateSignal::Stay,
         ] {
             assert_eq!(CloseGateSignal::parse(signal.as_str()), Some(signal));
         }
-        for word in ["", "Quit", "quit ", "close", "exit", "not_listening", "listening\0"] {
+        for word in ["", "Quit", "quit ", "close", "Exit", "not_listening", "listening\0"] {
             assert_eq!(CloseGateSignal::parse(word), None, "{word:?}");
         }
         assert_eq!(CLOSE_GATE_COMMANDS, &["window_close_gate"]);

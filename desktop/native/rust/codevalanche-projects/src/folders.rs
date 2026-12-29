@@ -1,16 +1,24 @@
 //! Directory-only picker discovery, with lexical and resolved containment checks.
 use crate::{preferences, registry, ProjectsContext, ProjectsResult};
-use serde_json::{json, Value};
+use crate::files::reply::{self, No, Writer, Yes};
+use serde_json::Value;
 use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
 };
+const FOLDER_PATH_KEY: &str = "path";
+const FOLDER_PATH_SCALARS: usize = 32768;
+const FOLDER_LIST_LIMIT: usize = 400;
+const FOLDER_GROUP_KINDS: [&str; 3] = ["pc", "mac", "system"];
+
 fn inside(path: &Path, roots: &[PathBuf]) -> bool {
     roots.iter().any(|r| path == r || path.starts_with(r))
 }
 fn refuse(reason: &str, message: &str) -> Value {
-    json!({"ok":false,"reason":reason,"message":message})
+    Writer::<reply::BrowseFolders>::send(reply::FolderRefusal {
+        ok: No, reason: reason.into(), message: message.into(),
+    })
 }
 fn compare_names(a: &str, b: &str) -> std::cmp::Ordering {
     use icu_collator::options::{CollatorOptions, Strength};
@@ -93,30 +101,31 @@ fn listing(ctx: &ProjectsContext, path: Option<&str>, roots: &[PathBuf], cwd: &P
         let path = e.path();
         let marker = path.join(".git");
         let git = marker.is_dir() || marker.is_file();
-        folders.push(json!({"name":name,"path":registry::path_text(&path),"isGitRepository":git}));
-        if folders.len() >= 400 {
+        folders.push(reply::DesktopFolder { name, path: registry::path_text(&path), git });
+        if folders.len() >= FOLDER_LIST_LIMIT {
             break;
         }
     }
     folders.sort_by(|a, b| {
-        b["isGitRepository"]
-            .as_bool()
-            .cmp(&a["isGitRepository"].as_bool())
-            .then_with(|| compare_names(registry::text(a, "name"), registry::text(b, "name")))
+        b.git.cmp(&a.git).then_with(|| compare_names(&a.name, &b.name))
     });
     let parent = resolved.parent().filter(|p| inside(p, roots));
     let sample = registry::path_text(&resolved);
-    json!({"ok":true,"parentPath":parent.map(registry::path_text),"groupKind":machine_kind(&sample),"path":sample,"entries":folders})
+    Writer::<reply::BrowseFolders>::send(reply::DesktopFolders {
+        ok: Yes, parent: parent.map(registry::path_text), group: machine_kind(&sample).into(),
+        path: sample, entries: folders,
+    })
 }
 /// Which machine the folder list is on, from the shape of its path: the
 /// Studio words the heading in the user's language ("pc", "mac", "system").
 pub fn machine_kind(path: &str) -> &'static str {
+    let [pc, mac, system] = FOLDER_GROUP_KINDS;
     if path.as_bytes().get(1) == Some(&b':') || path.starts_with(r"\\") {
-        "pc"
+        pc
     } else if path.starts_with("/Users/") || path == "/Users" {
-        "mac"
+        mac
     } else {
-        "system"
+        system
     }
 }
 
@@ -138,8 +147,8 @@ pub(crate) fn handle_with_cwd_and_settings(
     settings: &dyn preferences::ProjectsSettingsService,
 ) -> ProjectsResult<Value> {
     if query
-        .get("path")
-        .is_some_and(|s| s.chars().count() > 32768)
+        .get(FOLDER_PATH_KEY)
+        .is_some_and(|s| s.chars().count() > FOLDER_PATH_SCALARS)
     {
         return Err(registry::error(
             400,
@@ -157,7 +166,7 @@ pub(crate) fn handle_with_cwd_and_settings(
     }
     roots.sort();
     roots.dedup();
-    let explicit = query.get("path").filter(|s| !s.is_empty());
+    let explicit = query.get(FOLDER_PATH_KEY).filter(|s| !s.is_empty());
     let remembered = if explicit.is_none() {
         settings.remembered_add_project_directory(ctx)
     } else {

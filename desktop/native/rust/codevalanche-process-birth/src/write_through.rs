@@ -145,6 +145,35 @@ pub fn move_no_replace_write_through(_from: &Path, _to: &Path) -> std::io::Resul
     Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "atomic no-replace move unavailable"))
 }
 
+/// Last change of an open file, including a rename, in milliseconds since the Unix epoch.
+#[cfg(windows)]
+pub fn file_change_ms(file: &std::fs::File) -> Option<i64> {
+    use std::os::windows::io::AsRawHandle;
+    #[repr(C)]
+    #[derive(Default)]
+    struct BasicInfo {
+        created: i64,
+        accessed: i64,
+        written: i64,
+        changed: i64,
+        attributes: u32,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetFileInformationByHandleEx(handle: crate::Handle, class: i32, info: *mut core::ffi::c_void, bytes: u32) -> i32;
+    }
+    const FILE_BASIC_INFO: i32 = 0;
+    let mut info = BasicInfo::default();
+    // SAFETY: the file owns the handle throughout the call and info is a live FILE_BASIC_INFO.
+    let ok = unsafe {
+        GetFileInformationByHandleEx(
+            file.as_raw_handle().cast(), FILE_BASIC_INFO,
+            (&mut info as *mut BasicInfo).cast(), std::mem::size_of::<BasicInfo>() as u32,
+        )
+    };
+    (ok != 0 && info.changed > 0).then_some(info.changed / 10_000 - 11_644_473_600_000)
+}
+
 /// Delete the very file `file` has open, not whatever holds its name by now. The name is gone once
 /// `file` closes, also under another reader, where the disk can do that.
 #[cfg(windows)]

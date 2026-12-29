@@ -1,5 +1,6 @@
 import "../_helpers/repair-r09/L2/_loader/register.mts"
 import "../helpers/codevalancheLocalizationTestBundles.mts"
+import { readVoiceSettings } from "../../lib/generated/contracts/workspace-routes/settings-reads.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 
@@ -9,7 +10,6 @@ import { createCodevalancheTranslator } from "../../lib/localization/codevalanch
 import { translateCodevalancheSettingsMessage } from "../../lib/localization/codevalancheSettingsLocalization.ts"
 import { buildCodevalancheVoiceVariantRows, codevalancheVoiceEngineActions, createCodevalancheVoiceEngineFailureMessage, shouldPollCodevalancheVoiceEngine } from "../../app/studio/settings/_components/codevalancheDesktopSettingsVoiceSectionModel.ts"
 import { normalizeCodevalancheDesktopVoiceSettings } from "../../lib/desktop/voice/codevalancheDesktopVoiceSettings.ts"
-import { statusForCodevalancheVoiceInstallRefusal } from "../../lib/codevalanche/voice/codevalancheVoiceEngineInstall.ts"
 import { CODEVALANCHE_VOICE_MODEL_VARIANTS } from "../../lib/codevalanche/voice/codevalancheVoiceModelCatalog.ts"
 import { codevalancheRouteFetch, requestCodevalancheRoute } from "../../lib/client-runtime/codevalancheRouteRequest.ts"
 
@@ -36,7 +36,8 @@ test("speech engine failures never interpolate arbitrary service text into Setti
 
 function engineFixture() {
   return new HookFixture().load("app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx",
-    ["CodevalancheDesktopSettingsVoiceSection", "findSecretProvider", "buildCodevalancheVoiceAction", "hasVoiceEngineStatus"], {
+    ["CodevalancheDesktopSettingsVoiceSection", "findSecretProvider", "buildCodevalancheVoiceAction"], {
+      readVoiceSettings,
       normalizeCodevalancheDesktopVoiceSettings, shouldPollCodevalancheVoiceEngine, createCodevalancheVoiceEngineFailureMessage,
       // 5 Dec 2026 (P18): the section asks through the route client with a limit.
       requestCodevalancheRoute,
@@ -51,6 +52,13 @@ function engineFixture() {
     })
 }
 
+// The status the native engine answers each refusal with (`refusal` in codevalanche-conversations/src/voice/engine.rs).
+const REFUSAL_STATUS: Record<string, number> = {
+  "unknown-model": 404, "not-installed": 404, "digest-uncaptured": 409, "install-busy": 409, canceled: 409,
+  "engine-busy": 409, "insufficient-disk-space": 507, "engine-unavailable": 503,
+}
+const statusForCodevalancheVoiceInstallRefusal = (reason: string) => REFUSAL_STATUS[reason] ?? 500
+
 for (const [reason, suffix] of [
   ["not-installed", "E03"], ["unknown-model", "E04"], ["engine-unavailable", "E02"],
   ["engine-busy", "E05"], ["install-busy", "E05"], ["digest-uncaptured", "E06"],
@@ -63,7 +71,7 @@ for (const [reason, suffix] of [
     ;(globalThis as { window?: unknown }).window = { setInterval: () => 0, clearInterval() {}, dispatchEvent() {} }
     await withFetch((async (_url, init) => init?.method === "POST"
       ? Response.json({ ok: false, reason, error: raw }, { status: statusForCodevalancheVoiceInstallRefusal(reason) })
-      : Response.json({ ok: true, variants: [], installed: [], jobs: [], cloudKeys: {} })) as typeof fetch, async () => {
+      : Response.json({ ok: true, variants: [], installed: [], jobs: [], available: false, engineLabel: null, engineKind: null, unavailableReason: null, activeModelId: null, providerRouteAvailable: false, cloudKeys: { groq: false, openai: false } })) as typeof fetch, async () => {
       const h = engineFixture()
       try {
         h.render({ voiceSettings: { route: "local" }, canSaveVoiceSettings: true }); await settle(); h.render()

@@ -17,6 +17,9 @@ import { loadCodevalancheStudioBootstrap } from "../../app/studio/_components/bo
 const subject = { tenantId: "tenant-a", userId: "user-a" }
 const workspace = { id: "kept", name: "Kept", slug: "kept", templateId: "general_code_project", brief: "", rootDir: "/projects/kept" }
 const report = { workspaceId: "kept", workspaceName: "Kept", templateId: "general_code_project", readinessStatus: "ready", entries: [], entryTotal: 0, promptPresets: [], generatedAt: "2026-11-08T00:00:00.000Z" }
+// The members the engine always writes beside the report.
+const savedSlice = { workspaceId: "kept", selectedConversationId: "saved", selectedConversationArchived: false, conversationReport: report, agentLoopHistory: [], startProvenance: null }
+const savedPage = { limit: 80, returned: 0, total: 0, olderRemaining: 0 }
 
 test("the boot asks the saved-session route for the selection only, and opens the saved project", async () => {
   assert.equal(CODEVALANCHE_STUDIO_BOOTSTRAP_RECOVERY_URL, "/api/codevalanche-desktop/session-recovery?scope=selection")
@@ -32,7 +35,7 @@ test("the boot asks the saved-session route for the selection only, and opens th
         }
         if (pathname.endsWith("/workspaces")) return Response.json({ ok: true, workspaces: [workspace] })
         if (pathname.endsWith("/conversations")) return Response.json({ ok: true, conversations: [{ id: "saved", workspaceId: "kept", title: "Saved" }] })
-        if (pathname.endsWith("/conversation")) return Response.json({ ok: true, slice: { conversationReport: report, agentLoopHistory: [] } })
+        if (pathname.endsWith("/conversation")) return Response.json({ ok: true, slice: savedSlice, page: savedPage })
         return Response.json({ ok: true, workspace, studioModelPreference: null })
       },
     })
@@ -53,7 +56,7 @@ const resource = "/api/codevalanche/workspaces/kept"
 const transcriptUrl = `${resource}/conversation?slice=1&conversationId=saved&limit=80`
 const saved = { id: "saved", workspaceId: "kept", title: "Saved" }
 const savedTranscript = () => Response.json({
-  ok: true, slice: { conversationReport: report, agentLoopHistory: [] },
+  ok: true, slice: savedSlice, page: savedPage,
 })
 
 function pausedSavedSelection(transcript = savedTranscript, signal?: AbortSignal) {

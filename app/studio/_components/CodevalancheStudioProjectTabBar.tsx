@@ -1,7 +1,10 @@
 "use client"
 
+import { useCodevalancheStudioNewBarEnabled } from "./useCodevalancheStudioNewBarEnabled.ts"
 import { useCodevalancheStudioArchivedProjects } from "./project-settings/useCodevalancheStudioArchivedProjects.ts"
 import { AgentActivity } from "./AgentActivity"
+import { mayLeaveStudioConversation } from "./codevalancheStudioLeaveConversation.ts"
+import { readStudioMixProtection } from "./codevalancheStudioMixProtection.ts"
 import { alignCodevalancheStudioProjectStatusesWithDecisions, codevalancheStudioDecisionsOverviewWithApprovals } from "./codevalancheStudioDecisionsModel.ts"
 import { useCodevalancheStudioDecisionsOverviewTasks } from "./useCodevalancheStudioProjectDecisions.ts"
 import { useCodevalancheStudioOwnerApprovalCounts, useCodevalancheStudioOwnerApprovals, useCodevalancheStudioWatchOwnerApprovals } from "./useCodevalancheStudioOwnerApprovals.ts"
@@ -46,8 +49,6 @@ import {
 import { createCodevalancheStudioProjectTabClose } from "./codevalancheStudioProjectTabClose.ts"
 import {
   CODEVALANCHE_STUDIO_WORKSPACE_REMOVED_EVENT,
-  readCodevalancheStudioNewBarEnabled,
-  readCodevalancheStudioNewBarServerSnapshot,
   readCodevalancheStudioProjectTabs,
   readCodevalancheStudioProjectTabsDemoEnabled,
   readCodevalancheStudioProjectTabsServerSnapshot,
@@ -96,9 +97,7 @@ type Props = {
   desktopActions: ReactNode
 }
 
-export function useCodevalancheStudioNewBarEnabled() {
-  return useSyncExternalStore(subscribeCodevalancheStudioProjectTabs, readCodevalancheStudioNewBarEnabled, readCodevalancheStudioNewBarServerSnapshot)
-}
+export { useCodevalancheStudioNewBarEnabled }
 
 /**
  * With the switch off no bar mounts: the app is the one it was, except that
@@ -124,6 +123,7 @@ function CodevalancheStudioNextWaitingShortcut({ workspaces, selectedWorkspaceId
       const target = resolveCodevalancheStudioNextWaitingTarget({ running: running.items, unread, workspaces,
         current: { workspaceId: selectedWorkspaceId, conversationId: selectedConversationId } })
       if (!target) return false
+      if (!mayLeaveStudioConversation()) return true
       onNavigateWorkspace({ workspaceId: target.workspace.id, workspaceName: target.workspace.name, conversationId: target.next.conversationId,
         conversationTitle: target.next.title ?? target.workspace.name })
       router.push(buildStudioConversationHref(target.workspace.id, target.next.conversationId))
@@ -191,7 +191,7 @@ const TabButtons = memo(function TabButtons({
   tabReorderKey: (event: ReactKeyboardEvent<HTMLButtonElement>, id: string) => void
 }) {
   return <>
-    <Button variant="native" size="unstyled" type="button" role="tab" className="cv-tab-main" data-testid="project-tab" aria-label={label} aria-selected={isActive}
+    <Button variant="native" size="unstyled" type="button" role="tab" className="cv-tab-main" data-testid="project-tab" data-tab-moves="" aria-label={label} aria-selected={isActive}
       data-segment="" tabIndex={tabIndex}
       style={{ touchAction: "pan-y" }} onDragStart={event => event.preventDefault()} onKeyDown={event => tabReorderKey(event, tabId)}
       onClick={() => { hideCard(); select(tabId) }}>
@@ -327,15 +327,19 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
     showCodevalancheStudioHomeBoard("projects")
   }, [cancelNavigation])
 
-  const openProject = useCallback(async (workspaceId: string) => {
+  const openProject = useCallback(async (workspaceId: string, afterClose = false) => {
+    const currentTabs = readCodevalancheStudioProjectTabs()
+    const task = [...currentTabs.tabs, ...currentTabs.closed].find(tab => tab.kind === "task" && codevalancheStudioTabId(tab) === workspaceId)
+    const remembered = [...currentTabs.tabs, ...currentTabs.closed].find((tab) => tab.workspaceId === workspaceId)?.conversationId ?? null
+    const risk = readStudioMixProtection()
+    const same = (task?.workspaceId ?? workspaceId) === selectedWorkspaceId && (task?.conversationId ?? remembered) === selectedConversationId
+    if (!same && !afterClose && !mayLeaveStudioConversation()) return
     cancelNavigation()
     const epoch = navigationRef.current.epoch
     const controller = new AbortController()
     navigationRef.current.controller = controller
     activeTabIntentRef.current = workspaceId
     setIsListOpen(false)
-    const currentTabs = readCodevalancheStudioProjectTabs()
-    const task = [...currentTabs.tabs, ...currentTabs.closed].find(tab => tab.kind === "task" && codevalancheStudioTabId(tab) === workspaceId)
     if (task?.conversationId) {
       setPendingTab(workspaceId)
       closeCodevalancheStudioHomeBoard(); leaveCodevalancheStudioBoardProject()
@@ -347,7 +351,6 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
     if (workspaceId === selectedWorkspaceId) { setPendingTab(null); openCodevalancheStudioBoardProject(workspaceId) }
     else setPendingTab(workspaceId)
     const workspace = projectById.get(workspaceId)
-    const remembered = [...currentTabs.tabs, ...currentTabs.closed].find((tab) => tab.workspaceId === workspaceId)?.conversationId ?? null
     // Owner, 8 Nov 2026: while the landing below is read, the previous project's mission stayed on screen
     // and usable. The switch is announced now; the landing's own call refines it once it is known.
     if (!remembered && workspace && workspaceId !== selectedWorkspaceId) {
@@ -359,6 +362,12 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
       .then((conversations) => sortConversationsByUpdatedAt(conversations).find((conversation) => !conversation.archived) ?? null)
       .catch(() => null)
     if (epoch !== navigationRef.current.epoch || controller.signal.aborted) return
+    // Do not carry consent across a new recording started during the read.
+    if (!remembered && (risk ? !risk.current() : readStudioMixProtection()?.text)) {
+      cancelNavigation()
+      setPendingTab(null)
+      return
+    }
     announcedRef.current = false
     const conversationId = remembered ?? latest?.id ?? null
     openCodevalancheStudioBoardProject(workspaceId)
@@ -369,18 +378,17 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
     router.push(conversationId
       ? buildStudioConversationHref(workspaceId, conversationId)
       : `${buildStudioConversationHref(workspaceId, DRAFT_WORKSPACE_CONVERSATION_ID)}&projectScoped=1`)
-  }, [cancelNavigation, onNavigateWorkspace, projectById, router, selectedWorkspaceId, workspaces])
+  }, [cancelNavigation, onNavigateWorkspace, projectById, router, selectedWorkspaceId, selectedConversationId, workspaces])
 
-  const select = useCallback((id: string) => {
+  const select = useCallback((id: string, afterClose = false) => {
     const previousIntent = activeTabIntentRef.current
-    activeTabIntentRef.current = id
-    setIsListOpen(false)
     if (id === active && id === previousIntent) {
+      setIsListOpen(false)
       if (id === CODEVALANCHE_STUDIO_PROJECT_TABS_HOME && homeBoards.board === null) openHome()
       return
     }
-    if (id === CODEVALANCHE_STUDIO_PROJECT_TABS_HOME) openHome()
-    else void openProject(id)
+    if (id === CODEVALANCHE_STUDIO_PROJECT_TABS_HOME) { setIsListOpen(false); openHome() }
+    else void openProject(id, afterClose)
   }, [active, homeBoards.board, openHome, openProject])
 
   const closeIdentity = identityKey ?? JSON.stringify([...new Set(workspaces.map(workspace => JSON.stringify([workspace.tenantId, workspace.ownerId])))].sort())
@@ -396,7 +404,8 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
   const [closeOwner] = useState(() => createCodevalancheStudioProjectTabClose({
     readState: readCodevalancheStudioProjectTabs, updateState: updateCodevalancheStudioProjectTabs,
     readActiveTab: () => activeTabIntentRef.current, readScope: () => JSON.stringify(closeScopeRef.current), isMounted: () => mountedRef.current,
-    select: selectTab,
+    // The active close is confirmed before closeTab removes the tab.
+    select: id => closePresentationRef.current.select(id, true),
     onLastProjectClosed: setCodevalancheStudioLastClosedProject,
     onFailure: () => showToast({ kind: "error", message: closePresentationRef.current.studioT("studio.projectTabs.closeStopFailed") }),
     isWorkspaceGone: workspaceId => !workspacesRef.current.some(workspace => workspace.id === workspaceId && !workspace.folderProblem),
@@ -416,7 +425,7 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
         next = removed.next
         return removed.state
       })
-      if (next !== null) closePresentationRef.current.select(next)
+      if (next !== null) closePresentationRef.current.select(next, true)
     }
     window.addEventListener(CODEVALANCHE_STUDIO_WORKSPACE_REMOVED_EVENT, onRemoved)
     return () => window.removeEventListener(CODEVALANCHE_STUDIO_WORKSPACE_REMOVED_EVENT, onRemoved)
@@ -433,7 +442,10 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
     window.addEventListener("codevalanche-conversations-changed", onChanged)
     return () => window.removeEventListener("codevalanche-conversations-changed", onChanged)
   }, [])
-  const closeTab = useCallback((tabId: string) => { void closeOwner.closeTab(tabId, closeScope) }, [closeOwner, closeScope])
+  const closeTab = useCallback((tabId: string) => {
+    if (tabId === activeTabIntentRef.current && !mayLeaveStudioConversation()) return
+    void closeOwner.closeTab(tabId, closeScope)
+  }, [closeOwner, closeScope])
 
   // Where "+" came from, so closing its page goes back there.
   const beforeOpenPage = useRef<string>(CODEVALANCHE_STUDIO_PROJECT_TABS_HOME)
@@ -467,6 +479,7 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
       const target = resolveCodevalancheStudioNextWaitingTarget({ running: activity.running, unread: activity.unread, workspaces,
         current: { workspaceId: selectedWorkspaceId, conversationId: selectedConversationId } })
       if (!target) return false
+      if (!mayLeaveStudioConversation()) return true
       const { next, workspace } = target
       setIsListOpen(false)
       closeCodevalancheStudioHomeBoard(); leaveCodevalancheStudioBoardProject()
@@ -523,19 +536,40 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
 
   const [card, setCard] = useState<{ workspaceId: string; left: number; top: number } | null>(null)
   const cardTimer = useRef<number | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
   const hideCard = useCallback(() => {
     if (cardTimer.current !== null) window.clearTimeout(cardTimer.current)
     cardTimer.current = null
     setCard(null)
   }, [])
+  const leaveCard = () => {
+    // An error has controls. Keep it open across the gap between the tab and the card.
+    if (cardRef.current?.getAttribute("role") !== "group") hideCard()
+  }
   const showCardSoon = useCallback((workspaceId: string, element: HTMLElement) => {
     hideCard()
     cardTimer.current = window.setTimeout(() => {
       const box = element.getBoundingClientRect()
-      setCard({ workspaceId, left: Math.min(box.left, window.innerWidth - CARD_WIDTH - 16), top: box.bottom + 6 })
+      const start = getComputedStyle(element).direction === "rtl" ? window.innerWidth - box.right : box.left
+      setCard({ workspaceId, left: Math.max(0, Math.min(start, window.innerWidth - CARD_WIDTH - 16)), top: box.bottom + 6 })
     }, TAB_CARD_DELAY_MS)
   }, [hideCard])
   useEffect(() => hideCard, [hideCard])
+  useEffect(() => {
+    if (!card) return
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") hideCard()
+    }
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !cardRef.current?.contains(event.target)) hideCard()
+    }
+    window.addEventListener("keydown", escape)
+    window.addEventListener("pointerdown", outside, true)
+    return () => {
+      window.removeEventListener("keydown", escape)
+      window.removeEventListener("pointerdown", outside, true)
+    }
+  }, [card, hideCard])
 
   // A short pointer move remains a click; a real drag reorders without navigating.
   const tabStripRef = useRef<HTMLDivElement | null>(null)
@@ -582,12 +616,13 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
   }
   const tabReorderKey = useCallback((event: ReactKeyboardEvent<HTMLButtonElement>, id: string) => {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return
+    // Also at the end of the row: the window would answer the key with Back or Forward.
+    event.preventDefault(); event.stopPropagation()
     const rtl = tabStripRef.current && getComputedStyle(tabStripRef.current).direction === "rtl"
     const step = (event.key === "ArrowRight" ? 1 : -1) * (rtl ? -1 : 1)
     const current = readCodevalancheStudioProjectTabs(), index = current.tabs.findIndex(tab => codevalancheStudioTabId(tab) === id)
     const target = current.tabs[index + step]
     if (!target || index < 0) return
-    event.preventDefault(); event.stopPropagation()
     updateCodevalancheStudioProjectTabs(state => moveCodevalancheStudioProjectTab(state, id, codevalancheStudioTabId(target), step < 0 ? "before" : "after"))
   }, [])
   useEffect(() => {
@@ -654,7 +689,15 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
               data-tab-drop={tabDrag.target === tabId && tabDrag.source !== tabId ? tabDrag.position : undefined}
               onContextMenu={event => { event.preventDefault(); hideCard(); const workspace = workspaces.find(row => row.id === tab.workspaceId); if (!workspace) { showToast({ kind: "error", message: studioT("studio.projectTabs.folderMissing") }); return }; const box = event.currentTarget.getBoundingClientRect(); requestCodevalancheStudioTabContextMenu({ tabId, workspaceId: tab.workspaceId, conversationId: tab.conversationId, kind: tab.kind === "task" ? "task" : "project", tenantId: workspace.tenantId, ownerId: workspace.ownerId, x: event.clientX || box.left, y: event.clientY || box.bottom, origin: event.currentTarget.querySelector<HTMLButtonElement>('[data-testid="project-tab"]') }) }}
               onPointerDownCapture={event => tabPointerDown(event, tabId)} onClickCapture={tabClickCapture} onLostPointerCapture={event => { if (event.target === event.currentTarget && tabPointer.current?.started) finishTabPointer(undefined, true) }}
-              onPointerEnter={tab.kind === "task" ? undefined : (event) => showCardSoon(tab.workspaceId, event.currentTarget)} onPointerLeave={hideCard}>
+              onFocus={tab.kind === "task" ? undefined : event => {
+                if (event.target.matches('[role="tab"]:focus-visible')) showCardSoon(tab.workspaceId, event.currentTarget)
+              }} onBlur={leaveCard}
+              onKeyDown={event => {
+                if (event.key !== "Tab" || event.shiftKey || tab.workspaceId !== card?.workspaceId) return
+                const retry = cardRef.current?.querySelector("button")
+                if (retry) { event.preventDefault(); retry.focus() }
+              }}
+              onPointerEnter={tab.kind === "task" ? undefined : (event) => showCardSoon(tab.workspaceId, event.currentTarget)} onPointerLeave={leaveCard}>
               <TabButtons tabId={tabId} workspaceId={tab.workspaceId} task={tab.kind === "task"} isActive={isActive}
                 tabIndex={isActive || hasNavigationRail && active === CODEVALANCHE_STUDIO_PROJECT_TABS_HOME && index === 0 ? 0 : -1}
                 name={name} head={split.head} tail={split.tail} label={label} statusLabel={statusLabel} {...status}
@@ -694,6 +737,7 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
       <div className="cv-tabs-end">
         <AgentActivity projects={workspaces} running={activity.running} overview={activity.overview} approvals={activity.approvals}
           onOpen={({workspaceId, workspaceName, conversationId, conversationTitle}) => {
+            if ((workspaceId !== selectedWorkspaceId || conversationId !== selectedConversationId) && !mayLeaveStudioConversation()) return
             setIsListOpen(false)
             closeCodevalancheStudioHomeBoard(); leaveCodevalancheStudioBoardProject()
             onNavigateWorkspace({ workspaceId, workspaceName, conversationId, conversationTitle })
@@ -722,7 +766,7 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
         <CodevalancheStudioProjectTabMenuContext.Provider value={tabMenu}>{desktopActions}</CodevalancheStudioProjectTabMenuContext.Provider>
       </div>
       {/* On the body, where a Browser page beneath it is opened for it (codevalancheUserBrowserFloatingCover.ts). */}
-      {card && cardTab ? createPortal(<LiveProjectCard workspaceId={card.workspaceId} left={card.left} top={card.top}
+      {card && cardTab ? createPortal(<LiveProjectCard key={card.workspaceId} cardRef={cardRef} onClose={hideCard} workspaceId={card.workspaceId} left={card.left} top={card.top}
         name={tabNames[state.tabs.indexOf(cardTab)] ?? projectById.get(card.workspaceId)?.name ?? cardTab.name}
         problem={hasFolder(card.workspaceId) ? "" : studioT("studio.projectTabs.folderMissing")}
         unread={activity.unread} openConversationId={cardTab.conversationId} />, document.body) : null}

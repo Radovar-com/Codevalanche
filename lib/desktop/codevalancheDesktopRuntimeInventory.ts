@@ -1,24 +1,15 @@
 /** Renderer contract for the native Rust inventory. No Node implementation is imported. */
+import type { RuntimeInventory } from "../generated/contracts/workspace-routes/provider-displays.ts"
 import type { CodevalancheDesktopAiProviderKind } from "./codevalancheDesktopProviderCatalog.ts"
 import type { CodevalancheDesktopCliId, CodevalancheDesktopCliQualification, CodevalancheDesktopCliUpdateRoute } from "./codevalancheDesktopCliQualification.ts"
 import type { CodevalancheDesktopCliUpdateAvailability, CodevalancheDesktopCliRecommendation } from "./codevalancheDesktopCliUpdateAvailability.ts"
 import type { CodevalancheDesktopProviderActivation, CodevalancheDesktopProviderReadiness, CodevalancheDesktopRuntimeProviderStatus } from "./codevalancheDesktopSettings.ts"
-import type { CodevalancheDesktopSettingsAuthorityState, CodevalancheDesktopSettingsLoadResult } from "./codevalancheDesktopSettingsLoader.ts"
-
-const CODEVALANCHE_DESKTOP_RUNTIME_INVENTORY_TTL_MS = 60_000
-
-const CODEVALANCHE_DESKTOP_RUNTIME_INVENTORY_SCHEMA = "codevalanche.desktop.runtime-inventory@2"
+import type { CodevalancheDesktopSettingsAuthorityState, CodevalancheDesktopSettingsLoadSource, CodevalancheDesktopSettingsLoadState } from "./codevalancheDesktopSettingsLoader.ts"
 
 type CodevalancheDesktopRuntimeInventoryConnectionMethod =
   | "api_key"
   | "cli_session"
   | "local"
-
-type CodevalancheDesktopRuntimeInventoryFreshness = {
-  readonly source: "observed" | "cache" | "startup_cache"
-  readonly ageMs: number
-  readonly ttlMs: typeof CODEVALANCHE_DESKTOP_RUNTIME_INVENTORY_TTL_MS
-}
 
 export type CodevalancheDesktopRuntimeInventoryCli = {
   readonly cliId: CodevalancheDesktopCliId
@@ -70,15 +61,8 @@ export type CodevalancheDesktopRuntimeInventoryProvider = {
   // picker reads Codex's own profiles (`permissionProfile/list`) instead.
 }
 
-export type CodevalancheDesktopRuntimeInventory = {
-  readonly schema: typeof CODEVALANCHE_DESKTOP_RUNTIME_INVENTORY_SCHEMA
-  readonly observedAt: string
-  readonly freshness: CodevalancheDesktopRuntimeInventoryFreshness
-  readonly settings: {
-    readonly source: CodevalancheDesktopSettingsLoadResult["source"]
-    readonly state: CodevalancheDesktopSettingsLoadResult["state"]
-    readonly authority: CodevalancheDesktopSettingsAuthorityState
-  }
-  readonly providers: readonly CodevalancheDesktopRuntimeInventoryProvider[]
-}
-
+export type CodevalancheDesktopRuntimeInventory = RuntimeInventory<{
+  readonly source: CodevalancheDesktopSettingsLoadSource
+  readonly state: CodevalancheDesktopSettingsLoadState
+  readonly authority: CodevalancheDesktopSettingsAuthorityState
+}, CodevalancheDesktopRuntimeInventoryProvider>

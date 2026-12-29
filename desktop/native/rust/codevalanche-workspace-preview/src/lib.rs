@@ -1,6 +1,12 @@
 //! Native, tenant-scoped preview lifecycle and Studio HTTP contracts.
+mod preview_wire;
+mod preview_replies;
+use preview_replies as reply;
+use preview_wire::Field;
 mod diagnostics;
 mod owned;
+const OTHER_WORKSPACE: &str = "This request was made for a different workspace.";
+const INVALID_ACTION: &str = "Invalid preview action request";
 pub use owned::{OwnedPreviewBrowser, OwnedPreviewPin, OwnedPreviewProof};
 pub mod html;
 pub mod policy;
@@ -281,9 +287,8 @@ impl PreviewService {
         };
         let manifest = ctx.workspace(id, action)?;
         if logs {
-            return Ok(Response::json(
-                200,
-                self.logs_manifest(ctx, &manifest, policy::line_limit(req.query("lines")))?,
+            return Ok(reply::logs_response(
+                self.log_data(ctx, &manifest, policy::line_limit(req.query("lines")))?,
             ));
         }
         let mut body = Value::Null;
@@ -291,14 +296,12 @@ impl PreviewService {
             body = match req.json() {
                 Ok(body) => body,
                 Err(_) => {
-                    return Ok(invalid_action(
-                        json!({"code":"invalid_json","path":[],"message":"Request body is not valid JSON."}),
-                    ))
+                    return Ok(reply::invalid("invalid_json", vec![], "Request body is not valid JSON.".into()))
                 }
             };
             if !body.is_object() || !matches!(body["action"].as_str(), Some("start" | "stop")) {
-                return Ok(invalid_action(if body.is_object() {
-                    json!({"code":"invalid_enum_value","path":["action"],"message":"Invalid enum value. Expected 'start' | 'stop'."})
+                return Ok(if body.is_object() {
+                    reply::invalid("invalid_enum_value", vec!["action"], "Invalid enum value. Expected 'start' | 'stop'.".into())
                 } else {
                     let received = match body {
                         Value::Null => "null",
@@ -307,8 +310,8 @@ impl PreviewService {
                         Value::Number(_) => "number",
                         _ => "string",
                     };
-                    json!({"code":"invalid_type","path":[],"message":format!("Invalid input: expected object, received {received}")})
-                }));
+                    reply::invalid("invalid_type", vec![], format!("Invalid input: expected object, received {received}"))
+                });
             }
         }
         if req
@@ -316,12 +319,9 @@ impl PreviewService {
             .is_some_and(|s| !s.trim().is_empty() && s.trim() != id.trim())
         {
             return Ok(if proof {
-                Response::json(409, json!({"ok":false}))
+                reply::refused(req.method == "POST")
             } else {
-                Response::json(
-                    409,
-                    json!({"ok":false,"code":"workspace_authority_mismatch","error":"This request was made for a different workspace.","workspaceId":id}),
-                )
+                reply::mismatch(req.method == "POST", id)
             });
         }
         if proof {
@@ -340,10 +340,7 @@ impl PreviewService {
         } else {
             self.session_manifest(ctx, &manifest)?
         };
-        Ok(Response::json(
-            200,
-            json!({"ok":true,"workspaceId":id,"session":session}),
-        ))
+        Ok(reply::preview(req.method == "POST", id, session))
     }
     /// Native-only capability; callers cannot construct it through JSON.
     pub fn owned_browser(
@@ -707,7 +704,10 @@ impl PreviewService {
         self.logs_manifest(ctx, &m, lines.clamp(10, 400))
     }
     pub fn logs_manifest(&self, ctx: &Context, m: &Value, lines: usize) -> WebResult<Value> {
-        let sessions = self.inner.sessions.lock().unwrap();
+        self.log_data(ctx, m, lines).map(Field::write)
+    }
+    fn log_data(&self, ctx: &Context, m: &Value, lines: usize) -> WebResult<reply::Logs> {
+        let sessions = self.inner.sessions.lock().unwrap_or_else(|broken| broken.into_inner());
         let session = match sessions.get(&key(ctx, m)) {
             Some(entry) => {
                 entry.check_folder(m)?;
@@ -731,19 +731,18 @@ impl PreviewService {
                     .trim()
                     .to_string();
                 let reason = if log.is_empty() {
-                    json!("empty_log_file")
+                    Some("empty_log_file")
                 } else {
-                    Value::Null
+                    None
                 };
                 (policy::redact(&log), reason)
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                (String::new(), json!("missing_log_file"))
+                (String::new(), Some("missing_log_file"))
             }
             Err(e) => return Err(e.into()),
         };
-        let launch = json!({"error":session["error"].as_str().map(policy::redact),"launchId":session.get("launchId").unwrap_or(&Value::Null),"startedAt":session["startedAt"],"status":session["status"],"url":session["url"],"workspaceId":m["id"]});
-        Ok(json!({"ok":true,"log":log,"unavailableReason":reason,"launch":launch}))
+        Ok(reply::logs(m["id"].as_str().unwrap_or_default(), &session, log, reason))
     }
     pub fn diagnostic(&self, ctx: &Context, id: &str, lines: usize) -> WebResult<Value> {
         let session = self.session(ctx, id)?;
@@ -853,34 +852,33 @@ impl PreviewService {
         };
         let (web, url) = detect_visual_proof(&runtime_root(m)?, known);
         if !web {
-            return Ok(Response::json(200, json!({"ok":true,"web":false})));
+            return Ok(reply::no_web(req.method == "POST"));
         }
         if req.method == "GET" {
-            return Ok(Response::json(
-                200,
-                json!({"ok":true,"web":true,"url":url,"session":session}),
-            ));
+            return Ok(reply::detected(url, session));
         }
         if req.json().ok().is_none_or(|b| b["enabled"] != true) {
-            return Ok(Response::json(200, json!({"ok":true,"status":"off"})));
+            return Ok(reply::disabled());
         }
         if let Some(url) = url {
-            return Ok(Response::json(
-                200,
-                json!({"ok":true,"status":"ready","launchId":if session["status"]=="running"&&session["url"]==url{session.get("launchId").cloned().unwrap_or(Value::Null)}else{Value::Null},"url":url}),
-            ));
+            let launch = if session["status"] == "running" && session["url"] == url {
+                session["launchId"].as_str().map(str::to_owned)
+            } else {
+                None
+            };
+            return Ok(reply::known(url, launch));
         }
         let token = Uuid::new_v4().to_string();
         let mut owned = false;
         let deadline = Instant::now() + Duration::from_secs(30);
-        let result = (|| -> WebResult<Value> {
+        let result = (|| -> WebResult<Option<(String, Option<String>)>> {
             let mut session = session;
             if !matches!(
                 session["status"].as_str(),
                 Some("running" | "starting" | "installing")
             ) {
                 if req.cancelled.load(Ordering::Acquire) {
-                    return Ok(json!({"status":"unavailable"}));
+                    return Ok(None);
                 }
                 session = self.start_manifest(ctx, m, Some(&token), false)?;
                 owned = session["launchId"] == token;
@@ -889,9 +887,10 @@ impl PreviewService {
                 if session["status"] == "running"
                     && session["url"].as_str().is_some_and(policy::local_url)
                 {
-                    return Ok(
-                        json!({"status":"ready","url":session["url"],"launchId":session.get("launchId").cloned().unwrap_or(Value::Null)}),
-                    );
+                    return Ok(Some((
+                        session["url"].as_str().unwrap_or_default().to_owned(),
+                        session["launchId"].as_str().map(str::to_owned),
+                    )));
                 }
                 if matches!(
                     session["status"].as_str(),
@@ -903,26 +902,19 @@ impl PreviewService {
                 ctx.workspace(id, "workspace.edit")?;
                 session = self.session_manifest(ctx, m)?;
             }
-            Ok(json!({"status":"unavailable"}))
+            Ok(None)
         })();
-        let mut result = result.unwrap_or(json!({"status":"unavailable"}));
-        if result["status"] != "ready" && owned {
+        let result = result.unwrap_or(None);
+        if result.is_none() && owned {
             let _ = self.stop_manifest(ctx, m, Some(&token));
         }
-        result["ok"] = json!(true);
-        Ok(Response::json(200, result))
+        Ok(reply::prepared(result))
     }
 }
 impl Drop for PreviewService {
     fn drop(&mut self) {
         self.shutdown()
     }
-}
-fn invalid_action(issue: Value) -> Response {
-    Response::json(
-        400,
-        json!({"ok":false,"error":"Invalid preview action request","issues":[issue]}),
-    )
 }
 fn key(ctx: &Context, m: &Value) -> Key {
     (
@@ -946,7 +938,7 @@ fn idle(ctx: &Context, m: &Value) -> WebResult<Value> {
         json!({"workspaceId":m["id"],"status":"idle","url":null,"port":null,"pid":null,"logPath":public_path(&log_path(ctx,m,false)?),"startedAt":null,"updatedAt":m["updatedAt"],"error":null,"runtimeKind":null,"sourceEntrypoint":null}),
     )
 }
-fn public_path(path: &Path) -> String {
+pub fn public_path(path: &Path) -> String {
     let text = path.to_string_lossy();
     #[cfg(windows)]
     {

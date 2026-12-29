@@ -65,6 +65,21 @@ async fn cancelling_a_caller_keeps_body_budget_owned_by_its_running_worker() {
 }
 
 #[test]
+fn idle_deferral_is_temporary_and_never_credentialed() {
+    let response = refusal(&Method::GET, &HeaderMap::new(), "background_deferred");
+    assert_eq!(response.status, 503);
+    assert_eq!(response.headers.get("x-codevalanche-demand").unwrap(), "background");
+    assert!(!response.credentialed);
+    assert_eq!(response.headers.get("cache-control").unwrap(), "no-store");
+
+    let pending = refusal(&Method::GET, &HeaderMap::new(), "online_session_pending");
+    assert_eq!(pending.status, 503);
+    assert!(!pending.headers.contains_key("x-codevalanche-demand"));
+    assert!(!pending.headers.contains_key("www-authenticate"));
+    assert!(!pending.credentialed);
+}
+
+#[test]
 fn a_native_refusal_is_answered_never_relayed() {
     let headers = HeaderMap::new();
     let answer = refusal(&Method::PUT, &headers, "extension_method");

@@ -1,5 +1,7 @@
 //! Your AIs reads the latest receipt without contacting the local server. Only an
 //! explicit generation request sends a prompt, using the configured local endpoint.
+#[path = "local_generation_display.rs"]
+mod display;
 use super::{fsx, identity, managed, verification};
 use crate::{models, storage, Context, HttpRequest, Response};
 use serde::Deserialize;
@@ -213,14 +215,8 @@ pub(crate) fn serve(ctx: &Context, body: &[u8]) -> Response {
         .join(format!("{driver}.json"));
     let Some((model, expected_endpoint)) = run else {
         return match receipt(&path, connection, &admitted) {
-            Ok(proof) => Response::json(
-                200,
-                json!({ "ok": true, "endpoint": admitted.endpoint, "proof": proof }),
-            ),
-            Err(()) => Response::json(
-                503,
-                json!({ "ok": false, "endpoint": admitted.endpoint, "error": "local_generation_receipt_unavailable" }),
-            ),
+            Ok(proof) => display::snapshot(&admitted.endpoint, &proof),
+            Err(()) => display::unavailable(&admitted.endpoint),
         };
     };
     if expected_endpoint != &admitted.endpoint {
@@ -251,8 +247,5 @@ pub(crate) fn serve(ctx: &Context, body: &[u8]) -> Response {
         }
         confirmed
     };
-    Response::json(
-        200,
-        json!({ "ok": true, "endpoint": admitted.endpoint, "proof": proof }),
-    )
+    display::snapshot(&admitted.endpoint, &proof)
 }

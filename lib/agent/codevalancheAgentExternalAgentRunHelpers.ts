@@ -1,21 +1,4 @@
 import { redactAgentDiagnosticText as redactExternalAgentDiagnosticText, redactSecretLikeJsonLines } from "./codevalancheSecretLikeRedaction.ts"
-import type {
-  CodevalancheAgentExternalAgentDiffArtifact,
-} from "./codevalancheAgentExternalAgentRun.ts"
-
-export function buildSyntheticDiffArtifact(
-  files: Record<string, string>,
-  plannedWrites: Record<string, string>,
-): CodevalancheAgentExternalAgentDiffArtifact {
-  const content = Object.entries(plannedWrites)
-    .map(([relativePath, nextContent]) => `--- a/${relativePath}\n+++ b/${relativePath}\n@@\n-${files[relativePath] || ""}\n+${nextContent}\n`)
-    .join("")
-  return {
-    artifactId: "diff_synthetic",
-    format: "unified_diff",
-    content,
-  }
-}
 
 /**
  * Redacts credentials an external agent's child process can write to its own

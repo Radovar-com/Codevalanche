@@ -1,19 +1,24 @@
 "use client"
 
+import { useCodevalancheStudioProjectSetup } from "./codevalancheStudioProjectKind.ts"
 import dynamic from "next/dynamic"
+import { SubagentGroupRow } from "./CodevalancheSubagentGroupRow"
 import { isCodevalancheRunChangesCardInTranscript, isCodevalancheTranscriptNewBelow } from "./transcript/codevalancheTranscriptChangedFilesPlacement.ts"
 import type { ComponentProps } from "react"
 import { Fragment, memo, useEffect, useMemo, useState } from "react"
-import { resolveCodevalancheResponseTimelineRunFolder } from "./codevalancheResponseTimelineRunFolder"
 import { collectCodevalancheStudioConversationTouchedFiles, publishCodevalancheStudioConversationTouchedFiles } from "./codevalancheStudioConversationTouchedFiles.ts"
 import { ArrowDown, Sparkles } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/screen-states"
 import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import { PLATFORM_ICON_MD_CLASS } from "@/lib/ui/interaction-styles"
 import { ChatMessage } from "./CodevalancheStudioChatTimeline"
+import { CodevalancheStudioChatAwayLine } from "./CodevalancheStudioChatAwayLine"
+import { ArcadeTranscript, arcadeAnnouncement } from "./CodevalancheArcadeMessageSlot"
 import { CodevalancheStudioTranscriptSurface } from "./CodevalancheStudioChatMessageView"
 import { useCodevalancheStudioCoordinator } from "./codevalancheStudioCoordinatorContext.tsx"
 import { CodevalancheStudioCoordinatorEmpty, shouldShowCoordinatorGreeting } from "./CodevalancheStudioCoordinatorNotices.tsx"
+import { CodevalancheStudioConversationVideos } from "./CodevalancheStudioConversationVideo"
 import { CodevalancheStudioThreadNotStarted } from "./CodevalancheStudioThreadNotStarted.tsx"
 import { CodevalancheStudioCoordinatorActivity } from "./CodevalancheStudioCoordinatorActivity.tsx"
 import { CodevalancheStudioCoordinatorWorkedLine } from "./CodevalancheStudioCoordinatorWorkedLine.tsx"
@@ -120,14 +125,8 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
   useEffect(() => {
     if (requestDraftScope) forgetSettledStudioRequestDrafts(requestDraftScope, input.desktopAgentProjection)
   }, [requestDraftScope, input.desktopAgentProjection])
+  const childRun = !shouldRenderResponseTimeline && !input.isRunningAgent ? input.desktopAgentProjection : null
   const liveStepsRunId = resolveCodevalancheLiveStepsRunId(input.desktopAgentProjection, input.admittedDesktopRunId)
-  // Maintainer, 5 Dec 2026: "Working in <folder>" opens the live run -- above its answer, not under a message sent while it worked.
-  const liveRunFolder = useMemo(() => {
-    const folder = resolveCodevalancheResponseTimelineRunFolder(input.desktopAgentProjection, input.isRunningAgent)
-    if (!folder || !liveStepsRunId || (input.desktopAgentProjection?.runId && input.desktopAgentProjection.runId !== liveStepsRunId)) return null
-    const answer = renderedConversationTurns.find((turn) => turn.role === "assistant" && turn.runId === liveStepsRunId)
-    return answer ? { ...folder, turnId: answer.id } : null
-  }, [input.desktopAgentProjection, input.isRunningAgent, liveStepsRunId, renderedConversationTurns])
   // §5b.8 (5 Dec 2026): when the reader has left the tail and something new arrives
   // below, the way back says so ("See what's new ↓"); with nothing new it stays the arrow.
   const tailTurn = renderedConversationTurns[renderedConversationTurns.length - 1]
@@ -141,9 +140,14 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
     if (!touchedWorkspaceId || !input.conversationId) return
     publishCodevalancheStudioConversationTouchedFiles(touchedWorkspaceId, input.conversationId, collectCodevalancheStudioConversationTouchedFiles(conversationEntries), input.historyOlderRemaining)
   }, [touchedWorkspaceId, input.conversationId, conversationEntries, input.historyOlderRemaining])
+  const projectKind = useCodevalancheStudioProjectSetup(touchedWorkspaceId)?.kind
   const coordinator = useCodevalancheStudioCoordinator()
   const coordinatorConversation = !!coordinator && coordinator.workspaceId === input.selectedWorkspace?.id
     && coordinator.conversationId === input.conversationId
+  // Only the latest successful answer can offer follow-up work.
+  const lastResult = !coordinatorConversation && !isDraftConversation
+    ? renderedConversationTurns.findLast(turn => turn.role === "assistant" && turn.terminalVerdict) : null
+  const suggestedRun = lastResult?.terminalVerdict === "success" ? lastResult.runId : null
   // The greeting goes away with the first message, not when the coordinator later records a goal (Maintainer, 11 Nov 2026).
   const coordinatorBeforeGoal = shouldShowCoordinatorGreeting({ coordinatorConversation: !!coordinatorConversation, goal: coordinator?.summary?.goal, hasMessages: hasVisibleThreadContent })
   // Hands-free: the words being said form at the end of the conversation, where
@@ -206,7 +210,7 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
               ("Approval needed", "Run failed"). It draws nothing.
             */}
             <CodevalancheStudioRunStatusAnnouncer
-              projection={input.desktopAgentProjection}
+              projection={arcadeAnnouncement(input.desktopAgentProjection)}
               isRunningAgent={input.isRunningAgent}
               runningStatusLabel={input.runningStatusLabel}
             />
@@ -258,25 +262,24 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
                 />
               ) : !hasVisibleThreadContent && !coordinatorConversation && !voiceShowsChat && !showsLostMessage ? (
                 <div className="flex h-full min-h-[var(--cv-size-chat-transcript-view-min-h)] items-center justify-center px-4 text-center">
-                  <CodevalancheStudioThreadNotStarted workspaceId={input.selectedWorkspace?.id} conversationId={input.conversationId}><div>
+                  <CodevalancheStudioThreadNotStarted workspaceId={input.selectedWorkspace?.id} conversationId={input.conversationId}><CodevalancheStudioConversationVideos conversationId={input.conversationId}>{input.readOnlyReason ? null : <div>
                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--cv-surface-raised)] text-[var(--cv-fg-muted)]">
                       <Sparkles className="h-5 w-5" />
                     </div>
-                    <p className="mt-4 text-platform-body font-semibold text-[var(--codevalanche-neutral-900)]">{studioT("studio.core.startWithABrief")}</p>
+                    <EmptyState variant="inline" className="mt-4 text-platform-body font-semibold text-[var(--codevalanche-neutral-900)]" message={studioT(projectKind ? "studio.projectKind.emptyTitle" : "studio.core.startWithABrief")} />
                     <p className="mt-2 text-platform-caption leading-[1.5] text-[var(--cv-fg-muted)]">
                       {/* Q45: with a project selected, "create or select one" was
                           an instruction the person had already followed. */}
-                      {input.selectedWorkspace
+                      {projectKind ? studioT(`studio.projectKind.empty.${projectKind}`) : input.selectedWorkspace
                         ? studioT("studio.core.askTheAgentAnythingAboutThisProject")
                         : studioT("studio.core.createAWorkspaceOrSelectOneThenChatWithTheAgentHere")}
                     </p>
-                  </div></CodevalancheStudioThreadNotStarted>
+                  </div>}</CodevalancheStudioConversationVideos></CodevalancheStudioThreadNotStarted>
                 </div>
               ) : null}
               {/* S6: the legacy source-decision diagnostics (ProjectIntake /
                   ImplementationBrief) are not chat content. No current producer
-                  writes them; their summary stays in the workspace readiness
-                  diagnostics (workspaceReadiness.ts), with the other diagnostics. */}
+                  writes them. */}
               {coordinator?.conversationId === input.conversationId ? <CodevalancheStudioCoordinatorActivity /> : null}
               <CodevalancheStudioDeferredChatTranscriptMount
                 key={input.conversationId}
@@ -299,8 +302,12 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
                 onRetryHistory={input.onRetryHistory}
               />
               {/* #170: memoized rows -- a streamed tick renders the live row, not the settled ones. */}
+              <ArcadeTranscript workspaceId={input.selectedWorkspace?.id || input.conversation?.workspaceId || ""}
+                conversationId={input.conversationId} locale={studioTranslator.locale} turns={renderedConversationTurns}>
               <CodevalancheStudioTranscriptTurnRows
                 turns={renderedConversationTurns}
+                suggestedRun={coordinatorConversation || isDraftConversation ? undefined : suggestedRun}
+                includeFirstPrompt={!input.historyOlderRemaining && !transcriptWindow.window.windowed && !collapsedConversationTurns.length}
                 liveStepsRunId={liveStepsRunId}
                 input={input}
                 conversationKey={buildStudioChatConversationKey(
@@ -314,7 +321,6 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
                 studioTranslator={studioTranslator}
                 transcriptOriginLabelByEntryId={transcriptOriginLabelByEntryId}
                 transcriptOriginPresentation={transcriptOriginPresentation}
-                liveRunFolder={liveRunFolder}
               />
               {/* Plan in chat 5.4: after the Coordinator's last words, how long the mission worked and with how many agents. */}
               {coordinatorConversation ? <CodevalancheStudioCoordinatorWorkedLine running={!!input.isRunningAgent} /> : null}
@@ -338,7 +344,7 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
                   lifecycleAction={input.lifecycleAction}
                   agentRun={input.latestRun}
                   workspaceAgentRun={input.latestRun}
-                  changedPaths={input.latestRun.changedPaths}
+                  changedPaths={input.latestRun.changedPaths ?? []}
                   changedFiles={[]}
                   changedFileDiffs={input.latestReviewCompare?.files || []}
                   reviewSnapshotId={input.latestReviewCompare?.base.snapshotId || null}
@@ -407,6 +413,7 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
                 ) : null}
               </>
               ) : null}
+              </ArcadeTranscript>
                   </>
                 )}
               />
@@ -425,6 +432,11 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
             {input.isRunningAgent ? ownerWaitingBubbles : null}
             {/* The person's words, forming: last in the conversation, above the run's live status, running or not. */}
             {voiceBubbles}
+            {childRun?.runId && childRun.childActivities?.length ? (
+              <SubagentGroupRow parentEnded part={{
+                kind: "children", id: "children:" + childRun.runId, runId: childRun.runId, activities: childRun.childActivities,
+              }} />
+            ) : null}
             {shouldRenderResponseTimeline ? (
               <CodevalancheResponseTimeline
                 key={JSON.stringify([input.selectedWorkspace?.id ?? input.conversation?.workspaceId ?? null, input.conversationId])}
@@ -442,7 +454,6 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
                 // transcript holds -- never inside a message that steered messages
                 // already follow -- for as long as the run is live.
                 showLiveStatus={!terminalVerdictAlreadyInTranscript}
-                folderInTranscript={liveRunFolder !== null}
                 // §5b.2: one card per run -- once its answer in the transcript carries the files, the timeline draws none.
                 showChanges={!isCodevalancheRunChangesCardInTranscript(renderedConversationTurns, input.desktopAgentProjection?.runId)}
                 runningReviewCompare={input.runningReviewCompare}
@@ -466,6 +477,8 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
               />
             ) : null}
             {input.isRunningAgent ? null : ownerWaitingBubbles}
+            {hasVisibleThreadContent ? <CodevalancheStudioConversationVideos conversationId={input.conversationId} /> : null}
+            {!coordinatorConversation && !isDraftConversation ? <CodevalancheStudioChatAwayLine input={input} turns={renderedConversationTurns} /> : null}
             </CodevalancheStudioTranscriptSurface>
         </CodevalancheStudioMidRunQuietContext.Provider>
         </CodevalancheStudioMessageReactionsProvider>

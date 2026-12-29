@@ -1,3 +1,4 @@
+use super::picker_display::{PickerCatalogReading, PickerCatalogHealth, PickerModelHome, PickerModelOrigin};
 use super::evidence::{is_local, Observation, Settings};
 use crate::accounts::{self, profiles};
 use crate::Context;
@@ -152,7 +153,7 @@ pub fn models(
         connections.push(json!({"connectionId":connection_id,"driverId":id,"status":item.status["connection"],"accountRef":account}));
         // Keep the saved API connection visible, without a runnable model
         // or a template for discovered models until a chat transport exists.
-        if matches!(id, "meta" | "openai-compatible-cloud") {
+        if id == "openai-compatible-cloud" {
             continue;
         }
         let local = is_local(&item.definition);
@@ -166,7 +167,23 @@ pub fn models(
             degraded = true;
         }
         if local && item.activation != "disabled" {
-            catalogs.push(item.catalog_evidence.clone().unwrap_or_else(||json!({"providerId":id,"state":if discovery_failed{"error"}else{"fresh"},"error":if discovery_failed{json!(format!("{id}_discovery_degraded"))}else{Value::Null},"modelCount":item.discovered.len(),"probeOutcome":if discovery_failed{"failed"}else if item.discovered.is_empty(){"empty"}else{"success"},"probeDurationMs":0})));
+            catalogs.push(item.catalog_evidence.clone().unwrap_or_else(|| {
+                let error = discovery_failed.then(|| format!("{id}_discovery_degraded"));
+                json!(PickerCatalogReading {
+                    provider_id: id,
+                    state: if discovery_failed { PickerCatalogHealth::Error } else { PickerCatalogHealth::Fresh },
+                    error: error.as_deref(),
+                    model_count: item.discovered.len(),
+                    probe_outcome: Some(if discovery_failed {
+                        "failed"
+                    } else if item.discovered.is_empty() {
+                        "empty"
+                    } else {
+                        "success"
+                    }),
+                    probe_duration_ms: Some(0),
+                })
+            }));
         }
         let runtime_kind = item.runtime["connection"]["kind"].as_str().unwrap_or("");
         let configured_source = item.config["enabled"] == true
@@ -252,7 +269,19 @@ pub fn models(
                 "grok" => "Grok",
                 _ => item.definition["label"].as_str().unwrap_or(""),
             };
-            let mut model = json!({"id":model_id,"label":row["label"],"provider":id,"tier":if local{"local"}else{"tier1"},"isDefault":settings.value["defaultModelId"]==model_id,"isLocalOfflineCapable":local,"isStaticPlaceholder":false,"providerStatus":item.status["status"],"source":if local||!item.discovered.is_empty(){"live-discovery"}else{"pinned"},"isCustom":false,"capabilities":item.runtime["capabilities"],"modelSource":{"kind":if local{"local"}else if item.definition["kind"]=="remote_subscription"{"subscription"}else if id=="gemini"{"gemini-cli"}else{"api-key"},"name":name},"harnessAvailability":[]});
+            let source = PickerModelHome {
+                kind: if local {
+                    PickerModelOrigin::Local
+                } else if item.definition["kind"] == "remote_subscription" {
+                    PickerModelOrigin::Subscription
+                } else if id == "gemini" {
+                    PickerModelOrigin::GeminiCli
+                } else {
+                    PickerModelOrigin::ApiKey
+                },
+                name,
+            };
+            let mut model = json!({"id":model_id,"label":row["label"],"provider":id,"tier":if local{"local"}else{"tier1"},"isDefault":settings.value["defaultModelId"]==model_id,"isLocalOfflineCapable":local,"isStaticPlaceholder":false,"providerStatus":item.status["status"],"source":if local||!item.discovered.is_empty(){"live-discovery"}else{"pinned"},"isCustom":false,"capabilities":item.runtime["capabilities"],"modelSource":source,"harnessAvailability":[]});
             model["isDefault"] = json!(false);
             // A local model downloaded with its vision adapter reads images, so
             // the composer does not warn that it cannot (14 Dec 2026, 1.1.84).
@@ -413,7 +442,14 @@ pub fn models(
         if discovery["state"] == "fallback" {
             degraded = true;
             if discovery["reason"] == "codex_model_discovery_failed:host_config_isolation_failed" {
-                catalogs.push(json!({"providerId":"codex","state":"error","error":"host_config_isolation_failed","modelCount":0}));
+                catalogs.push(json!(PickerCatalogReading {
+                    provider_id: "codex",
+                    state: PickerCatalogHealth::Error,
+                    error: Some("host_config_isolation_failed"),
+                    model_count: 0,
+                    probe_outcome: None,
+                    probe_duration_ms: None,
+                }));
             }
         }
     }

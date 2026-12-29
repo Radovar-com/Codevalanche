@@ -14,7 +14,7 @@ test("archiving a conversation navigates only when it is the open one, like dele
     const guard = body.lastIndexOf("if (archivedTaskIsSelected)", push)
     assert.ok(push > 0 && guard > 0 && guard < push, "router.push sits behind the open-conversation check")
   }
-  assert.equal((source.match(/isConversationOpenInRoute\(/gu) ?? []).length, 3, "helper + the shared archive and delete")
+  assert.equal((source.match(/isConversationOpenInRoute\(/gu) ?? []).length, 4, "helper, the question about unfinished work before both, and the shared archive and delete")
 })
 
 test("MENIURI-24n (M6): after archiving the open chat, the next one is never archived, deleted or the Coordinator", () => {

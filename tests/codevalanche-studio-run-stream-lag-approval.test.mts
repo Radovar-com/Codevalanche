@@ -18,20 +18,17 @@
  * publishes its projection as soon as its id is known, so the window's 5-s poll
  * covers it as it covers a watched run.
  *
- * The durable log here is a real run's, written by the run owner (in memory):
+ * The durable log here is a recorded run's:
  * the harness streams a large output and then asks for approval.
  */
 import assert from "node:assert/strict"
 import test from "node:test"
 import { studioRunsPath, studioSendFrame, studioSendReceipt, studioSendResponse } from "./_helpers/codevalancheStudioSendFixture.mts"
-import { replayCodevalancheAgentRun } from "../lib/agent/codevalancheAgentRunReplay.ts"
+import { recordedRunJournal, recordedRunState } from "./_helpers/recordedRunStates.mts"
+import { CODEVALANCHE_AGENT_TOOL_OUTPUT_MAX_CHARS, CODEVALANCHE_AGENT_TOOL_OUTPUT_TRUNCATION_MARKER } from "../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import { followAgentChatDesktopRunToTerminal } from "../app/studio/_components/containers/agentChatDesktopRunFollow.ts"
 
-import type { CodevalancheAgentEvent, CodevalancheAgentProviderResult } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
-import {
-  createCodevalancheAgentRunOwner,
-  createInMemoryCodevalancheAgentEventStore,
-} from "../lib/agent/codevalancheAgentRunOwner.ts"
+import type { CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
 import {
   CODEVALANCHE_AGENT_PROTOCOL_SSE_PROJECTION_BUFFER_CHAR_LIMIT,
   runCodevalancheAgentNextActionsStreamed,
@@ -47,50 +44,17 @@ const RUN_ID = "run_1"
 const LOG_ID = "codevalanche_agent_event_log_v1"
 const HUGE = "x".repeat(CODEVALANCHE_AGENT_PROTOCOL_SSE_PROJECTION_BUFFER_CHAR_LIMIT + 4096)
 
-/** A real run: the harness prints a large output, then asks to run a command, and waits. */
-async function runWaitingForApproval() {
-  const store = createInMemoryCodevalancheAgentEventStore()
-  let tick = 0
-  const owner = createCodevalancheAgentRunOwner({
-    store,
-    providers: {
-      "external-agent": {
-        id: "external-agent",
-        transport: "in_process",
-        execute: () => new Promise<CodevalancheAgentProviderResult>(() => {}),
-        executeStreaming(_request, emit) {
-          emit.stdout(HUGE)
-          emit.approvalRequested({
-            approvalId: "approval_command", scope: "terminal.exec", reason: "Run npm test.",
-            nativeRequest: { harnessId: "codex", method: "item/commandExecution/requestApproval" },
-          })
-          return new Promise<CodevalancheAgentProviderResult>(() => {})
-        },
-      },
-    },
-    now: () => `2026-09-26T01:00:${String(tick++).padStart(2, "0")}.000Z`,
-    newId: (prefix) => (prefix === "run" ? RUN_ID : `${prefix}_1`),
-    runtimeIdentity: { ownerId: "codevalanche-agent-run-owner", runtimeInstanceId: "11111111-1111-4111-8111-111111111111" },
-  })
-  owner.startRun({
-    actor: { id: "local-user", kind: "local_user" },
-    workspace: { id: "workspace_1", rootRef: "local:C:/repo", conversationId: "cwc_lag" },
-    engine: { selectedModelId: "codex:gpt-5", source: "manual" },
-    permissionMode: "ask",
-    permissionSnapshot: [{ scope: "fs.read", grant: "auto", boundary: "run" }],
-  })
-  owner.requestTool({
-    capabilityId: "external_agent.run", providerId: "external-agent", toolCallId: `external_${RUN_ID}`,
-    toolInput: { workspaceRoot: "C:/repo", prompt: "Run the tests.", selectedModelId: "codex:gpt-5" },
-  })
-  void owner.runNextActions()
-  await new Promise((resolve) => setImmediate(resolve))
-  const events = store.list(RUN_ID)
-  const state = owner.replay()
+/** A run as the engine wrote it: the harness prints a large output, then asks to run a command, and waits. */
+function runWaitingForApproval() {
+  const events = recordedRunJournal("an approval after a large output")
+  const state = recordedRunState(events)
   assert.equal(state.status, "waiting_approval", "the run waits for the person")
+  // The file keeps one character; here the output is too large for one frame, and the state keeps its end.
+  const large = events.find((event) => event.kind === "tool.stdout")!
+  large.payload = { ...large.payload as object, chunk: HUGE }
+  state.toolCalls[0]!.stdout = [CODEVALANCHE_AGENT_TOOL_OUTPUT_TRUNCATION_MARKER + HUGE.slice(CODEVALANCHE_AGENT_TOOL_OUTPUT_TRUNCATION_MARKER.length - CODEVALANCHE_AGENT_TOOL_OUTPUT_MAX_CHARS)]
   const approval = events.find((event) => event.kind === "approval.requested")!
-  const large = events.find((event) => event.kind === "tool.stdout" && JSON.stringify(event).length > CODEVALANCHE_AGENT_PROTOCOL_SSE_PROJECTION_BUFFER_CHAR_LIMIT)!
-  assert.ok(approval && large, "the fixture has a large output and an approval request")
+  assert.ok(approval && JSON.stringify(large).length > CODEVALANCHE_AGENT_PROTOCOL_SSE_PROJECTION_BUFFER_CHAR_LIMIT, "the fixture has a large output and an approval request")
   return { events, state, approval, large }
 }
 
@@ -141,7 +105,7 @@ function heartbeat(headSeq: number) {
 }
 
 test("after the server lags, the approval asked for later reaches the window from the run's log, before the run ends", async () => {
-  const fixture = await runWaitingForApproval()
+  const fixture = runWaitingForApproval()
   const before = fixture.events.filter((event) => event.seq < fixture.large.seq)
   const stream = heldStream()
   const delivered: number[] = []
@@ -168,7 +132,7 @@ test("after the server lags, the approval asked for later reaches the window fro
 })
 
 test("an oversized frame is caught up at once, and the approval that follows it live is applied before the run ends", async () => {
-  const fixture = await runWaitingForApproval()
+  const fixture = runWaitingForApproval()
   const stream = heldStream()
   const delivered: number[] = []
   const running = runCodevalancheAgentNextActionsStreamed(RUN_ID, {
@@ -192,9 +156,9 @@ test("an oversized frame is caught up at once, and the approval that follows it 
 })
 
 /** The window's side: start a run through the Studio client, with the server answered from the fixture. */
-function studioNetwork(fixture: Awaited<ReturnType<typeof runWaitingForApproval>>, stream: ReturnType<typeof heldStream>) {
+function studioNetwork(fixture: ReturnType<typeof runWaitingForApproval>, stream: ReturnType<typeof heldStream>) {
   const calls: string[] = []
-  const receiptState = replayCodevalancheAgentRun(fixture.events.filter((event) => event.seq < fixture.large.seq))
+  const receiptState = recordedRunState(fixture.events.filter((event) => event.seq < fixture.large.seq))
   const fetchImpl = async (input: string, init?: Parameters<typeof studioSendReceipt>[0]) => {
     calls.push(`${init?.method ?? "GET"} ${input}`)
     if (input === studioRunsPath && init?.method === "POST") {
@@ -208,7 +172,7 @@ function studioNetwork(fixture: Awaited<ReturnType<typeof runWaitingForApproval>
 }
 
 test("a run the window drives publishes its projection as soon as its id is known", async () => {
-  const fixture = await runWaitingForApproval()
+  const fixture = runWaitingForApproval()
   const stream = heldStream()
   const net = studioNetwork(fixture, stream)
   const projections: CodevalancheAgentStudioProjection[] = []
@@ -225,7 +189,7 @@ test("a run the window drives publishes its projection as soon as its id is know
 })
 
 test("through the Studio client: after a lag, the approval card's projection reaches the window before the run ends", async () => {
-  const fixture = await runWaitingForApproval()
+  const fixture = runWaitingForApproval()
   const before = fixture.events.filter((event) => event.seq < fixture.large.seq)
   const stream = heldStream()
   const net = studioNetwork(fixture, stream)

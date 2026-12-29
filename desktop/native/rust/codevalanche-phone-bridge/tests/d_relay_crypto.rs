@@ -65,6 +65,18 @@ fn aead_binds_routing_metadata_purpose_and_ciphertext_relay_credential_is_not_a_
 }
 
 #[test]
+fn every_frame_is_sealed_under_a_nonce_of_its_own() {
+    let d = device();
+    let nonces: std::collections::HashSet<String> = (1..=64)
+        .map(|sequence| {
+            let frame = seal(&d, sequence, Direction::PhoneToDesktop, "request-1", &json!({})).unwrap();
+            frame["nonce"].as_str().expect("the frame names its nonce").to_owned()
+        })
+        .collect();
+    assert_eq!(nonces.len(), 64);
+}
+
+#[test]
 fn fragmentation_preserves_80k_unicode_and_14mib_attachment_bytes_across_encryption() {
     use base64::Engine as _;
     let d = device();

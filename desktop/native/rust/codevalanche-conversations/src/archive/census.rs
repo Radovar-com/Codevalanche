@@ -1,6 +1,9 @@
 use crate::{Context, Error, Result};
 use codevalanche_projects::{fs as disk, registry};
-use serde_json::{json, Value};
+use serde_json::Value;
+use crate::imports::wire::{self, RemovedProject, UnlistedProject};
+
+pub(crate) const CENSUS_MAX: usize = 5000;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -76,6 +79,13 @@ fn pointer(root: &Path) -> Option<PathBuf> {
         })
 }
 pub fn list(ctx: &Context) -> Result<(Vec<Value>, Vec<Value>)> {
+    let (removed, unlisted) = rows(ctx)?;
+    Ok((
+        removed.iter().map(wire::value).collect::<Result<_>>()?,
+        unlisted.iter().map(wire::value).collect::<Result<_>>()?,
+    ))
+}
+pub(super) fn rows(ctx: &Context) -> Result<(Vec<RemovedProject>, Vec<UnlistedProject>)> {
     let mut removed = Vec::new();
     let mut unlisted = Vec::new();
     for id in registry_ids(ctx)? {
@@ -91,8 +101,15 @@ pub fn list(ctx: &Context) -> Result<(Vec<Value>, Vec<Value>)> {
                     .flatten()
                     .unwrap_or(Value::Null);
                 let name = text(&intent, "name");
-                if removed.len() < 5000 {
-                    removed.push(json!({"workspaceId":id,"name":if name.trim().is_empty(){id.as_str()}else{name},"kind":"in_app_data","codeFolder":path_text(&root),"removedAt":marker.as_ref().map(|m|text(m,"removedAt")).filter(|s|!s.is_empty()).unwrap_or(text(&intent,"createdAt")),"cleanupIncomplete":true}));
+                if removed.len() < CENSUS_MAX {
+                    removed.push(RemovedProject {
+                        workspace_id: id.clone(),
+                        name: (if name.trim().is_empty() { id.as_str() } else { name }).into(),
+                        kind: "in_app_data".into(), code_folder: path_text(&root),
+                        removed_at: marker.as_ref().map(|m| text(m, "removedAt"))
+                            .filter(|s| !s.is_empty()).unwrap_or(text(&intent, "createdAt")).into(),
+                        cleanup_incomplete: Some(true),
+                    });
                 }
             }
             continue;
@@ -103,12 +120,17 @@ pub fn list(ctx: &Context) -> Result<(Vec<Value>, Vec<Value>)> {
             }
             let Ok(m) = manifest(ctx, &id) else { continue };
             let p = pointer(&root);
-            if removed.len() < 5000 {
-                removed.push(json!({"workspaceId":id,"name":m["name"],"kind":if p.is_some(){"adopted"}else{"in_app_data"},"codeFolder":path_text(p.as_deref().unwrap_or(&root)),"removedAt":marker["removedAt"]}));
+            if removed.len() < CENSUS_MAX {
+                removed.push(RemovedProject {
+                    workspace_id: id, name: text(&m, "name").into(),
+                    kind: (if p.is_some() { "adopted" } else { "in_app_data" }).into(),
+                    code_folder: path_text(p.as_deref().unwrap_or(&root)),
+                    removed_at: text(&marker, "removedAt").into(), cleanup_incomplete: None,
+                });
             }
             continue;
         }
-        if unlisted.len() >= 5000 {
+        if unlisted.len() >= CENSUS_MAX {
             continue;
         }
         let missing = read_fixed(&root, "registry-missing.json", 1024 * 1024)
@@ -124,40 +146,44 @@ pub fn list(ctx: &Context) -> Result<(Vec<Value>, Vec<Value>)> {
         let row = if let Some(m) = missing {
             let p = PathBuf::from(text(&m, "rootDir"));
             if p.is_absolute() && fs::symlink_metadata(&p).is_err() {
-                Some(
-                    json!({"workspaceId":id,"kind":"folder_missing","path":path_text(&p),"reason":null,"since":text(&m,"firstSeenMissingAt")}),
-                )
+                Some(UnlistedProject {
+                    workspace_id: id.clone(), kind: "folder_missing".into(), path: path_text(&p),
+                    reason: None, since: text(&m, "firstSeenMissingAt").into(), name: String::new(),
+                })
             } else {
                 None
             }
         } else if let Some(m) = unreadable {
             let p = pointer(&root).unwrap_or_else(|| root.clone());
             let reason = text(&m, "reason").trim();
-            Some(
-                json!({"workspaceId":id,"kind":"unreadable","path":path_text(&p),"reason":if reason.is_empty(){Value::Null}else{json!(reason)},"since":text(&m,"firstSeenUnreadableAt")}),
-            )
+            Some(UnlistedProject {
+                workspace_id: id.clone(), kind: "unreadable".into(), path: path_text(&p),
+                reason: (!reason.is_empty()).then(|| reason.to_owned()),
+                since: text(&m, "firstSeenUnreadableAt").into(), name: String::new(),
+            })
         } else {
             None
         };
         if let Some(mut row) = row {
             let m = manifest(ctx, &id).ok();
-            row["name"] = m
+            row.name = m
                 .as_ref()
                 .and_then(|m| m.get("name"))
-                .filter(|n| n.as_str().is_some_and(|s| !s.trim().is_empty()))
-                .cloned()
+                .and_then(Value::as_str)
+                .filter(|s| !s.trim().is_empty())
+                .map(str::to_owned)
                 .unwrap_or_else(|| {
-                    json!(Path::new(text(&row, "path"))
+                    Path::new(&row.path)
                         .file_name()
                         .map(|s| s.to_string_lossy().to_string())
                         .filter(|s| !s.is_empty())
-                        .unwrap_or(id.clone()))
+                        .unwrap_or(id.clone())
                 });
             unlisted.push(row);
         }
     }
-    removed.sort_by(|a, b| text(b, "removedAt").cmp(text(a, "removedAt")));
-    unlisted.sort_by(|a, b| text(b, "since").cmp(text(a, "since")));
+    removed.sort_by(|a, b| b.removed_at.cmp(&a.removed_at));
+    unlisted.sort_by(|a, b| b.since.cmp(&a.since));
     Ok((removed, unlisted))
 }
 pub(crate) fn path_text(path: &Path) -> String {

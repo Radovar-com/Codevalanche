@@ -1,9 +1,5 @@
-export const AI_USAGE_LEDGER_LEGACY_SCHEMA_VERSION = 1 as const
-export const AI_USAGE_LEDGER_SCHEMA_VERSION = 2 as const
-
-export type AiUsageLedgerSchemaVersion =
-  | typeof AI_USAGE_LEDGER_LEGACY_SCHEMA_VERSION
-  | typeof AI_USAGE_LEDGER_SCHEMA_VERSION
+/** 1 is the older ledger, still readable; 2 is what is written. */
+type AiUsageLedgerSchemaVersion = 1 | 2
 
 export type AiUsageSurface =
   | "codevalanche_agent_loop_plan"
@@ -23,7 +19,7 @@ export type AiUsageStatus =
   | "unavailable"
   | "failed"
 
-export type AiUsageSource =
+type AiUsageSource =
   | "provider_reported"
   | "worker_reported"
   | "cache"
@@ -37,7 +33,7 @@ export type AiBillableStatus =
   | "unknown"
   | "failed_no_charge"
 
-export type AiTokenCompleteness =
+type AiTokenCompleteness =
   | "complete"
   | "total_only"
   | "partial"
@@ -62,10 +58,10 @@ export type AiProvider =
   | "mock"
   | "unknown"
 
-export type AiUsageOrchestrationTreeId = `otree_${string}`
-export type AiUsageOrchestrationNodeId = `onode_${string}`
+type AiUsageOrchestrationTreeId = `otree_${string}`
+type AiUsageOrchestrationNodeId = `onode_${string}`
 
-export type AiUsageOrchestrationLineageV1 = Readonly<{
+type AiUsageOrchestrationLineageV1 = Readonly<{
   version: 1
   treeId: AiUsageOrchestrationTreeId
   rootNodeId: AiUsageOrchestrationNodeId
@@ -73,14 +69,14 @@ export type AiUsageOrchestrationLineageV1 = Readonly<{
   rootRunId: string | null
 }>
 
-export type AiUsageEffectiveTreatmentV1 = Readonly<{
+type AiUsageEffectiveTreatmentV1 = Readonly<{
   version: "codevalanche-effective-treatment/v1"
   leanContextEnabled: boolean
   sessionTransactionsEnabled: boolean
   deltaPromptEnabled: boolean
 }>
 
-export type AiUsageRunSealIntentBindingV1 = Readonly<{
+type AiUsageRunSealIntentBindingV1 = Readonly<{
   version: "codevalanche-run-usage-seal-intent/v1"
   tenantId: string
   userId: string
@@ -96,21 +92,12 @@ export type AiUsageRunSealIntentBindingV1 = Readonly<{
   expectedKeySetDigest: string
 }>
 
-export type AiUsageRequestScopeV1 = Readonly<{
-  version: "codevalanche-ai-usage-request-scope/v1"
-  id: string
-  tenantId: string
-  userId: string
-  workspaceId: string
-  conversationId: string
-}>
-
 /**
  * Content-free, append-only proof that one concrete model invocation was
  * registered before crossing the provider boundary.
  */
 export type AiUsageInvocationIntent = {
-  schemaVersion: typeof AI_USAGE_LEDGER_SCHEMA_VERSION
+  schemaVersion: 2
   id: string
   idempotencyKey: string
   eventType: "usage_invocation_intent"
@@ -133,7 +120,7 @@ export type AiUsageInvocationIntent = {
  * a server-side verifier recomputes the same exact intent/event set.
  */
 export type AiUsageRunSeal = AiUsageRunSealIntentBindingV1 & {
-  schemaVersion: typeof AI_USAGE_LEDGER_SCHEMA_VERSION
+  schemaVersion: 2
   id: string
   idempotencyKey: string
   eventType: "run_usage_sealed"
@@ -147,7 +134,7 @@ export type AiUsageRunSeal = AiUsageRunSealIntentBindingV1 & {
   sealedAt: string
 }
 
-export type AiUsageEventContext = {
+type AiUsageEventContext = {
   workspaceId?: string
   workspaceNameSnapshot?: string
   projectId?: string
@@ -173,7 +160,7 @@ export type AiUsageEventContext = {
  * value is candidate-file bytes / actual provider prompt bytes, in milli-units;
  * inspection duration keeps benchmark-only traversal overhead separately visible.
  */
-export type AiProviderSessionStorageTelemetry = {
+type AiProviderSessionStorageTelemetry = {
   version: "codevalanche-provider-session-storage/v1"
   status: "not_applicable" | "available" | "unavailable"
   reason: string | null
@@ -189,7 +176,7 @@ export type AiProviderSessionStorageTelemetry = {
  * Every identifier is a truncated digest. Prompts, cwd values and raw provider
  * session ids are intentionally absent from the durable schema.
  */
-export type AiProviderSessionTelemetry = {
+type AiProviderSessionTelemetry = {
   version: "codevalanche-provider-session-telemetry/v1"
   provider: "anthropic-cli"
   /** Added compatibly to v1; new Codevalanche runtimes always emit it. */
@@ -230,7 +217,7 @@ export type AiProviderSessionTelemetry = {
  * provider runtime completed with this exact model. Reasoning effort remains
  * nullable and must never be inferred from a request or CLI argument.
  */
-export type AiProviderExecutionTelemetry = {
+type AiProviderExecutionTelemetry = {
   version: "codevalanche-provider-execution-telemetry/v1"
   provider: "anthropic-cli" | "grok"
   selectedModelId: string
@@ -239,7 +226,7 @@ export type AiProviderExecutionTelemetry = {
   evidenceBasis: "provider_terminal_diagnostics"
 }
 
-export type AiUsageEventMetadata = {
+type AiUsageEventMetadata = {
   recorderVersion?: string
   failureReason?: string
   partialOutput?: boolean

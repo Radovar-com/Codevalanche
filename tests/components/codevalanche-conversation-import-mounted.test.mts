@@ -13,8 +13,8 @@ test("conversation import has one named operation phase", () => {
 })
 
 test("conversation import can retry both refusals and opens only the confirmed receipt", async t => {
-  const preview = { title: "Synthetic conversation", total: 1, pending: 1, messages: [], willCreateConversation: true }
-  const result = { conversationId: "imported-fixture", total: 1, pending: 0, imported: 1, createdConversation: true }
+  const preview = { title: "Synthetic conversation", total: 1, pending: 1, messages: [{ role: "user", title: "Question", body: "Example", createdAt: "2026-02-28T15:00:00Z" }], willCreateConversation: true }
+  const result = { conversationId: "cwc_transfer_" + "1".repeat(64), total: 1, pending: 0, imported: 1, createdConversation: true }
   const { page, errors } = await mountMotionRegression(t, {
     stubsBySpec: {
       "next/navigation": 'exports.useRouter = () => { throw Error("Unexpected router access") }',

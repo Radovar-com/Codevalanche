@@ -25,7 +25,8 @@ test("Studio chat attachment UI keeps count, size, and supported type policy ali
     attachmentModelSource,
     /STUDIO_CHAT_ATTACHMENT_MAX_COUNT = CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT/,
   )
-  assert.match(attachmentModelSource, /STUDIO_CHAT_ATTACHMENT_MAX_BYTES = 10 \* 1024 \* 1024/)
+  assert.match(attachmentModelSource, /STUDIO_CHAT_ATTACHMENT_MAX_BYTES = attachmentPolicy\.upload\.limits\.file\.value/)
+  assert.equal(STUDIO_CHAT_ATTACHMENT_MAX_BYTES, 10 * 1024 * 1024)
   assert.match(attachmentModelSource, /STUDIO_CHAT_ATTACHMENT_MAX_BYTES_LABEL = "10 MB"/)
   assert.match(attachmentModelSource, /"application\/json"/)
   assert.match(attachmentModelSource, /\["\.json", "application\/json"\]/)

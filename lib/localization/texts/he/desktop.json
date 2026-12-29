@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "ממתין לך",
   "desktop.terminal.stale": "לא עדכני — אין אות מהזמן האחרון",
   "desktop.terminal.stopping": "בעצירה",
-  "desktop.terminal.unknown": "המצב לא זמין"
+  "desktop.terminal.unknown": "המצב לא זמין",
+  "desktop.tray.background": "הסוכנים שלך עדיין עובדים. אפשר לפתוח את Codevalanche ממגש המערכת."
 }

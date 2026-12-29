@@ -18,8 +18,8 @@ window.fetch = async (url, init = {}) => {
   const id = pathname.match(/conversations\/([^/]+)\/report/)?.[1] ?? new URL(String(url), location.href).searchParams.get("conversationId")
   if (!id) throw Error("Unexpected request " + pathname)
   return new Promise(resolve => fixture.__requests.push({ id, method: init.method ?? "GET", release: (fail = false) => resolve(fail ? Response.json({ ok: false }, { status: 503 }) : Response.json({
-    ok: true, ...(page ? { slice: { selectedConversationId: id, conversationReport: { workspaceId: "w1", entries: [{ id: "older", createdAt: "2026-11-01T01:00:00Z" }], entryTotal: 2 } }, revision: "older-revision" }
-      : { report: { workspaceId: "w1", entries: [{ id: "newest", createdAt: "2026-11-02T01:00:00Z" }], entryTotal: 2, modelId: id === "a" ? "model-a" : "model-b", permissionMode: id === "a" ? "read-only" : "full-access" }, agentLoopHistory: [] }),
+    ok: true, ...(page ? { slice: { selectedConversationId: id, conversationReport: { workspaceId: "w1", entries: [{ id: "older", kind: "agent", body: "Older words", createdAt: "2026-11-01T01:00:00Z" }], entryTotal: 2 } }, revision: "older-revision" }
+      : { report: { workspaceId: "w1", entries: [{ id: "newest", kind: "agent", body: "Newest words", createdAt: "2026-11-02T01:00:00Z" }], entryTotal: 2, modelId: id === "a" ? "model-a" : "model-b", permissionMode: id === "a" ? "read-only" : "full-access" }, agentLoopHistory: [] }),
   })) }))
 }
 function Main() {

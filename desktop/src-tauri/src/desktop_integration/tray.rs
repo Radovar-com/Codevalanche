@@ -1,11 +1,8 @@
 //! Item 21 (`trayIcon`): the notification-area icon.
 //!
 //! The menu has four rows — Open, New conversation, Quick Ask (only while that
-//! feature is on), Quit — and a left click opens the Studio. Quit is the SAME
-//! door as the caption X and File ▸ Exit: a close request on the Studio, so
-//! the close gate still asks about running tasks and the ordinary teardown
-//! runs. Nothing here keeps the process alive after the Studio closes: the
-//! tray goes when the application does, as it always has.
+//! feature is on), Quit — and a left click opens the Studio. Quit and File
+//! Exit request a full close even when the caption X would leave work here.
 //!
 //! THE "AGENT WORKING" STATE. Read, not invented: the power authority already
 //! holds the one activity snapshot of this launch — every live run in the
@@ -108,8 +105,13 @@ pub struct TrayActivity {
 }
 
 impl TrayActivity {
+    pub(super) fn has_icon(&self) -> bool {
+        self.idle_icon.is_some()
+    }
+
     /// Redraw only when the number of active runs changed.
     pub fn observe<R: Runtime>(&self, app: &AppHandle<R>, active_runs: usize) {
+        super::background::check_reachable(app);
         {
             let mut shown = self.shown.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if *shown == Some(active_runs) {
@@ -204,12 +206,8 @@ fn run_tray_action<R: Runtime>(app: &AppHandle<R>, action: TrayAction) {
         }
         TrayAction::QuickAsk => super::quick_ask::toggle(app),
         TrayAction::Quit => {
-            // THE SAME DOOR AS THE CAPTION X (see `menu::dispatch`,
-            // `ShellAction::ExitApplication`): a close request, so the close
-            // gate and the ordinary teardown both run.
             if let Some(studio) = app.get_webview_window(crate::MAIN_STUDIO_LABEL) {
-                super::show_studio(app);
-                let _ = studio.close();
+                let _ = crate::window::close_gate::request_exit(&studio);
             } else {
                 app.exit(0);
             }

@@ -170,6 +170,7 @@ impl RunSink {
             } else if !private.is_empty() {
                 *content = self.public_record(content)?;
             }
+            browser_journal::redact_content(content);
         }
         Ok((entry, turn))
     }
@@ -347,7 +348,16 @@ impl RunSink {
     pub(super) fn project_public_output(&self, output: &str, channel: &str) -> AgentResult<String> {
         let known = self.model.private_environment_values();
         if known.is_empty() {
-            return Ok(output.to_owned());
+            if !browser_journal::may_contain_tool(output) { return Ok(output.to_owned()); }
+            let mut shown = String::new();
+            for line in output.split_inclusive('\n') {
+                let mut part = Value::String(line.to_owned());
+                browser_journal::redact_content(&mut part);
+                let safe = part.as_str().unwrap_or_default();
+                shown.push_str(safe);
+                if line.ends_with('\n') && !safe.ends_with('\n') { shown.push('\n'); }
+            }
+            return Ok(shown);
         }
         let mut shown = String::new();
         for line in output.split_inclusive('\n') {
@@ -371,6 +381,7 @@ impl RunSink {
                     continue;
                 }
             };
+            browser_journal::redact(&mut frame);
             if frame["format"] == "codevalanche.assistant_delta.v1" {
                 let id = frame["itemId"].as_str().unwrap_or(&self.run_id).to_owned();
                 let done = frame["done"] == true;
@@ -399,5 +410,16 @@ impl RunSink {
             }
         }
         Ok(shown)
+    }
+    /// The public record of a Codex `item/tool/call`: the request as the
+    /// owner's journal shows it. The original `event` is what runs.
+    pub(super) fn native_tool_request_evidence(&self, event: &Value) -> Value {
+        // Sol W14 A1: one complete snapshot, masked on its own (never through
+        // the delta buffer, which would hold a prefix for a later record).
+        let private = self.model.private_environment_values();
+        let mut visible = event.clone();
+        browser_journal::redact(&mut visible);
+        let content = if private.is_empty() { visible.to_string() } else { codevalanche_agent_process::known_text::native_data(&visible, private).to_string() };
+        json!({"kind":"native_tool_request","toolCallId":self.tool["toolCallId"],"capabilityId":self.tool["capabilityId"],"providerId":self.tool["providerId"],"content":content})
     }
 }

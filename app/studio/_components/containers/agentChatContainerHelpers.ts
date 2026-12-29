@@ -2,7 +2,7 @@
 
 import { notifyCodevalancheDesktopEvent } from "@/lib/desktop/codevalancheDesktopNotificationsClient"
 import { queueRunningWorkCompletion, notifyRunningWorkFailure } from "../runningWorkCompletions.ts"
-import { readChatMessageCopyText } from "../chatMessageMarkdown.ts"
+import { readChatMessageCopyText, readChatPersonCopyText } from "../chatMessageMarkdown.ts"
 import { useEffect, useRef } from "react"
 
 export function useAgentChatApprovalNotification(
@@ -24,6 +24,7 @@ export function useAgentChatApprovalNotification(
     void notifyCodevalancheDesktopEvent({
       event: "approval",
       eventId: approvalKey,
+      soundStillRelevant: () => lastApprovalNotificationKeyRef.current === approvalKey,
       providerTaskId: runId || approvalKey,
       workspaceId,
       conversationId,
@@ -120,7 +121,7 @@ function copyTextWithTextareaFallback(content: string) {
   return copied
 }
 
-/** Transcript Copy: what the message says on screen, without voice markup. */
-export function copyChatMessageToClipboard(content: string) {
-  return copyTextToClipboard(readChatMessageCopyText(content))
+/** Only answers carry voice markup and scheduler decisions. A person may quote either literally. */
+export function copyChatMessageToClipboard(content: string, role?: "user" | "assistant") {
+  return copyTextToClipboard(role === "user" ? readChatPersonCopyText(content) : readChatMessageCopyText(content))
 }

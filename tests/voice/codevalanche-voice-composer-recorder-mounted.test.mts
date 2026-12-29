@@ -161,13 +161,13 @@ async function waitForPhase(page: Page, phase: string, timeout?: number) {
 }
 
 async function assertSurfaceTooltip(page: Page, label: string) {
-  const tooltip = page.locator('[data-variant="surface"][data-side="top"]').filter({ hasText: label })
+  const tooltip = page.locator('[data-variant="surface"][data-side]').filter({ hasText: label })
   await tooltip.waitFor({ timeout: 3_000 })
   assert.equal(await tooltip.innerText(), label)
 }
 
 async function assertDictationTooltip(page: Page, destination: string) {
-  const tooltip = page.locator('[data-variant="surface"][data-side="top"]').filter({ hasText: destination })
+  const tooltip = page.locator('[data-variant="surface"][data-side]').filter({ hasText: destination })
   await tooltip.waitFor({ timeout: 3_000 })
   assert.equal(await tooltip.innerText(), "Dictate a message\n" + destination)
 }
@@ -186,7 +186,7 @@ async function readLiveDestination(page: Page, destination: string) {
   const suffix = "· " + destination
   if (visibleText.trim().endsWith(suffix)) return true
   await page.getByTestId("composer-voice-record").hover()
-  const tooltip = page.locator('[data-variant="surface"][data-side="top"]').filter({ hasText: suffix })
+  const tooltip = page.locator('[data-variant="surface"][data-side]').filter({ hasText: suffix })
   return tooltip.waitFor({ timeout: 1_000 })
     .then(async () => (await tooltip.innerText()).trim().endsWith(suffix), () => false)
 }

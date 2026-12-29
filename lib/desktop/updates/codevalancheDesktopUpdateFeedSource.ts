@@ -17,7 +17,6 @@ import { createCodevalancheOutboundFetch, discardCodevalancheOutboundResponse } 
 import { ApplicationError } from "../../errors/applicationError.ts"
 import { toCodevalancheDesktopUpdateError } from "../codevalancheDesktopUpdateErrors.ts"
 import { compareCodevalancheDesktopVersions, parseCodevalancheDesktopUpdateFeed } from "./codevalancheDesktopUpdateStatus.ts"
-import type { CodevalancheDesktopUpdateCandidate } from "./codevalancheDesktopUpdateService.ts"
 import {
   CODEVALANCHE_DESKTOP_UPDATE_FEED_TRUSTED_PUBLIC_KEYS,
   verifyCodevalancheDesktopUpdateFeedSignature,
@@ -32,6 +31,30 @@ import {
   isCodevalancheDesktopUpdateRolloutRemotelyDisabled,
   parseCodevalancheDesktopUpdateRollout,
 } from "./codevalancheDesktopUpdateRollout.ts"
+
+type VerifiedFeedRelease = {
+  readonly version: string
+  readonly channel: "dev" | "alpha" | "beta" | "latest" | "stable"
+  readonly commit: string
+  readonly artifactUrl: string
+  readonly fileName: string
+  readonly expectedTotalBytes?: number | null
+  readonly sha512?: string | null
+  readonly fromVersion?: string
+  readonly rolloutStage?: "canary" | "staged" | "general"
+  /** Null only for a dev-channel candidate followed by an unsigned dev client. */
+  readonly signerPins: { readonly subjectSha256: string; readonly thumbprintSha256: string } | null
+  /** Present (true) only when the running version is below the signed feed's minimumVersion. */
+  readonly updateRequired?: true
+  /**
+   * Wave 6 item 4: present only when a verified feed switched install-on-close
+   * off remotely (`remoteFeatures.installOnClose: "disabled"`); the
+   * renderer then goes back to installing when idle after its countdown.
+   */
+  readonly restartPolicy?: "when-idle"
+  /** Original signed document; only used by the explicitly enabled prototype. */
+  readonly installerFilesFeed?: unknown
+}
 
 /**
  * Wave 6 item 4: a downloaded update installs when the person closes the app.
@@ -240,7 +263,7 @@ export function selectCodevalancheDesktopUpdateCandidate(input: {
   /** This installation's stable random id (never sent anywhere); places it in a rollout. */
   readonly installationId?: string | null
   readonly now?: () => number
-}): CodevalancheDesktopUpdateCandidate | null {
+}): VerifiedFeedRelease | null {
   const { feed, currentVersion } = input
   if (!input.signerPins && !(input.signerPins === null && input.expectedChannel !== undefined && CODEVALANCHE_DESKTOP_UNPINNED_UPDATE_CHANNELS.has(input.expectedChannel))) {
     throw new CodevalancheDesktopUpdateFeedError(
@@ -577,7 +600,7 @@ export async function fetchCodevalancheDesktopUpdateCandidate(input: {
    */
   readonly readInstallationId?: () => string | null
   readonly now?: () => number
-}): Promise<CodevalancheDesktopUpdateCandidate | null> {
+}): Promise<VerifiedFeedRelease | null> {
   const fetched = await fetchCodevalancheDesktopUpdateFeedDocument({
     feedUrl: input.feedUrl,
     ...(input.authorization ? { authorization: input.authorization } : {}),

@@ -1,12 +1,12 @@
 //! L4b parity: Computer Use in a run replays the incumbent's own
 //! `codevalancheDesktopComputerUseTools.ts`,
 //! `codevalancheDesktopComputerUseConversationApproval.ts` and
-//! `codexCliDynamicToolOffer.ts` (scripts/fn3/computer-use-tools-oracle.mts →
+//! `codexCliDynamicToolOffer.ts` (answers recorded in
 //! tests/fixtures/fn3-agent-runtime/computer-use-tools-node.json): what a
 //! model can see, the offer, every request a tool sends (and every refusal,
 //! in the incumbent's order), the answers the model reads, the questions put
 //! in the conversation and the Codex tool list. The host is scripted exactly
-//! as the oracle scripts it; the OS layer is never reached.
+//! as it was for the recording; the OS layer is never reached.
 use super::*;
 use crate::native_composition::agents_tools::{codex_dynamic_tools, Offer};
 
@@ -377,5 +377,447 @@ fn validate_chords_and_click_counts_before_the_first_effect() {
     for keys in [json!(["Tab","F2"]), json!(["a+b"]), json!(["ctrl++x"])] {
         let args = object(&json!({"name":"Calculator","then":[{"keys":keys}]}));
         assert!(execute_steps("computer_begin_session", &args, |_, _| panic!("touched")).is_err());
+    }
+}
+
+/// Every frozen model answer: which models read a screenshot, and when the
+/// tools are offered at all.
+#[test]
+fn the_offer_follows_the_frozen_model_and_switch_answers() {
+    let recorded = vectors();
+    let sees = recorded["sees"].as_array().unwrap();
+    assert_eq!(sees.len(), 42);
+    for row in sees {
+        assert_eq!(model_sees_images(row["driverId"].as_str(), row["modelId"].as_str()), row["sees"], "{row}");
+    }
+    let offers = recorded["offers"].as_array().unwrap();
+    assert_eq!(offers.len(), 8);
+    for row in offers {
+        let flag = |key: &str| row[key].as_bool().unwrap();
+        let (offered, reason) = resolve_offer(flag("hostAvailable"), flag("featureEnabled"), flag("modelSeesImages"));
+        assert_eq!(json!([offered, reason]), json!([row["offer"]["registerCodevalancheTools"], row["offer"]["reason"]]), "{row}");
+    }
+}
+
+/// Every frozen call: the request that reaches the host, or the refusal
+/// (missing and wrong fields, the length, count and index limits, a grant id
+/// or stop reason the model tried to choose).
+#[test]
+fn every_frozen_call_builds_its_request_or_its_refusal() {
+    let recorded = vectors();
+    let new_id = || FIXED_UUID.to_owned();
+    let calls = recorded["requests"].as_array().unwrap();
+    assert_eq!(calls.len(), 50);
+    for call in calls {
+        let answer = envelope("run-1", "turn-1", call["tool"].as_str().unwrap(), &object(&call["args"]), &new_id);
+        let expected = if call["error"].is_null() { Ok(call["envelope"].clone()) } else { Err(call["error"].as_str().unwrap().to_owned()) };
+        let shown: String = call.to_string().chars().take(300).collect();
+        assert_eq!(answer.map(normalize), expected, "{shown}");
+    }
+    for row in recorded["identities"].as_array().unwrap() {
+        let answer = envelope(row["runId"].as_str().unwrap(), row["turnId"].as_str().unwrap(), "computer_list_apps", &Map::new(), &new_id);
+        assert_eq!(answer.err().as_deref(), row["error"].as_str(), "{row}");
+    }
+    let request_id = format!("computer-use-tool-{FIXED_UUID}");
+    assert_eq!(normalize(cancelled_answer(&request_id)), recorded["cancelled"]["answer"]);
+}
+
+/// The frozen calls refuse one step past a limit; the value at the limit is
+/// still accepted, and a grant or a reason sent by the model never is.
+#[test]
+fn the_limits_accept_their_last_value_and_refuse_the_next() {
+    let ids = json!({"sessionId":"s","observationId":"o","targetId":"w"});
+    let ok = |tool: &str, extra: Value| {
+        let mut args = object(&ids);
+        args.extend(object(&extra));
+        build_request(tool, &args, &|| "id".into()).is_ok()
+    };
+    for (tool, at, past) in [
+        ("computer_type", json!({"text":"y".repeat(100_000)}), json!({"text":"y".repeat(100_001)})),
+        ("computer_set_value", json!({"elementIndex":1,"value":"y".repeat(100_000)}), json!({"elementIndex":1,"value":"y".repeat(100_001)})),
+        ("computer_press", json!({"keys":["k".repeat(64)]}), json!({"keys":["k".repeat(65)]})),
+        ("computer_invoke", json!({"elementIndex":1}), json!({"elementIndex":0})),
+        ("computer_invoke", json!({"elementIndex":10_000}), json!({"elementIndex":10_001})),
+        ("computer_click", json!({"x":1,"y":1,"count":3}), json!({"x":1,"y":1,"count":4})),
+        ("computer_click", json!({"x":1,"y":1,"count":1}), json!({"x":1,"y":1,"count":0})),
+        ("computer_stop", json!({"sessionId":"s".repeat(256)}), json!({"sessionId":"s".repeat(257)})),
+        ("computer_observe", json!({"sessionId":"s".repeat(256)}), json!({"sessionId":"s".repeat(257)})),
+    ] {
+        assert!(ok(tool, at), "{tool} refused its limit");
+        assert!(!ok(tool, past), "{tool} accepted past its limit");
+    }
+    let keys = |count: usize| required_text_list(Some(&json!(vec!["a"; count])), "keys").is_ok();
+    assert!(keys(16) && !keys(17) && !keys(0));
+    let stop = build_request("computer_stop", &object(&json!({"sessionId":"s","reason":"escape_pressed"})), &|| "id".into()).unwrap();
+    assert_eq!(stop["reason"], "agent_requested");
+}
+
+/// What the model reads: window content wrapped as foreign data that cannot
+/// close its own wrapper, a screenshot as a picture and never as text, and
+/// nothing the call asked to leave out.
+#[test]
+fn every_frozen_answer_reaches_the_model_unchanged() {
+    let recorded = vectors();
+    assert_eq!(recorded["untrustedSource"], UNTRUSTED_SOURCE);
+    let rows = recorded["projections"].as_array().unwrap();
+    assert_eq!(rows.len(), 14);
+    let mut pictures = 0;
+    for row in rows {
+        let answer = json!({"protocolVersion":wire::PROTOCOL_VERSION,"requestId":"r","response":row["response"]});
+        let answer = honor_observation_choices(answer, row["tool"].as_str().unwrap(), &object(&row["args"]));
+        let shown: String = row.to_string().chars().take(200).collect();
+        let (codex, mcp) = (codex(&answer, Some(FIXED_UNTRUSTED)), mcp(&answer, Some(FIXED_UNTRUSTED)));
+        assert_eq!(normalize(codex.clone()), row["codex"], "{shown}");
+        assert_eq!(normalize(mcp.clone()), row["mcp"], "{shown}");
+        let bytes = row["response"]["observation"]["screenshot"]["dataBase64"].as_str().unwrap_or("no picture in this answer");
+        assert!(!response_text(&answer, Some(FIXED_UNTRUSTED)).contains(bytes), "{shown}");
+        pictures += codex["contentItems"].as_array().unwrap().iter().filter(|item| item["type"] == "inputImage").count();
+    }
+    assert!(pictures > 0);
+}
+
+/// Every frozen question: the card the person reads, no card at all for an
+/// application that is never allowed, and what each answer grants.
+#[test]
+fn every_frozen_question_shows_its_card_and_maps_its_answer() {
+    let recorded = vectors();
+    let questions = recorded["questions"].as_array().unwrap();
+    assert_eq!(questions.len(), 9);
+    for row in questions {
+        let request = &row["request"];
+        let question = cu::ApprovalQuestion {
+            workspace_id: "workspace".into(),
+            run_id: "run-1".into(),
+            nonce: "nonce".into(),
+            app_display_name: request["appDisplayName"].as_str().unwrap().into(),
+            control_tier: tier_of(request["controlTier"].as_str().unwrap()),
+            risky_action: request.get("riskyAction").map(|risk| serde_json::from_value(risk.clone()).unwrap()),
+        };
+        let asker = Asker { answer: row["answer"].as_str().unwrap().into(), cards: Default::default(), waits: Default::default() };
+        let answer = put_question(&asker, "run-1", "codex", &question, "id-1", &|| false);
+        assert_eq!(json!(*asker.cards.lock().unwrap()), row["cards"], "{row}");
+        assert_eq!(json!(*asker.waits.lock().unwrap()), row["waits"], "{row}");
+        assert_eq!(json!(answer.as_ref().ok()), row["decision"], "{row}");
+        assert_eq!(json!(answer.err()), row["error"], "{row}");
+    }
+}
+
+/// The Computer Use tools as Codex and Claude are offered them. The wording
+/// and the schemas of this part of the recording are older than the source it
+/// was taken from ended up with (shorter texts, `then` added, lengths checked
+/// in `build_request` instead of declared), so the part that did not move is
+/// compared: which tools, in which order, with which fields, and every field
+/// and number bound the recording requires.
+#[test]
+fn the_offered_tools_keep_the_frozen_names_fields_and_bounds() {
+    let recorded = vectors();
+    let rows = recorded["offered"].as_array().unwrap();
+    assert_eq!(rows.len(), 6);
+    let computer = |tools: &[Value]| -> Vec<Value> {
+        tools.iter().filter(|tool| tool["name"].as_str().unwrap().starts_with("computer_")).cloned().collect()
+    };
+    let names = |tools: &[Value]| -> Vec<String> { tools.iter().map(|tool| tool["name"].as_str().unwrap().to_owned()).collect() };
+    for row in rows {
+        let offer = Offer { computer: true, browser: row["browser"].as_bool(), ..Default::default() };
+        let offered = computer(&codex_dynamic_tools(offer, row["progressive"] == true));
+        let expected = computer(row["tools"].as_array().unwrap());
+        assert_eq!(names(&offered), names(&expected));
+        assert_eq!(json!(claude_allowed(names(&offered).into_iter())), recorded["claudeAllowed"]);
+        for (offered, expected) in offered.iter().zip(&expected) {
+            let name = &expected["name"];
+            assert_eq!((&offered["type"], &offered["deferLoading"]), (&expected["type"], &expected["deferLoading"]), "{name}");
+            let (offered, expected) = (&offered["inputSchema"], &expected["inputSchema"]);
+            assert_eq!(offered["required"], expected["required"], "{name}");
+            assert_eq!(offered["additionalProperties"], false, "{name}");
+            for (field, wanted) in expected["properties"].as_object().unwrap() {
+                let given = &offered["properties"][field];
+                for bound in ["type", "enum", "minimum", "maximum", "maxItems"] {
+                    assert_eq!(given[bound], wanted[bound], "{name}.{field}.{bound}");
+                }
+            }
+        }
+    }
+    // Without the switch or a model that sees images, none of them is offered.
+    assert!(computer(&codex_dynamic_tools(Offer::default(), false)).is_empty());
+}
+
+/// A short code alone tells the model nothing about what may already have
+/// happened; a refusal or a full sentence stays as it is.
+#[test]
+fn an_uncertain_native_error_tells_the_model_to_look_again() {
+    let text = |code: &str, message: &str| {
+        let answer = json!({"response":{"type":"error","error":{"code":code,"message":message,"retryable":false}}});
+        response_text(&answer, Some(FIXED_UNTRUSTED))
+    };
+    for (code, message) in [
+        ("unavailable", "computer_use_native_outcome_unknown"),
+        ("unavailable", "computer_use_native_host_exited"),
+        ("interrupted", "computer_use_run_authority_withdrawn"),
+        ("unavailable", "computer_use_owned_input_cleanup_unconfirmed: Release any held key."),
+        ("capture_failed", "computer_use_capture_failed"),
+    ] {
+        let shown = text(code, message);
+        assert!(shown.contains(message) && shown.contains("before repeating"), "{shown}");
+        // What already happened is not known here, so nothing is promised.
+        assert!(!shown.contains("Nothing was"), "{shown}");
+    }
+    for (code, message) in [
+        ("target_denied", "The user declined Computer Use access. Nothing was clicked or typed."),
+        ("session_not_found", "computer_use_session_not_found"),
+        ("observation_stale", "Observe again."),
+        ("interrupted", "Computer Use was cancelled before dispatch."),
+    ] {
+        assert!(!text(code, message).contains("before repeating"), "{message}");
+    }
+}
+
+mod cancelled_call {
+    //! One call given up while its question waits, over the real runtime and a
+    //! scripted operating system.
+    use super::*;
+    use codevalanche_computer_use_host::{
+        BackendObservation, ComputerUseBackend, ComputerUseGrantStore, ComputerUseHost, NativeControl, OwnedInputCleanup,
+    };
+    use std::{
+        sync::{atomic::AtomicUsize, mpsc},
+        time::Duration,
+    };
+    use wire::*;
+
+    const WAIT: Duration = Duration::from_secs(10);
+
+    /// The actions it ran, and whether it was looked at.
+    struct Screen(Arc<AtomicUsize>, Arc<AtomicBool>);
+    fn window() -> Target {
+        let bounds = Rect { x: 0., y: 0., width: 100., height: 100. };
+        Target { id: "window".into(), app_id: "editor".into(), title: None, bounds, scale_factor: 1., control_tier: ControlTier::Full }
+    }
+    impl ComputerUseBackend for Screen {
+        fn capabilities(&self) -> cu::Result<CapabilitySnapshot> {
+            Ok(CapabilitySnapshot {
+                platform: ComputerUsePlatform::Windows,
+                capture: true,
+                accessibility: true,
+                input: true,
+                global_escape: true,
+                screen_recording_permission: PermissionStatus::NotRequired,
+                accessibility_permission: PermissionStatus::NotRequired,
+            })
+        }
+        fn list_apps(&mut self) -> cu::Result<Vec<Application>> {
+            let identity = ApplicationIdentity { canonical_id: "editor".into(), digest: "a".repeat(64) };
+            Ok(vec![Application { id: "editor".into(), identity, display_name: "Test Editor".into(), is_running: true, windows: vec![window()] }])
+        }
+        fn list_windows(&mut self, _: Option<&str>) -> cu::Result<Vec<Target>> {
+            Ok(vec![window()])
+        }
+        fn launch_app(&mut self, _: &str) -> cu::Result<()> {
+            Ok(())
+        }
+        fn observe(&mut self, _: &Target) -> cu::Result<BackendObservation> {
+            self.1.store(true, Ordering::SeqCst);
+            Ok(BackendObservation { captured_at_ms: 1, screenshot: None, accessibility: None })
+        }
+        fn act(&mut self, _: &Target, _: &ComputerUseAction) -> cu::Result<()> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+        fn release_inputs(&mut self) {}
+    }
+    struct Always;
+    impl cu::RunApprover for Always {
+        fn request(&self, _: cu::ApprovalQuestion, responder: cu::ApprovalResponder) {
+            responder.respond(cu::ApprovalDecision::AllowAlways);
+        }
+    }
+    struct Person(mpsc::Sender<(cu::ApprovalQuestion, cu::ApprovalResponder)>);
+    impl cu::RunApprover for Person {
+        fn request(&self, question: cu::ApprovalQuestion, responder: cu::ApprovalResponder) {
+            self.0.send((question, responder)).unwrap();
+        }
+    }
+
+    struct Desk {
+        base: tempfile::TempDir,
+        runtime: Arc<cu::ComputerUseRuntime>,
+        effects: Arc<AtomicUsize>,
+        looked: Arc<AtomicBool>,
+        run: String,
+    }
+    /// A run with an application open and the arguments of a key that sends.
+    fn desk() -> (Desk, Map<String, Value>) {
+        let base = tempfile::tempdir().unwrap();
+        let effects = Arc::new(AtomicUsize::new(0));
+        let looked = Arc::new(AtomicBool::new(false));
+        let (screen, rules) = (Screen(effects.clone(), looked.clone()), base.path().join("rules.json"));
+        let host = cu::NativeHost::with_backend(move || {
+            let port = NativeControl::new(uuid::Uuid::new_v4().to_string(), || OwnedInputCleanup::Complete);
+            Ok(ComputerUseHost::new(screen, ComputerUseGrantStore::empty(rules)).with_control_port(port))
+        });
+        let runtime = cu::ComputerUseRuntime::new(host, Arc::new(|| Ok(true)), Arc::new(|| Ok(false)), cu::Collaborators::default());
+        let run = format!("run-cancel-{}", uuid::Uuid::new_v4());
+        runtime.bind_run_workspace(&run, "workspace").unwrap();
+        runtime.attach_run_approver(&run, Arc::new(Always));
+        bound().lock().unwrap().insert(run.clone());
+        let desk = Desk { base, runtime, effects, looked, run };
+        let begin = desk.call("computer_begin_session", &object(&json!({"appId":"editor","windowId":"window"})), &|| false);
+        let session = begin["response"]["session"]["id"].clone();
+        assert!(session.is_string(), "{begin}");
+        let seen = desk.call("computer_observe", &object(&json!({"sessionId":session})), &|| false);
+        let observation = seen["response"]["observation"]["id"].clone();
+        let keys = object(&json!({"sessionId":session,"targetId":"window","observationId":observation,"keys":["ctrl+enter"]}));
+        (desk, keys)
+    }
+    impl Desk {
+        fn call(&self, tool: &str, arguments: &Map<String, Value>, cancelled: &dyn Fn() -> bool) -> Value {
+            let base = self.base.path().to_path_buf();
+            let ctx = codevalanche_agent_runtime::AgentContext {
+                projects: codevalanche_projects::ProjectsContext {
+                    storage_root: base.clone(),
+                    profile_dir: base.clone(),
+                    home_dir: base,
+                    tenant_id: "local-dev".into(),
+                    owner_id: "local-user".into(),
+                    now: String::new(),
+                    authorization: None,
+                },
+                request_id: "req_fixture".into(),
+                now: String::new(),
+            };
+            let call = ComputerCall {
+                ctx: &ctx,
+                run_id: &self.run,
+                workspace_id: "workspace",
+                turn_id: "turn-1",
+                harness_id: "claude-code",
+                tool,
+                arguments,
+                cancelled,
+                full_access: false,
+            };
+            execute(&self.runtime, &call).unwrap()
+        }
+    }
+    impl Drop for Desk {
+        fn drop(&mut self) {
+            bound().lock().unwrap_or_else(|p| p.into_inner()).remove(&self.run);
+        }
+    }
+
+    #[test]
+    fn a_cancelled_call_closes_its_question_and_a_late_yes_runs_nothing() {
+        let (desk, keys) = desk();
+        let (sender, questions) = mpsc::channel();
+        desk.runtime.attach_run_approver(&desk.run, Arc::new(Person(sender)));
+        let cancelled = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            let (done, answers) = mpsc::channel();
+            let (desk, keys, cancelled) = (&desk, &keys, &cancelled);
+            scope.spawn(move || done.send(desk.call("computer_press", keys, &|| cancelled.load(Ordering::SeqCst))).unwrap());
+            let (question, yes) = questions.recv_timeout(WAIT).unwrap();
+            assert!(question.risky_action.is_some());
+            cancelled.store(true, Ordering::SeqCst);
+            let closed = answers.recv_timeout(Duration::from_secs(2));
+            let taken = yes.respond(cu::ApprovalDecision::AllowOnce);
+            let by_panel = desk.runtime.decide_app_access("workspace", &question.nonce, cu::ApprovalDecision::AllowOnce);
+            // Whatever the call answers, it has answered before the count is read.
+            let answer = closed.clone().unwrap_or_else(|_| answers.recv_timeout(WAIT).unwrap());
+            assert_eq!(desk.effects.load(Ordering::SeqCst), 0, "a late Yes ran the action: {answer}");
+            assert!(closed.is_ok(), "the question outlived its call");
+            assert!(!taken && by_panel.is_err(), "a late Yes was taken");
+            assert_eq!(answer["response"]["error"]["code"], "interrupted", "{answer}");
+        });
+        // Only this call ended: the session and the run go on, and the next key asks again.
+        let snapshot = desk.runtime.read_snapshot();
+        assert!(snapshot.active_session.is_some());
+        assert_eq!(snapshot.authority.pending_approvals, 0);
+        desk.runtime.attach_run_approver(&desk.run, Arc::new(Always));
+        let next = desk.call("computer_press", &keys, &|| false);
+        assert_eq!(next["response"]["type"], "action_completed", "{next}");
+        assert_eq!(desk.effects.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn a_start_by_name_given_up_on_the_way_leaves_no_session() {
+        for steps in [None, Some(json!([{"text":"hello"}]))] {
+            let (desk, keys) = desk();
+            let stop = object(&json!({"sessionId":keys["sessionId"]}));
+            assert_eq!(desk.call("computer_stop", &stop, &|| false)["response"]["type"], "session_stopped");
+            desk.looked.store(false, Ordering::SeqCst);
+            let mut begin = object(&json!({"name":"Test Editor"}));
+            if let Some(steps) = &steps {
+                begin.insert("then".into(), steps.clone());
+            }
+            // The call is given up while the first picture is taken.
+            let answer = desk.call("computer_begin_session", &begin, &|| desk.looked.load(Ordering::SeqCst));
+            assert!(desk.looked.load(Ordering::SeqCst), "{answer}");
+            assert!(desk.runtime.read_snapshot().active_session.is_none(), "steps={steps:?} {answer}");
+            assert_eq!(answer["response"]["sessionEnded"], true, "{answer}");
+            assert_eq!(answer["response"]["type"] == "error", steps.is_some(), "{answer}");
+            assert_eq!(desk.effects.load(Ordering::SeqCst), 0);
+        }
+    }
+
+    /// The person's card, which waits until it is answered or its call ends.
+    struct Card {
+        asked: mpsc::Sender<()>,
+        closed: mpsc::Sender<()>,
+    }
+    impl ToolApprovals for Card {
+        fn ask(&self, _: &str, _: &str, _: &str, _: Value, cancelled: &dyn Fn() -> bool) -> Result<ToolDecision, String> {
+            self.asked.send(()).unwrap();
+            let ended = std::time::Instant::now() + WAIT;
+            while !cancelled() {
+                if std::time::Instant::now() > ended {
+                    return Err("native_approval_cancelled".into());
+                }
+                std::thread::yield_now();
+            }
+            let _ = self.closed.send(());
+            // A Yes pressed at the same moment.
+            Ok(ToolDecision::AllowOnce)
+        }
+        fn delivered(&self, _: &str, _: &str) {
+            panic!("a Yes nobody waited for was written down as delivered");
+        }
+    }
+
+    #[test]
+    fn the_card_in_the_conversation_closes_with_a_cancelled_call_and_with_stop() {
+        for stop in [false, true] {
+            let (desk, keys) = desk();
+            let (asked, questions) = mpsc::channel();
+            let (closed, closings) = mpsc::channel();
+            desk.runtime.attach_run_approver(
+                &desk.run,
+                Arc::new(ConversationApprover {
+                    run_id: desk.run.clone(),
+                    harness_id: "claude-code",
+                    asker: Arc::new(Card { asked, closed }),
+                    run_stopped: |_| false,
+                }),
+            );
+            let cancelled = AtomicBool::new(false);
+            let (early, seen, answer) = std::thread::scope(|scope| {
+                let (desk, keys, cancelled) = (&desk, &keys, &cancelled);
+                let call = scope.spawn(move || desk.call("computer_press", keys, &|| cancelled.load(Ordering::SeqCst)));
+                questions.recv_timeout(WAIT).unwrap();
+                let early = closings.try_recv().is_ok();
+                let stopped = stop.then(|| {
+                    let session = desk.runtime.read_snapshot().active_session.map(|s| s.id).unwrap_or_default();
+                    desk.runtime.stop_workspace_session("workspace", &session)
+                });
+                cancelled.store(!stop, Ordering::SeqCst);
+                let seen = closings.recv_timeout(Duration::from_secs(2));
+                // Whatever happened, the waiting call is let go before anything is judged.
+                desk.runtime.end_run(&desk.run, StopReason::RunCancelled);
+                assert!(stopped.is_none_or(|s| s.is_ok_and(|s| s.ok)));
+                (early, seen, call.join().unwrap())
+            });
+            assert!(!early, "the card closed before anything ended it");
+            assert!(seen.is_ok(), "the card outlived its call, stop={stop}");
+            assert_eq!(answer["response"]["error"]["code"], "interrupted", "stop={stop}");
+            assert_eq!(desk.effects.load(Ordering::SeqCst), 0, "stop={stop}");
+        }
     }
 }

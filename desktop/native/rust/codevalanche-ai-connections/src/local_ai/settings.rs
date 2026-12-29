@@ -405,3 +405,7 @@ pub fn write_with_runtime(
     storage::write_json_atomic(&path, &doc).map_err(|_| unreadable())?;
     read(ctx)
 }
+
+#[cfg(test)]
+#[path = "settings_shared_tests.rs"]
+mod shared_tests;

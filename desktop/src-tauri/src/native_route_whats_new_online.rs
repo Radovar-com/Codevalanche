@@ -12,7 +12,11 @@
 //! or a link; the page renders it as text.
 use crate::fn7_auth::custody::{AccountService, ServiceDoor, ServiceRequest};
 use crate::proxy::http_ingress::extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse};
-use serde_json::{json, Map, Value};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::{json, Map};
+use crate::proxy::http_ingress::domains::{info_object, wire, InfoNode};
+use wire::{Field, Flag};
 use std::{collections::HashMap, sync::Arc};
 
 pub const PATH: &str = "/api/codevalanche-desktop/whats-new-online";
@@ -25,6 +29,44 @@ const TIMEOUT_MS: u64 = 5_000;
 const MAX_RESPONSE_BYTES: usize = 256 * 1024;
 const MAX_NOTES: usize = 20;
 const MAX_SECTIONS: usize = 8;
+const TITLE: usize = 80;
+const BODY: usize = 400;
+const DETAIL: usize = 600;
+const HEADLINE: usize = 120;
+const SUMMARY: usize = 240;
+
+wire::record! { Section {
+    required title: String => "title",
+    required body: String => "body",
+    optional detail: String => "detail",
+}}
+wire::record! { CopyText {
+    required headline: String => "headline",
+    required summary: String => "summary",
+    required sections: Vec<Section> => "sections",
+}}
+struct Translations(Vec<(String, CopyText)>);
+impl Field for Translations {
+    fn write(self) -> Value {
+        Value::Object(self.0.into_iter().filter_map(|(tag, copy)| wire::member(&tag, copy.write())).collect())
+    }
+
+    #[cfg(test)]
+    fn schema() -> Value {
+        let properties: Map<_, _> = LOCALES.iter().map(|tag| ((*tag).to_owned(), CopyText::schema())).collect();
+        json!({"type":"object","properties":properties,"required":["en"],"additionalProperties":false})
+    }
+}
+wire::record! { Note {
+    required version: String => "version",
+    required copy: Translations => "copy",
+}}
+wire::record! { Notes {
+    required ok: Flag<true> => "ok",
+    required notes: Vec<Note> => "notes",
+}}
+wire::record! { Unavailable { required ok: Flag<false> => "ok", }}
+
 /// The UI languages (`lib/localization/texts/languages.json`).
 pub const LOCALES: &[&str] = include!("../../../lib/localization/generated/ui_locales.rs");
 
@@ -45,21 +87,19 @@ fn version(value: Option<&Value>) -> Option<String> {
     ok.then(|| text.to_owned())
 }
 
-fn section(value: &Value) -> Option<Value> {
+fn section(value: &Value) -> Option<Section> {
     let record = value.as_object()?;
     if !record.keys().all(|key| matches!(key.as_str(), "title" | "body" | "detail")) {
         return None;
     }
-    let mut out = Map::new();
-    out.insert("title".into(), Value::String(plain(record.get("title"), 80)?));
-    out.insert("body".into(), Value::String(plain(record.get("body"), 400)?));
-    if record.contains_key("detail") {
-        out.insert("detail".into(), Value::String(plain(record.get("detail"), 600)?));
-    }
-    Some(Value::Object(out))
+    Some(Section {
+        title: plain(record.get("title"), TITLE)?,
+        body: plain(record.get("body"), BODY)?,
+        detail: if record.contains_key("detail") { Some(plain(record.get("detail"), DETAIL)?) } else { None },
+    })
 }
 
-fn copy(value: &Value) -> Option<Value> {
+fn copy(value: &Value) -> Option<CopyText> {
     let record = value.as_object()?;
     if !record.keys().all(|key| matches!(key.as_str(), "headline" | "summary" | "sections")) {
         return None;
@@ -68,14 +108,14 @@ fn copy(value: &Value) -> Option<Value> {
     if sections.is_empty() || sections.len() > MAX_SECTIONS {
         return None;
     }
-    Some(json!({
-        "headline": plain(record.get("headline"), 120)?,
-        "summary": plain(record.get("summary"), 240)?,
-        "sections": sections.iter().map(section).collect::<Option<Vec<_>>>()?,
-    }))
+    Some(CopyText {
+        headline: plain(record.get("headline"), HEADLINE)?,
+        summary: plain(record.get("summary"), SUMMARY)?,
+        sections: sections.iter().map(section).collect::<Option<Vec<_>>>()?,
+    })
 }
 
-fn note(value: &Value) -> Option<Value> {
+fn note(value: &Value) -> Option<Note> {
     let record = value.as_object()?;
     if record.len() != 2 {
         return None;
@@ -85,18 +125,22 @@ fn note(value: &Value) -> Option<Value> {
     if !copies.contains_key("en") {
         return None;
     }
-    let mut out = Map::new();
+    let mut out = Vec::new();
     // A language this version does not offer yet is left out, never a reason to
     // refuse the notes: the site is written for the newest version.
     for (tag, value) in copies.iter().filter(|(tag, _)| LOCALES.contains(&tag.as_str())) {
-        out.insert(tag.clone(), copy(value)?);
+        out.push((tag.clone(), copy(value)?));
     }
-    Some(json!({"version": version, "copy": out}))
+    Some(Note { version, copy: Translations(out) })
 }
 
 /// The site's file rebuilt from checked fields only, or `None` when any part
 /// of it is off the shape (the whole file is refused, the bundled text stays).
 pub fn checked_notes(body: &[u8]) -> Option<Vec<Value>> {
+    Some(checked_file(body)?.into_iter().map(Note::write).collect())
+}
+
+fn checked_file(body: &[u8]) -> Option<Vec<Note>> {
     let value: Value = serde_json::from_slice(body).ok()?;
     let object = value.as_object()?;
     if object.len() != 2 || object.get("schema")?.as_str()? != SCHEMA {
@@ -114,9 +158,13 @@ pub struct WhatsNewOnlineRoute {
     pub url: &'static str,
 }
 
-fn json_answer(status: u16, body: Value) -> ExtensionResponse {
+fn json_answer(notes: Option<Vec<Note>>) -> ExtensionResponse {
+    let (status, body) = match notes {
+        Some(notes) => (200, Notes { ok: Flag, notes }.write()),
+        None => (503, Unavailable { ok: Flag }.write()),
+    };
     ExtensionResponse {
-        status,
+        status: wire::status(status),
         headers: vec![
             ("content-type".to_owned(), "application/json".to_owned()),
             ("cache-control".to_owned(), "no-store".to_owned()),
@@ -139,13 +187,10 @@ impl WhatsNewOnlineRoute {
             max_response_bytes: MAX_RESPONSE_BYTES,
         };
         let notes = match self.service.send(&request) {
-            Ok(response) if response.status == 200 => checked_notes(&response.body),
+            Ok(response) if response.status == 200 => checked_file(&response.body),
             _ => None,
         };
-        match notes {
-            Some(notes) => json_answer(200, json!({"ok": true, "notes": notes})),
-            None => json_answer(503, json!({"ok": false})),
-        }
+        json_answer(notes)
     }
 }
 

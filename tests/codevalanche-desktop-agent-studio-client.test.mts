@@ -31,14 +31,11 @@ import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS } from "../lib/client-runtime/
 import { createCodevalancheAgentStudioRunEventLedger } from "../lib/agent/codevalancheAgentStudioRunLedger.ts"
 import type { CodevalancheNativePermission } from "../lib/ai/codevalancheNativePermission.ts"
 import type { CodevalancheAgentProtocolFetch } from "../lib/agent/codevalancheAgentProtocolClient.ts"
-import {
-  createEmptyCodevalancheAgentRunState,
-  type CodevalancheAgentEvent,
-  type CodevalancheAgentRunState,
+import type {
+  CodevalancheAgentEvent,
+  CodevalancheAgentRunState,
 } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
-
-
-
+import { createEmptyCodevalancheChatKernelState } from "../lib/agent/codevalancheAgentRunStateHelpers.ts"
 
 test("startCodevalancheAgentStudioExternalRun forwards only bounded attachment identity", async () => {
   const { calls, fetchImpl } = createSendFetch("run_1", finishedState("run_1"))
@@ -164,7 +161,6 @@ test("queued Studio start binds Fast in both the durable start request and nativ
   assert.deepEqual(toolInput.nativeParameter, nativeParameter)
 })
 
-
 test("startCodevalancheAgentStudioExternalRun fails closed when server native permission differs from the submitted contract", async () => {
   const runId = "run_1"
   const effectivePermission = { contractId: "codex", value: ":read-only", native: { permissions: ":read-only" } } as const
@@ -200,7 +196,6 @@ test("startCodevalancheAgentStudioExternalRun fails closed when server native pe
   assert.equal(calls.some((call) => call.input.endsWith("/external-diff")), false)
   assert.deepEqual(calls.map((call) => call.input), [studioRunsPath])
 })
-
 
 test("startCodevalancheAgentStudioExternalRun streams the initial Full execution phase", async () => {
   const streamedEvents: CodevalancheAgentEvent[] = []
@@ -627,11 +622,6 @@ for (const receiptStatus of ["cancelled", "cancel_requested"] as const) {
   })
 }
 
-
-
-
-
-
 async function runStopWhileAdmissionPending(t: TestContext, scenario: "lost" | "withdraw" | "refresh" | "detach") {
   const { createAgentChatDesktopProtocolDraftActions } = await import("../app/studio/_components/containers/agentChatDesktopProtocolDraftActions.ts")
   const { AGENT_CHAT_DESKTOP_RUN_FOLLOW_INTERVAL_MS } = await import("../app/studio/_components/containers/agentChatDesktopRunFollow.ts")
@@ -900,7 +890,7 @@ function projectionWithExternalDiff(runId: string) {
 
 function runningState(runId: string): CodevalancheAgentRunState {
   return {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId,
     status: "running",
   }

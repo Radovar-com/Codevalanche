@@ -212,26 +212,6 @@ pub fn build_lan_pairing_envelope(
     Ok(serde_json::to_string(&envelope).expect("an envelope always serializes"))
 }
 
-/// Append the relay block to an envelope already minted (`host.mjs`:
-/// `JSON.stringify({...JSON.parse(qrPayload), relay})`).
-pub fn with_relay_qr_descriptor(envelope_json: &str, relay: &RelayQrDescriptor) -> Result<String, EnvelopeError> {
-    if !relay.is_valid() {
-        return Err(EnvelopeError::RelayInvalid);
-    }
-    let parsed: Value = serde_json::from_str(envelope_json).map_err(|_| EnvelopeError::RelayInvalid)?;
-    let field = |name: &str| parsed.get(name).cloned().unwrap_or(Value::Null);
-    let endpoints: Vec<String> = serde_json::from_value(field("endpoints")).map_err(|_| EnvelopeError::EndpointMissing)?;
-    build_lan_pairing_envelope(
-        field("code").as_str().unwrap_or(""),
-        field("nonce").as_str().unwrap_or(""),
-        &endpoints,
-        field("expiresAt").as_i64().ok_or(EnvelopeError::ExpiryInvalid)?,
-        parsed.get("tls").and_then(|tls| tls.get("spkiSha256")).and_then(Value::as_str).unwrap_or(""),
-        parsed.get("hostName").and_then(Value::as_str),
-        Some(relay),
-    )
-}
-
 /// A scanned envelope that passed every check (`parsePairingEnvelope`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct ParsedEnvelope {

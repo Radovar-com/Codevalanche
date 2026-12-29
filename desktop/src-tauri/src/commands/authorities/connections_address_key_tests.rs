@@ -95,7 +95,7 @@ impl App {
     }
     fn row(&self) -> Value {
         let answer = self.shell.invoke("secrets.connectionsList", &Value::Null);
-        assert_eq!(answer["ok"], true, "{answer}");
+        assert_eq!(answer["ok"], true);
         answer["connections"][0].clone()
     }
     fn base(row: &Value) -> Value {
@@ -115,7 +115,7 @@ impl App {
     }
     fn discard(&self, mutation: &Value) {
         let answer = self.shell.invoke("secrets.connectionDiscard", &json!({"connectionId":self.row()["connectionId"],"mutationId":mutation}));
-        assert_eq!(answer["ok"], true, "{answer}");
+        assert_eq!(answer["ok"], true);
     }
     /// What the person's use of the connection sends: the check, then a text call.
     fn use_it(&self) {
@@ -123,8 +123,8 @@ impl App {
         let catalog = Catalog::new(60_000, 3_000, Arc::new(|| 1_800_000_000_000));
         let request = json!({"connectionId":row["connectionId"],"expectedRevision":row["configRevision"],"expectedActivationId":row["activation"]["activationId"],"intent":"verify"});
         let checked = Verifier::new(Observer::new(catalog), self.runtime.clone()).serve(&self.context, request.to_string().as_bytes());
-        assert_eq!(checked.status, 200, "{}", checked.body);
-        assert!(checked.body.contains("\"verified\""), "{}", checked.body);
+        assert_eq!(checked.status, 200);
+        assert!(checked.body.contains("\"verified\""));
         let call = codevalanche_ai_connections::json::json!({"modelId":"openai-compatible-cloud:probe-model","connectionId":row["connectionId"].as_str(),"prompt":"hello"});
         let answer = Provider::new(self.context.clone(), self.runtime.clone()).invoke_text(&call, None, &Cancellation::default()).unwrap();
         assert_eq!(answer.text, "ready");
@@ -145,9 +145,9 @@ fn the_new_address_never_gets_the_old_addresss_key() {
 
     let app = App::start(profile.path(), &old, &new);
     let created = app.shell.invoke("secrets.connectionCreate", &json!({"requestId":uuid::Uuid::new_v4().to_string(),"providerId":"openai-compatible-cloud","label":"Service"}));
-    assert_eq!(created["ok"], true, "{created}");
+    assert_eq!(created["ok"], true);
     let first = app.prepare(Some(OLD), own(OLD_KEY));
-    assert_eq!(first["ok"], true, "{first}");
+    assert_eq!(first["ok"], true);
     assert_eq!(app.activate(&first)["runtimeState"], "ready");
     assert!(old.keys().is_empty() && new.keys().is_empty(), "saving sent something");
     app.use_it();
@@ -158,7 +158,7 @@ fn the_new_address_never_gets_the_old_addresss_key() {
         for field in ["activation", "configRevision", "credentialRef", "runConfig", "label"] { assert_eq!(row[field], kept[field], "{when}: {field}"); }
         let before = old.keys().len();
         app.use_it();
-        assert_eq!(old.keys()[before..], vec![bearer(OLD_KEY); 2], "{when}");
+        assert_eq!(old.keys()[before..], vec![bearer(OLD_KEY); 2]);
         assert!(new.keys().is_empty(), "{when}: the new address was sent something");
     };
 
@@ -172,7 +172,7 @@ fn the_new_address_never_gets_the_old_addresss_key() {
 
     // The new address with its key, then Cancel: also after a restart in between.
     let changed = app.prepare(Some(NEW), own(NEW_KEY));
-    assert_eq!(changed["ok"], true, "{changed}");
+    assert_eq!(changed["ok"], true);
     assert!(new.keys().is_empty(), "editing sent something");
     drop(app);
     let app = App::start(profile.path(), &old, &new);

@@ -8,6 +8,32 @@ use crate::error::{MissionsError, MissionsResult};
 use crate::model::{Agent, Lifecycle, Project};
 use crate::text::Code;
 
+pub const SETTINGS_ACTIONS: [&str; 2] = ["restart", "archive"];
+pub const RESTART_REQUEST_SCALARS: usize = 256;
+pub const RESTART_REASON_SCALARS: usize = 2000;
+const AUTONOMY_MODES: [&str; 3] = ["controlled", "automatic", "autonomous"];
+const DATA_BOUNDARIES: [&str; 2] = ["inherit", "device_only"];
+const GOAL_SCALARS: usize = 8000;
+const FOLDER_COUNT: usize = 32;
+const MAX_FREE_GB: u64 = 1_000_000;
+const MIN_SECONDS: u64 = 60;
+const MAX_SECONDS: u64 = 86_400;
+const PATCH_FIELDS: [&str; 17] = [
+    "fetchBeforeStart", "projectMessages", "resetUnreadableSettings", "agentModel", "resumeAfterLimit", "askBeforeMerge", "goal",
+    "agentEnv", "setupCommand", "minFreeGb", "heavyCommands", "localAccess", "preapprovedFolderPaths",
+    "useWorktrees", "nudgeAfterSeconds", "restartAfterSeconds", "giveUpAfterSeconds",
+];
+
+#[cfg(test)]
+pub(crate) fn settings_write_contract() -> Value {
+    json!({
+        "modes": AUTONOMY_MODES, "boundaries": DATA_BOUNDARIES, "patch": PATCH_FIELDS,
+        "goalScalars": GOAL_SCALARS, "folderCount": FOLDER_COUNT, "maxFreeGb": MAX_FREE_GB,
+        "minSeconds": MIN_SECONDS, "maxSeconds": MAX_SECONDS,
+        "actions": SETTINGS_ACTIONS, "requestIdScalars": RESTART_REQUEST_SCALARS, "reasonScalars": RESTART_REASON_SCALARS,
+    })
+}
+
 fn stale(code: &'static str) -> MissionsError {
     MissionsError::conflict(code, "This project changed since the settings were read.")
 }
@@ -48,7 +74,7 @@ impl Missions {
     /// `{action:"autonomy"}`. `supported` are the modes the coordinator's
     /// harness has a permission profile for.
     pub fn set_autonomy(&self, workspace_id: &str, expected: u64, mode: &str, supported: &[&str]) -> MissionsResult<Project> {
-        if !["controlled", "automatic", "autonomous"].contains(&mode) {
+        if !AUTONOMY_MODES.contains(&mode) {
             return Err(MissionsError::invalid("projects_command_invalid", "Unknown autonomy mode."));
         }
         if !supported.contains(&mode) {
@@ -73,7 +99,7 @@ impl Missions {
 
     /// `{action:"data_policy"}`.
     pub fn set_data_policy(&self, workspace_id: &str, expected: u64, boundary: &str) -> MissionsResult<Project> {
-        if !["inherit", "device_only"].contains(&boundary) {
+        if !DATA_BOUNDARIES.contains(&boundary) {
             return Err(MissionsError::invalid("projects_command_invalid", "Unknown data boundary."));
         }
         let boundary = boundary.to_owned();
@@ -94,22 +120,7 @@ impl Missions {
     /// (parallel agents and the watchdog timings, all settings).
     pub fn set_settings(&self, workspace_id: &str, expected: u64, patch: &Value) -> MissionsResult<Project> {
         let patch = patch.as_object().filter(|p| !p.is_empty()).ok_or_else(invalid)?;
-        const KEYS: [&str; 16] = [
-            "fetchBeforeStart",
-            "resetUnreadableSettings",
-            "agentModel",
-            "resumeAfterLimit",
-            "askBeforeMerge",
-            "goal",
-            "agentEnv", "setupCommand", "minFreeGb", "heavyCommands",
-            "localAccess",
-            "preapprovedFolderPaths",
-            "useWorktrees",
-            "nudgeAfterSeconds",
-            "restartAfterSeconds",
-            "giveUpAfterSeconds",
-        ];
-        if patch.keys().any(|k| !KEYS.contains(&k.as_str())) {
+        if patch.keys().any(|k| !PATCH_FIELDS.contains(&k.as_str())) {
             return Err(invalid());
         }
         if patch.get("resetUnreadableSettings").is_some_and(|v| !v.is_boolean()) {
@@ -117,7 +128,7 @@ impl Missions {
         }
         let goal = match patch.get("goal") {
             None => None,
-            Some(Value::String(g)) if g.chars().count() <= 8000 && !g.contains('\0') => Some(g.clone()),
+            Some(Value::String(g)) if g.chars().count() <= GOAL_SCALARS && !g.contains('\0') => Some(g.clone()),
             _ => return Err(invalid()),
         };
         let flag = |key: &str| -> MissionsResult<Option<bool>> {
@@ -129,9 +140,10 @@ impl Missions {
         };
         let (local, worktrees, resume) = (flag("localAccess")?, flag("useWorktrees")?, flag("resumeAfterLimit")?);
         let (fetch_before_start, ask_before_merge) = (flag("fetchBeforeStart")?, flag("askBeforeMerge")?);
+        let project_messages = flag("projectMessages")?;
         let folders = match patch.get("preapprovedFolderPaths") {
             None => None,
-            Some(Value::Array(list)) if list.len() <= 32 => {
+            Some(Value::Array(list)) if list.len() <= FOLDER_COUNT => {
                 let mut out: Vec<String> = vec![];
                 for item in list {
                     let folder = item.as_str().map(str::trim).filter(|f| !f.is_empty() && f.len() <= 4096 && !f.contains('\0'));
@@ -151,7 +163,7 @@ impl Missions {
                 Some(v) => v.as_u64().filter(|n| (min..=max).contains(n)).map(Some).ok_or_else(invalid),
             }
         };
-        let min_free = number("minFreeGb", 0, 1_000_000)?;
+        let min_free = number("minFreeGb", 0, MAX_FREE_GB)?;
         let setup = match patch.get("setupCommand") {
             None => None,
             Some(Value::Null) => Some(None),
@@ -190,9 +202,9 @@ impl Missions {
             }
             _ => return Err(invalid()),
         };
-        let nudge = number("nudgeAfterSeconds", 60, 86_400)?;
-        let restart = number("restartAfterSeconds", 60, 86_400)?;
-        let give_up = number("giveUpAfterSeconds", 60, 86_400)?;
+        let nudge = number("nudgeAfterSeconds", MIN_SECONDS, MAX_SECONDS)?;
+        let restart = number("restartAfterSeconds", MIN_SECONDS, MAX_SECONDS)?;
+        let give_up = number("giveUpAfterSeconds", MIN_SECONDS, MAX_SECONDS)?;
         // `agentModel`: {model, effort?} for the coordinator's agents, or null for the coordinator's own.
         // Resolved now against the app's models, so an unknown model is refused before anything changes.
         let agent_model: Option<Option<Value>> = match patch.get("agentModel") {
@@ -229,6 +241,7 @@ impl Missions {
             }
             let s = &mut p.settings;
             if let Some(v) = fetch_before_start { s.fetch_before_start = v; }
+            if let Some(v) = project_messages { s.project_messages = v; }
             if let Some(v) = min_free { s.min_free_gb = v; }
             if let Some(v) = setup { s.setup_command = v; }
             if let Some(v) = heavy { s.heavy_commands = v; }

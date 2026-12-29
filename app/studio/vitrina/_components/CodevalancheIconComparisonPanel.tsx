@@ -1,5 +1,6 @@
 "use client"
 
+import { readVitrinaIcons, type VitrinaIcons as IconComparisonCatalog } from "../../../../lib/client-runtime/vitrinaInventories.ts"
 import { useEffect, useMemo, useState } from "react"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "../../_components/codevalancheStudioErrors.ts"
 import { ICON_REGISTRY, type IconCategory, type IconName, type IconSize } from "@/components/ui/icons"
@@ -9,58 +10,8 @@ import { ChipGroup } from "@/components/ui/chip-group"
 import { Spinner } from "@/components/ui/spinner"
 import { StatusPill } from "@/components/ui/status"
 
-type CompareRef = { readonly key: string; readonly method: string }
-type HeroDrawing = { readonly large: string | null; readonly small: string | null }
-type CompareItem = {
-  readonly id: string
-  readonly category: IconCategory
-  readonly meaning: string
-  readonly sourceKind: "brand" | "custom" | "lucide"
-  readonly usageCount: number
-  readonly compare:
-    | { readonly brand: true }
-    | {
-        readonly brand?: false
-        readonly A: CompareRef | null
-        readonly B: CompareRef | null
-        readonly C: CompareRef | null
-        readonly D: CompareRef | null
-      }
-}
-type CompareFamily = { readonly title: string; readonly ids: readonly string[]; readonly note: string }
-type ApprovedGraphic = { readonly file: string; readonly reason: string; readonly count: number }
-type NativeAsset = { readonly path: string; readonly kind: "web-brand" | "native-desktop"; readonly previewUrl: string | null }
-
-type IconComparisonCatalog = {
-  readonly schemaVersion: number
-  readonly counts: {
-    readonly total: number
-    readonly replaceable: number
-    readonly brands: number
-    readonly customInProduct: number
-    readonly lucideInProduct: number
-    readonly A: number
-    readonly B: number
-    readonly C: number
-    readonly D: number
-    readonly missingA: number
-    readonly missingB: number
-    readonly missingD: number
-    readonly approvedGraphicsFiles: number
-    readonly approvedGraphicsSvgs: number
-    readonly nativeAssets: number
-  }
-  readonly compareFamilies: readonly CompareFamily[]
-  readonly items: readonly CompareItem[]
-  readonly drawings: {
-    readonly A: Readonly<Record<string, string>>
-    readonly B: Readonly<Record<string, HeroDrawing>>
-    readonly C: Readonly<Record<string, string>>
-    readonly D: Readonly<Record<string, string>>
-  }
-  readonly approvedGraphics: readonly ApprovedGraphic[]
-  readonly nativeAssets: readonly NativeAsset[]
-}
+type CompareFamily = IconComparisonCatalog["compareFamilies"][number]
+const knownIcon = (id: string): id is IconName => Object.hasOwn(ICON_REGISTRY, id)
 
 type CompareSubFilter = "all" | "missing" | "approximate" | "custom-c" | "families"
 const COMPARE_PAGE_SIZE = 36
@@ -79,17 +30,18 @@ function useIconComparisonCatalog(enabled: boolean) {
     if (!enabled || catalog) return
     const controller = new AbortController()
     setFailed(false)
-    fetch("/vitrina/icons-compare.json", { signal: controller.signal, cache: "no-store" })
-      .then((res) => {
-        if (!res.ok) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.vitrinaIconCatalogUnavailable, "Icon comparison catalog unavailable")
-        return res.json() as Promise<IconComparisonCatalog>
+    void readVitrinaIcons(controller.signal)
+      .then(value => {
+        if (controller.signal.aborted) return
+        if (!value) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.vitrinaIconCatalogUnavailable, "Icon comparison catalog unavailable")
+        setCatalog(value)
+        setFailed(value.partial)
       })
-      .then((data) => { if (!controller.signal.aborted) setCatalog(data) })
       .catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
   }, [enabled, catalog, reload])
 
-  return { catalog, failed, retry: () => setReload((n) => n + 1) }
+  return { catalog, failed, retry: () => { setCatalog(null); setReload((n) => n + 1) } }
 }
 
 function SvgCell({ svg, px }: { svg: string; px: number }) {
@@ -201,14 +153,13 @@ export function CodevalancheIconComparisonPanel({
 
   useEffect(() => { setPage(0) }, [query, category, subFilter, mode])
 
-  if (failed) {
-    return (
+  const notice = failed ? (
       <div className="flex items-center gap-2 rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-4">
         <p className="text-platform-caption text-[var(--cv-danger)]">{copy.loadError}</p>
         <Button size="sm" variant="outline" onClick={retry}>{copy.retry}</Button>
       </div>
-    )
-  }
+  ) : null
+  if (!catalog && notice) return notice
   if (!catalog) {
     return <span className="flex items-center gap-2 py-4 text-platform-caption text-[var(--cv-fg-muted)]"><Spinner />{copy.loading}</span>
   }
@@ -221,13 +172,14 @@ export function CodevalancheIconComparisonPanel({
     const natives = catalog.nativeAssets.filter((a) => !term || normalize(a.path).includes(term))
     return (
       <div data-testid="vitrina-icons-assets-view" className="grid gap-6">
+        {notice}
         <div className="grid gap-2">
           <h3 className="text-platform-label font-semibold">
             Brand marks in registry <span className="font-normal tabular-nums text-[var(--cv-fg-muted)]">{number.format(brandIcons.length)}</span>
           </h3>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-2">
             {brandIcons.map((item) => {
-              const entry = ICON_REGISTRY[item.id as IconName]
+              const entry = knownIcon(item.id) ? ICON_REGISTRY[item.id] : undefined
               const Glyph = entry?.component
               const fileCount = (usage[item.id] ?? []).length
               return (
@@ -309,6 +261,7 @@ export function CodevalancheIconComparisonPanel({
 
   return (
     <div data-testid="vitrina-icons-compare-view" className="grid gap-4">
+      {notice}
       {/* Live coverage bar */}
       <Card padding="sm" className="grid gap-2 bg-[var(--cv-surface-raised)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -345,7 +298,7 @@ export function CodevalancheIconComparisonPanel({
       ) : (
         <ul className="grid gap-2 xl:grid-cols-2">
           {visible.map((item) => {
-            const entry = ICON_REGISTRY[item.id as IconName]
+            const entry = knownIcon(item.id) ? ICON_REGISTRY[item.id] : undefined
             const Glyph = entry?.component
             const files = usage[item.id] ?? []
             const fam = familyById.get(item.id)

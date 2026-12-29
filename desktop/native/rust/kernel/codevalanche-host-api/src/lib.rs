@@ -30,7 +30,7 @@ pub mod request;
 pub mod response;
 
 pub use capability::{required_capability, KernelCapability};
-pub use request::{HostRequest, RequestEnvelope, RequestId};
+pub use request::{HostRequest, HostRequestFrame, RequestId};
 pub use response::{HostResponse, ResponseEnvelope, WireError};
 
 /// The version of this vocabulary.

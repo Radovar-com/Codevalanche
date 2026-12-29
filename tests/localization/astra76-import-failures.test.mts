@@ -40,7 +40,7 @@ function mount(locale: typeof CODEVALANCHE_UI_LOCALE_TAGS[number], fetch: (url: 
     ImportSourceLogo, CodevalancheDesktopImportSourceCard: sourceCard,
     ...model, fetch, requestCodevalancheRoute: fetch, presentCodevalancheFailure, settingsT: translator.t, useRouter: () => ({ push() {} }),
     Button: "button", Input: "input", Switch: "switch", LoadingState: "loading-state", EmptyState: "empty-state", ErrorState: "error-state", Skeleton: "skeleton", SkeletonRegion: "skeleton-region",
-    ChevronDown: "svg", ChevronRight: "svg", ALL_SOURCES_RUNNING: "__all__",
+    ChevronDown: "svg", ChevronRight: "svg", ALL_SOURCES_RUNNING: "__all__", ImportConversationSearch: "import-search",
     CodevalancheSettingsFailureText: "failure-text",
     SETTINGS_CARD_CLASS: "", SETTINGS_GROUP_CLASS: "", SETTINGS_GROUP_TITLE_CLASS: "", SETTINGS_PAGE_CLASS: "",
     SETTINGS_PAGE_TITLE_CLASS: "", SETTINGS_ROW_DESCRIPTION_CLASS: "", SETTINGS_ROW_LABEL_CLASS: "",

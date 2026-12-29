@@ -37,6 +37,20 @@ export async function mountU1a(t: TestContext, input: { tasks: object[]; overvie
     if(!crypto.randomUUID)crypto.randomUUID=()=>'00000000-0000-4000-8000-'+Math.random().toString(16).slice(2,14).padEnd(12,'0');
     window.fetch=async(url,init)=>{const body=init&&init.body?JSON.parse(init.body):null;if(init&&init.method==='POST')window.__posts.push({url:String(url),body});
       if(window.__fail&&init&&init.method==='POST'){const f=window.__fail;window.__fail=null;return new Response(JSON.stringify(f.body),{status:f.status,headers:{'content-type':'application/json'}})}
+      if(init?.method==='POST' && String(url).endsWith('/retry')){
+        const row=window.__ownerCards?.find(card=>String(url).endsWith('/projects/owner-cards/'+card.id+'/retry'));
+        if(row)return Response.json({ok:true,card:{id:Number(row.id),kind:row.kind,eventCount:row.eventCount,createdAtMs:Date.parse(row.createdAt)}});
+      }
+      if(init?.method==='POST' && body?.action==='task' && !body.taskAction?.startsWith('merge_')){
+        if(body.taskAction==='repeat_check')return Response.json({ok:true,started:true});
+        const row=window.__commandTasks?.find(t=>t.assignmentId===body.assignmentId);
+        if(!row)return Response.json({ok:false,error:'projects_task_not_found'},{status:409});
+        const lead='thread_coordinator';
+        return Response.json({ok:true,state:{revision:7,controllerTerm:0,operations:{},assignments:{},attentionItems:{},targetSnapshots:{},
+          project:{mode:'coordinator',lifecycle:'active',coordinatorThreadId:lead,workspaceIds:['w1']},threads:{
+            [lead]:{role:'coordinator',threadId:lead,conversationId:'coord',status:'idle',title:'Coordinator'},
+            [row.assignmentId]:{role:'worker',threadId:row.assignmentId,conversationId:row.conversationId,parentThreadId:lead,status:'resolved',title:row.title}}}});
+      }
       if(String(url).endsWith('/projects/approvals'))return new Response(JSON.stringify({ok:true,openActions:[]}),{status:200,headers:{'content-type':'application/json'}});
       if(window.__view&&String(url).includes('view=overview'))return new Response(JSON.stringify({ok:true,view:window.__view}),{status:200,headers:{'content-type':'application/json'}});
       return new Response(JSON.stringify({ok:true,state:{}}),{status:200,headers:{'content-type':'application/json'}})};
@@ -56,6 +70,8 @@ export async function mountU1a(t: TestContext, input: { tasks: object[]; overvie
       return <header style={{display:'flex',justifyContent:'flex-end',padding:8}}><div ref={setAnchor}/>{anchor&&<CodevalancheStudioDecisionsPopover anchor={anchor} count={window.__tasks.length} open={open} onOpenChange={setOpen}>{children}</CodevalancheStudioDecisionsPopover>}</header>}
     function App(){
       const[tasks,setTasks]=useState(window.__tasks);const[extra,setExtra]=useState(window.__overview||{});const[approvals,setApprovals]=useState(window.__approvals||null);
+      window.__ownerCards=approvals?.ownerCards;
+      window.__commandTasks=tasks;
       window.__setTasks=setTasks;window.__setOverview=setExtra;window.__setApprovals=setApprovals;
       const overview={coordinatorConversationId:'coord',lifecycle:'active',finishedAt:null,localAccess:true,threads:[],tasks,...extra};
       const view={...buildCodevalancheStudioDecisions({workspaceId:'w1',conversations:tasks.map(t=>({id:t.conversationId,title:t.title})),running:[],projections:new Map(),tasks,overview}),...(approvals?{ownerApprovals:approvals}:{})};if(window.__waiting)view.waiting=[...window.__waiting,...view.waiting];

@@ -13,7 +13,7 @@
 //! - preview_session, git_external_operation: FN-6's mounted owner (pull
 //!   request read over FN-2's governed transport, commit text over FN-6's
 //!   FN-2 generation port); local Git stays FN-1;
-//! - recovery, lifecycle, checkpoint_runtime_sources, prepare_projects: FN-3,
+//! - recovery, lifecycle, prepare_projects: FN-3,
 //!   through [`AgentRuntimeOwners`]. Until FN-3 supplies every one of them the
 //!   factory returns `None`: no partial host is registered and Node answers.
 pub use super::projects_owners::ProjectsWebOwner;
@@ -26,7 +26,6 @@ use codevalanche_projects::{
     preferences::ProjectsSettingsService,
     recovery::RecoveryHost,
     registry::{ProjectAutomationService, ProjectLifecycleService},
-    snapshots::CheckpointRuntimeSources,
     ProjectsContext, ProjectsError, ProjectsResult, WorkspaceAuthorization,
 };
 use serde_json::Value;
@@ -36,10 +35,6 @@ use std::{
     sync::{Arc, Mutex, OnceLock},
 };
 
-/// FN-3's capture of the runtime evidence a checkpoint bundle records.
-pub trait CheckpointRuntimeOwner: Send + Sync {
-    fn checkpoint_runtime_sources(&self, ctx: &ProjectsContext, manifest: &Value) -> ProjectsResult<CheckpointRuntimeSources>;
-}
 /// FN-3's run preparation before Projects reads or mutates a workspace
 /// ("pregătirea rulărilor", audit/FN-1.md).
 pub trait RunPreparationOwner: Send + Sync {
@@ -53,13 +48,11 @@ pub trait RunPreparationOwner: Send + Sync {
 pub struct AgentRuntimeOwners {
     pub recovery: Option<Arc<dyn RecoveryHost + Send + Sync>>,
     pub lifecycle: Option<Arc<dyn ProjectLifecycleService + Send + Sync>>,
-    pub checkpoint: Option<Arc<dyn CheckpointRuntimeOwner>>,
     pub run_preparation: Option<Arc<dyn RunPreparationOwner>>,
 }
 struct RuntimeOwners {
     recovery: Arc<dyn RecoveryHost + Send + Sync>,
     lifecycle: Arc<dyn ProjectLifecycleService + Send + Sync>,
-    checkpoint: Arc<dyn CheckpointRuntimeOwner>,
     run_preparation: Arc<dyn RunPreparationOwner>,
 }
 impl AgentRuntimeOwners {
@@ -67,7 +60,6 @@ impl AgentRuntimeOwners {
         Some(RuntimeOwners {
             recovery: self.recovery.clone()?,
             lifecycle: self.lifecycle.clone()?,
-            checkpoint: self.checkpoint.clone()?,
             run_preparation: self.run_preparation.clone()?,
         })
     }
@@ -244,9 +236,6 @@ impl NativeProjectsHost for ComposedProjectsHost {
     }
     fn prepare_projects(&self, ctx: &ProjectsContext, workspace_id: Option<&str>) -> ProjectsResult<()> {
         self.runtime.run_preparation.prepare_projects(ctx, workspace_id)
-    }
-    fn checkpoint_runtime_sources(&self, ctx: &ProjectsContext, manifest: &Value) -> ProjectsResult<CheckpointRuntimeSources> {
-        self.runtime.checkpoint.checkpoint_runtime_sources(ctx, manifest)
     }
     fn preview_session(&self, ctx: &ProjectsContext, manifest: &Value) -> ProjectsResult<Value> {
         self.web.preview_session(ctx, manifest)

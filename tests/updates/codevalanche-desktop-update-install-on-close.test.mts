@@ -7,10 +7,6 @@ import { localizedFiles, localizedTexts } from "../helpers/localizedTexts.mts"
 // floor reads as a REQUIRED update in plain words.
 
 import assert from "node:assert/strict"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import path from "node:path"
 import test from "node:test"
 
 import { createCodevalancheDesktopAppUpdateLifecycle, CODEVALANCHE_DESKTOP_AUTOMATIC_UPDATE_CHECK_INTERVAL_MS } from "../../lib/desktop/updates/codevalancheDesktopAppUpdateLifecycle.ts"
@@ -18,16 +14,7 @@ import {
   commitCodevalancheDesktopUpdateInstallOnQuit,
   prepareCodevalancheDesktopUpdateInstallOnQuit,
 } from "../../lib/desktop/updates/codevalancheDesktopUpdateInstallOnQuit.ts"
-import {
-  CodevalancheDesktopUpdateFeedError,
-  fetchCodevalancheDesktopUpdateCandidate,
-} from "../../lib/desktop/updates/codevalancheDesktopUpdateFeedSource.ts"
-import {
-  createCodevalancheDesktopUpdateService,
-  type CodevalancheDesktopUpdateCandidate,
-  type CodevalancheDesktopUpdateServiceDependencies,
-} from "../../lib/desktop/updates/codevalancheDesktopUpdateService.ts"
-import type { CodevalancheRustDownloaderOutcome } from "../../lib/desktop/codevalancheDesktopRustDownloaderClient.ts"
+import { fetchCodevalancheDesktopUpdateCandidate } from "../../lib/desktop/updates/codevalancheDesktopUpdateFeedSource.ts"
 import {
   buildCodevalancheDesktopUpdateTransferView,
   EMPTY_CODEVALANCHE_DESKTOP_UPDATE_STATE,
@@ -136,109 +123,17 @@ test("with the remote switch-off, closing still needs the completed countdown", 
   assert.equal(armed, false)
 })
 
-const SIZE = 4096
 const SHA512 = `${"A".repeat(86)}==`
-function candidate(overrides: Partial<CodevalancheDesktopUpdateCandidate> = {}): CodevalancheDesktopUpdateCandidate {
-  return {
-    version: "0.1.99", channel: "stable", commit: "0123456789abcdef0123456789abcdef01234567",
-    artifactUrl: "https://releases.example.test/Codevalanche-Setup.exe", fileName: "Codevalanche Setup.exe",
-    expectedTotalBytes: SIZE, sha512: SHA512, fromVersion: "0.1.98", rolloutStage: "general",
-    signerPins: { subjectSha256: "a".repeat(64), thumbprintSha256: "b".repeat(64) },
-    ...overrides,
-  }
-}
 
-async function readyService(checkForUpdate: () => Promise<CodevalancheDesktopUpdateCandidate | null>) {
-  const root = await mkdtemp(path.join(tmpdir(), "cv-install-on-close-"))
-  const counters = { inspections: 0 }
-  const dependencies: CodevalancheDesktopUpdateServiceDependencies = {
-    inspectRustStaging: async (request) => {
-      counters.inspections += 1
-      return existsSync(request.destinationPath)
-        ? { kind: "inspected", state: "published", bytes: SIZE }
-        : { kind: "inspected", state: "absent", bytes: 0 }
-    },
-    clearRustStaging: async (request) => { await rm(request.destinationPath, { force: true }); return { kind: "cleared", staging: "removed" } },
-    sweepRustStaging: async () => ({ kind: "swept", removedVersions: [], reclaimedBytes: 0, skippedEntries: [] }) as never,
-    runRustDownload: async (request) => {
-      await mkdir(path.dirname(request.destinationPath), { recursive: true })
-      await writeFile(request.destinationPath, Buffer.alloc(SIZE, 0x5a))
-      return { kind: "published", path: "installer.part", sha256: "c".repeat(64), bytes: SIZE, resumed: false } as CodevalancheRustDownloaderOutcome as never
-    },
-    withRelay: async (_remote, run) => await run("http://127.0.0.1:1/artifact"),
-    now: () => new Date("2026-10-16T10:00:00.000Z"),
-  }
-  const service = createCodevalancheDesktopUpdateService({ stagingRoot: root, currentVersion: "0.1.98", checkForUpdate, dependencies })
-  assert.deepEqual(await service.check(), { ok: true })
-  assert.deepEqual(await service.download(), { ok: true })
-  await service.settle()
-  assert.equal(service.getState().status, "ready_to_install")
-  return { service, counters, close: () => rm(root, { recursive: true, force: true }) }
-}
-
-test("a re-check while ready keeps the ready notice: no 'checking' flash, and an unreachable feed does not take it away", async () => {
-  let answer: () => Promise<CodevalancheDesktopUpdateCandidate | null> = async () => candidate()
-  const f = await readyService(() => answer())
-  try {
-    const seen: string[] = []
-    f.service.subscribe((state) => seen.push(state.status))
-    assert.deepEqual(await f.service.check(), { ok: true })
-    assert.equal(f.service.getState().status, "ready_to_install")
-    assert.ok(seen.every((status) => status === "ready_to_install"), `published ${seen.join(",")}`)
-    answer = async () => { throw new CodevalancheDesktopUpdateFeedError("update_feed_unreachable") }
-    assert.deepEqual(await f.service.check(), { ok: false, error: "update_feed_unreachable" })
-    assert.equal(f.service.getState().status, "ready_to_install", "the verified installer still installs at close")
-    // The signed kill switch is the one answer that withdraws it.
-    answer = async () => { throw new CodevalancheDesktopUpdateFeedError("update_halted_by_publisher") }
-    await f.service.check()
-    assert.equal(f.service.getState().status, "failed")
-    assert.equal(f.service.getState().failureCode, "update_halted_by_publisher")
-  } finally { await f.close() }
-})
-
-test("the periodic re-check of the SAME ready release does not re-hash the verified installer", async () => {
-  // W6-FIX review S1: the 30-minute re-check while ready used to run the full
-  // native SHA-512 inspection (and a metadata write) of an installer already
-  // verified. Same version, same signed hash/size/name = nothing to re-verify.
-  let answer = candidate()
-  const f = await readyService(async () => answer)
-  try {
-    const before = f.counters.inspections
-    assert.deepEqual(await f.service.check(), { ok: true })
-    assert.deepEqual(await f.service.check(), { ok: true })
-    assert.equal(f.counters.inspections, before, "no native inspection for an unchanged ready release")
-    assert.equal(f.service.getState().status, "ready_to_install")
-    // A re-signed release with a different installer hash IS re-verified.
-    answer = candidate({ sha512: `${"B".repeat(86)}==` })
-    assert.deepEqual(await f.service.check(), { ok: true })
-    assert.ok(f.counters.inspections > before, "a changed signed hash is inspected again")
-  } finally { await f.close() }
-})
-
-test("a newer release found by the re-check replaces the staged one", async () => {
-  let version = "0.1.99"
-  const f = await readyService(async () => candidate({ version }))
-  try {
-    version = "0.1.100"
-    assert.deepEqual(await f.service.check(), { ok: true })
-    assert.equal(f.service.getState().status, "available")
-    assert.equal(f.service.getState().latestVersion, "0.1.100")
-  } finally { await f.close() }
-})
-
-test("the service carries the required-update floor and the remote restart policy to the renderer", async () => {
-  const f = await readyService(async () => candidate({ updateRequired: true, restartPolicy: "when-idle" }))
-  try {
-    const state = normalizeCodevalancheDesktopUpdateState(JSON.parse(JSON.stringify(f.service.getState())))
-    assert.equal(state.updateRequired, true)
-    assert.equal(state.restartPolicy, "when-idle")
-  } finally { await f.close() }
-  const plain = await readyService(async () => candidate())
-  try {
-    const state = plain.service.getState()
-    assert.equal("updateRequired" in state, false)
-    assert.equal("restartPolicy" in state, false)
-  } finally { await plain.close() }
+// What the Rust service puts in its answer, and when it leaves it out:
+// desktop/domains/updates/tests/legacy_parity.rs.
+test("the required-update floor and the remote restart policy survive the reading of the service's answer", () => {
+  const read = (extra: Record<string, unknown>) => normalizeCodevalancheDesktopUpdateState(JSON.parse(JSON.stringify({ ...ready, ...extra })))
+  const state = read({ updateRequired: true, restartPolicy: "when-idle" })
+  assert.equal(state.updateRequired, true)
+  assert.equal(state.restartPolicy, "when-idle")
+  assert.equal("updateRequired" in read({}), false)
+  assert.equal("restartPolicy" in read({}), false)
 })
 
 test("the feed's remote switch reaches the candidate; absent means install on close", async () => {

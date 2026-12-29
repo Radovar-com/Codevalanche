@@ -1,3 +1,5 @@
+import type { UsageClaudeExtra, UsageCodexCredits, UsageFields } from "../../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
+
 /**
  * Owner, 21 Nov 2026: "Limits left" shows the credits the account has, where
  * the provider reports them. Credits stay credits: a count, "Unlimited",
@@ -12,8 +14,8 @@ export type AiConnectionCreditsRow = { readonly id: "credits" | "extraUsage" | "
 /** A reading older than a day says nothing about today's balance. */
 const AI_CONNECTION_CREDITS_FRESH_MS = 24 * 60 * 60_000
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null
+function record<T>(value: unknown): UsageFields<T> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as UsageFields<T> : null
 }
 function finite(value: unknown): value is number { return typeof value === "number" && Number.isFinite(value) }
 
@@ -32,7 +34,7 @@ export function buildAiConnectionCreditsRows(input: {
     catch { return String(value) }
   }
   if (input.providerId === "codex") {
-    const credits = record(input.credits)
+    const credits = record<UsageCodexCredits>(input.credits)
     if (!credits || !fresh(credits.observedAt ?? input.observedAt)) return []
     const balance = typeof credits.balance === "string" && /^\d{1,32}(?:\.\d{1,32})?$/u.test(credits.balance) ? credits.balance as `${number}` : null
     const value = credits.unlimited === true ? input.t("studio.subscriptions.credits.unlimited")
@@ -42,7 +44,7 @@ export function buildAiConnectionCreditsRows(input: {
           : credits.hasCredits === false ? input.t("studio.subscriptions.credits.none") : null
     return value === null ? [] : [{ id: "credits", label: input.t("studio.subscriptions.credits.balance"), value }]
   }
-  const extra = record(input.extraUsage)
+  const extra = record<UsageClaudeExtra>(input.extraUsage)
   if (!extra || !fresh(extra.observedAt)) return []
   const parts = [extra.enabled === true ? input.t("studio.subscriptions.extra.on") : extra.enabled === false ? input.t("studio.subscriptions.extra.off") : null]
   if (extra.enabled !== false && finite(extra.utilization) && extra.utilization >= 0) {

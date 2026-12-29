@@ -5,8 +5,9 @@
  * and OpenAI-compatible clouds. That is only acceptable while nothing sends
  * them one. Chats, Missions, automations, side chat and local chat run on the
  * agent routes (`native_plans`), which deliver every file. The text routes are
- * called only for generated git text, with a plain string prompt. A reply recap
- * is taken from the reply's own words and asks no model.
+ * called only for generated git text and for the words of a video's post, both
+ * with a plain string prompt. A reply recap is taken from the reply's own words
+ * and asks no model.
  *
  * If this test fails, a new caller reaches the text routes: make the routes it
  * uses take files and pictures (image parts where the provider API has them,
@@ -30,7 +31,7 @@ function files(dir: string, extensions: readonly string[], out: string[] = []): 
 }
 const relative = (file: string) => path.relative(ROOT, file).split(path.sep).join("/")
 
-test("only git text calls the API-key text routes, with a plain prompt", () => {
+test("only git text and a video's post call the API-key text routes, with a plain prompt", () => {
   const rust = files(path.join(ROOT, "desktop"), [".rs"])
     .filter((file) => !/[\\/]tests?[\\/]|_tests?\.rs$/u.test(file))
   const callers = rust
@@ -39,22 +40,25 @@ test("only git text calls the API-key text routes, with a plain prompt", () => {
     .filter((file) => !file.includes("/src/text_models/"))
     .sort()
   assert.deepEqual(callers, [
+    "desktop/src-tauri/src/commands/mix_post.rs",
     "desktop/src-tauri/src/native_composition/web_generation.rs",
   ])
-  const git = readFileSync(path.join(ROOT, callers[0]), "utf8")
+  const post = readFileSync(path.join(ROOT, callers[0]), "utf8")
+  assert.match(post, /text::generate\(kind, prompt,/u)
+  assert.doesNotMatch(post, /image_url|inlineData|"parts"/u)
+  const git = readFileSync(path.join(ROOT, callers[1]), "utf8")
   assert.match(git, /"prompt": prompt, "systemInstruction": system/u)
   assert.match(git, /fn generate\([^)]*prompt: &str/u)
+  assert.match(post, /prompt: &str/u)
+  assert.match(post, /selection\.options\(prompt\)/u)
 })
 
 test("nothing builds multipart attachment parts for a text model", () => {
-  // The only builder of image/file parts for the text routes has no caller.
+  // The only builder of image/file parts for the text routes left with the old engine; it must not come back.
   const sources = [...files(path.join(ROOT, "lib"), [".ts", ".tsx"]), ...files(path.join(ROOT, "app"), [".ts", ".tsx"])]
   const callers = sources
     .filter((file) => /resolveCodevalancheWorkspaceChatAttachmentsForRun\b/u.test(readFileSync(file, "utf8")))
     .map(relative)
     .sort()
-  assert.deepEqual(callers, [
-    "lib/codevalanche/workspace/workspaceChatAttachments.ts",
-    "lib/codevalanche/workspace/workspaceChatAttachmentsCore.ts",
-  ])
+  assert.deepEqual(callers, [])
 })

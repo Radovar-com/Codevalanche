@@ -1,3 +1,5 @@
+import { readGitStatus } from "../../../lib/codevalanche/workspace/git/readGitStatus.ts"
+import { gitReadMethod } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import { useCallback, useEffect, useMemo, useRef, type MutableRefObject } from "react"
 
 import type { CodevalancheStudioGitChangesSnapshot } from "./codevalancheStudioGitChangesModel"
@@ -74,9 +76,9 @@ export function useCodevalancheStudioGitChangesFollow(input: {
     try {
       const response = await request(
         url(workspaceId),
-        { method: "GET", cache: "no-store" },
+        { method: gitReadMethod, cache: "no-store" },
       )
-      const body = await response.json() as { ok?: boolean; changes?: CodevalancheStudioGitChangesSnapshot }
+      const body = readGitStatus(await response.json())
       if (seq !== requestSeq.current || !response.ok || !body.ok || !body.changes) return
       if (disturbed()) { newerOnDisk.current = true; return }
       latest.current.onNewer(body.changes)

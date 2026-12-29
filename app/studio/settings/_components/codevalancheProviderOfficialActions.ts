@@ -7,6 +7,7 @@ export type CodevalancheProviderOfficialActionFamily =
   | "zai"
   | "moonshot"
   | "meta"
+  | "openrouter"
   | "google"
   | "xai"
   | "deepseek"
@@ -35,6 +36,7 @@ export function isCodevalancheProviderOfficialActionFamily(
     || value === "zai"
     || value === "moonshot"
     || value === "meta"
+    || value === "openrouter"
     || value === "google"
     || value === "xai"
     || value === "deepseek"
@@ -42,6 +44,8 @@ export function isCodevalancheProviderOfficialActionFamily(
 
 /** Navigation identity only; does not qualify a driver, account or executor. */
 export function resolveCodevalancheProviderOfficialActionFamily(driverId: string): CodevalancheProviderOfficialActionFamily | null {
+  // A gateway draws the neutral glyph, so its links are found by its own name.
+  if (driverId === "openrouter") return driverId
   const brand = isCodevalancheProviderDriverId(driverId) ? resolveProviderBrand(driverId)?.id : null
   const family = brand === "gemini" ? "google" : brand === "grok" ? "xai" : brand
   return family && isCodevalancheProviderOfficialActionFamily(family) ? family : null
@@ -91,6 +95,14 @@ export const CODEVALANCHE_PROVIDER_OFFICIAL_ACTIONS = {
     subscribeDisclosure: "Opens the official Meta developer site.",
     signInHelpUrl: null,
     apiKeyHelpUrl: "https://dev.meta.ai/docs/authentication",
+  },
+  openrouter: {
+    authMode: "api_key_only",
+    subscribeLabel: "Subscribe",
+    subscribeUrl: "https://openrouter.ai/keys",
+    subscribeDisclosure: "Opens the official OpenRouter site.",
+    signInHelpUrl: null,
+    apiKeyHelpUrl: "https://openrouter.ai/keys",
   },
   google: {
     authMode: "api_key_only",

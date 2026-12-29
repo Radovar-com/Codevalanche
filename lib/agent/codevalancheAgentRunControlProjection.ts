@@ -5,6 +5,9 @@ import type {
   CodevalancheAgentUserQuestionProjection,
 } from "./codevalancheAgentPlatformKernel.ts"
 
+/** The run's log at an answer: how many events, and the last seq (the cursor). */
+export type CodevalancheAgentRunControlRevision = { eventCount: number; lastSeq: number }
+
 /**
  * E1 (F01, 9 Oct 2026): A RUN'S CONTROL, FOR A READER ALREADY AT THE HEAD OF
  * ITS LOG.
@@ -29,12 +32,6 @@ import type {
  * with new events, and any request without `projection=control`, carries the
  * whole state exactly as before.
  */
-const CODEVALANCHE_AGENT_RUN_CONTROL_PROJECTION = "control"
-export type CodevalancheAgentRunEventsProjection = typeof CODEVALANCHE_AGENT_RUN_CONTROL_PROJECTION
-
-/** The run's log at an answer: how many events, and the last seq (the cursor). */
-export type CodevalancheAgentRunControlRevision = { eventCount: number; lastSeq: number }
-
 export type CodevalancheAgentRunControlProjection = {
   /** The shape's version: a reader that does not know it reads the whole state. */
   v: 1

@@ -94,3 +94,74 @@ fn every_call_that_reaches_the_provider_leaves_one_usage_entry_and_no_other_does
     let (ok, entries) = run("zai:glm-4", 200, String::new(), &CallIdentity::default());
     assert!(!ok && entries.is_empty());
 }
+
+#[derive(Default)]
+struct Events(Mutex<Vec<Value>>);
+impl TextEvents for Events {
+    fn record(&self, event: EventRecord) {
+        let mut line = redact_like_the_log(&event.fields);
+        for (name, value) in [("level", event.level), ("scope", event.scope), ("msg", event.message)] {
+            line[name] = json!(value);
+        }
+        self.0.lock().unwrap().push(line);
+    }
+}
+#[test]
+fn every_frozen_call_writes_the_same_lines() {
+    use crate::text_models::{FamilyFailure, ProviderFailure};
+    let fixture: Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/fixtures/fn3-agent-runtime/text-route-events-node.json"))).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let events = Arc::new(Events::default());
+        let part = |name: &str| case["identity"][name].as_str().map(str::to_owned);
+        let identity = CallIdentity { tenant_id: part("tenantId"), user_id: part("userId"), request_id: part("requestId") };
+        let options = &case["options"];
+        let model = options["modelId"].as_str().unwrap();
+        let mut frozen = case["events"].clone();
+        let raised = frozen.as_array().unwrap().iter().find_map(|event| event.get("err")).cloned();
+        match raised {
+            // An error the provider raised: the lines the route writes around it.
+            Some(err) if model.starts_with("zai:") => {
+                let text = |name: &str| err[name].as_str().unwrap_or_default().to_owned();
+                let status = err["status"].as_u64().map(|status| status as u16);
+                let error = match err["name"].as_str().unwrap() {
+                    "AbortError" => RouteError::Text(TextError::Aborted),
+                    "MoonshotChatCompletionsError" => RouteError::Family(FamilyFailure { name: "MoonshotChatCompletionsError", code: text("code"), message: text("message"), status }),
+                    "ZaiTextModelRuntimeError" => RouteError::Provider(ProviderFailure { name: "ZaiTextModelRuntimeError", message: text("message"), code: "zai_quota_unavailable", status, failure_class: "rate_limit", retryable: false, provider_id: None, cause_code: None }),
+                    "TextModelProviderError" => RouteError::Provider(ProviderFailure::response_for("zai", "empty_response", false)),
+                    "Error" => RouteError::Text(TextError::Code(text("message"))),
+                    other => panic!("{other}"),
+                };
+                started(events.as_ref(), "zai", model, options);
+                failed(events.as_ref(), "zai", model, 1, &error, &identity);
+            }
+            _ => {
+                let counted = frozen.as_array().unwrap().iter().any(|event| event["usageSource"] == "provider");
+                let mut body = json!({"id": "m", "content": [{"type": "text", "text": "answer"}]});
+                if counted {
+                    body["usage"] = json!({"input_tokens": 11, "output_tokens": 3});
+                }
+                let env = BTreeMap::from([("ZAI_API_KEY".to_owned(), "zai-synthetic-key".to_owned())]);
+                let context = Context::new(dir.path().join("profile"), env, 1_800_000_000_000, Arc::new(Scripted { status: 200, body: body.to_string() }), Arc::new(NoCustody)).unwrap();
+                let models = TextModels::new(context, Arc::new(RuntimeAuthority::new())).with_events(events.clone());
+                match models.invoke_as(options, None, &Cancellation::new(), &identity) {
+                    Ok(answer) => assert_eq!(case["outcome"]["ok"]["text"], answer.text, "{case}"),
+                    Err(error) => assert_eq!(case["outcome"]["error"]["message"], error.message(), "{case}"),
+                }
+            }
+        }
+        let mut native = events.0.lock().unwrap().clone();
+        for event in frozen.as_array_mut().unwrap().iter_mut().chain(&mut native) {
+            let usage = event["scope"] == "ai.usage";
+            let line = event.as_object_mut().unwrap();
+            // The clock is not part of the answer, and the old logger added the identity of the request to every line.
+            for name in ["latencyMs", "aiUsageLatencyMs", "tenantId", "userId"] {
+                line.remove(name);
+            }
+            if !usage {
+                line.remove("requestId");
+            }
+        }
+        assert_eq!(json!(native), frozen, "{}", case["name"]);
+    }
+}

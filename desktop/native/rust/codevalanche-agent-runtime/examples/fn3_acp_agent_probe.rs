@@ -160,8 +160,11 @@ fn main() {
                     continue;
                 }
                 if std::env::var_os("FN3_ACP_TOOL").is_some() {
+                    // A call of its own, or the plain one.
+                    let announced = std::env::var("FN3_ACP_TOOL").ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).filter(Value::is_object)
+                        .unwrap_or_else(|| json!({"sessionUpdate":"tool_call","toolCallId":"t1","title":"Read","status":"pending"}));
                     emit(
-                        json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session,"update":{"sessionUpdate":"tool_call","toolCallId":"t1","title":"Read","status":"pending"}}}),
+                        json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session,"update":announced}}),
                     );
                 }
                 emit(

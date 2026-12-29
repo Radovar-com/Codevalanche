@@ -23,7 +23,7 @@ async function openSettings(t: test.TestContext, section: string, browser: { sho
       }
       refreshCodevalancheSession().then(() => createRoot(document.querySelector("main")).render(<Host/>))
     ` },
-    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic", define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
+    bundle: true, loader: { ".css": "empty", ".module.css": "empty" }, charset: "utf8", write: false, platform: "browser", jsx: "automatic", define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const chrome = await chromium.launch({ headless: true })
   t.after(() => chrome.close())

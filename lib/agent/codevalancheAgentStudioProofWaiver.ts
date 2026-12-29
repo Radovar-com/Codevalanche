@@ -1,4 +1,4 @@
-import type { CodevalancheAgentClaimWaiverGrant } from "./codevalancheAgentClaimWaiver.ts"
+import type { CodevalancheAgentClaimWaiverGrant } from "./codevalancheAgentClaimWaiverTypes.ts"
 import type { CodevalancheAgentStudioProofClaim } from "./codevalancheAgentStudioProjection.ts"
 import { redactCodevalancheAgentStudioProjectionText } from "./codevalancheAgentStudioProjectionRedaction.ts"
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { readActivityContext } from "./codevalancheStudioActivityReplies.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheWorkspaceConversationActivityContextRequests } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
@@ -19,13 +20,6 @@ import {
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
 const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
-
-type ActivityContextResponse = {
-  ok?: boolean
-  context?: CodevalancheStudioActivityContextClientSnapshot
-  error?: string
-  currentRevision?: number
-}
 
 export type CodevalancheStudioActivityContextController = Readonly<{
   context: CodevalancheStudioActivityContextClientSnapshot | null
@@ -88,7 +82,7 @@ export function useCodevalancheStudioActivityContext(input: {
     try {
       const { path, method } = codevalancheWorkspaceConversationActivityContextRequests.GET(input.workspaceId, input.conversationId)
       const response = await requestRouteWithin(path, { method, cache: "no-store", signal })
-      const payload = await readActivityContextResponse(response)
+      const payload = await readActivityContextResponse(response, { workspaceId: input.workspaceId, conversationId: input.conversationId })
       if (!isCurrent()) return
       if (!response.ok || !payload.context) {
         throw createCodevalancheStudioRequestError(payload, studioT("studio.activityContext.loadFailed"))
@@ -143,6 +137,9 @@ export function useCodevalancheStudioActivityContext(input: {
     })
 
     try {
+      const submitted = mutation.kind === "set_notes" ? { field: "notes", text: mutation.text } as const
+        : mutation.kind === "set_project_instructions" ? { field: "projectInstructions", text: mutation.text } as const
+        : null
       const { path, method } = codevalancheWorkspaceConversationActivityContextRequests.PATCH(input.workspaceId, input.conversationId)
       const response = await requestRouteWithin(path, {
         method,
@@ -150,8 +147,8 @@ export function useCodevalancheStudioActivityContext(input: {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedRevision: current.snapshot.revision, mutation }),
       })
-      const payload = await readActivityContextResponse(response)
-      if (!response.ok || !payload.context) {
+      const payload = await readActivityContextResponse(response, { workspaceId: input.workspaceId, conversationId: input.conversationId }, current.snapshot)
+      if (!response.ok || !payload.context || (submitted && payload.context[submitted.field] !== submitted.text)) {
         throw new CodevalancheStudioActivityContextRequestError(
           payload.error || studioT("studio.activityContext.saveFailed"),
           response.status,
@@ -211,10 +208,11 @@ export function useCodevalancheStudioActivityContext(input: {
   }), [load, loadError, loading, mutate, mutateVoid, state])
 }
 
-async function readActivityContextResponse(response: Response): Promise<ActivityContextResponse> {
+async function readActivityContextResponse(
+  response: Response, input: { workspaceId: string; conversationId: string }, previous?: CodevalancheStudioActivityContextClientSnapshot,
+): Promise<ReturnType<typeof readActivityContext>> {
   try {
-    const payload = await response.json() as ActivityContextResponse
-    return payload && typeof payload === "object" ? payload : {}
+    return readActivityContext(await response.json(), input, previous, response.status)
   } catch {
     return {}
   }

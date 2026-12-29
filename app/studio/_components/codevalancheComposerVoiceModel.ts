@@ -141,7 +141,7 @@ export function resolveCodevalancheVoiceEngineDestination(
 ): CodevalancheVoiceDestination | null {
   if (engine.kind === "local") return "local"
   if (engine.kind === "provider") {
-    const providerId = engine.providerId as string
+    const providerId = engine.providerId
     return providerId === "groq" || providerId === "openai" ? providerId : null
   }
   return null

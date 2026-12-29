@@ -13,7 +13,7 @@ import {
   CODEVALANCHE_TERMS_OF_SERVICE_URL,
 } from "@/lib/codevalanche/codevalancheLegalLinks.ts"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization"
-import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
+import { fetchThirdPartyNotices, readNoticesText } from "@/lib/desktop/codevalancheDesktopInformation.ts"
 import {
   SETTINGS_CARD_CLASS,
   SETTINGS_PAGE_CLASS,
@@ -21,9 +21,6 @@ import {
   SETTINGS_ROW_DESCRIPTION_CLASS,
   SETTINGS_ROW_LABEL_CLASS,
 } from "@/lib/ui/settings-layout-styles"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
-
-const CODEVALANCHE_DESKTOP_THIRD_PARTY_NOTICES_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/third-party-notices")
 
 const ROW_CLASS = "flex items-center justify-between gap-4 px-4 py-3"
 const BORDERED_ROW_CLASS = "flex items-center justify-between gap-4 border-b border-[var(--cv-border-subtle)] px-4 py-3"
@@ -109,14 +106,14 @@ export function CodevalancheDesktopAboutThirdPartyNotices(input: {
   const [state, setState] = useState<CodevalancheDesktopThirdPartyNoticesState>({ kind: "loading" })
   useEffect(() => {
     let cancelled = false
-    void requestCodevalancheRoute(CODEVALANCHE_DESKTOP_THIRD_PARTY_NOTICES_ENDPOINT, { cache: "no-store" })
+    void fetchThirdPartyNotices()
       .then(async (response) => {
         if (!response.ok) {
           const key = await noticesFailureKey(response)
           if (!cancelled) setState({ kind: "unavailable", key })
           return
         }
-        const text = await response.text()
+        const text = await readNoticesText(response)
         if (!cancelled) setState(text.trim() ? { kind: "ready", text } : { kind: "unavailable", key: "settings.about.thirdPartyNoticesReadFailed" })
       })
       .catch(() => {

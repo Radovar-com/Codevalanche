@@ -15,8 +15,8 @@ import {
   readCodevalancheDesktopCodexCliAccountState,
   readCodevalancheDesktopCodexModelListPage,
   readCodevalancheDesktopCodexPermissionProfileListPage,
-} from "../lib/desktop/codevalancheDesktopCodexCliAppServerContract.ts"
-import { CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION } from "../lib/desktop/codevalancheDesktopCodexCliCliPin.ts"
+} from "../tools/codex-pack/codevalancheDesktopCodexCliAppServerContract.ts"
+import { CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION } from "../tools/codex-pack/codevalancheDesktopCodexCliIdentity.ts"
 import { CODEVALANCHE_DESKTOP_CODEX_MODEL_CAPABILITIES } from "../lib/desktop/codevalancheDesktopCodexModelContract.ts"
 
 test("Codex native execution starts only the official app-server stdio transport", () => {
@@ -72,7 +72,7 @@ const readSource = (relativePath: string) =>
   readFileSync(path.join(REPO_ROOT, relativePath), "utf8")
 
 const APP_SERVER_CALL_SITES = [
-  "lib/desktop/codevalancheDesktopCodexCliAppServer.ts",
+  "tools/codex-pack/codevalancheDesktopCodexRuntimeCanary.ts",
 ] as const
 
 test("every app-server call site takes its transport and handshake from this contract", () => {
@@ -145,7 +145,7 @@ test("the app-server CLI version has ONE source: the binary pin that is actually
   )
   assert.match(CODEVALANCHE_DESKTOP_CODEX_CLI_APP_SERVER_CLI_VERSION, /^\d+\.\d+\.\d+$/)
   assert.equal(
-    readSource("lib/desktop/codevalancheDesktopCodexCliAppServerContract.ts")
+    readSource("tools/codex-pack/codevalancheDesktopCodexCliAppServerContract.ts")
       .includes(`"${CODEVALANCHE_DESKTOP_CODEX_CLI_APP_SERVER_CLI_VERSION}"`),
     false,
     "the contract must re-export the pin, never restate its value",
@@ -300,18 +300,6 @@ test("the permissionProfile/list reader drops malformed entries and refuses malf
         && error.code === "invalid_protocol",
     )
   }
-})
-
-test("permission discovery awaits the native reply before disposing its app-server", () => {
-  const source = readFileSync(
-    path.join(process.cwd(), "lib/desktop/codevalancheDesktopCodexCliAppServer.ts"),
-    "utf8",
-  )
-  assert.match(
-    source,
-    /return await requestPermissionProfileInventory\(/u,
-    "finally must not dispose the session while permissionProfile/list is pending",
-  )
 })
 
 /**

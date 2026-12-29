@@ -35,8 +35,6 @@
  *     full decode is under a second (`codevalancheVoiceLivePace.ts`).
  */
 
-import type { CodevalancheVoiceDecodingOptions } from "./codevalancheVoiceTranscriptionContract.ts"
-
 export type CodevalancheVoiceLiveDictationPurpose = "interim" | "final"
 
 /** Speech before the first preview: below it a preview says too little to help. */
@@ -66,24 +64,6 @@ export type CodevalancheVoiceLiveTranscribeRequest = {
 }
 
 /**
- * Reads the live fields from any field reader (multipart or JSON). Anything
- * unrecognised is absent, so a malformed field degrades to a batch decode.
- */
-export function readCodevalancheVoiceLiveTranscribeRequest(
-  read: (name: string) => string | null,
-): CodevalancheVoiceLiveTranscribeRequest {
-  const field = (name: string) => (read(name) ?? "").trim()
-  const purpose = field("purpose")
-  return {
-    purpose: purpose === "interim" || purpose === "final" ? purpose : null,
-    reducedContext: field("reducedContext") === "1",
-    detectLanguage: field("detectLanguage") === "1",
-    fullQuality: field("decode") === "full",
-    contextPrompt: sanitizeCodevalancheVoiceContextPrompt(read("contextPrompt")),
-  }
-}
-
-/**
  * The words already dictated, as decoder context: control characters removed,
  * whitespace collapsed, and only the TAIL kept — the end of what was said is
  * what the next phrase continues.
@@ -106,27 +86,4 @@ export function resolveCodevalancheVoiceLiveAudioCtx(durationMs: number): number
     CODEVALANCHE_VOICE_LIVE_AUDIO_CTX_FLOOR,
   )
   return positions >= CODEVALANCHE_VOICE_FULL_AUDIO_CTX ? null : positions
-}
-
-/**
- * The decoder knobs for one live clip. `undefined` for a batch clip, so the
- * request the transcriber builds is byte-for-byte the one it built before.
- */
-export function buildCodevalancheVoiceLiveDecoding(
-  request: CodevalancheVoiceLiveTranscribeRequest,
-  durationMs: number,
-): CodevalancheVoiceDecodingOptions | undefined {
-  if (request.purpose === null) return undefined
-  return {
-    audioCtx: request.reducedContext && !request.fullQuality ? resolveCodevalancheVoiceLiveAudioCtx(durationMs) : null,
-    temperatureIncrement: request.fullQuality ? null : 0,
-    responseFormat: request.detectLanguage ? "verbose_json" : "json",
-  }
-}
-
-/** Vocabulary first, then the user's own last words, which whisper reads as "what came before". */
-export function composeCodevalancheVoiceDecoderPrompt(vocabularyHint: string | null, contextPrompt: string | null): string | null {
-  // Closed by a full stop, as the native route sends it: whisper copies the prompt's punctuation.
-  if (!contextPrompt) return vocabularyHint ? `${vocabularyHint}.` : vocabularyHint
-  return vocabularyHint ? `${vocabularyHint}. ${contextPrompt}` : contextPrompt
 }

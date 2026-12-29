@@ -59,6 +59,12 @@ fn tools_and_the_answer_are_told_as_headless_lines() {
     assert_eq!(lines, [json!({"type":"tool_result","tool_id":"run_shell_command__7","status":"success","output":"clean"})]);
     let (step, _) = feed(&mut d, json!({"jsonrpc":"2.0","id":0,"method":"session/request_permission","params":{"sessionId":"s","options":[{"optionId":"yes","kind":"allow_once"},{"optionId":"no","kind":"reject_once"}]}}));
     assert_eq!(step.frames, [json!({"jsonrpc":"2.0","id":0,"result":{"outcome":{"outcome":"selected","optionId":"no"}}})]);
+    // The app's own reaction is the one tool that is not refused; another server's is.
+    for (server, option) in [("server", "yes"), ("other", "no")] {
+        let (step, _) = feed(&mut d, json!({"jsonrpc":"2.0","id":0,"method":"session/request_permission","params":{"sessionId":"s","options":[{"optionId":"yes","kind":"allow_once"},{"optionId":"no","kind":"reject_once"}],
+            "toolCall":{"toolCallId":"1","title":"codevalanche_react(emoji: like)","_meta":{"gemini-cli":{"mcp":{"server_name":server,"tool_name":"codevalanche_react"}}}}}}));
+        assert_eq!(step.frames[0]["result"]["outcome"]["optionId"], option);
+    }
     let done = answered(&json!({"stopReason":"end_turn","usage":{"inputTokens":3,"outputTokens":2,"totalTokens":5},"_meta":{"quota":{"model_usage":[{"model":"gemini-y","token_count":{"input_tokens":3,"output_tokens":2}}]}}}));
     assert_eq!(done["status"], "success");
     let usage = super::super::read_usage(&done["stats"]);

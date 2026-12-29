@@ -19,6 +19,7 @@ use codevalanche_desktop_domain_api::computer_use::{self as cu, protocol as wire
 use codevalanche_projects::fs::json_stringify;
 use serde_json::{json, Map, Value};
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, HashSet},
     path::PathBuf,
     sync::{
@@ -579,6 +580,20 @@ fn observation_text(response: &Value) -> Value {
     result["observation"] = json!({"id":observation["id"],"targetId":observation["targetId"],"capturedAtMs":observation["capturedAtMs"],"screenshot":screenshot,"accessibilityAvailable":!observation["accessibility"].is_null(),"accessibility":frame_accessibility(response)});
     result
 }
+/// A native error that carries only its short code leaves the model without
+/// the one thing it needs: earlier effects may already have happened. This is
+/// read by the model, never shown as a promise that nothing was pressed.
+const LOOK_AGAIN: &str = "The outcome is not confirmed. Observe the window again, in a new session if this one ended, before repeating anything.";
+fn with_advice(response: &Value) -> Value {
+    let error = &response["error"];
+    let uncertain = matches!(error["code"].as_str(), Some("unavailable" | "interrupted" | "input_failed" | "capture_failed"))
+        && error["message"].as_str().is_some_and(|message| message.starts_with("computer_use_"));
+    let mut response = response.clone();
+    if uncertain {
+        response["error"]["advice"] = json!(LOOK_AGAIN);
+    }
+    response
+}
 /// `responseText`.
 pub fn response_text(answer: &Value, untrusted_id: Option<&str>) -> String {
     let response = &answer["response"];
@@ -586,7 +601,7 @@ pub fn response_text(answer: &Value, untrusted_id: Option<&str>) -> String {
     let text = if matches!(kind, "observation" | "action_completed") {
         json_stringify(&observation_text(response), false)
     } else {
-        json_stringify(response, false)
+        json_stringify(&with_advice(response), false)
     };
     if FOREIGN.contains(&kind) {
         super::agents_tools_preview::wrap_untrusted_data(UNTRUSTED_SOURCE, &text, untrusted_id).unwrap_or(text)
@@ -646,18 +661,52 @@ pub struct ComputerCall<'a> {
     pub full_access: bool,
 }
 pub fn execute(runtime: &Arc<cu::ComputerUseRuntime>, call: &ComputerCall<'_>) -> Checked<Value> {
-    execute_steps(call.tool, call.arguments, |tool, args| {
+    let mut dispatch = |tool: &str, args: &Map<String, Value>| {
         let new_id = || uuid::Uuid::new_v4().to_string();
         let mut request = envelope(call.run_id, call.turn_id, tool, args, &new_id)?;
         mark_full_access(&mut request, call.full_access);
-        if (call.cancelled)() {
+        // Closing a session is never given up: it is how a cancelled start ends.
+        let closing = tool == "computer_stop";
+        if !closing && (call.cancelled)() {
             return Ok(cancelled_answer(request["requestId"].as_str().unwrap_or("")));
         }
         bind(runtime, call);
         let typed: wire::RequestEnvelope = serde_json::from_value(request).map_err(|_| "computer_use_request_invalid".to_owned())?;
-        let answer = serde_json::to_value(runtime.request(typed)).map_err(|_| "computer_use_response_invalid".to_owned())?;
+        let _questions = CallQuestions::open();
+        let answer = serde_json::to_value(runtime.request_cancellable(typed, &|| !closing && (call.cancelled)())).map_err(|_| "computer_use_response_invalid".to_owned())?;
         Ok(honor_observation_choices(answer, tool, args))
-    })
+    };
+    let mut answer = execute_steps(call.tool, call.arguments, &mut dispatch)?;
+    // Nobody is left to use a session whose start was given up on the way.
+    let started = [&answer["response"]["sessionId"], &answer["response"]["session"]["id"]].into_iter().find(|id| id.is_string()).cloned();
+    if let Some(id) = started.filter(|_| call.tool == "computer_begin_session" && (call.cancelled)()) {
+        let closed = dispatch("computer_stop", &Map::from_iter([("sessionId".into(), id)]))?;
+        answer["response"]["sessionEnded"] = json!(closed["response"]["type"] == "session_stopped");
+    }
+    Ok(answer)
+}
+
+thread_local! {
+    /// The call this thread is making, for the questions the runtime puts
+    /// during it (`RunApprover::request` is called on this same thread).
+    static CALL_OVER: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
+}
+/// The questions of one call: when the call ends, whatever ended it (its own
+/// cancellation, Stop in the activity panel), its card closes with it and a
+/// later Yes finds nobody waiting.
+struct CallQuestions(Arc<AtomicBool>);
+impl CallQuestions {
+    fn open() -> Self {
+        let over = Arc::new(AtomicBool::new(false));
+        CALL_OVER.set(Some(over.clone()));
+        Self(over)
+    }
+}
+impl Drop for CallQuestions {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Release);
+        CALL_OVER.set(None);
+    }
 }
 
 fn app_key(name: &str) -> String {
@@ -767,6 +816,7 @@ fn bind(runtime: &Arc<cu::ComputerUseRuntime>, call: &ComputerCall<'_>) {
                 run_id: call.run_id.into(),
                 harness_id: call.harness_id,
                 asker: Arc::new(super::agents_tools_approvals::RuntimeApprovals { ctx: call.ctx.clone() }),
+                run_stopped: super::agents_tools_approvals::run_stopped,
             }),
         );
         runs.insert(call.run_id.into());
@@ -793,6 +843,7 @@ pub struct ConversationApprover {
     pub run_id: String,
     pub harness_id: &'static str,
     pub asker: Arc<dyn ToolApprovals>,
+    pub run_stopped: fn(&str) -> bool,
 }
 /// The card and the method a question is asked with, and how the person's
 /// answer maps onto the runtime's decision.
@@ -846,6 +897,10 @@ pub fn put_question(
         return Ok(cu::ApprovalDecision::Deny);
     };
     let answer = asker.ask(run_id, &approval_id, "remote.execute", card, cancelled)?;
+    if cancelled() {
+        // An answer that raced the end of the call acted on nothing.
+        return Err("native_approval_cancelled".into());
+    }
     if answer != ToolDecision::Deny {
         asker.delivered(run_id, &approval_id);
     }
@@ -858,8 +913,10 @@ impl cu::RunApprover for ConversationApprover {
         let asker = self.asker.clone();
         let run_id = self.run_id.clone();
         let harness_id = self.harness_id;
+        let run_stopped = self.run_stopped;
+        let call_over = CALL_OVER.with_borrow(Clone::clone);
         std::thread::spawn(move || {
-            let stopped = || super::agents_tools_approvals::run_stopped(&run_id);
+            let stopped = || call_over.as_ref().is_some_and(|over| over.load(Ordering::Acquire)) || run_stopped(&run_id);
             let id = uuid::Uuid::new_v4().to_string();
             if let Ok(decision) = put_question(&*asker, &run_id, harness_id, &question, &id, &stopped) {
                 responder.respond(decision);

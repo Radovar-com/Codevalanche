@@ -36,7 +36,7 @@ fn refusal(driver: &str, policy_context: &Value, input: &Value, run_id: Option<&
         "opencode" => opencode::admit(
             &opencode::Request { input, policy_context, run_id, workspace, env },
             &NoCredentials,
-            "synthetic",
+            &uuid::Uuid::new_v4().simple().to_string(),
         ).err(),
         "acp" => acp::admit(&acp::Request {
             input, policy_context, workspace, env, platform: "win32",

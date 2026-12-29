@@ -1154,7 +1154,7 @@ fn browse_entry(spec: &Value) -> Result<CatalogEntry, LocalError> {
     Ok(CatalogEntry {
         id: field("id")?,
         tag: field("tag")?,
-        label: field("displayName")?,
+        label: browse::saved_label(spec),
         repo: field("repoId")?,
         file: field("localFile")?,
         quant: field("quant")?,

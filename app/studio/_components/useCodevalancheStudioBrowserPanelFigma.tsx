@@ -1,5 +1,6 @@
 "use client"
 
+import { isRecord } from "../../../lib/isRecord.ts"
 import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { Button } from "@/components/ui/button"
@@ -145,6 +146,22 @@ type FrameRead = {
   image: string | null
 }
 
+/** The frame the engine read from Figma; a part it could not read is a part Figma did not give. */
+function readFigmaFrame(answer: unknown): FrameRead | null {
+  if (!isRecord(answer) || answer.ok !== true || !isRecord(answer.frame)) return null
+  const { name, width, height, layers, comments, image } = answer.frame
+  if (!Array.isArray(layers)) return null
+  return {
+    name: typeof name === "string" ? name : "",
+    width: typeof width === "number" ? width : null,
+    height: typeof height === "number" ? height : null,
+    layers: layers.filter(layer => typeof layer === "string"),
+    comments: Array.isArray(comments) ? comments.flatMap(row => isRecord(row) && typeof row.author === "string" && typeof row.message === "string"
+      ? [{ author: row.author, message: row.message }] : []) : null,
+    image: typeof image === "string" ? image : null,
+  }
+}
+
 type InspectorProps = { url: string; add?: (message: string) => void }
 
 function FigmaFileInspector(props: InspectorProps) {
@@ -175,11 +192,11 @@ function FigmaInspector({ url, add, credential }: InspectorProps & { credential:
         method: "POST", signal: controller.signal, headers: {"content-type": "application/json"},
         body: JSON.stringify({ action: "read_figma_frame", fileKey: link.fileKey, nodeId: link.nodeId, secret }),
       })
-      const data = await response.json() as { ok?: boolean; frame?: FrameRead }
+      const data = response.ok ? readFigmaFrame(await response.json()) : null
       if (controller.signal.aborted) return
-      if (response.ok && data.ok === true && data.frame && Array.isArray(data.frame.layers)) {
+      if (data) {
         credential.current = remember ? secret : ""
-        setInspection(data.frame)
+        setInspection(data)
       } else {
         credential.current = ""
         setInspection("failed")

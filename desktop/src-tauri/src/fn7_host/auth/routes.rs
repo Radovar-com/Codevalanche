@@ -193,7 +193,7 @@ fn dev_signin(authority: &AccountAuthority, request: &PreSessionRequest<'_>, now
     let cookie = admission::session_cookie(&token, Some((DEV_SESSION_TTL_MS / 1000) as u64), now_ms, authority.config.secure_cookie);
     let wants_json = header(request.headers, "accept").is_some_and(|accept| accept.contains("application/json"));
     let mut response = if wants_json {
-        json_response(200, &json!({"ok": true}), vec![])
+        json_response(200, &json!(public_display::Acknowledged { ok: true }), vec![])
     } else {
         ExtensionResponse { status: 307, headers: vec![("location".into(), redirect)], body: vec![] }
     };
@@ -253,26 +253,24 @@ impl ExtensionHandler for SessionRead {
 /// identity, LocalDev entitlements, no enterprise requirement.
 pub fn session_projection(claims: &serde_json::Map<String, Value>, request_id: &str) -> Value {
     let field = |key: &str| claims.get(key).cloned().filter(|value| !value.is_null()).unwrap_or(Value::Null);
-    let mut body = json!({
-        "ok": true,
-        "session": {
-            "tenantId": claims.get("tenantId"),
-            "userId": claims.get("userId"),
-            "displayName": field("displayName"),
-            "email": field("email"),
-            "avatarUrl": field("avatarUrl"),
-            "authProvider": claims.get("provider"),
-            "identitySource": claims.get("source"),
-            "entitlementsSource": "local-dev",
-            "sourceVersion": null,
-            "globalRoles": ["owner", "tenant_admin"],
-            "projectRoles": {},
-            "apps": ["codevalanche", "codevalanche-studio", "codevalanche-workspaces"],
-            "requestId": request_id,
-            "identityAdapter": "desktop-cookie",
-            "enterpriseRequired": false,
-        }
-    });
+    let display = public_display::SessionDisplay {
+        tenant_id: field("tenantId"),
+        user_id: field("userId"),
+        display_name: field("displayName"),
+        email: field("email"),
+        avatar_url: field("avatarUrl"),
+        auth_provider: field("provider"),
+        identity_source: field("source"),
+        entitlements_source: "local-dev".into(),
+        source_version: None,
+        global_roles: vec!["owner".into(), "tenant_admin".into()],
+        project_roles: Default::default(),
+        apps: vec!["codevalanche".into(), "codevalanche-studio".into(), "codevalanche-workspaces".into()],
+        request_id: request_id.into(),
+        identity_adapter: "desktop-cookie".into(),
+        enterprise_required: false,
+    };
+    let mut body = json!({ "ok": true, "session": display });
     // The account itself, when its session opens the local projects.
     if let Some(subject) = claims.get(super::local_profile::ACCOUNT_SUBJECT).and_then(Value::as_str) {
         body["session"]["accountUserId"] = json!(subject);
@@ -290,6 +288,8 @@ pub fn request_id(headers: &HeaderMap) -> String {
         .map(str::to_owned)
         .unwrap_or_else(|| format!("req_{}", &uuid::Uuid::new_v4().simple().to_string()[..12]))
 }
+
+mod public_display;
 
 /// `POST auth/logout` for a session the ingress admitted, under the fence
 /// 131 holds for a sign-out.
@@ -330,7 +330,11 @@ impl ExtensionHandler for SignOut {
         ) {
             return Ok(json_response(
                 403,
-                &json!({"ok": false, "error": "Codevalanche logout request was rejected.", "reasons": [reason]}),
+                &json!(public_display::Refused {
+                    ok: false,
+                    error: "Codevalanche logout request was rejected.",
+                    reasons: [reason],
+                }),
                 vec![],
             ));
         }
@@ -344,7 +348,7 @@ impl ExtensionHandler for SignOut {
         }
         let now_ms = cookies::now_ms() as i64;
         let revoked = authority.store.revoke_jti(&session.user_id, &session.jti, session.expires_at_ms, now_ms);
-        let mut response = json_response(200, &json!({"ok": true, "revoked": revoked}), vec![]);
+        let mut response = json_response(200, &json!(public_display::SignedOut { ok: true, revoked }), vec![]);
         response
             .headers
             .push(("set-cookie".into(), admission::session_cookie("", Some(0), now_ms, authority.config.secure_cookie)));

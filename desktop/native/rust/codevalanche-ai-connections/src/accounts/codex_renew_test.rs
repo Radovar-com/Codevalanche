@@ -172,3 +172,37 @@ fn a_renewal_that_does_not_help_still_asks_for_a_sign_in() {
     let other = world(Some(&auth("acct-b", 2_000_000_000)));
     assert_eq!(other.start(), Err(codex_home::SIGN_IN_REQUIRED));
 }
+
+#[test]
+fn two_runs_starting_together_share_one_renewal() {
+    let w = world(Some(&auth("acct-a", 2_000_000_000)));
+    let start = std::sync::Barrier::new(2);
+    let runs: Vec<_> = std::thread::scope(|scope| {
+        let runs: Vec<_> = (0..2)
+            .map(|_| {
+                scope.spawn(|| {
+                    start.wait();
+                    codex_home::run_home_for_account(&w.ctx, &w.home, |id| id == "acct-a")
+                })
+            })
+            .collect();
+        runs.into_iter().map(|run| run.join().unwrap()).collect()
+    });
+    assert_eq!(runs, [Ok(w.home.clone()), Ok(w.home.clone())]);
+    assert_eq!(w.asked(), 1, "a second renewal would spend the same refresh token");
+}
+
+#[test]
+fn the_disabled_renewal_of_an_isolated_home_is_never_sent_to_codex() {
+    let w = world(Some(&auth("acct-a", 2_000_000_000)));
+    let placeholder = auth("acct-a", 1_600_000_000).replace(
+        "\"refresh_token\":\"fixture\"",
+        "\"refresh_token\":\"codevalanche-disabled-refresh-11111111-2222-4333-8444-555555555555\"",
+    );
+    assert!(placeholder.contains("codevalanche-disabled-refresh-"));
+    write_private(&w.home.join("auth.json"), &placeholder, 0o600);
+    let home = codex_home::run_home_for_account(&w.ctx, &w.home, |id| id == "acct-a");
+    assert_eq!(home, Err(codex_home::SIGN_IN_REQUIRED));
+    assert!(w.start().is_err());
+    assert_eq!(w.asked(), 0);
+}

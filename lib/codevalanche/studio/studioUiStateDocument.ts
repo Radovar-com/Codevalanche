@@ -1,3 +1,9 @@
+import {
+  NativeAppState, NativeDrafts, maxCollapsedProjects, maxConversationDrafts,
+  maxSidebarCharacters, maxRendererPreferenceUnits,
+} from "../../generated/contracts/workspace-routes/studio-configuration.ts"
+import { MAX_DRAFT_FILES } from "../../generated/contracts/wire-constants/wire-constants.ts"
+import { draftFileRow, removedFilesRow } from "../../generated/contracts/workspace-routes/workspace-records.ts"
 import { CodevalancheComposerExecutionContextSchema } from "../workspace/workspaceExecutionContextSchema.ts"
 /**
  * The durable shape of Codevalanche Studio's renderer state.
@@ -33,9 +39,9 @@ export const STUDIO_UI_STATE_SCHEMA_VERSION = 1
 export const STUDIO_UI_STATE_MAX_DRAFT_BODY_CHARS = 120_000
 const STUDIO_UI_STATE_MAX_DRAFT_REFERENCES = 200
 const STUDIO_UI_STATE_MAX_DRAFT_REFERENCE_CHARS = 2_000
-export const STUDIO_UI_STATE_MAX_CONVERSATION_DRAFTS = 250
-export const STUDIO_UI_STATE_MAX_COLLAPSED_PROJECTS = 2_000
-export const STUDIO_UI_STATE_MAX_SIDEBAR_STATE_CHARS = 200_000
+export const STUDIO_UI_STATE_MAX_CONVERSATION_DRAFTS = maxConversationDrafts
+export const STUDIO_UI_STATE_MAX_COLLAPSED_PROJECTS = maxCollapsedProjects
+export const STUDIO_UI_STATE_MAX_SIDEBAR_STATE_CHARS = maxSidebarCharacters
 
 const TrimmedId = z.string().trim().min(1).max(200)
 
@@ -77,6 +83,8 @@ export const STUDIO_DURABLE_RENDERER_PREFERENCE_KEYS = [
   "codevalanche-studio:pinned-projects:v1",
   // Maintainer, 30 Oct 2026: the icon each project wears (`codevalancheStudioProjectIcons.ts`).
   "codevalanche-studio:project-icons:v1",
+  // Maintainer, 28 Dec 2026: what each project makes and the tools it starts with (`codevalancheStudioProjectKind.ts`).
+  "codevalanche-studio:project-kinds:v1",
   // Maintainer, 9 Nov 2026: each project's other folders from the New project window (`codevalancheStudioProjectFolders.ts`).
   "codevalanche-studio:project-folders:v1",
   // Maintainer, 10 Nov 2026: projects archived from Project settings (`project-settings/codevalancheStudioArchivedProjects.ts`).
@@ -143,7 +151,7 @@ export type StudioDurableRendererPreferenceKey = (typeof STUDIO_DURABLE_RENDERER
   | typeof CODEVALANCHE_STUDIO_PANE_LAYOUT_INDEX_STORAGE_KEY
 
 /** Per value. The largest, the appearance state, is a few KiB. */
-export const STUDIO_UI_STATE_MAX_RENDERER_PREFERENCE_CHARS = 32_000
+export const STUDIO_UI_STATE_MAX_RENDERER_PREFERENCE_CHARS = maxRendererPreferenceUnits
 
 /** One conversation's panes (not the index). */
 export function isStudioPaneLayoutConversationPreferenceKey(key: string): boolean {
@@ -176,23 +184,6 @@ export const StudioUiModelPreferenceSchema = z.object({
 
 export type StudioUiModelPreference = z.infer<typeof StudioUiModelPreferenceSchema>
 
-const DraftFileId = z.string().min(1).max(200)
-/** One uploaded file of a draft, by its ids; the bytes are in the project's attachment store. Bounds as in `studio_ui.rs`. */
-const StudioUiDraftAttachmentSchema = z.object({
-  localId: DraftFileId,
-  id: DraftFileId,
-  batchId: DraftFileId,
-  fileName: z.string().min(1).max(1000),
-  mimeType: z.string().min(1).max(200),
-  sizeBytes: z.number().int().nonnegative(),
-  kind: z.enum(["image", "document"]),
-  largePaste: z.object({
-    charCount: z.number().int().nonnegative(),
-    lineCount: z.number().int().nonnegative(),
-    byteCount: z.number().int().nonnegative(),
-  }).optional(),
-})
-const STUDIO_UI_STATE_MAX_DRAFT_FILES = 64
 
 /**
  * The durable composer draft.
@@ -217,9 +208,9 @@ const StudioUiExactComposerDraftSchema = z.object({
   /** What a message that did not get through needs to be sent again; its words are `body` (agentChatLostFollowUpStorage.ts). */
   unsentMessage: z.record(z.string(), z.unknown()).optional(),
   /** Tolerant: a list this build cannot read costs the files, never the words. */
-  attachments: z.array(StudioUiDraftAttachmentSchema).max(STUDIO_UI_STATE_MAX_DRAFT_FILES).optional().catch(undefined),
+  attachments: z.array(draftFileRow).max(MAX_DRAFT_FILES).optional().catch(undefined),
   /** Uploaded files taken out of the draft: they still hold their places in its batch (`StudioChatRemovedAttachments`). */
-  removedAttachments: z.object({ batchId: DraftFileId, ids: z.array(DraftFileId).max(STUDIO_UI_STATE_MAX_DRAFT_FILES) }).optional().catch(undefined),
+  removedAttachments: removedFilesRow.optional().catch(undefined),
   updatedAt: z.string().datetime(),
 })
 
@@ -324,6 +315,35 @@ export function normalizeStudioAppUiStateDocument(
 ): StudioAppUiStateDocument | null {
   const parsed = StudioAppUiStateDocumentSchema.safeParse(value)
   return parsed.success ? parsed.data : null
+}
+
+// A failed read and an empty first-run document have different write rights.
+// Even the first run returns an identified document with a timestamp.
+const noFailure = { error: z.never().optional(), code: z.never().optional() }
+const AppRead = NativeAppState.extend({ ...noFailure, studioUiState: StudioAppUiStateDocumentSchema })
+const SidebarSave = NativeAppState.extend({ ...noFailure, studioUiState: z.object({
+  sidebarOrganizerState: z.string().max(STUDIO_UI_STATE_MAX_SIDEBAR_STATE_CHARS).nullable(),
+}) })
+// Older versions may omit the workspace or explicitly report a false move.
+const DraftRead = NativeDrafts.omit({ waitingEditMoved: true }).extend({
+  ...noFailure,
+  workspaceId: NativeDrafts.shape.workspaceId.min(1).optional(),
+  waitingEditMove: z.boolean().optional(),
+})
+
+export function readStudioAppUiStateReply(value: unknown) {
+  return AppRead.safeParse(value).data?.studioUiState ?? null
+}
+
+export function confirmsStudioSidebarSave(value: unknown, expected: string | null) {
+  const reply = SidebarSave.safeParse(value)
+  return reply.success && reply.data.studioUiState.sidebarOrganizerState === expected
+}
+
+export function readStudioDraftsReply(value: unknown, workspaceId: string) {
+  const reply = DraftRead.safeParse(value)
+  if (!reply.success || reply.data.workspaceId !== undefined && reply.data.workspaceId !== workspaceId) return null
+  return reply.data
 }
 
 export function normalizeStudioWorkspaceUiStateDocument(

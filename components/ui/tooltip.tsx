@@ -4,6 +4,7 @@ import * as React from "react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 
 import { cn } from "@/lib/utils"
+import { escapeInnermostSurface } from "@/components/ui/dialog"
 import { useSurfaceMotionRef } from "@/hooks/use-surface-motion-ref"
 import { PLATFORM_TOOLTIP_SURFACE_CLASS } from "@/lib/ui/overlay-styles"
 
@@ -39,6 +40,7 @@ function TooltipContent({
   sideOffset = 6,
   variant = 'default',
   children,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content> & {
   variant?: 'default' | 'surface'
@@ -57,6 +59,10 @@ function TooltipContent({
           className,
         )}
         {...props}
+        onEscapeKeyDown={event => {
+          onEscapeKeyDown?.(event)
+          if (!event.defaultPrevented) escapeInnermostSurface(event)
+        }}
         ref={motionRef}
       >
         {children}
@@ -109,7 +115,8 @@ function SimpleTooltip({
   return (
     <Tooltip open={open && !suppressed} onOpenChange={setOpen}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side} align={align} sideOffset={sideOffset} variant={variant} className={contentClassName}>
+      <TooltipContent side={side} align={align} sideOffset={sideOffset} variant={variant} className={contentClassName}
+        onEscapeKeyDown={() => setOpen(false)}>
         {label}
       </TooltipContent>
     </Tooltip>

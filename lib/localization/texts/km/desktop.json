@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "កំពុងរង់ចាំអ្នក",
   "desktop.terminal.stale": "ហួសសម័យ — គ្មានសញ្ញាថ្មីៗ",
   "desktop.terminal.stopping": "កំពុងបញ្ឈប់",
-  "desktop.terminal.unknown": "ស្ថានភាពមិនអាចប្រើបាន"
+  "desktop.terminal.unknown": "ស្ថានភាពមិនអាចប្រើបាន",
+  "desktop.tray.background": "ភ្នាក់ងាររបស់អ្នកនៅតែកំពុងធ្វើការ។ បើក Codevalanche ពី system tray។"
 }

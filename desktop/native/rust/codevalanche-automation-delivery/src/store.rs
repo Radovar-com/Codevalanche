@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::{atomic::{AtomicBool, Ordering}, Arc};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::authority::{state_epoch, validate_projection, validate_retry_policy};
@@ -21,6 +22,7 @@ pub struct AuthorityStore {
     root: PathBuf,
     state_path: PathBuf,
     lock_path: PathBuf,
+    session_busy: Arc<AtomicBool>,
 }
 
 impl AuthorityStore {
@@ -40,15 +42,30 @@ impl AuthorityStore {
                 "state root must resolve to a directory",
             ));
         }
+        let state_path = canonical.join(STATE_FILE);
         Ok(Self {
-            state_path: canonical.join(STATE_FILE),
+            // Until the first normal read, only an absent state file proves
+            // there is no previous delivery awaiting recovery.
+            session_busy: Arc::new(AtomicBool::new(state_path.try_exists().unwrap_or(true))),
+            state_path,
             lock_path: canonical.join(LOCK_FILE),
             root: canonical,
         })
     }
 
+    /// Read by the session timer, never used to make delivery decisions.
+    /// All clones publish their observations under the existing file lock.
+    pub fn session_busy(&self) -> bool {
+        self.session_busy.load(Ordering::Acquire)
+    }
+
+    fn lock(&self) -> AuthorityResult<FileLock> {
+        FileLock::acquire(&self.lock_path, LOCK_TIMEOUT)
+            .inspect_err(|_| self.session_busy.store(true, Ordering::Release))
+    }
+
     pub fn read(&self) -> AuthorityResult<AuthorityStateV1> {
-        let _lock = FileLock::acquire(&self.lock_path, LOCK_TIMEOUT)?;
+        let _lock = self.lock()?;
         self.read_locked().map(|(state, _)| state)
     }
 
@@ -61,7 +78,7 @@ impl AuthorityStore {
         &self,
         mutation: impl FnOnce(&mut AuthorityStateV1) -> AuthorityResult<T>,
     ) -> AuthorityResult<T> {
-        let _lock = FileLock::acquire(&self.lock_path, LOCK_TIMEOUT)?;
+        let _lock = self.lock()?;
         let (mut state, _) = self.read_locked()?;
         let result = mutation(&mut state)?;
         self.write_locked(&state)?;
@@ -75,7 +92,7 @@ impl AuthorityStore {
         &self,
         mutation: impl FnOnce(&mut crate::AutomationDeliveryAuthority) -> AuthorityResult<T>,
     ) -> AuthorityResult<T> {
-        let _lock = FileLock::acquire(&self.lock_path, LOCK_TIMEOUT)?;
+        let _lock = self.lock()?;
         let (prior, persisted) = self.read_locked()?;
         let mut authority = crate::AutomationDeliveryAuthority::new(prior.clone());
         let result = mutation(&mut authority)?;
@@ -86,6 +103,12 @@ impl AuthorityStore {
     }
 
     fn write_locked(&self, state: &AuthorityStateV1) -> AuthorityResult<()> {
+        let result = self.persist_locked(state);
+        self.session_busy.store(result.is_err() || state.leases().next().is_some(), Ordering::Release);
+        result
+    }
+
+    fn persist_locked(&self, state: &AuthorityStateV1) -> AuthorityResult<()> {
         validate_state(state)?;
         let mut serialized = serde_json::to_vec(state)
             .map_err(|error| AuthorityError::new("state_serialize_failed", error.to_string()))?;
@@ -102,6 +125,13 @@ impl AuthorityStore {
     }
 
     fn read_locked(&self) -> AuthorityResult<(AuthorityStateV1, bool)> {
+        let result = self.load_locked();
+        let busy = result.as_ref().map_or(true, |(state, _)| state.leases().next().is_some());
+        self.session_busy.store(busy, Ordering::Release);
+        result
+    }
+
+    fn load_locked(&self) -> AuthorityResult<(AuthorityStateV1, bool)> {
         if !self.state_path.try_exists().map_err(|error| io_error("state_unavailable", error))? {
             let seed = format!(
                 "{}:{}:{}",

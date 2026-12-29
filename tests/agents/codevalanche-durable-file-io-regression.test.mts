@@ -5,7 +5,6 @@ import os from "node:os"
 import path from "node:path"
 import test, { mock } from "node:test"
 import fsp from "node:fs/promises"
-import { claimCodevalancheAgentRunWorkerLease, resolveCodevalancheAgentRunWorkerLeasePath } from "../../lib/agent/codevalancheAgentRunWorkerLease.ts"
 import { readFileForUpdate, renameWithTransientRetrySync, writeFileAtomicDurableSync, writeFileAtomicDurable } from "../../desktop/bridge/durable-file-io.mjs"
 
 test("directory flushing cannot turn an already published sync write into a failed binding", (t) => {
@@ -62,26 +61,6 @@ test("persistent contention has a bounded budget and cleans only its own temp", 
   assert.ok(Date.now() - started < 2000, "bounded retry never waits indefinitely")
   assert.equal(fs.readFileSync(target, "utf8"), "OLD")
   assert.deepEqual(fs.readdirSync(root), ["state.json"])
-})
-
-test("worker heartbeat contention returns within half its interval and preserves its owned lease", (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "r14-sync-latency-"))
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
-  const target = resolveCodevalancheAgentRunWorkerLeasePath(root, "run-heartbeat-budget")
-  let tick!: () => void
-  mock.method(globalThis, "setInterval", (callback: () => void) => { tick = callback; return { unref() {} } as never })
-  const lease = claimCodevalancheAgentRunWorkerLease({ rootDir: root, runId: "run-heartbeat-budget", runtimeIdentity: { ownerId: "codevalanche-agent-run-owner", runtimeInstanceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" } })
-  const before = fs.readFileSync(target)
-  const rename = fs.renameSync
-  const busy = Object.assign(new Error("synthetic sharing contention"), { code: "EPERM" })
-  mock.method(fs, "renameSync", (...args: Parameters<typeof fs.renameSync>) => { if (args[1] === target) throw busy; return rename(...args) })
-  try {
-    const started = performance.now()
-    assert.doesNotThrow(tick)
-    assert.ok(performance.now() - started < 250, "best-effort heartbeat cannot stall its entire 500ms interval")
-    assert.deepEqual(fs.readFileSync(target), before)
-    assert.deepEqual(fs.readdirSync(path.dirname(target)), [path.basename(target)])
-  } finally { mock.restoreAll(); lease.release() }
 })
 
 test("general synchronous state writes retry Windows contention past 100ms and preserve bytes on POSIX refusal", (t) => {

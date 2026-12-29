@@ -93,3 +93,7 @@ impl LiveOriginals {
             .then(|| entry.original.clone())
     }
 }
+
+#[cfg(test)]
+#[path = "store_live_tests.rs"]
+mod tests;

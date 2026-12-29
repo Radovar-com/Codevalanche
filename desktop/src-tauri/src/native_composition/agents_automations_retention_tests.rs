@@ -1,5 +1,5 @@
 //! Replays Node's thread-retention vertical
-//! (`scripts/fn7/thread-retention-oracle.mts`): the policy over awkward
+//! (the retired thread-retention oracle): the policy over awkward
 //! inputs, the real job over a real ledger and its undo, and the run row.
 use super::*;
 use codevalanche_conversations::archive::Admission;

@@ -1,19 +1,31 @@
-// Backward-compatible barrel for Codevalanche workspace schemas.
-// Domain ownership lives in ./schemas/*.ts; keep public exports stable here.
-export * from "./workspaceNamePolicy.ts"
-export * from "./schemas/shared.ts"
-export * from "./schemas/manifest.ts"
-export * from "./schemas/preview.ts"
-export * from "./schemas/assistant.ts"
-export * from "./schemas/history.ts"
-export * from "./schemas/agent.ts"
-export * from "./schemas/claim-verdict.ts"
-export * from "./schemas/agent-loop-intent.ts"
-export * from "./schemas/agent-loop.ts"
-export * from "./schemas/handoff.ts"
-export * from "./schemas/readiness.ts"
-export * from "./schemas/delivery.ts"
-export * from "./schemas/tier1.ts"
-export * from "../../contracts/workspace/workspaceConformanceContract.ts"
-export * from "./aiReplayContract.ts"
-export * from "./visualDiffContract.ts"
+// The shapes the studio reads, by one name. Domain ownership lives in ./schemas/*.ts.
+export type { CodevalancheWorkspaceAgentLoopRun } from "./schemas/agent-loop.ts"
+export type { CodevalancheWorkspaceAgentRequestMode } from "./schemas/agent-loop-intent.ts"
+export type {
+  CodevalancheWorkspaceActivityLedgerEntry,
+  CodevalancheWorkspaceActivityLedgerReport,
+  CodevalancheWorkspaceActivityLedgerStatus,
+  CodevalancheWorkspaceConversationEntry,
+  CodevalancheWorkspaceConversationReport,
+} from "./schemas/delivery.ts"
+export type {
+  CodevalancheWorkspaceAgentCoordinationFileDiff,
+  CodevalancheWorkspaceCompareResult,
+  CodevalancheWorkspaceRunningReview,
+  CodevalancheWorkspaceSnapshotConflictAuthority,
+} from "./schemas/history.ts"
+export type {
+  CodevalancheWorkspaceFileTemplateOption,
+  CodevalancheWorkspaceManifest,
+  CodevalancheWorkspaceNewFileChoice,
+  CodevalancheWorkspaceStudioModelPreference,
+  CodevalancheWorkspaceSummary,
+  CodevalancheWorkspaceTreeEntry,
+} from "./schemas/manifest.ts"
+export type { CodevalancheWorkspacePreviewSession } from "./schemas/preview.ts"
+export type {
+  CodevalancheWorkspaceAssistantFileChange,
+  CodevalancheWorkspaceTemplateId,
+} from "./schemas/shared.ts"
+export type { CodevalancheWorkspaceConformanceReport } from "../../contracts/workspace/workspaceConformanceContract.ts"
+export type { CodevalancheWorkspaceVisualDiffContract } from "./visualDiffContract.ts"

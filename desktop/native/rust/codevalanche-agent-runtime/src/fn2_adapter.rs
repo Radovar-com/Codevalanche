@@ -442,13 +442,7 @@ impl Fn2AiPort {
             }
             accounts::bind_profile_home(&snapshot.context, provider, &choice.connection_id, &mut usage_context.env)?;
         }
-        let usage = fn2::usage::read_bound_snapshot(&usage_context);
-        let key = format!("{}@{}", choice.driver_id, choice.connection_id);
-        let row = usage
-            .get(&key)
-            .or_else(|| usage.get(&choice.driver_id))
-            .map(fn2::json_compat::to_host)
-            .unwrap_or(Value::Null);
+        let bound_usage = usage::bound(&usage_context, choice, connection["connectionId"].as_str());
         if !snapshot.is_current() {
             return Err(refusal("native_credentials_stale"));
         }
@@ -462,11 +456,7 @@ impl Fn2AiPort {
                 .env("CODEVALANCHE_DESKTOP_SECRET_RUNTIME_GENERATION")
                 .ok_or_else(|| refusal("native_credential_generation_missing"))?
                 .into(),
-            bound_usage: if row.is_null() {
-                BoundUsage::Unknown
-            } else {
-                BoundUsage::Observed(row)
-            },
+            bound_usage,
         })
     }
     pub fn prepare_services(
@@ -800,9 +790,13 @@ impl ModelReservation for Fn2Reservation {
         self.invocation.assert_current()
     }
     fn launch_material(&self, args: &[String]) -> AgentResult<LaunchMaterial> {
-        let material = self.planned_launch(args)?;
+        let mut material = self.planned_launch(args)?;
         if self.facts.choice.harness_id == "codex" {
             use fn2::accounts::codex_home;
+            // Codex is logged in with the selected key; its tools never see it.
+            if self.facts.choice.driver_id == "openai" {
+                material.environment.retain(|name, _| !name.eq_ignore_ascii_case("OPENAI_API_KEY"));
+            }
             codex_home::validate_run_home(&self.snapshot.context.user_data, codex_run_home(&material.environment)?).map_err(refusal)?;
         }
         Ok(material)
@@ -819,6 +813,7 @@ impl ModelReservation for Fn2Reservation {
         crate::provider_routes::env::give_project_values(&self.facts.choice.harness_id, &mut material.environment, &self.project_own);
         if self.facts.choice.harness_id == "claude-code" {
             codevalanche_claude_adapter::enable_task_tools(&mut material.environment);
+            codevalanche_claude_adapter::wait_for_the_person(&mut material.environment, &material.cwd);
         }
         if self.facts.choice.harness_id == "codex" {
             codex_run_home(&material.environment)?;

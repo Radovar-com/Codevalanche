@@ -55,6 +55,11 @@ impl Fn2AiPort {
         if !snapshot.is_current() {
             return Err(refusal("native_credentials_stale"));
         }
+        // The account's own reading, at the exact home the CLI starts in.
+        let mut usage_context = snapshot.context.clone();
+        if let Some(home) = lease.env().get("CODEX_HOME") {
+            usage_context.env.insert("CODEX_HOME".into(), home.clone());
+        }
         let facts = ModelFacts {
             choice: request.choice.clone(),
             account: serde_json::Value::Null,
@@ -71,7 +76,7 @@ impl Fn2AiPort {
                 .env("CODEVALANCHE_DESKTOP_SECRET_RUNTIME_GENERATION")
                 .ok_or_else(|| refusal("native_credential_generation_missing"))?
                 .into(),
-            bound_usage: BoundUsage::Unknown,
+            bound_usage: super::usage::bound(&usage_context, &request.choice, Some(lease.legacy_connection_id())),
         };
         let invocation = match self.invocation.reserve(ctx, request, &facts)? {
             InvocationAdmission::QuotaPaused(value) => return Ok(ModelAdmission::QuotaPaused(value)),

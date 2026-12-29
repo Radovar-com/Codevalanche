@@ -529,7 +529,8 @@
      "codex",
      "openai",
      "grok",
-     "meta"
+     "meta",
+     "openrouter"
     ],
     "localDispatchProviderId": "codex-local",
     "localDispatchDriverIds": [
@@ -542,7 +543,8 @@
      "openai",
      "codex-local",
      "grok",
-     "meta"
+     "meta",
+     "openrouter"
     ]
    }
   },
@@ -822,7 +824,7 @@
   {
    "driverId": "grok",
    "harnessId": "codex",
-   "dialect": "openai_chat",
+   "dialect": "openai_responses",
    "baseUrl": "https://api.x.ai/v1",
    "credentialEnvKey": "XAI_API_KEY",
    "vendorLabel": "xAI",
@@ -833,12 +835,23 @@
   {
    "driverId": "meta",
    "harnessId": "codex",
-   "dialect": "openai_chat",
-   "baseUrl": "https://api.llama.com/compat/v1",
+   "dialect": "openai_responses",
+   "baseUrl": "https://api.meta.ai/v1",
    "credentialEnvKey": "META_API_KEY",
-   "vendorLabel": "Meta Llama",
-   "docUrl": "https://llama.developer.meta.com/docs/features/compatibility/",
-   "attestedOn": "2026-09-11",
+   "vendorLabel": "Meta",
+   "docUrl": "https://dev.meta.ai/docs/protocols/responses",
+   "attestedOn": "2026-12-27",
+   "wireModelIds": {}
+  },
+  {
+   "driverId": "openrouter",
+   "harnessId": "codex",
+   "dialect": "openai_responses",
+   "baseUrl": "https://openrouter.ai/api/v1",
+   "credentialEnvKey": "OPENROUTER_API_KEY",
+   "vendorLabel": "OpenRouter",
+   "docUrl": "https://openrouter.ai/docs/cookbook/coding-agents/codex-cli",
+   "attestedOn": "2026-12-27",
    "wireModelIds": {}
   }
  ],
@@ -855,6 +868,7 @@
   "zai-plan",
   "moonshot",
   "meta",
+  "openrouter",
   "creator-local",
   "lmstudio",
   "openai-compatible-local",
@@ -956,6 +970,12 @@
   {
    "id": "meta",
    "label": "Meta Muse",
+   "kind": "remote_api",
+   "secretRequired": true
+  },
+  {
+   "id": "openrouter",
+   "label": "OpenRouter",
    "kind": "remote_api",
    "secretRequired": true
   },
@@ -1081,6 +1101,10 @@
   },
   {
    "providerId": "meta",
+   "enabled": false
+  },
+  {
+   "providerId": "openrouter",
    "enabled": false
   },
   {

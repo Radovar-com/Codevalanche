@@ -85,3 +85,8 @@ fn the_route_retries_by_failure_class_and_never_replays_published_text() {
     assert!(matches!(result, Err(RouteError::Text(TextError::Partial { .. }))));
     assert_eq!((calls, seen), (1, vec!["par".to_owned()]));
 }
+
+#[test]
+fn every_frozen_exchange_is_answered_the_same() {
+    text_replay::replay(FIXTURE, text_replay::single(FIXTURE, "OPENAI_API_KEY"));
+}

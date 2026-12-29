@@ -1,0 +1,19 @@
+[
+  ["gpt-6.2", "openai"],
+  ["chatgpt-latest", "openai"],
+  ["o3-mini", "openai"],
+  ["claude-opus-5-6", "anthropic"],
+  ["gemini-3-pro", "gemini"],
+  ["GLM-5", "zai"],
+  ["openai:gpt-6.2", "openai"],
+  ["deepseek:chat", "deepseek"],
+  ["creator-local:qwen", "creator-local"],
+  ["codevalanche-local:qwen", "creator-local"],
+  ["claude:opus", "anthropic-cli"],
+  ["claude-cli:opus", null],
+  ["codex:gpt-6.2", null],
+  ["openai:", null],
+  ["unknown:model", null],
+  ["auto", null],
+  ["mystery", null]
+]

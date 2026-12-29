@@ -39,7 +39,7 @@ export function ProjectSettingsAgentDefaults(input: {
 }) {
   const id = useId()
   const [models, setModels] = useState<readonly CodevalancheChatModelOption[]>([])
-  const [failed, setFailed] = useState<"model" | "resume" | "merge" | "fetch" | null>(null)
+  const [failed, setFailed] = useState<"model" | "resume" | "merge" | "fetch" | "messages" | null>(null)
   useEffect(() => {
     if (!input.editable) return
     let cancelled = false
@@ -66,8 +66,9 @@ export function ProjectSettingsAgentDefaults(input: {
   const efforts = (chosenOption?.reasoningEfforts ?? []).filter(effort => offered.includes(effort) || effort === chosen?.effort)
   const chosenName = chosen ? chosenOption ? getChatModelTriggerShortLabel(chosenOption.label) : formatCodevalancheStudioModelIdAsName(chosen.modelId) : t("studio.projectSettings.window.agentModelSame")
   const resume = input.configuration.resumeAfterLimit !== false
+  const messages = input.configuration.projectMessages !== false
 
-  async function change(kind: "model" | "resume" | "merge" | "fetch", patch: CodevalancheProjectsConfigurationPatch) {
+  async function change(kind: "model" | "resume" | "merge" | "fetch" | "messages", patch: CodevalancheProjectsConfigurationPatch) {
     if (input.pending) return
     setFailed(null)
     if (await input.changeConfiguration(patch) === false) setFailed(kind)
@@ -147,6 +148,16 @@ export function ProjectSettingsAgentDefaults(input: {
       {input.editable ? <Switch id={`${id}-fetch`} data-testid="project-settings-fetch-before-start-switch" checked={input.configuration.fetchBeforeStart === true}
         onCheckedChange={checked => void change("fetch", { fetchBeforeStart: checked === true })} />
         : <span className="text-platform-caption text-[var(--cv-fg-secondary)]">{t(input.configuration.fetchBeforeStart ? "studio.projects.configuration.on" : "studio.projects.configuration.off")}</span>}
+    </div>
+    <div className={PROJECT_SETTINGS_ROW} data-testid="project-settings-project-messages">
+      <div className="min-w-0 max-w-xl">
+        <label htmlFor={`${id}-messages`} className={SETTINGS_ROW_LABEL_CLASS}>{t("studio.coordinator.projectMessage.setting")}</label>
+        <div className={SETTINGS_ROW_DESCRIPTION_CLASS}>{t("studio.coordinator.projectMessage.settingHint")}</div>
+        {failed === "messages" ? <p role="alert" className="mt-1 text-platform-caption text-[var(--cv-danger)]">{t("studio.projectSettings.window.agentSaveFailed")}</p> : null}
+      </div>
+      {input.editable ? <Switch id={`${id}-messages`} data-testid="project-settings-project-messages-switch" checked={messages}
+        onCheckedChange={checked => void change("messages", { projectMessages: checked === true })} />
+        : <span className="text-platform-caption text-[var(--cv-fg-secondary)]">{t(messages ? "studio.projects.configuration.on" : "studio.projects.configuration.off")}</span>}
     </div>
   </>
 }

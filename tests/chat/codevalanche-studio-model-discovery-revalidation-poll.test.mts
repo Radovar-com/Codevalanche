@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import test from "node:test"
 
 import {
@@ -129,8 +130,10 @@ test("a cancelled load does not poll", async () => {
 // something, and the host's own TTL is the bound.
 test("a wake re-asks only when the list is older than the host's cache, and never over a pending load or poll", async () => {
   const { STUDIO_CHAT_MODEL_DISCOVERY_WAKE_MIN_AGE_MS } = await import("../../app/studio/_components/containers/studioChatModelDiscovery.ts")
-  const { CODEVALANCHE_DESKTOP_MODELS_ROUTE_CACHE_TTL_MS } = await import("../../lib/desktop/codevalancheDesktopModelsRouteCache.ts")
-  assert.equal(STUDIO_CHAT_MODEL_DISCOVERY_WAKE_MIN_AGE_MS, CODEVALANCHE_DESKTOP_MODELS_ROUTE_CACHE_TTL_MS)
+  // The bound is written in the host: an answer this young comes from memory.
+  const host = readFileSync(new URL("../../desktop/native/rust/codevalanche-ai-connections/src/models/cache.rs", import.meta.url), "utf8")
+  const memoryMs = /\(0\.\.([\d_]+)\)\.contains\(&age\)/u.exec(host)?.[1]?.replaceAll("_", "")
+  assert.equal(STUDIO_CHAT_MODEL_DISCOVERY_WAKE_MIN_AGE_MS, Number(memoryMs))
 
   let nowMs = 5_000_000
   let fetches = 0

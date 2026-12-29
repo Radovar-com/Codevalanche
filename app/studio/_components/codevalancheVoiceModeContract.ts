@@ -49,6 +49,8 @@ export type CodevalancheVoiceModeSendContext = {
   acknowledgeOwnAdmission(input: { sourceSessionId: string; submissionToken: string; fromOwnerId: string; toOwnerId: string }): boolean
   /** Told once the send path has decided; voice mode says so when it was queued. */
   onRouted?(route: CodevalancheVoiceModeSendRoute, steer?: { runId: string; steerId: string }): void
+  /** Told when refused words stand in the chat with their own Send again: voice mode offers no second one. */
+  onKeptInChat?(): void
 }
 
 export type CodevalancheVoiceModeInput = {

@@ -11,7 +11,8 @@ const summary = (number: number) => ({ number, title: `Change ${number}`, state:
   authorLogin: "dev", headRefName: `feature-${number}`, baseRefName: "main", createdAtIso: "2026-01-01T00:00:00Z", updatedAtIso: "2026-01-01T00:00:00Z", labels: [] })
 const detail = (number: number, state = "open") => ({ ...summary(number), state, baseSha: "b".repeat(40), headSha: "a".repeat(40), body: "",
   mergeability: "mergeable", reviewDecision: "none", additions: 1, deletions: 0, changedFiles: 1, commitCount: 1,
-  checks: { total: 1, passing: 1, failing: 0, pending: 0, neutral: 0, rollup: "passing", failingNames: [], checks: [] }, reviewComments: [] })
+  checks: { rollup: "passing", total: 1, passing: 1, failing: 0, pending: 0, skipped: 0, neutral: 0,
+    checks: [{ name: "build", state: "success", bucket: "passing", detailsUrl: null, startedAtIso: null, completedAtIso: null, workflowName: null }] }, reviewComments: [] })
 const watching = (active: boolean) => ({ active, lastTickAt: null, lastPlan: null, pendingFix: null, merged: null, lastError: null })
 const settings = { createDraftPullRequests: true, branchPrefix: "", watchAndFixPullRequests: true, autoMergeWhenReady: true, pullRequestMergeMethod: "merge" }
 

@@ -7,6 +7,7 @@ import {
   verifyCodevalancheDesktopCliUpdateRouteDerivation,
   type CodevalancheDesktopCliId,
 } from "./codevalancheDesktopCliQualification.ts"
+import { inventoryReply, inventoryFailure, inventoryStatus } from "../generated/contracts/workspace-routes/provider-displays.ts"
 import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
 
 const CODEVALANCHE_DESKTOP_RUNTIME_INVENTORY_PATH = codevalancheRoutePath("/api/codevalanche-desktop/providers/inventory")
@@ -39,7 +40,7 @@ export type CodevalancheDesktopRuntimeInventoryFetch = (input: string, init?: {
   readonly method?: string
   readonly cache?: RequestCache
   readonly signal?: AbortSignal
-}) => Promise<{ readonly ok: boolean; json(): Promise<unknown> }>
+}) => Promise<{ readonly ok: boolean; readonly status?: number; json(): Promise<unknown> }>
 
 /**
  * Starts the presentation-only inventory path when Studio mounts. The server
@@ -304,6 +305,7 @@ async function requestCodevalancheDesktopRuntimeInventory(input: {
   readonly ok: boolean
   readonly inventory: CodevalancheDesktopRuntimeInventory | null
   readonly error: string | null
+  readonly kind?: "refused" | "unavailable" | "invalid"
 }> {
   try {
     const path = input.refresh
@@ -312,24 +314,24 @@ async function requestCodevalancheDesktopRuntimeInventory(input: {
     const init = { method: "GET", cache: "no-store" as const, ...(input.signal ? { signal: input.signal } : {}) }
     const fetchImpl = input.fetchImpl ?? readRuntimeInventoryRoute
     const response = await fetchImpl(path, init)
-    const payload = await response.json() as {
-      readonly ok?: unknown
-      readonly inventory?: unknown
-      readonly error?: unknown
+    const body: unknown = await response.json().catch(() => undefined)
+    if (!response.ok) {
+      const refusal = inventoryFailure.safeParse(body).data
+      const kind = response.status === 405 ? "unavailable" : refusal ? "refused" : "invalid"
+      // Older hosts may omit ok. Preserve the message without accepting an untyped reply.
+      const legacyError = isRecord(body) && !Object.hasOwn(body, "ok") && typeof body.error === "string" ? body.error : undefined
+      return { ok: false, inventory: null, kind, error: refusal?.error ?? legacyError ?? "runtime_inventory_unavailable" }
     }
-    const inventory = readCodevalancheDesktopRuntimeInventory(payload.inventory)
-    if (response.ok && payload.ok === true && inventory) {
-      return { ok: true, inventory, error: null }
-    }
-    return {
-      ok: false,
-      inventory: null,
-      error: typeof payload.error === "string" ? payload.error : "runtime_inventory_unavailable",
-    }
+    const payload = inventoryReply.safeParse(body).data
+    const inventory = payload && (response.status === undefined || response.status === inventoryStatus)
+      ? readCodevalancheDesktopRuntimeInventory(payload.inventory) : null
+    if (inventory) return { ok: true, inventory, error: null }
+    return { ok: false, inventory: null, kind: "invalid", error: "runtime_inventory_unavailable" }
   } catch (error) {
     return {
       ok: false,
       inventory: null,
+      kind: "unavailable",
       error: error instanceof Error ? error.message : "runtime_inventory_unavailable",
     }
   }
@@ -354,8 +356,9 @@ export function readCodevalancheDesktopRuntimeInventory(value: unknown): Codeval
       providers.push(provider as CodevalancheDesktopRuntimeInventory["providers"][number])
       continue
     }
-    if (!isRecord(provider.cli)
-      || !(CODEVALANCHE_DESKTOP_CLI_IDS as readonly unknown[]).includes(provider.cli.cliId)) return null
+    if (!isRecord(provider.cli) || typeof provider.cli.cliId !== "string") return null
+    // A tool this Studio does not know yet stays out of the list. The known ones are still shown.
+    if (!(CODEVALANCHE_DESKTOP_CLI_IDS as readonly unknown[]).includes(provider.cli.cliId)) continue
     const executablePath = typeof provider.cli.executablePath === "string" ? provider.cli.executablePath : null
     const detectedVersion = typeof provider.cli.detectedVersion === "string" ? provider.cli.detectedVersion : null
     const updateRoute = legacy

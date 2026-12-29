@@ -29,7 +29,7 @@ import { FitAddon } from "@xterm/addon-fit"
 import { Terminal } from "@xterm/xterm"
 import "@xterm/xterm/css/xterm.css"
 import { attachCodevalancheTerminalWheel, CODEVALANCHE_TERMINAL_WHEEL_SENSITIVITY } from "@/lib/ui/codevalanche-terminal-wheel"
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import {
   buildCodevalancheDesktopPtyChatSelection,
@@ -61,7 +61,10 @@ function statusLabel(session: CodevalancheDesktopPtySession, t: StudioTranslate)
   if (session.status === "running") return t("studio.remaining.scripts.running")
   if (session.status === "blocked") return t("studio.terminal.status.blocked")
   if (session.status === "closed") return t("studio.terminal.status.closed")
-  return t("studio.terminal.status.ended")
+  const ended = t("studio.terminal.status.ended")
+  return session.status === "exited" && typeof session.exitCode === "number" && Number.isSafeInteger(session.exitCode)
+    ? `${ended} · ${t("studio.steps.exitCode", { code: String(session.exitCode) })}`
+    : ended
 }
 
 /**
@@ -164,7 +167,18 @@ export function CodevalancheStudioPtyTerminalSurface(input: CodevalancheStudioPt
   const terminalRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
   /** Ctrl+F: the find row is open for this terminal; the number re-selects its query on a second press. */
-  const [findRequest, setFindRequest] = useState<{ terminal: Terminal; focus: number } | null>(null)
+  const [findRequest, setFindRequest] = useState<{ terminal: Terminal; sessionId: string; initialQuery: string; focus: number } | null>(null)
+  // Recall only the last query per open tab, in this pane and conversation.
+  const findQueries = useRef(new Map<string, string>())
+  useLayoutEffect(() => {
+    findQueries.current.clear()
+    setFindRequest(null)
+  }, [input.workspaceRoot, input.conversation?.workspaceId, controller.conversationKey])
+  useLayoutEffect(() => {
+    for (const id of findQueries.current.keys()) {
+      if (!controller.sessions.some(tab => tab.sessionId === id && tab.status !== "closed")) findQueries.current.delete(id)
+    }
+  }, [controller.sessions])
   const terminalAppearanceRef = useRef(terminalAppearance)
   const activeSessionRef = useRef(controller.activeSession)
   activeSessionRef.current = controller.activeSession
@@ -341,7 +355,8 @@ export function CodevalancheStudioPtyTerminalSurface(input: CodevalancheStudioPt
       if (action === "find") {
         // Returning false skips xterm handling, but the DOM event still reaches the desktop menu.
         event.preventDefault()
-        setFindRequest(current => ({ terminal, focus: (current?.focus ?? 0) + 1 }))
+        const initialQuery = findQueries.current.get(activeSessionId) ?? ""
+        setFindRequest(current => ({ terminal, sessionId: activeSessionId, initialQuery, focus: (current?.focus ?? 0) + 1 }))
         return false
       }
       if (action === "copy-selection") {
@@ -634,8 +649,13 @@ export function CodevalancheStudioPtyTerminalSurface(input: CodevalancheStudioPt
           />
           {hasOutput ? notReady : null}
         </div>
-        {findRequest ? (
-          <CodevalancheStudioTerminalFindBar terminal={findRequest.terminal} focusRequest={findRequest.focus} onClose={() => setFindRequest(null)} />
+        {findRequest && activeSessionId && findRequest.sessionId === activeSessionId ? (
+          <CodevalancheStudioTerminalFindBar terminal={findRequest.terminal} focusRequest={findRequest.focus}
+            initialQuery={findRequest.initialQuery} onClose={() => setFindRequest(null)}
+            onQueryChange={query => {
+              if (query && activeStatus !== "closed") findQueries.current.set(activeSessionId, query)
+              else findQueries.current.delete(activeSessionId)
+            }} />
         ) : null}
         {hasOutput ? null : notReady}
         {!activeSessionId ? (

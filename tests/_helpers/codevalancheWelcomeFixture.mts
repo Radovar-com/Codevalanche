@@ -20,6 +20,7 @@ export function createWelcomeFixture(entry: string, stubsBySpec: Record<string, 
         "next/navigation": "exports.useSearchParams = () => new URLSearchParams();",
         "@/app/studio/_components/codevalancheStudioPageHeartbeatModel.ts":
           "exports.markCodevalancheStudioDocumentLeaving = () => {}; exports.reportCodevalancheStudioAwaitingChoice = () => {};",
+        "@/lib/localization/codevalancheSettingsLocalization": "exports.translateCodevalancheSettings = key => key;",
         ...stubsBySpec,
       },
       stubsByModule: {

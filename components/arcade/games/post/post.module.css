@@ -1,0 +1,155 @@
+.game {
+  width: 100%;
+  container-type: inline-size;
+  font: 600 13px/1.3 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  overflow: hidden;
+  border-radius: 14px;
+  isolation: isolate;
+  user-select: none;
+  color: var(--ink);
+  background: var(--base);
+}
+.game * { box-sizing: border-box }
+.game button {
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 0;
+  border: 0;
+  touch-action: manipulation;
+  min-height: 34px;
+  display: grid;
+  place-items: center;
+}
+.game button:disabled { opacity: .8; cursor: default }
+.game button:enabled:active { filter: brightness(.9) }
+@media (hover: hover) { .game button:enabled:hover { filter: brightness(1.09) } }
+.game:focus-visible, .game button:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px }
+.game:focus-visible { position: relative; outline: none }
+.game:focus-visible::after { content: ""; pointer-events: none; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--ring) }
+.hud {
+  display: flex;
+  align-items: center;
+  padding: 1.65cqw 2.5cqw;
+  gap: 1cqw;
+  font-size: clamp(12px,4cqw,18px);
+}
+.hud span { font-size: .92em; margin-right: auto }
+.hud b { font-size: 1.22em; margin: auto; color: var(--coin) }
+.hud button { flex: none; width: max(34px,10cqw); aspect-ratio: 1; border-radius: 50%; font-size: 1.18em }
+.hud button[aria-disabled=true] { opacity: .5; cursor: default }
+.panel, .result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3cqw 4cqw;
+  gap: 2.4cqw;
+  font-size: clamp(13px,4.2cqw,18px);
+}
+.panel { min-height: 110cqw }
+.panel p { text-align: start; margin: 0; line-height: 1.4 }
+.panel strong, .result strong { font-size: 1.32em; color: var(--coin) }
+.result > div, .levels { display: flex; flex-wrap: wrap; gap: 1.5cqw; justify-content: center }
+.result button, .panel button { min-height: max(38px,11cqw); padding: 0 5cqw }
+.levels button { padding: 0; width: max(34px,13cqw) }
+.levels button:disabled, .panel > button:last-child, .result button:last-child { background: var(--coin); color: var(--base); font-weight: 750 }
+.game[data-paused="true"] * { animation-play-state: paused !important }
+@media (prefers-reduced-motion: reduce) { .game * { animation: none !important; transition: none !important } }
+
+.game {
+  --ink: #fff;
+  --base: #163461;
+  --coin: #ffdf79;
+  --soft: #2b5087;
+  --ring: #ffba37;
+}
+.stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: clamp(12px,4cqw,18px);
+  padding: 1.8cqw 3.5cqw;
+  background: #275baf;
+  color: #e9faff;
+}
+.stats b { color: #fff; font-size: 1.15em }
+.stats span:last-child, .stats span:last-child b { color: #98ffdf }
+.field { width: 100%; aspect-ratio: 360/316; position: relative; display: flex; overflow: hidden; background: #81d8fc }
+.back, .plane > svg, .target svg, .future svg, .stamp svg { width: 100%; display: block }
+.back { position: absolute; inset: 0 }
+.preview {
+  position: absolute;
+  top: .8%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 2cqw;
+  border-radius: 1em;
+  background: #193765;
+  color: #fff;
+  font-size: clamp(11px,3.55cqw,16px);
+}
+.field .lane {
+  position: relative;
+  width: 33.3333%;
+  background: transparent;
+  border-radius: 0;
+}
+.field .lane:enabled:hover { background: #fffffa19 }
+.field .lane:disabled { opacity: 1 }
+.field .lane:disabled .target { opacity: .48; filter: grayscale(.85) }
+.future { position: absolute; top: 7%; width: 45%; opacity: .88 }
+.target { position: absolute; top: 31%; width: 76%; filter: drop-shadow(0 1.5cqw 0 #154a8e38); animation: arrive .25s ease-out }
+.lane b {
+  position: absolute;
+  bottom: 3%;
+  min-width: 9cqw;
+  padding: .6cqw 2.4cqw;
+  color: #fff;
+  background: #193765;
+  font-size: 4.2cqw;
+  border-radius: 99px;
+  box-shadow: 0 2px 0 #457eb0;
+}
+.lane em { color: #95ffe4; font-style: normal }
+.lane:disabled b { background: #535371 }
+.plane {
+  width: 37.22%;
+  top: 60%;
+  transform: translateX(-50%);
+  position: absolute;
+  pointer-events: none;
+  animation: glide .35s cubic-bezier(.16,.76,.32,1);
+}
+.plane > svg { position: relative }
+.stamp {
+  position: absolute;
+  left: 32%; top: 10%; width: 36%;
+  background: #fff6cf;
+  border: 1cqw dashed #fff;
+  border-radius: 50%;
+  padding: 2.4cqw 0;
+  box-shadow: 0 0 0 1.6cqw #fff6cf66, 0 2cqw 3cqw #244c875c;
+}
+@keyframes glide { from { transform: translateX(calc(-50% + var(--from))) } }
+.pilot { position: absolute; top: -8%; left: 31%; width: 38%; height: 57%; display: grid; place-items: center }
+.pilot > * { width: 100% !important; height: 100% !important; object-fit: contain }
+.prop { transform-origin: 67px 58px; animation: spin 2.4s linear infinite }
+.game[data-undone=true] .plane, .game[data-undone=true] .target { animation: none }
+.hint { color: #e6f4ff; padding: 2.8cqw 4cqw; font-size: clamp(12px,4cqw,18px); min-height: calc(2.6em + 5.6cqw); overflow-wrap: anywhere; text-wrap: balance; align-content: center }
+.hint b { color: var(--coin) }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes arrive { from { transform: translateY(-11cqw) scale(.8); opacity: .5 } }
+/* Three lanes; the plane glides in from the lane it left. */
+.plane { left: 50%; --from: 0cqw }
+.plane[data-lane="0"] { left: 16.66667% }
+.plane[data-lane="2"] { left: 83.33333% }
+.plane[data-from="-2"] { --from: -66.66667cqw }
+.plane[data-from="-1"] { --from: -33.33333cqw }
+.plane[data-from="1"] { --from: 33.33333cqw }
+.plane[data-from="2"] { --from: 66.66667cqw }

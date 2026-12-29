@@ -16,7 +16,9 @@ test("reads persisted binary paths and preserves the selected run identity", asy
 
 test("a missing snapshot stays missing and malformed persisted data is refused", async () => {
   assert.equal(await readAgentTurnJournal("w", "r", async () => Response.json({ ok: true, turn: null })), null)
-  for (const invalid of [{ ...turn, status: "imagined" }, { ...turn, changes: [{ path: "/private/outside", kind: "created" }] }, { ...turn, changes: [{ path: "x", kind: "renamed", fromPath: "../outside" }] }]) {
+  for (const invalid of [{ ...turn, status: "imagined" }, { ...turn, changes: [{ path: "/private/outside", kind: "created" }] }, { ...turn, changes: [{ path: "x", kind: "renamed", fromPath: "../outside" }] },
+    { ...turn, status: ["complete"] }, { ...turn, changes: [{ path: "../outside", kind: "created" }] },
+    ...[{ fromPath: undefined }, { kind: "modified" }, { fromPath: "C:outside" }, { kind: ["renamed"] }].map(wrong => ({ ...turn, changes: [{ path: "nou/file.txt", kind: "renamed", fromPath: "vechi/file.txt", ...wrong }] }))]) {
     await assert.rejects(() => readAgentTurnJournal("w", "r", async () => Response.json({ ok: true, turn: invalid })))
   }
 })

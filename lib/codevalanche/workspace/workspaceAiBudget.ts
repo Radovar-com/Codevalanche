@@ -12,10 +12,10 @@
  *     the spend guard stopped reading the token budget and this report turned
  *     advisory ("do not truncate or block the user run").
  *   - 15 Oct 2026, owner (UPF production list S4): a budget the PERSON sets is
- *     the person's own limit, not the product's. It is enforced, with a warning
- *     before it stops a run, by lib/agent/codevalancheWorkspaceTokenBudget.ts.
- *     That counts the NEW tokens every harness run reports (cache re-reads
- *     excluded, the same measure the per-run limit uses) instead of reading the
+ *     the person's own limit, not the product's. The Node engine that
+ *     counted it is gone, and the Rust engine does not count it.
+ *     It counted the NEW tokens every harness run reports (cache re-reads
+ *     excluded, the same measure the per-run limit used) instead of reading the
  *     usage ledger, because the ledger has no row for a Codex cloud-route or a
  *     Gemini CLI turn and counts cache re-reads.
  *

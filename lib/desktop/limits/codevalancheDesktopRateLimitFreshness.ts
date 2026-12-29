@@ -25,6 +25,8 @@
  * unambiguous about WHICH DAY a reset falls on regardless of host locale.
  */
 
+import type { UsageFields, UsageRow, UsageWindow } from "../../generated/contracts/workspace-routes/usage-limits.ts"
+
 /**
  * The status vocabulary the provider layer emits. This is the single typed
  * declaration; the previous surfaces each carried their own hand-written
@@ -92,14 +94,14 @@ export function classifyCodevalancheDesktopRateLimitFreshness(input: {
 /** New window evidence retires an older app rejection, never fabricates allowed. */
 export function isCodevalancheDesktopRejectionSupersededByWindows(entry: unknown): boolean {
   if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false
-  const record = entry as Record<string, unknown>
+  const record = entry as UsageFields<UsageRow>
   if (record.fiveHourStatus !== "rejected" || !Array.isArray(record.rateLimitWindows) || record.rateLimitWindows.length === 0) return false
   const rejectionAt = record.limitStatusObservedAt ?? record.rateLimitObservedAt
   if (typeof rejectionAt !== "number" || !Number.isFinite(rejectionAt)) return false
   let newest = Number.NEGATIVE_INFINITY
   for (const value of record.rateLimitWindows) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false
-    const window = value as Record<string, unknown>
+    const window = value as UsageFields<UsageWindow>
     if (typeof window.usedPercent !== "number" || !Number.isFinite(window.usedPercent) || window.usedPercent >= 100) return false
     if (typeof window.observedAt === "number" && Number.isFinite(window.observedAt)) newest = Math.max(newest, window.observedAt)
   }

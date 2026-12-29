@@ -227,3 +227,80 @@ fn ojson_brief(step: &J) -> String {
     write(step, &mut text);
     text.chars().take(240).collect()
 }
+
+fn fixture() -> J {
+    ojson::parse(FIXTURE).expect("fixture parses")
+}
+fn list(value: &J) -> &[J] {
+    match value {
+        J::Arr(items) => items,
+        _ => panic!("fixture list expected"),
+    }
+}
+
+#[test]
+fn every_frozen_step_of_the_authority_answers_the_same() {
+    let fixture = fixture();
+    let (mut steps, mut wrong) = (0, Vec::new());
+    for case in list(key(&fixture, "cases")) {
+        let mut player = Player::new();
+        let (played, results) = (list(key(case, "steps")), list(key(case, "results")));
+        assert_eq!(played.len(), results.len());
+        for (step, result) in played.iter().zip(results) {
+            steps += 1;
+            let (native, frozen) = (player.run(step), expected(step, result));
+            if native != frozen {
+                wrong.push(format!("{} {}\n  frozen {frozen:?}\n  native {native:?}", key(case, "id").as_str().unwrap(), ojson_brief(step)));
+            }
+        }
+    }
+    assert!(steps > 0);
+    assert!(wrong.is_empty(), "{} of {steps} steps differ:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+#[test]
+fn the_frozen_providers_and_their_old_names_are_the_same() {
+    let fixture = fixture();
+    assert_eq!(names(key(&fixture, "providers")), PROVIDERS);
+    let J::Obj(aliases) = key(&fixture, "aliasTable") else { panic!("alias table") };
+    let frozen: Vec<(&str, Option<&str>)> = aliases.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    assert_eq!(legacy_alias_table(), frozen);
+}
+
+#[test]
+fn every_frozen_call_of_the_reload_route_answers_the_same() {
+    let fixture = fixture();
+    let authority = crate::connections_runtime::RuntimeAuthority::with_incarnation(INC);
+    let mut wrong = Vec::new();
+    for step in list(key(key(&fixture, "route"), "steps")) {
+        let env = |name: &str| key(step, "env").get(name).and_then(J::as_str);
+        let presented = |name: &str| {
+            let sent: Vec<&str> = list(key(step, "headers"))
+                .iter()
+                .map(list)
+                .filter(|pair| pair[0].as_str().unwrap().eq_ignore_ascii_case(name))
+                .map(|pair| pair[1].as_str().unwrap())
+                .collect();
+            (!sent.is_empty()).then(|| sent.join(", "))
+        };
+        let body = key(step, "body").as_str().unwrap_or_default().replace("$INC", INC);
+        let reply = route::serve(
+            &authority,
+            env("CODEVALANCHE_DESKTOP_LAUNCH_TOKEN"),
+            env("CODEVALANCHE_DESKTOP_ADMISSION_SECRET"),
+            presented("x-codevalanche-desktop-launch-token").as_deref(),
+            presented("x-codevalanche-desktop-admission").as_deref(),
+            body.as_bytes(),
+        );
+        let result = key(step, "result");
+        let J::Num(status) = key(result, "status") else { panic!("status") };
+        let frozen = (status.to_string(), key(result, "body").as_str().unwrap().to_owned());
+        let native = (reply.status.to_string(), label(&reply.body));
+        if native != frozen {
+            wrong.push(format!("{}\n  frozen {frozen:?}\n  native {native:?}", ojson_brief(step)));
+        }
+        assert_eq!(key(result, "contentType").as_str(), Some(route::HEADERS[0].1));
+        assert_eq!(key(result, "cacheControl").as_str(), Some(route::HEADERS[1].1));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

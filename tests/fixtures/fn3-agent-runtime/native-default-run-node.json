@@ -2583,7 +2583,8 @@
       "ok": null
      },
      {
-      "error": "native_default_configuration_unavailable"
+      "error": "codex_cli_not_signed_in",
+      "changed": "the person is told that Codex is not signed in, not only that the run cannot start"
      }
     ]
    ]

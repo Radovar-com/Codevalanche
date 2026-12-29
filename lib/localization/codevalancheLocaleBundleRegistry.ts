@@ -1,5 +1,6 @@
 import { CODEVALANCHE_ENGLISH_TEXTS } from "./codevalancheEnglishTexts.ts"
 import { GENERATED_LANGUAGE_LOADERS } from "./generated/loaders.ts"
+import { readLoadedCodevalancheLocale, registerLoadedCodevalancheLocale } from "./codevalancheLoadedLocale.ts"
 import { CodevalancheLocalizationError } from "./localizationErrors.ts"
 import type { CodevalancheLocaleBundle, CodevalancheLocaleMessage } from "./codevalancheLocaleBundleContract.ts"
 import {
@@ -61,19 +62,17 @@ function createBundle(tag: CodevalancheUiLocaleTag, parts: readonly unknown[]): 
   })
 }
 
-const BUNDLES: Partial<Record<CodevalancheUiLocaleTag, CodevalancheLocaleBundle>> = {
-  en: createBundle("en", [CODEVALANCHE_ENGLISH_TEXTS]),
-}
+registerLoadedCodevalancheLocale("en", createBundle("en", [CODEVALANCHE_ENGLISH_TEXTS]))
 const BUNDLE_LOADS = new Map<CodevalancheUiLocaleTag, Promise<CodevalancheLocaleBundle>>()
 
 export function getCodevalancheLocaleBundle(tag: CodevalancheUiLocaleTag): CodevalancheLocaleBundle | null {
-  return BUNDLES[tag] ?? null
+  return readLoadedCodevalancheLocale(tag)
 }
 
 export function loadCodevalancheLocaleBundle(
   tag: CodevalancheUiLocaleTag,
 ): Promise<CodevalancheLocaleBundle | null> {
-  const loaded = BUNDLES[tag]
+  const loaded = getCodevalancheLocaleBundle(tag)
   if (loaded) return Promise.resolve(loaded)
   const load = LOADERS[tag]
   if (!load) return Promise.resolve(null)
@@ -88,7 +87,7 @@ export function loadCodevalancheLocaleBundle(
       return createBundle(tag, parts)
     })
     .then((bundle) => {
-      BUNDLES[tag] = bundle
+      registerLoadedCodevalancheLocale(tag, bundle)
       return bundle
     })
     .finally(() => {

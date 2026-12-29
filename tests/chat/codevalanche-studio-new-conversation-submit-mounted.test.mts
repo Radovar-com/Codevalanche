@@ -403,7 +403,8 @@ test("late paste belongs to its original conversation and merges only on a fresh
   await answer(403)
   assert.equal(await editor.inputValue(), "Ship this change")
   await startRead()
-  await show.click()
+  // The card reports itself busy while it reads; a second press must change nothing.
+  await show.click({ force: true })
   await editor.fill("new words")
   await answer()
   assert.equal(await editor.inputValue(), "new words\n\nstored")

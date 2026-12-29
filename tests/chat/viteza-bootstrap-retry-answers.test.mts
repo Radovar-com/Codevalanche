@@ -31,6 +31,9 @@ const subject = { tenantId: "tenant-a", userId: "user-a" }
 const workspace = { id: "kept", name: "Kept", slug: "kept", templateId: "general_code_project", brief: "", rootDir: "/projects/kept" }
 const conversations = [{ id: "saved", workspaceId: "kept", title: "Saved" }]
 const report = { workspaceId: "kept", workspaceName: "Kept", templateId: "general_code_project", readinessStatus: "ready", entries: [], entryTotal: 0, promptPresets: [], generatedAt: "2026-11-08T00:00:00.000Z" }
+// The members the engine always writes beside the report.
+const savedSlice = { workspaceId: "kept", selectedConversationId: "saved", selectedConversationArchived: false, conversationReport: report, agentLoopHistory: [], startProvenance: null }
+const savedPage = { limit: 80, returned: 0, total: 0, olderRemaining: 0 }
 
 function studio(refuseOnce: string) {
   const requests: string[] = []
@@ -48,7 +51,7 @@ function studio(refuseOnce: string) {
     }
     if (pathname.endsWith("/workspaces")) return Response.json({ ok: true, workspaces: [workspace] })
     if (pathname.endsWith("/conversations")) return Response.json({ ok: true, conversations })
-    if (pathname.endsWith("/conversation")) return Response.json({ ok: true, slice: { conversationReport: report, agentLoopHistory: [] } })
+    if (pathname.endsWith("/conversation")) return Response.json({ ok: true, slice: savedSlice, page: savedPage })
     return Response.json({ ok: true, workspace, studioModelPreference: null })
   }
   return { fetcher, requests }
@@ -176,7 +179,7 @@ test("a project list that had not caught up is read again on the missing-selecti
         return Response.json({ ok: true, workspaces: first ? [] : [workspace] })
       }
       if (pathname.endsWith("/conversations")) return Response.json({ ok: true, conversations })
-      if (pathname.endsWith("/conversation")) return Response.json({ ok: true, slice: { conversationReport: report, agentLoopHistory: [] } })
+      if (pathname.endsWith("/conversation")) return Response.json({ ok: true, slice: savedSlice, page: savedPage })
       return Response.json({ ok: true, workspace, studioModelPreference: null })
     },
   }

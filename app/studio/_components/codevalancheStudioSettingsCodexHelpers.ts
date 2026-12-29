@@ -1,3 +1,4 @@
+import type { CodexCommandDisplay } from "../../../lib/generated/contracts/cli-account-display.ts"
 import { describeCodevalancheProviderReadiness, type settingsClient } from "../../../lib/desktop/settings/index.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
@@ -40,9 +41,8 @@ export function codexDeviceChallenge(payload: { authUrl?: unknown; userCode?: un
 
 export function resolveCodevalancheDesktopCodexActivationIntent(
   action: CodevalancheDesktopCodexAuthAction,
-  receipt?: {
-    ok?: boolean; error?: string | null
-    auth?: { providerId?: string; status?: string; authenticated?: boolean } | null
+  receipt?: Partial<Pick<CodexCommandDisplay, "ok" | "error">> & {
+    auth?: Partial<Pick<NonNullable<CodexCommandDisplay["auth"]>, "providerId" | "status" | "authenticated">> | null
   } | null,
 ): CodevalancheDesktopSubscriptionActivationIntent | null {
   if (action === "codex_logout") {

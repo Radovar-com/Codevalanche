@@ -15,14 +15,52 @@ import {useSurfaceMotionRef} from '@/hooks/use-surface-motion-ref'
 import { Button } from '@/components/ui/button'
 import { PLATFORM_DIALOG_ANCHORED_CONTENT_CLASS, PLATFORM_DIALOG_CONTENT_CLASS, PLATFORM_DIALOG_OVERLAY_CLASS } from '@/lib/ui/dialog-styles'
 
-const DialogOpenContext = React.createContext(false)
+/**
+ * Escape handlers of the mounted shared surfaces. Radix ranks a newly opened
+ * layer only after a later render, so for that moment the surface around it
+ * still receives Escape first; it hands the key to the innermost open surface.
+ * A tooltip hands it over too: it is only a label, so one Escape closes the
+ * dialog under it.
+ */
+const surfaceEscapes = new Map<HTMLElement, React.RefObject<(event: KeyboardEvent) => void>>()
+
+function innermostOpenSurface(target: EventTarget | null) {
+  if (!(target instanceof Node)) return null
+  let innermost: HTMLElement | null = null
+  for (const surface of surfaceEscapes.keys()) {
+    if (surface.getAttribute('data-state') === 'open' && surface.contains(target) && (!innermost || innermost.contains(surface))) innermost = surface
+  }
+  return innermost
+}
+
+/** Gives an Escape pressed inside an open dialog to that dialog. */
+function escapeInnermostSurface(event: KeyboardEvent) {
+  const innermost = innermostOpenSurface(event.target)
+  if (innermost) surfaceEscapes.get(innermost)?.current(event)
+}
+
+/** Lists a surface, for as long as it is mounted, with what Escape does in it. */
+function useSurfaceEscape(onEscape: (event: KeyboardEvent) => void) {
+  const escape = React.useRef<(event: KeyboardEvent) => void>(() => {})
+  React.useLayoutEffect(() => { escape.current = onEscape })
+  const registered = React.useRef<HTMLElement | null>(null)
+  return React.useCallback((element: HTMLDivElement | null) => {
+    if (registered.current) surfaceEscapes.delete(registered.current)
+    registered.current = element
+    if (element) surfaceEscapes.set(element, escape)
+  }, [])
+}
+
+const DialogOpenContext = React.createContext<{ open: boolean; close: () => void }>({ open: false, close: () => {} })
 
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   const [uncontrolledOpen,setUncontrolledOpen]=React.useState(props.defaultOpen??false)
-  return <DialogOpenContext.Provider value={props.open??uncontrolledOpen}>
-    <DialogPrimitive.Root data-slot="dialog" {...props} onOpenChange={open=>{setUncontrolledOpen(open);props.onOpenChange?.(open)}} />
+  const open=props.open??uncontrolledOpen
+  const change=(next: boolean)=>{setUncontrolledOpen(next);props.onOpenChange?.(next)}
+  return <DialogOpenContext.Provider value={{open,close:()=>change(false)}}>
+    <DialogPrimitive.Root data-slot="dialog" {...props} open={open} onOpenChange={change} />
   </DialogOpenContext.Provider>
 }
 
@@ -93,8 +131,14 @@ function DialogContent({
   /** Logical tab-order anchor when the surface is portalled away from its trigger. */
   triggerRef?: React.RefObject<HTMLElement | null>
 }) {
-  const open=React.useContext(DialogOpenContext)
-  const motionRef=useSurfaceMotionRef(ref)
+  const {open,close}=React.useContext(DialogOpenContext)
+  const register=useSurfaceEscape(event=>{
+    props.onEscapeKeyDown?.(event)
+    if(event.defaultPrevented)return
+    event.preventDefault()
+    close()
+  })
+  const motionRef=useSurfaceMotionRef(useComposedRefs(ref,register))
   const backdropRef=useSurfaceMotionRef<HTMLDivElement>()
   const openerRef = React.useRef<HTMLElement | null>(null)
   // An anchored (nonmodal) surface that closed because focus left it through
@@ -190,22 +234,6 @@ function FullscreenLayer({ className, ...props }: React.ComponentProps<'div'>) {
   return <div className={cn('fixed inset-0', className)} {...props} />
 }
 
-/**
- * Escape handlers of the mounted shared surfaces. Radix ranks a newly opened
- * layer only after a later render, so for that moment the surface around it
- * still receives Escape first; it hands the key to the innermost open surface.
- */
-const surfaceEscapes = new Map<HTMLElement, React.RefObject<(event: KeyboardEvent) => void>>()
-
-function innermostOpenSurface(target: EventTarget | null) {
-  if (!(target instanceof Node)) return null
-  let innermost: HTMLElement | null = null
-  for (const surface of surfaceEscapes.keys()) {
-    if (surface.getAttribute('data-state') === 'open' && surface.contains(target) && (!innermost || innermost.contains(surface))) innermost = surface
-  }
-  return innermost
-}
-
 /** Existing chrome can opt into the shared modal lifecycle without extra DOM or styles. */
 function DialogSurface({
   open = true,
@@ -225,22 +253,13 @@ function DialogSurface({
   const label = props["aria-label"] ?? (React.isValidElement<{ "aria-label"?: string }>(children) ? children.props["aria-label"] : undefined)
   const opener = React.useRef<HTMLElement | null>(null)
   const node = React.useRef<HTMLDivElement | null>(null)
-  const escape = React.useRef<(event: KeyboardEvent) => void>(() => {})
-  React.useLayoutEffect(() => {
-    escape.current = event => {
-      props.onEscapeKeyDown?.(event)
-      if (!dismissible) event.preventDefault()
-      if (event.defaultPrevented) return
-      event.preventDefault()
-      onClose()
-    }
+  const register = useSurfaceEscape(event => {
+    props.onEscapeKeyDown?.(event)
+    if (!dismissible) event.preventDefault()
+    if (event.defaultPrevented) return
+    event.preventDefault()
+    onClose()
   })
-  const registered = React.useRef<HTMLElement | null>(null)
-  const register = React.useCallback((element: HTMLDivElement | null) => {
-    if (registered.current) surfaceEscapes.delete(registered.current)
-    registered.current = element
-    if (element) surfaceEscapes.set(element, escape)
-  }, [])
   const motionRef = useSurfaceMotionRef(useComposedRefs(node, register))
   // One open autofocus per open: a kept content's focus scope still listens for
   // the mount event, so the reopen below must not add a second handler.
@@ -517,4 +536,5 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  escapeInnermostSurface,
 }

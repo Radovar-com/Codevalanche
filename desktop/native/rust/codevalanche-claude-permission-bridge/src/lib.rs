@@ -8,6 +8,7 @@ use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 
 pub mod host;
+pub mod real_browser;
 
 pub fn nonce() -> String {
     let mut bytes = [0u8; 16];
@@ -110,6 +111,11 @@ const GROUPS: [(&str, &str, &str); 11] = [
 /// never took it. These four are then offered from the first request.
 const FIRST_MISSIONS: [&str; 4] =
     ["missions_start_agents", "missions_list_agents", "missions_read_agent", "missions_verify_agent"];
+/// One tool's definition, for an agent that is told of it without a server.
+pub fn definition(group: &str, name: &str) -> Option<Value> {
+    let catalog: Value = serde_json::from_str(include_str!("catalog.json")).ok()?;
+    catalog[group].as_array()?.iter().find(|tool| tool["name"] == name).cloned()
+}
 impl BridgeSession {
     pub fn new(env: &HashMap<String, String>) -> Self {
         let catalog: Value =
@@ -127,9 +133,17 @@ impl BridgeSession {
                     }
                     "vercel_publish" if !enabled("CODEVALANCHE_VERCEL_PUBLISH_ENABLED") => continue,
                     "monitor_start" if !enabled("CODEVALANCHE_MONITOR_TOOLS_ENABLED") => continue,
+                    "codevalanche_suggest_task" if !enabled("CODEVALANCHE_TASK_SUGGESTIONS_ENABLED") => continue,
                     _ => (),
                 }
                 offered.push((kind.to_owned(), tool.clone()));
+            }
+        }
+        if enabled(real_browser::ENABLED) {
+            for tool in real_browser::catalog() {
+                if tool["name"] != real_browser::SCREENSHOT || enabled(real_browser::IMAGES) {
+                    offered.push((real_browser::GROUP.into(), tool.clone()));
+                }
             }
         }
         let mut shortened = HashSet::new();
@@ -220,12 +234,12 @@ impl BridgeSession {
                 };
                 // Page receipts key retries by the provider's request id. A notification
                 // has no request identity and cannot start a publication.
-                if kind == "pages" && !matches!(message.get("id"), Some(Value::String(_) | Value::Number(_))) {
+                if (kind == "pages" || kind == real_browser::GROUP) && !matches!(message.get("id"), Some(Value::String(_) | Value::Number(_))) {
                     return Action::Ignore;
                 }
                 let call_nonce = nonce();
                 let call_id = js_string(message.get("id"));
-                let computer = kind == "computer_use";
+                let computer = kind == "computer_use" || kind == real_browser::GROUP;
                 if computer {
                     self.active
                         .lock()
@@ -234,7 +248,7 @@ impl BridgeSession {
                 }
                 let arguments = message["params"]
                     .get("arguments")
-                    .filter(|v| kind == "pages" || truthy(v))
+                    .filter(|v| kind == "pages" || kind == real_browser::GROUP || truthy(v))
                     .cloned()
                     .unwrap_or(json!({}));
                 Action::Post {

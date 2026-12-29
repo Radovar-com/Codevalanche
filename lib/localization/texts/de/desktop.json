@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Wartet auf dich",
   "desktop.terminal.stale": "Veraltet — kein aktuelles Signal",
   "desktop.terminal.stopping": "Wird gestoppt",
-  "desktop.terminal.unknown": "Status nicht verfügbar"
+  "desktop.terminal.unknown": "Status nicht verfügbar",
+  "desktop.tray.background": "Deine Agenten arbeiten noch. Öffne Codevalanche über den Infobereich."
 }

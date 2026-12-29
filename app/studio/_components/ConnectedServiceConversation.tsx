@@ -6,7 +6,7 @@ import { ConnectedServiceActionRow, ConnectedServiceHistory, SERVICE_NAMES } fro
 import { translateCodevalancheStudio as t } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime.ts"
 import { CODEVALANCHE_STUDIO_OPEN_SETTINGS_EVENT } from "./codevalancheStudioNavigationEvents"
-import type { ConnectedServiceAction, ConnectedServiceId } from "@/lib/desktop/connected-services/serviceActionContracts.ts"
+import type { ConnectedServiceAction, ConnectedServiceId } from "@/lib/generated/contracts/workspace-routes/service-panel-reads.ts"
 export function ConnectedServiceConversation({ actions, available, failed, folderMissing, workspaceId }: {
   actions: ConnectedServiceAction[]
   available: ConnectedServiceId[]

@@ -30,7 +30,7 @@ export function CodevalancheStudioClosedRequestNotice({ conversationId, classNam
   // So does an earlier attempt; the latest one that left no message has its place at the end.
   const run = request.ref.startsWith("run:") ? request.ref.slice(4) : null
   if (run !== null && project.overview?.tasks?.some(task => task.lastRunId === run)) return null
-  if (run !== null || request.ref.startsWith("message:")) return <Banner tone="info" role="status" data-testid="missing-message" className={className} {...dismiss}>
+  if (run !== null || request.ref.startsWith("message:") || request.ref.startsWith("owner-run:")) return <Banner tone="info" role="status" data-testid="missing-message" className={className} {...dismiss}>
     {t("studio.coordinator.team.messageMissing")}</Banner>
   if (!project.overview) return null
   const closed = readCodevalancheStudioClosedRequest(request, project.overview)

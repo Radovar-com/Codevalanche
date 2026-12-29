@@ -118,13 +118,28 @@ for (const [action, send] of [
 const unconfirmed = {
   stopped: false, timedOut: true, error: { key: "studio.core.agentBackgroundWorkStoppedUnconfirmed" },
 }
-const receipt = { ok: true, runId, requestId: "read", state: { runId, status: "cancelled" } }
+// Historical GET state (1.1.90 kernel::empty_state after run.started and
+// run.cancel.requested). Keep it independent of the current client's schema.
+const requestedState = {
+  runId, parentRunId: null, correlationId: null, status: "cancel_requested",
+  startedAt: "2025-12-31T23:59:59.000Z", actor: { id: "fixture-user", kind: "local_user" },
+  workspace: { id: "fixture-workspace", rootRef: "local:fixture" }, goal: null, engine: null,
+  permissionMode: "ask", permissionSnapshot: [], fullAccessAuthority: null, retryOfRunId: null,
+  effectivePermissions: [], toolCalls: [], planProposals: [], evidence: [], claimWaivers: [],
+  budget: { entries: [], exhausted: false, blockingReasons: [] }, externalDiffDecisions: [],
+  pendingUserQuestion: null, pendingApprovalIds: [], cancelRequested: true, finishedAt: null,
+  failedReason: null, recovery: null, degradedEvents: [],
+}
+const receipt = {
+  ok: true, runId, requestId: "read",
+  state: { ...requestedState, status: "cancelled", cancelRequested: false, finishedAt: "2026-01-01T00:00:01.000Z" },
+}
 for (const [name, status, read, expected] of [
   ["unavailable", 200, { ok: false, runId, requestId: "read" }, unconfirmed],
   ["failed HTTP response", 503, receipt, unconfirmed],
-  ["different run", 200, { ...receipt, state: { runId: "run_elsewhere", status: "cancelled" } }, unconfirmed],
-  ["unknown status", 200, { ...receipt, state: { runId, status: "future_status" } }, unconfirmed],
-  ["requested", 200, { ...receipt, state: { runId, status: "cancel_requested" } }, { stopped: false, pending: true }],
+  ["different run", 200, { ...receipt, state: { ...receipt.state, runId: "run_elsewhere" } }, unconfirmed],
+  ["unknown status", 200, { ...receipt, state: { ...receipt.state, status: "future_status" } }, unconfirmed],
+  ["requested", 200, { ...receipt, state: requestedState }, { stopped: false, pending: true }],
   ["confirmed", 200, receipt, { stopped: true }],
 ] as const) {
   test(`1.1.90 Stop press survives two timeouts and one read: ${name}`, async () => {

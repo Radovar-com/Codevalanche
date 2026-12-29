@@ -29,7 +29,7 @@ async function fixture(t: any) {
       localStorage.setItem('codevalanche-studio:archived-projects:v1', JSON.stringify({old: 1}));
       // MENIURI-24n (T1): the chats "Archive project" archived come back with it.
       localStorage.setItem('codevalanche-studio:archived-project-chats:v1', JSON.stringify({old: ['c1', 'c2']}));
-      window.__patches=[];window.fetch=async(url,init)=>{if(init?.method==='PATCH')window.__patches.push([String(url),JSON.parse(String(init.body))]);return new Response(JSON.stringify(init?.method==='PATCH'?{ok:true}:{ok:true,conversations:['c1','c2','c3'].map(id=>({id,archived:true,deletedAt:null}))}),{status:200,headers:{'content-type':'application/json'}})};
+      window.__patches=[];window.fetch=async(url,init)=>{if(init?.method==='PATCH')window.__patches.push([String(url),JSON.parse(String(init.body))]);return new Response(JSON.stringify(init?.method==='PATCH'?{ok:true}:{ok:true,conversations:['c1','c2','c3'].map(id=>({id,title:id,archived:true,deletedAt:null}))}),{status:200,headers:{'content-type':'application/json'}})};
       const base=[
         {id:'plain',name:'Plain',favorite:false,conversationCount:1,lastActivityAt:null},
         {id:'coord',name:'Coordinated',favorite:false,conversationCount:2,lastActivityAt:null,coordinator:true},

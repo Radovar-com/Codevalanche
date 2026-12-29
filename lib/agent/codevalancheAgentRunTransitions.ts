@@ -4,9 +4,8 @@ import type { CodevalancheAgentRunStatus } from "./codevalancheAgentPlatformKern
  * P10 (execuția 36): every run status, and the statuses the run may move to next.
  *
  * This is the list the engine's own transition code obeys: the kernel reducer
- * (`applyCodevalancheChatKernelEvent`, mirrored by `kernel.rs`) folding a journal
- * the log validator (`codevalancheAgentEventLogValidation.ts`, mirrored by
- * `kernel_validation.rs`) accepts. `tests/agents/codevalanche-run-status-transitions.test.mts`
+ * (`kernel.rs`) folding a journal the log validator (`kernel_validation.rs`)
+ * accepts. `tests/agents/codevalanche-run-status-transitions.test.mts`
  * walks every journal it can build from the event catalogue and checks that each
  * status change it sees is listed here, and that each listed change happens.
  *

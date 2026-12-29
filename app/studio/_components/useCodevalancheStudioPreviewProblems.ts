@@ -1,6 +1,7 @@
 "use client"
 
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { readWorkspacePreviewLogs } from "../../../lib/codevalanche/workspace/schemas/preview.ts"
 import { codevalancheWorkspacePreviewLogsRequests } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 import { useCallback, useEffect, useMemo, useReducer, useRef, type RefObject } from "react"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
@@ -20,20 +21,6 @@ import type { CodevalancheWorkspacePreviewSession } from "@/lib/codevalanche/wor
 import { startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
 
 const PREVIEW_PROBLEM_LOG_POLL_INTERVAL_MS = 5_000
-
-type PreviewLogsResponse = {
-  launch?: {
-    error?: string | null
-    launchId?: string | null
-    startedAt?: string | null
-    status?: CodevalancheWorkspacePreviewSession["status"]
-    url?: string | null
-    workspaceId?: string
-  } | null
-  log?: string
-  ok?: boolean
-  unavailableReason?: string | null
-}
 
 /**
  * Preview problems are ingested from the authorities that already exist: the
@@ -97,19 +84,10 @@ export function useCodevalancheStudioPreviewProblems(input: {
         if (!response.ok) {
           throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.previewLogReadFailed, studioT("studio.preview.logReadFailed", { status: response.status }))
         }
-        const payload = await response.json() as PreviewLogsResponse
-        if (cancelled) return
-        const launch = payload.launch
-          ? buildCodevalanchePreviewProblemLaunch({
-            ...(input.session ?? {}),
-            launchId: payload.launch.launchId ?? undefined,
-            startedAt: payload.launch.startedAt ?? null,
-            status: payload.launch.status ?? "idle",
-            url: payload.launch.url ?? null,
-            workspaceId: payload.launch.workspaceId || input.workspaceId,
-          } as CodevalancheWorkspacePreviewSession)
-          : null
-        if (!launch || !payload.log) return
+        const payload = readWorkspacePreviewLogs(await response.json(), input.workspaceId)
+        if (cancelled || !payload?.log) return
+        const launch = buildCodevalanchePreviewProblemLaunch(payload.launch)
+        if (!launch) return
         dispatch({
           launchKey: launch.launchKey,
           logTail: payload.log,

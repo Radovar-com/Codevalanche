@@ -182,6 +182,7 @@ export function CodevalancheDesktopSetupGuideSection() {
             data-testid="codevalanche-setup-guide-rerun"
             variant="secondary"
             size="sm"
+            disabled={isReadingRecord}
             onClick={() => requestCodevalancheOnboardingWalk({ returnToSettings: true })}
             title={settingsT("settings.setup.reopensTheGuidedSetupWhereYouStoppedNothing")}
           >
@@ -244,7 +245,7 @@ export function CodevalancheDesktopSetupGuideSection() {
       <Button variant="native" size="unstyled"
         type="button"
         data-testid="codevalanche-setup-guide-reset"
-        disabled={isResetting}
+        disabled={isResetting || isReadingRecord}
         onClick={() => void reset()}
         title={settingsT("settings.setup.clearsTheRecordOfWhichStepsYouWalked")}
         className="cv-text-target flex w-fit items-center gap-2 text-platform-caption text-[var(--cv-fg-muted)] underline-offset-2 ui-hover-surface rounded-[var(--cv-radius-control)] disabled:opacity-50"

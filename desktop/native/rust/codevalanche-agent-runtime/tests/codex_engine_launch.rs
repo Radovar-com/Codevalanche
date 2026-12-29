@@ -309,7 +309,7 @@ fn run_with(world: &World, env: BTreeMap<String, String>, hold: engine::EngineHo
             initialize: json!({"clientInfo": {"name": "fixture", "version": "1"}}),
             thread: ThreadAction::Start(json!({"cwd": workspace, "model": TAG, "config": round.thread_config, "ephemeral": false})),
             turn: json!({"input": [{"type": "text", "text": "fix the bug"}]}),
-            startup: CodexStartup { api_key: None, discover_permissions: false, read_personal_config: false, fork_fallback_tools: vec![], local_prompt_tokens: prompt_tokens, fresh_on_missing: None, follow_default_model: false },
+            startup: CodexStartup { api_key: None, discover_permissions: false, read_personal_config: false, fork_fallback_tools: vec![], local_prompt_tokens: prompt_tokens, fresh_on_missing: None, follow_default_model: false, reactions: None },
             operation: CodexOperation::Turn,
             known_secrets: vec![TOKEN.into(), LEASE.into()],
             base_time_ms: 0,

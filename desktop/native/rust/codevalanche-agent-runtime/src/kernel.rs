@@ -35,7 +35,7 @@ pub fn allowed_next_statuses(status: &str) -> Option<Vec<&'static str>> {
 pub fn empty_state() -> Value {
     json!({"runId":null,"parentRunId":null,"correlationId":null,"status":RunStatus::Idle,"startedAt":null,"actor":null,"workspace":null,"goal":null,"engine":null,"permissionMode":"ask","permissionSnapshot":[],"fullAccessAuthority":null,"retryOfRunId":null,"effectivePermissions":[],"toolCalls":[],"planProposals":[],"evidence":[],"claimWaivers":[],"budget":{"entries":[],"exhausted":false,"blockingReasons":[]},"externalDiffDecisions":[],"pendingUserQuestion":null,"pendingApprovalIds":[],"cancelRequested":false,"finishedAt":null,"failedReason":null,"recovery":null,"degradedEvents":[]})
 }
-pub fn upcast(event: &Value) -> Value {
+pub fn upcast(event: &Value) -> std::borrow::Cow<'_, Value> {
     if EventKind::of(event) == Some(EventKind::ToolResolved) && event["payloadV"] == 0 {
         let p = &event["payload"];
         let mut e = event.clone();
@@ -46,9 +46,9 @@ pub fn upcast(event: &Value) -> Value {
             payload["output"] = result.clone();
         }
         e["payload"] = payload;
-        e
+        std::borrow::Cow::Owned(e)
     } else {
-        event.clone()
+        std::borrow::Cow::Borrowed(event)
     }
 }
 pub fn replay(events: &[Value]) -> AgentResult<Value> {

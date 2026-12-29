@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
   "desktop.terminal.stale": "ಹಳೆಯದು — ಇತ್ತೀಚಿನ ಸಂಕೇತವಿಲ್ಲ",
   "desktop.terminal.stopping": "ನಿಲ್ಲುತ್ತಿದೆ",
-  "desktop.terminal.unknown": "ಸ್ಥಿತಿ ಲಭ್ಯವಿಲ್ಲ"
+  "desktop.terminal.unknown": "ಸ್ಥಿತಿ ಲಭ್ಯವಿಲ್ಲ",
+  "desktop.tray.background": "ನಿಮ್ಮ ಏಜೆಂಟ್‌ಗಳು ಇನ್ನೂ ಕೆಲಸ ಮಾಡುತ್ತಿವೆ. ಸಿಸ್ಟಂ ಟ್ರೇನಿಂದ Codevalanche ತೆರೆಯಿರಿ."
 }

@@ -8323,5 +8323,8 @@
   },
   "studio.conversation.menu.organize": {
     "note": "Submenu title, verb: snooze the conversation or label it."
+  },
+  "studio.boards.sectionMoved": {
+    "note": "Read aloud after a section moved in the left bar: Pages: 2 / 5"
   }
 }

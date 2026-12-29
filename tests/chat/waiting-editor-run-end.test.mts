@@ -27,12 +27,15 @@ test("a reserved queue editor keeps its correction when the active turn finishes
       import React from "react"
       import { createRoot } from "react-dom/client"
       import { CodevalancheStudioChatTranscriptView as Transcript } from "@/app/studio/_components/CodevalancheStudioChatTranscriptView"
+      import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
       import { WaitingMessageActions } from "@/app/studio/_components/WaitingMessageActions"
       import { projectQueueSnapshotToRunPrompts } from "@/app/studio/_components/containers/agentChatQueueClientModel"
       const commands = globalThis.commands = []
       const row = { rowId:"pqr_one", revision:1, payload:{id:"one",body:"original",attachments:[],modelId:"model"} }
       function App(){
         const [running, setRunning] = React.useState(true)
+        const chatInputRef = React.useRef(null), chatScrollRef = React.useRef(null)
+        const studioTranslator = useCodevalancheStudioLocalization().translator
         const [head, setHead] = React.useState(row)
         const change = async command => {
           commands.push(command)
@@ -42,7 +45,7 @@ test("a reserved queue editor keeps its correction when the active turn finishes
         }
         const queuedPrompts = projectQueueSnapshotToRunPrompts({workspaceId:"w",conversationId:"a",sequence:head.revision,
           queueGeneration:"pqg_0",rows:[head],claims:[],steering:[]})
-        const input = {
+        const input = { chatInputRef, chatScrollRef,
           selectedWorkspace:{id:"w"}, conversationId:"a", queuedPrompts, isRunningAgent:running, runningStatusLabel:"Working",
           renderWaitingMessageActions: item => React.createElement(WaitingMessageActions, {
             key: JSON.stringify(["w:a","epoch",item.queueRowId]),row:item,change,warn:()=>{throw Error("refused")},
@@ -51,7 +54,7 @@ test("a reserved queue editor keeps its correction when the active turn finishes
         return React.createElement(React.Fragment,null,
           React.createElement("button",{onClick:()=>setRunning(false)},running?"Finish":"Finished"),
           React.createElement(Transcript, {
-            input, chatTranscriptSurfaceId:"chat", collapsedConversationTurns:[], conversationEntries:[],
+            input, studioTranslator, chatTranscriptSurfaceId:"chat", collapsedConversationTurns:[], conversationEntries:[],
             deferredTranscriptSize:0, hasVisibleThreadContent:true, renderedConversationTurns:[],
             visibleConversationTurns:[], visibleLocalEntries:[], transcriptWindow:{window:{windowed:false}},
           }))

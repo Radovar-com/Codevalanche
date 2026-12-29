@@ -8,6 +8,8 @@ use crate::{
 };
 use serde_json::Value;
 
+pub(crate) mod reactions;
+
 pub(crate) fn bound_choice(context: &Value, input: &Value, driver: &str) -> Option<Choice> {
     let accepted = read_choice_of(&context["modelChoice"], driver);
     let asked = read_choice_of(&input["modelChoice"], driver);

@@ -48,6 +48,14 @@ pub(crate) fn mission_fixture_active() -> bool {
     MISSION_AI.get().is_some()
 }
 
+pub(crate) fn second_window_fixture_active() -> bool {
+    #[cfg(all(feature = "account-idle-probe", debug_assertions))]
+    if crate::fn7_auth::idle_probe::enabled() {
+        return true;
+    }
+    mission_fixture_active()
+}
+
 pub fn enabled() -> bool {
     current().is_some()
 }
@@ -155,10 +163,10 @@ pub fn initialize() -> Result<Option<File>, String> {
     ] {
         std::env::set_var(name, mode.profile.join(leaf));
     }
-    std::env::set_var(
-        "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
-        mode.browser_arguments(),
-    );
+    let browser_arguments = mode.browser_arguments();
+    #[cfg(all(feature = "account-idle-probe", debug_assertions))]
+    let browser_arguments = format!("{browser_arguments} --mute-audio --disable-background-networking --host-resolver-rules=\"MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.*\" --proxy-server=http://127.0.0.1:9");
+    std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", browser_arguments);
     let session = json!({"schema": config::CAPABILITY, "pid": std::process::id(), "runId":mode.run_id,
         "profile": mode.profile_name,"laneCapability":config::LANE_CAPABILITY,"cdpPort":mode.cdp_port,"version":env!("CARGO_PKG_VERSION")});
     let bytes = serde_json::to_vec(&session).unwrap();

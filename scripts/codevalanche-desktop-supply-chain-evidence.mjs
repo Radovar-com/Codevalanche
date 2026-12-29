@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url"
 import { openCodevalancheDesktopNsisPayloadExtraction } from "./codevalanche-desktop-nsis-payload-extraction.mjs"
 import { measureCodevalancheTauriCliIdentity } from "./codevalanche-desktop-build-tool-identity.mjs"
 import { assertCodevalancheDesktopSourceIdentity } from "./codevalanche-desktop-source-identity.mjs"
+import { rustEnvironment } from "./rust-toolchain.mjs"
 
 const EVIDENCE_FILES = Object.freeze({
   inventory: "codevalanche-desktop-package-inventory.json",
@@ -1609,6 +1610,7 @@ export async function writeCodevalancheDesktopSupplyChainEvidence({
       ["metadata", "--format-version", "1", "--locked", "--all-features", "--manifest-path", manifestPath],
       {
         cwd: repoRoot,
+        env: rustEnvironment(),
         shell: false,
         encoding: "utf8",
         windowsHide: true,

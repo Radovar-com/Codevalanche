@@ -1,0 +1,73 @@
+.cvcut canvas[data-wipe=true]{cursor:ew-resize;touch-action:none}
+.cvcut .mix-wipe{justify-content:center;gap:8px;margin-inline:10px}
+.cvcut .mix-wipe input{flex:1;min-width:36px;max-width:260px}
+.cvcut .mix-wipe button{font-size:12px;padding:3px 6px;min-height:26px;white-space:normal;overflow-wrap:anywhere}
+.cvcut .mix-decision{display:grid;gap:6px;padding:12px;border-block-end:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.cvcut .mix-decision small{color:var(--muted)}
+.cvcut .mix-decision button,.cvcut .mix-inspector button[aria-pressed]{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.cvcut .mix-inspector button[aria-pressed=true]{color:var(--lav);background:var(--selected)}
+.cvcut .mix-inspector .mix-mode button[data-testid=mix-add-media]{flex:1.28}
+.cvcut .mix-inspector .mix-mode:has([data-testid=mix-effect]){display:grid;grid-template-columns:1.22fr 1fr .9fr}
+.cvcut .mix-inspector .mix-mode button[data-testid=mix-add-media],.cvcut .mix-inspector .mix-mode button[data-testid=mix-add-title]{font-size:12px;gap:3px}
+.cvcut .mix-plan-actions{display:flex;flex-wrap:wrap;gap:5px;position:sticky;bottom:-16px;background:var(--panel);padding-block:8px;z-index:2}
+.cvcut .mix-plan-actions button{font-size:12px;min-height:30px;padding:5px 8px;flex:auto}
+.cvcut .cvcut-assistant:has(.mix-plan-actions){gap:5px}
+.cvcut .cvcut-assistant [data-testid=mix-action]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:7px 0;font-size:12px}
+.cvcut .cvcut-assistant [data-testid=mix-action] button{font-size:11px;padding:3px 4px;align-self:start;min-height:22px}
+.cvcut .cvcut-assistant [data-testid=mix-action] small{font-size:12px;color:var(--muted)}
+.cvcut [data-mode=agent] .mix-strip:disabled{opacity:1;cursor:default}
+.cvcut .mix-inspector{display:flex;flex-direction:column;padding:12px;gap:8px;min-width:0;font-size:13px}
+.cvcut .mix-inspector[data-over=true]{outline:2px dashed var(--lav);outline-offset:-4px}
+.cvcut .mix-inspector small{font-size:12px;line-height:1.45;color:var(--muted)}
+.cvcut .mix-inspector .mix-drop{display:grid;gap:12px;text-align:center;padding:clamp(14px,5vh,50px) 9px;justify-items:center}
+.cvcut .mix-mode,.cvcut .mix-actions,.cvcut .mix-asset{display:flex;align-items:center;gap:5px}
+.cvcut .mix-inspector .mix-mode>*{flex:1;min-width:0}
+.cvcut .mix-inspector .mix-mode button{font-weight:500;min-height:32px;padding:4px;line-height:1.25;font-size:13px;gap:5px;white-space:normal}
+.cvcut .mix-asset{gap:7px;margin-top:3px}
+.cvcut .mix-asset bdi{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;min-width:0}
+.cvcut .mix-asset button,.cvcut .mix-actions button{background:transparent;min-height:29px;min-width:30px;border:0;padding:5px}
+.cvcut .mix-actions{border-bottom:1px solid var(--line);padding-bottom:8px}
+.cvcut .mix-actions button:last-child{margin-inline-start:auto}
+.cvcut .mix-inspector input[type=text],.cvcut .mix-inspector .mix-mode .cvcut-choice{font:inherit;width:100%;background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:var(--control);padding:4px 8px;min-height:31px}
+.cvcut .mix-inspector .mix-mode .cvcut-choice{height:auto;padding-inline:12px 4px;margin-inline-start:15px}
+.cvcut .mix-inspector .mix-adjust{display:grid;grid-template-columns:minmax(66px,auto) minmax(45px,1fr) 53px;align-items:center;gap:9px;min-height:24px;font-size:12px}
+.cvcut .mix-adjust input{margin:0;min-width:0;accent-color:var(--lav);width:100%}
+.cvcut .mix-adjust output{font-variant-numeric:tabular-nums;text-align:right;font-size:12px}
+.cvcut .cvcut-track[data-stacked=true] .cvcut-scroll{max-height:clamp(143px,28vh,290px);overscroll-behavior:contain}
+.cvcut .cvcut-track[data-stacked=true] .cvcut-lane{height:clamp(36px,6vh,56px)}
+.cvcut .cvcut-track[data-stacked=true] .cvcut-wave-strip{height:21px}
+.cvcut .cvcut-track[data-stacked=true] .cvcut-ruler{position:sticky;top:-3px;background-color:var(--surface);z-index:5}
+.cvcut .mix-row{height:29px;background:color-mix(in srgb,var(--ink) 4%,transparent);position:relative;margin:3px 0;border-radius:4px;--track:#73bfff}
+.cvcut .mix-row[data-kind=audio]{--track:#55d9ad}
+.cvcut .mix-row[data-kind=image]{--track:#c294ff}
+.cvcut .mix-inspector .mix-mode .cvcut-choice[data-testid=mix-effect]{margin:0;padding-block:4px;padding-inline:8px 4px;flex:.84;min-height:32px}
+.cvcut .mix-row[data-kind=effect]{--track:#efb16e}
+.cvcut .mix-row[data-kind=level]{--track:#57d3d9}
+.cvcut .mix-row[data-kind=title]{--track:#ec91ba}
+.cvcut .mix-row button.mix-strip{left:var(--x);width:var(--w);position:absolute;justify-content:flex-start;display:flex;align-items:center;gap:6px;overflow:hidden;cursor:grab;height:100%;min-height:0;min-width:4px;padding:0 10px;touch-action:none;user-select:none;white-space:nowrap;font-size:12px;line-height:1;font-weight:500;color:var(--ink);background:color-mix(in srgb,var(--track) 17%,var(--surface));border:1px solid color-mix(in srgb,var(--track) 45%,transparent);border-radius:4px}
+.cvcut .mix-row .mix-strip:active{cursor:grabbing}
+.cvcut .mix-row .mix-strip[aria-pressed=true]{border-color:var(--lav);box-shadow:inset 0 0 0 1px var(--lav)}
+.cvcut .mix-strip[data-muted=true]{opacity:.56}
+.cvcut .mix-strip>i{position:absolute;cursor:ew-resize;top:0;bottom:0;width:8px;display:grid;place-items:center;z-index:2}
+.cvcut .mix-strip>i:first-child,.cvcut .mix-strip>i[data-edge=from]{left:0}
+.cvcut .mix-strip>i[data-edge=to]{right:0}
+.cvcut .mix-strip>i:after{content:"";width:2px;height:12px;background:currentColor;opacity:.58}
+.cvcut .mix-strip>em{width:var(--w);position:absolute;pointer-events:none;top:0;bottom:0;background:linear-gradient(to bottom right,var(--track),transparent);opacity:.28;left:0;clip-path:polygon(0 0,100% 0,0 100%)}
+.cvcut .mix-strip>em:last-of-type{transform:scaleX(-1);left:auto;right:0}
+.cvcut .mix-strip bdi{line-height:1.5;text-overflow:ellipsis;overflow:hidden;z-index:1}
+.cvcut .mix-strip svg[viewBox]:first-child:not([class]){position:absolute;height:84%;width:100%;opacity:.46;left:0;pointer-events:none;color:var(--track)}
+.cvcut .mix-strip strong{font:11px var(--font-mono,monospace);z-index:1}
+.cvcut .mix-head{left:var(--x);position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;box-shadow:0 0 3px #000;pointer-events:none}
+.cvcut .cvcut-screens canvas[data-layered=true]{cursor:move}
+.cvcut .mix-actions button.mix-label{color:var(--lav);font-size:12px;padding:4px 3px;white-space:normal}
+.cvcut .mix-inspector .mix-transition{padding:5px 8px;min-height:28px;font-size:12px;line-height:1.35;white-space:normal}
+.cvcut .cvcut-track[data-stacked=true] .cvcut-lane[data-peaks=true] .cvcut-needle{bottom:-24px}
+@container studio-edit (max-width:825px){
+ .cvcut [data-pro=true] .cvcut-tools nav button:not([aria-pressed=true]) span{display:none}
+ .cvcut [data-pro=true] .cvcut-inspect>bdi{display:none}
+}
+@container studio-edit (max-width:540px){
+ .cvcut [data-pro=true] .cvcut-tools nav button span,.cvcut [data-pro=true] .cvcut-inspect button span{display:none}
+ .cvcut .cvcut-track[data-stacked=true] .cvcut-scroll{max-height:140px}
+ .cvcut [data-pro=true] .cvcut-inspect{gap:0}
+}

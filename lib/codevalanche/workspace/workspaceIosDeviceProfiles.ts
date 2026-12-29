@@ -1,3 +1,5 @@
+import type { IosPreviewRequest } from "../../generated/contracts/workspace-routes/ios-preview-request.ts"
+
 /** Device sizes in points (Apple HIG); models Apple has not published reuse the closest shipped size. Safe-area values are preview approximations. */
 export const IOS_DEVICE_PROFILES = [
   { id: "iphone-18-pro", name: "iPhone 18 Pro", width: 402, height: 874, top: 62, cutout: "island" },
@@ -13,7 +15,7 @@ export const IOS_DEVICE_PROFILES = [
 
 type IosDeviceSelection = { model: string; orientation: "portrait" | "landscape"; theme: "light" | "dark" }
 export const DEFAULT_IOS_SELECTION: IosDeviceSelection = { model: "iphone-17", orientation: "portrait", theme: "light" }
-export function iosDeviceProfile(model: string) {
+function iosDeviceProfile(model: string) {
   const profile = IOS_DEVICE_PROFILES.find(p => p.id === model)
   if (!profile) throw new Error("ios_model_invalid")
   return profile
@@ -33,10 +35,7 @@ export function iosContextOptions(selection: IosDeviceSelection) {
 export function canRunIosOnMac(devices: readonly { platform: string; paired: boolean; sameAccount: boolean; iosSimulator: boolean }[]) {
   return devices.some(d => d.platform === "darwin" && d.paired && d.sameAccount && d.iosSimulator)
 }
-export type IosPreviewAction = {
-  action: "screenshot" | "tap" | "type" | "rotate" | "model" | "theme"
-  x?: number; y?: number; text?: string; observationId?: string; model?: string; theme?: "light" | "dark"
-}
+export type IosPreviewAction = IosPreviewRequest
 export function validateIosAction(action: IosPreviewAction, size: { width: number; height: number }, observationId: string | null) {
   if (!["screenshot", "tap", "type", "rotate", "model", "theme"].includes(action.action)) throw new Error("ios_action_invalid")
   if ((action.action === "tap" || action.action === "type") && (!observationId || action.observationId !== observationId)) throw new Error("ios_observation_stale")

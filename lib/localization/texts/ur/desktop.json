@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "آپ کا منتظر",
   "desktop.terminal.stale": "پرانا — کوئی حالیہ اشارہ نہیں",
   "desktop.terminal.stopping": "رک رہا ہے",
-  "desktop.terminal.unknown": "حالت دستیاب نہیں"
+  "desktop.terminal.unknown": "حالت دستیاب نہیں",
+  "desktop.tray.background": "آپ کے ایجنٹس ابھی کام کر رہے ہیں۔ Codevalanche کو سسٹم ٹرے سے کھولیں۔"
 }

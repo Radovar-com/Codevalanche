@@ -578,6 +578,7 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
             let mut machine = Machine::new(&config);
             // (native request id) -> (id, params) of a question awaiting the person.
             let mut requests: BTreeMap<String, (Value, Value)> = BTreeMap::new();
+            let mut calls = crate::runtime::reaction_requests::Calls::default();
             let mut direct_exit_observed: Option<Instant> = None;
             let mut started = false;
             let mut run_result;
@@ -804,6 +805,7 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                                         }
                                     }
                                     Some("tool_call" | "tool_call_update") => {
+                                        calls.announced(MCP_SERVER_NAME, update);
                                         // What was written before the tool is shown before it.
                                         let rest = machine.shown.flush();
                                         show(&resources, machine.run_id(), rest)?;
@@ -835,9 +837,10 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                                     && title.is_some()
                                     && !requests.contains_key(&id.to_string())
                                 {
+                                    let reaction = machine.run.mcp.is_some() && calls.is_app_reaction(MCP_SERVER_NAME, &params);
                                     resources
                                         .sink
-                                        .commit(json!({"type":"permission_request","id":id,"params":params}))
+                                        .commit(json!({"type":"permission_request","id":id,"params":params,"appReaction":reaction}))
                                         .map_err(|e| e.code)?;
                                     requests.insert(id.to_string(), (id.clone(), params.clone()));
                                 } else if !requests.contains_key(&id.to_string()) {

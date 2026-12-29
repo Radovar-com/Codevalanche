@@ -145,4 +145,23 @@ mod tests {
         raw["modelId"] = json!("🧪".repeat(129));
         assert!(parse_exact_choice(&Value::from(raw)).is_none());
     }
+
+    #[test]
+    fn exact_choice_keeps_the_model_name_and_carries_nothing_about_the_account() {
+        let plain = json!({"connectionId": "c", "driverId": "creator-local", "modelId": "Qwen2.5:0.5B"});
+        let read = |value: &serde_json::Value| parse_exact_choice(&Value::from(value.clone()));
+        assert_eq!(read(&plain), Some(Value::from(plain.clone())), "no options key is added");
+        let mut with_options = plain.clone();
+        with_options["options"] = json!({"reasoningEffort": "high", "sandbox": true});
+        assert_eq!(read(&with_options), Some(Value::from(with_options.clone())));
+        for (field, value) in [
+            ("accountRef", json!("acct_alpha")), ("credentialScope", json!("scope-1")), ("token", json!("t")),
+            ("providerInstance", json!({})), ("binding", json!({})),
+            ("connectionId", json!("")), ("modelId", json!("")), ("driverId", json!("acme")), ("options", json!([])),
+        ] {
+            let mut changed = plain.clone();
+            changed[field] = value;
+            assert!(read(&changed).is_none(), "{field}");
+        }
+    }
 }

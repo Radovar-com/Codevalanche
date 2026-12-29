@@ -220,7 +220,7 @@ test("missing and stale inputs, duplicate keys and parse failures cannot count a
   for (const reader of [
     () => { throw Object.assign(new Error(), { code: "ENOENT" }) },
     (file: string) => file.endsWith(".json") ? raw : saved + "// stale",
-    (file: string) => file.endsWith(".json") ? raw.replace("{", '{"operations":{},') : saved,
+    (file: string) => file.endsWith(".json") ? `{"operations":{},${raw.slice(raw.indexOf("{") + 1)}` : saved,
     (file: string) => file.endsWith(".json") ? "{" : saved,
     (file: string) => file.endsWith(".json") ? raw.replace("runs.approve", "other") : saved,
     (file: string) => file.endsWith(".json") ? raw.replace('["invalid","expired"]', "[]") : saved,

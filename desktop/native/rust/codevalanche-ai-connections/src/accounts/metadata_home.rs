@@ -465,4 +465,39 @@ mod source_tests {
         fs::write(&path, document("fixture-a", 1_700_000_000)).unwrap();
         assert_eq!(error().as_deref(), Some("source_auth_reconnect_required"));
     }
+
+    /// The private copy is asked about again before each process: one that was
+    /// changed or replaced since it was written starts nothing.
+    #[test]
+    fn a_changed_or_linked_private_copy_is_refused() {
+        let (_root, ctx, home) = fixture();
+        let bytes = document("fixture-a", 2_000_000_000);
+        crate::storage::write_bytes_atomic(&home.join("auth.json"), &bytes).unwrap();
+        let prepared = PreparedMetadataHome::prepare_from_home(&ctx, &home).unwrap();
+        let copy = prepared.home.join("auth.json");
+        let written = fs::read(&copy).unwrap();
+        assert!(prepared.assert_current().is_ok());
+        fs::write(&copy, "changed").unwrap();
+        assert!(prepared.assert_current().is_err());
+        fs::write(&copy, &written).unwrap();
+        assert!(prepared.assert_current().is_ok());
+        #[cfg(unix)]
+        {
+            let kept = prepared.home.join("kept.json");
+            fs::rename(&copy, &kept).unwrap();
+            std::os::unix::fs::symlink(&kept, &copy).unwrap();
+            assert!(prepared.assert_current().is_err());
+        }
+    }
+
+    #[test]
+    fn a_folder_named_in_another_case_is_the_same_only_on_windows() {
+        let same = |a: &str, b: &str| {
+            let as_compared = |path: &str| codex_home::comparable_path(&codex_home::lexical(Path::new(path)));
+            as_compared(a) == as_compared(b)
+        };
+        assert_eq!(same("/tmp/ABC", "/tmp/abc"), cfg!(windows));
+        assert!(same("/tmp/a/../b", "/tmp/b"));
+        assert!(!same("/tmp/a", "/tmp/b"));
+    }
 }

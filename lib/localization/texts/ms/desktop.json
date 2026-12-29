@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Menunggu anda",
   "desktop.terminal.stale": "Lapuk — tiada isyarat terkini",
   "desktop.terminal.stopping": "Berhenti",
-  "desktop.terminal.unknown": "Keadaan tidak tersedia"
+  "desktop.terminal.unknown": "Keadaan tidak tersedia",
+  "desktop.tray.background": "Ejen anda masih bekerja. Buka Codevalanche dari dulang sistem."
 }

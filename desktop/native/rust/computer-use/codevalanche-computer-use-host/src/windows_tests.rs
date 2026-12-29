@@ -657,7 +657,15 @@ fn password_element_refuses_value_replacement_without_touching_its_text() {
         .unwrap();
         let automation: IUIAutomation =
             CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).unwrap();
-        let element = automation.ElementFromHandle(hwnd).unwrap();
+        // A machine under load can answer "unspecified error" before UI Automation is up.
+        let began = std::time::Instant::now();
+        let element = loop {
+            match automation.ElementFromHandle(hwnd) {
+                Ok(element) => break element,
+                Err(error) => assert!(began.elapsed() < std::time::Duration::from_secs(60), "preparation: {error}"),
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        };
         assert!(element.CurrentIsPassword().unwrap().as_bool());
         let result = set_automation_element_value(&element, "must not be typed", || Ok(()));
         let mut text = [0u16; 40];
@@ -679,12 +687,13 @@ fn a_pointer_action_refuses_an_overlay_owned_by_another_window() {
     unsafe {
         use windows::core::w;
         use windows::Win32::UI::WindowsAndMessaging::{
-            CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+            CreateWindowExW, DestroyWindow, GetClassNameW, WindowFromPoint, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
         };
         // Use hit-testable controls. WindowFromPoint can skip STATIC text,
-        // which made even the unobstructed target fail the positive check.
+        // which made even the unobstructed target fail the positive check. Both stay above
+        // the other windows of the machine: the overlay, made later, is above the target.
         let target = CreateWindowExW(
-            WINDOW_EX_STYLE::default(),
+            WS_EX_TOPMOST,
             w!("BUTTON"),
             w!("approved pointer fixture"),
             WS_POPUP | WS_VISIBLE,
@@ -717,13 +726,17 @@ fn a_pointer_action_refuses_an_overlay_owned_by_another_window() {
         let rejected = ensure_pointer_target(target, (50, 50));
         let _ = DestroyWindow(overlay);
         let healthy = ensure_pointer_target(target, (50, 50));
+        let mut class = [0u16; 64];
+        let found = WindowFromPoint(windows::Win32::Foundation::POINT { x: 50, y: 50 });
+        let count = GetClassNameW(found, &mut class);
+        let found = String::from_utf16_lossy(&class[..count as usize]);
         let _ = DestroyWindow(target);
         assert!(overlay_hit.is_ok());
         assert_eq!(
             rejected.unwrap_err().code,
             ComputerUseErrorCode::TargetChanged
         );
-        assert!(healthy.is_ok());
+        assert!(healthy.is_ok(), "a window of class {found:?} is above the target");
     }
 }
 

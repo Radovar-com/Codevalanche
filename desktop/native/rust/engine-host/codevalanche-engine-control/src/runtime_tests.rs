@@ -137,17 +137,19 @@
         assert!(leases.begin_drain(Duration::from_millis(0)));
 
         let waiting = Arc::clone(&leases);
+        let (asking, asked) = std::sync::mpsc::channel();
         let handle = std::thread::spawn(move || {
-            let started = Instant::now();
-            let lease = waiting.acquire();
-            (started.elapsed(), lease)
+            asking.send(()).unwrap();
+            waiting.acquire()
         });
+        // From the moment it asks, not from the moment its thread was ordered.
+        asked.recv().unwrap();
         std::thread::sleep(Duration::from_millis(80));
+        assert!(!handle.is_finished(), "it waits for the switch");
         assert_eq!(leases.active(), 0, "the door is shut while the switch runs");
         drop(guard);
 
-        let (waited, lease) = handle.join().expect("the waiting request resumed");
-        assert!(waited >= Duration::from_millis(50), "it waited for the switch: {waited:?}");
+        let lease = handle.join().expect("the waiting request resumed");
         assert_eq!(leases.active(), 1, "and then took its claim");
         drop(lease);
     }

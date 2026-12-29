@@ -36,7 +36,7 @@
 - **Your code goes where you choose.** Straight to the AI provider you pick, or to a model on your own computer.
 
 <p align="center">
-  <img src="docs/media/readme/workspace.webp" alt="The Codevalanche workspace: a project with three tasks and an agent's finished turn" width="100%">
+  <img src="docs/media/readme/workspace.webp" alt="The Codevalanche workspace: a project with its tasks, a conversation with an agent and a page it wrote, with a comment on it" width="100%">
 </p>
 
 ## Download
@@ -135,6 +135,24 @@ In the modes that ask, commands and file edits wait for you, with a clear risk l
 Sign in to your agents, add your own keys, keep several accounts per provider and see how much of each plan is left before it resets.
 
 <img src="docs/media/readme/limits.webp" alt="Plan limits with reset times">
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🕹️ Agents work. You play.
+Start a long task, open Arcade and play one of 12 games, all offline. It tells you when an agent has finished or has a question for you. Or say an idea, and your agent builds the next game.
+
+<img src="docs/media/readme/arcade.webp" alt="Arcade: a picked game with a Play button and the library of games below it">
+
+</td>
+<td width="50%" valign="top">
+
+### 🎬 Then cut the launch video
+Layers for video, pictures, sound, titles and effects, right beside the conversation. An agent's edits appear next to your version, and you take them one at a time.
+
+<img src="docs/media/readme/video-editor.webp" alt="The video editor: the preview, and a title, a picture and a clip on their own tracks">
 
 </td>
 </tr>

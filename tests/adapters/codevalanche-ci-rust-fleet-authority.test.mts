@@ -168,6 +168,20 @@ test("a part downloads only the voice models its own test programs use, each one
   assert.equal(ran[1], "node-under-test tests/voice/fn4a-voice-generate-corpus.mts")
 })
 
+test("a voice file whose server is briefly down is fetched again, three times at most", () => {
+  const attempts = (answers: (number | null)[]) => {
+    const pauses: number[] = []
+    let ran = 0
+    prepareRustFleetVoiceFixtures({ programs: ["fn4a-voice-native"], repoRoot: ".", env: {}, node: "node",
+      spawn: (() => ({ status: answers[ran++], stderr: "Download failed: 503" })) as never, pause: (ms: number) => { pauses.push(ms) } })
+    return { ran, pauses }
+  }
+  assert.deepEqual(attempts([0]), { ran: 1, pauses: [] })
+  assert.deepEqual(attempts([1, 0]), { ran: 2, pauses: [15_000] })
+  assert.deepEqual(attempts([1, 1, 1, 0]), { ran: 3, pauses: [15_000, 60_000] })
+  assert.deepEqual(attempts([null, 0]), { ran: 1, pauses: [] }, "a step stopped by its time limit does not go again")
+})
+
 test("a test run stopped by its time limit names the tests that were still running", () => {
   const report = stoppedTestRun({ stdout: "test quick ... ok\ntest slow has been running for over 60 seconds\n",
     stderr: "   Compiling a\n     Running tests/slow.rs (slow.exe)\n", error: { code: "ETIMEDOUT" }, signal: "SIGTERM" }, ["test", "--release", "--lib", "--bins"])

@@ -33,18 +33,30 @@ export function rustFleetVoiceEnvironment(repoRoot) {
   }
 }
 
-/** Runs the steps. One that fails is reported and leaves its tests to fail by name, never to be skipped. */
-export function prepareRustFleetVoiceFixtures({ programs, repoRoot, env, node = process.execPath, spawn = spawnSync }) {
+/** The public servers answer "503" now and then: a step that fails goes again after these pauses. */
+const PAUSES_MS = [15_000, 60_000]
+const pauseFor = ms => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms) }
+
+/**
+ * Runs the steps. A file already there and checked is not fetched again, so a repeat costs only what is missing.
+ * One that goes on failing is reported and leaves its tests to fail by name, never to be skipped.
+ */
+export function prepareRustFleetVoiceFixtures({ programs, repoRoot, env, node = process.execPath, spawn = spawnSync, pause = pauseFor }) {
   for (const [script, ...args] of rustFleetVoiceSteps(programs)) {
     const [command, commandArgs] = script.endsWith(".ps1")
       ? ["powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, ...args]]
       : [node, [script, ...args]]
     // Windows PowerShell finds its own modules; the list a newer PowerShell leaves here hides them.
     const own = Object.fromEntries(Object.entries(env).filter(([name]) => name.toLowerCase() !== "psmodulepath"))
-    const result = spawn(command, commandArgs, {
-      cwd: repoRoot, encoding: "utf8", env: own, windowsHide: true, timeout: 20 * 60_000, maxBuffer: 16 * 1024 * 1024,
-    })
-    const detail = result.status === 0 ? "ready" : `FAILED\n${result.stderr || result.error}`
-    console.error(`rust-fleet-gate: voice fixture ${script}: ${detail}`)
+    for (const wait of [...PAUSES_MS, null]) {
+      const result = spawn(command, commandArgs, {
+        cwd: repoRoot, encoding: "utf8", env: own, windowsHide: true, timeout: 20 * 60_000, maxBuffer: 16 * 1024 * 1024,
+      })
+      const detail = result.status === 0 ? "ready" : `FAILED\n${result.stderr || result.error}`
+      console.error(`rust-fleet-gate: voice fixture ${script}: ${detail}`)
+      // A step stopped by its time limit already had its twenty minutes.
+      if (result.status === 0 || result.status === null || wait === null) break
+      pause(wait)
+    }
   }
 }

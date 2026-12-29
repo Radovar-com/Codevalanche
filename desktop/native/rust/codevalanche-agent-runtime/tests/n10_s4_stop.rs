@@ -322,7 +322,7 @@ fn n10_s4_21_spawning_child_keeps_running_after_stop() {
         s.capture(&["cli", "child"]);
         let began = Instant::now();
         while gc_pids(&s).len() < 3 {
-            assert!(began.elapsed() < Duration::from_secs(60), "preparation: the child started no grandchildren");
+            assert!(began.elapsed() < s4::PREPARATION, "preparation: the child started no grandchildren");
             std::thread::sleep(Duration::from_millis(50));
         }
         let before = gc_pids(&s).len();

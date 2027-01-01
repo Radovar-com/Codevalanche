@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Je laatste bericht is nog niet met de server gesynchroniseerd. Codevalanche bewaart een kopie en probeert het opnieuw wanneer je deze chat weer opent.",
   "studio.runStatus.failureNoAnswer": "Het model was klaar zonder een antwoord te schrijven, dus de taak is niet voltooid. Probeer het opnieuw.",
   "studio.runStatus.failureCodexHome": "Codevalanche kan de Codex-map niet verifiëren. Wacht even en probeer het opnieuw.",
+  "studio.runStatus.failureAgentStartTimedOut": "De computer is erg druk, waardoor de agent niet op tijd is gestart. Probeer het opnieuw.",
+  "studio.runStatus.failureAgentHelperStopped": "Het hulpprogramma stopte tijdens het starten van de agent. Probeer het opnieuw.",
   "studio.runStatus.failureCodexGuardBusy": "De pc is erg druk, dus de verwijderbeveiliging voor Volledige toegang is niet op tijd gestart, ook niet bij de tweede poging. Er is niets uitgevoerd. Wacht even en verzend het bericht opnieuw.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche kan de map van deze taak niet klaarzetten.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex heeft niet bevestigd dat de bijgevoegde bestanden zijn ontvangen. Controleer het antwoord of verzend de bestanden opnieuw.",

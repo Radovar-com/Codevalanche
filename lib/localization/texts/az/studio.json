@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Son mesajınız hələ serverlə sinxronlaşmayıb. Codevalanche nüsxəsini saxlayır və bu çatı yenidən açdıqda yenidən cəhd edir.",
   "studio.runStatus.failureNoAnswer": "Model cavab yazmadan bitirdi, ona görə tapşırıq tamamlanmadı. Yenidən cəhd edin.",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex qovluğunu doğrulaya bilmədi. Bir az gözləyin və yenidən cəhd edin.",
+  "studio.runStatus.failureAgentStartTimedOut": "Kompüter çox yüklü olduğuna görə agent vaxtında başlamadı. Yenidən cəhd edin.",
+  "studio.runStatus.failureAgentHelperStopped": "Agent işə düşərkən köməkçi proqram dayandı. Yenidən cəhd edin.",
   "studio.runStatus.failureCodexGuardBusy": "Kompüter çox məşğuldur, ona görə Tam giriş üçün silmə qoruyucusu ikinci cəhddə belə vaxtında başlamadı. Heç nə icra olunmadı. Bir az gözləyin, sonra mesajı yenidən göndərin.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche bu tapşırığın qovluğunu hazırlaya bilmədi.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex qoşulmuş faylları aldığını təsdiq etmədi. Onun cavabını yoxlayın və ya faylları yenidən göndərin.",

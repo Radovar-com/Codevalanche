@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "તમારો છેલ્લો સંદેશ હજી સર્વર સાથે સિંક થયો નથી. Codevalanche નકલ રાખે છે અને તમે આ ચેટ ફરી ખોલો ત્યારે ફરી પ્રયાસ કરે છે.",
   "studio.runStatus.failureNoAnswer": "મોડલ જવાબ લખ્યા વિના પૂરું થયું, તેથી ટાસ્ક પૂરું થયું નહીં. ફરી પ્રયાસ કરો.",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex ફોલ્ડર ચકાસી શક્યું નહીં. થોડી વાર રાહ જોઈ ફરી પ્રયાસ કરો.",
+  "studio.runStatus.failureAgentStartTimedOut": "કમ્પ્યુટર ખૂબ વ્યસ્ત હોવાથી એજન્ટ સમયસર શરૂ થયો નહીં. ફરી પ્રયાસ કરો.",
+  "studio.runStatus.failureAgentHelperStopped": "એજન્ટ શરૂ કરતી વખતે સહાયક પ્રોગ્રામ બંધ થઈ ગયો. ફરી પ્રયાસ કરો.",
   "studio.runStatus.failureCodexGuardBusy": "PC બહુ વ્યસ્ત છે, તેથી “પૂર્ણ ઍક્સેસ” માટેનું ડિલીશન ગાર્ડ બીજા પ્રયાસે પણ સમયસર શરૂ ન થયું. કંઈ ચાલ્યું નથી. થોડી વાર રાહ જોઈ સંદેશ ફરી મોકલો.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche આ ટાસ્કનું ફોલ્ડર તૈયાર કરી શક્યું નહીં.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex એ જોડેલી ફાઇલો મળ્યાની પુષ્ટિ કરી નહીં. તેનો જવાબ તપાસો કે ફાઇલો ફરી મોકલો.",

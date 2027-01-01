@@ -2871,6 +2871,8 @@
   "studio.run.lastMessageNotSynced": "Ostatnia wiadomość nie zsynchronizowała się jeszcze z serwerem. Codevalanche zachowuje kopię i ponowi próbę po ponownym otwarciu tego czatu.",
   "studio.runStatus.failureNoAnswer": "Model skończył bez napisania odpowiedzi, więc zadanie nie zostało wykonane. Spróbuj ponownie.",
   "studio.runStatus.failureCodexHome": "Codevalanche nie udało się zweryfikować folderu Codex. Odczekaj chwilę i spróbuj ponownie.",
+  "studio.runStatus.failureAgentStartTimedOut": "Komputer jest bardzo obciążony i agent nie uruchomił się na czas. Spróbuj ponownie.",
+  "studio.runStatus.failureAgentHelperStopped": "Program pomocniczy zatrzymał się podczas uruchamiania agenta. Spróbuj ponownie.",
   "studio.runStatus.failureCodexGuardBusy": "Komputer jest bardzo zajęty, więc ochrona przed usuwaniem dla pełnego dostępu nie uruchomiła się na czas, nawet za drugim razem. Niczego nie uruchomiono. Odczekaj chwilę i wyślij wiadomość ponownie.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche nie udało się przygotować folderu tego zadania.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex nie potwierdził otrzymania załączonych plików. Sprawdź jego odpowiedź lub wyślij pliki ponownie.",

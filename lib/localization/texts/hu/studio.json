@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "A legutóbbi üzenete még nem szinkronizálódott a kiszolgálóval. A Codevalanche megőriz egy másolatot, és a csevegés újbóli megnyitásakor újrapróbálja.",
   "studio.runStatus.failureNoAnswer": "A modell válasz írása nélkül végzett, ezért a feladat nem fejeződött be. Próbálja újra.",
   "studio.runStatus.failureCodexHome": "A Codevalanche nem tudta ellenőrizni a Codex mappáját. Várjon egy kicsit, és próbálja újra.",
+  "studio.runStatus.failureAgentStartTimedOut": "A számítógép túlterhelt, ezért az ügynök nem indult el időben. Próbálja újra.",
+  "studio.runStatus.failureAgentHelperStopped": "A segédprogram leállt az ügynök indításakor. Próbálja újra.",
   "studio.runStatus.failureCodexGuardBusy": "A PC nagyon leterhelt, ezért a Teljes hozzáférés törlésvédelme nem indult el időben, második próbálkozásra sem. Semmi sem futott. Várjon egy kicsit, majd küldje el újra az üzenetet.",
   "studio.runStatus.failureWorkspacePreparation": "A Codevalanche nem tudta előkészíteni a feladat mappáját.",
   "studio.runStatus.failureAttachmentNotConfirmed": "A Codex nem igazolta vissza, hogy megkapta a csatolt fájlokat. Ellenőrizze a válaszát, vagy küldje el újra a fájlokat.",

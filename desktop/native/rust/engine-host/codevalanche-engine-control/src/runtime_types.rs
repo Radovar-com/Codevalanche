@@ -52,6 +52,8 @@ struct Inner {
     /// it may publish `Ready`, and what the idle evictor checks before it may
     /// act on an observation it took before winning the switch gate.
     operation: u64,
+    /// Stop interrupts work done outside the lock by this operation alone.
+    preparing: Option<Arc<std::sync::atomic::AtomicBool>>,
     phase: Phase,
     started_at: Option<String>,
     ready_at: Option<String>,

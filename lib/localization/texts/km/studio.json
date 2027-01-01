@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "សារចុងក្រោយរបស់អ្នកមិនទាន់បានធ្វើសមកាលកម្មទៅម៉ាស៊ីនមេនៅឡើយទេ។ Codevalanche រក្សាទុកច្បាប់ចម្លង ហើយព្យាយាមម្ដងទៀតនៅពេលអ្នកបើកការជជែកនេះឡើងវិញ។",
   "studio.runStatus.failureNoAnswer": "ម៉ូដែលបានបញ្ចប់ដោយមិនបានសរសេរចម្លើយ ដូច្នេះកិច្ចការមិនបានបញ្ចប់ទេ។ សូមព្យាយាមម្ដងទៀត។",
   "studio.runStatus.failureCodexHome": "Codevalanche ផ្ទៀងផ្ទាត់ថត Codex មិនបានទេ។ សូមរង់ចាំបន្តិច រួចព្យាយាមម្ដងទៀត។",
+  "studio.runStatus.failureAgentStartTimedOut": "កុំព្យូទ័ររវល់ខ្លាំង ដូច្នេះភ្នាក់ងារមិនបានចាប់ផ្ដើមទាន់ពេលទេ។ សូមព្យាយាមម្ដងទៀត។",
+  "studio.runStatus.failureAgentHelperStopped": "កម្មវិធីជំនួយបានឈប់ពេលចាប់ផ្ដើមភ្នាក់ងារ។ សូមព្យាយាមម្ដងទៀត។",
   "studio.runStatus.failureCodexGuardBusy": "PC មមាញឹកខ្លាំង ដូច្នេះអ្នកការពារការលុបសម្រាប់សិទ្ធិចូលប្រើពេញលេញមិនបានចាប់ផ្ដើមទាន់ពេលទេ សូម្បីតែក្នុងការព្យាយាមលើកទីពីរ។ គ្មានអ្វីត្រូវបានដំណើរការទេ។ សូមរង់ចាំបន្តិច រួចផ្ញើសារម្ដងទៀត។",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche រៀបចំថតរបស់កិច្ចការនេះមិនបានទេ។",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex មិនបានបញ្ជាក់ថាវាបានទទួលឯកសារភ្ជាប់ទេ។ សូមពិនិត្យចម្លើយរបស់វា ឬផ្ញើឯកសារម្ដងទៀត។",

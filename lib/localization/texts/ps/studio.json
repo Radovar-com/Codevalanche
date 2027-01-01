@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "ستاسو وروستی پیغام تر اوسه له سرور سره نه دی همغږی شوی. Codevalanche یې کاپي ساتي او کله چې دا چټ بیا پرانیزئ بیا هڅه کوي.",
   "studio.runStatus.failureNoAnswer": "ماډل د ځواب له لیکلو پرته پای ته ورسېد، نو دنده بشپړه نه شوه. بیا هڅه وکړئ.",
   "studio.runStatus.failureCodexHome": "Codevalanche د Codex فولډر تصدیق نه کړای شو. یوه شېبه انتظار وکړئ او بیا هڅه وکړئ.",
+  "studio.runStatus.failureAgentStartTimedOut": "کمپیوټر ډېر بوخت دی، نو استازی پر وخت پیل نه شو. بیا هڅه وکړئ.",
+  "studio.runStatus.failureAgentHelperStopped": "د استازي د پیل پر مهال مرستندوی پروګرام ودرېد. بیا هڅه وکړئ.",
   "studio.runStatus.failureCodexGuardBusy": "PC ډېر بوخت دی، نو د بشپړ لاسرسي د ړنګولو ساتونکی په وخت پیل نه شو، حتی په دویمه هڅه هم نه. هیڅ ونه چلېدل. یوه شېبه انتظار وکړئ، بیا پیغام بیا ولېږئ.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche د دې دندې فولډر چمتو نه کړای شو.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex تایید نه کړه چې ضمیمه فایلونه یې ترلاسه کړل. د هغه ځواب وګورئ، یا فایلونه بیا ولېږئ.",

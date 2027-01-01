@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Ergaan kee dhumaa ammatti sarvaraatti hin walsimsiifamne. Codevalanche kooppii eega, yommuu chaatii kana irra deebi'ii banttu ammas yaala.",
   "studio.runStatus.failureNoAnswer": "Moodelli deebii utuu hin barreessin xumure, kanaaf hojiin hin xumuramne. Ammas yaali.",
   "studio.runStatus.failureCodexHome": "Codevalanche fooldarii Codex mirkaneessuu hin dandeenye. Xiqqoo eegiitii ammas yaali.",
+  "studio.runStatus.failureAgentStartTimedOut": "Kompiitarri baay’ee waan hojiin itti baay’ateef bakka bu’aan yeroon hin jalqabne. Irra deebi’ii yaali.",
+  "studio.runStatus.failureAgentHelperStopped": "Sagantaan gargaaraa yeroo bakka bu’aa jalqabsiisu dhaabbate. Irra deebi’ii yaali.",
   "studio.runStatus.failureCodexGuardBusy": "PC kun baay'ee hojii qaba, kanaaf eegumsi haquu kan Dhaqqabummaa guutuu yaalii lammaffaattis yeroo keessatti hin jalqabne. Wanti hojjetame hin jiru. Xiqqoo eegii ergaa sana irra deebi'ii ergi.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche fooldarii hojii kanaa qopheessuu hin dandeenye.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex faayiliiwwan qabsiifaman fudhachuu isaa hin mirkaneessine. Deebii isaa sakatta'i, ykn faayiliiwwan irra deebi'ii ergi.",

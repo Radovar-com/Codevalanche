@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "Mesej terakhir anda belum disegerakkan ke pelayan. Codevalanche menyimpan salinan dan mencuba semula apabila anda membuka semula sembang ini.",
   "studio.runStatus.failureNoAnswer": "Model selesai tanpa menulis jawapan, jadi tugas tidak selesai. Cuba lagi.",
   "studio.runStatus.failureCodexHome": "Codevalanche tidak dapat mengesahkan folder Codex. Tunggu sebentar dan cuba lagi.",
+  "studio.runStatus.failureAgentStartTimedOut": "Komputer sangat sibuk, jadi ejen tidak bermula tepat pada masanya. Cuba lagi.",
+  "studio.runStatus.failureAgentHelperStopped": "Program bantuan terhenti semasa memulakan ejen. Cuba lagi.",
   "studio.runStatus.failureCodexGuardBusy": "PC sangat sibuk, jadi pengawal pemadaman untuk Akses penuh tidak bermula tepat pada masanya, walaupun pada percubaan kedua. Tiada apa-apa dijalankan. Tunggu sebentar, kemudian hantar mesej semula.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche tidak dapat menyediakan folder tugas ini.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex tidak mengesahkan bahawa ia menerima fail yang dilampirkan. Semak jawapannya, atau hantar fail semula.",

@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Ujumbe wako wa mwisho bado haujasawazishwa na seva. Codevalanche inatunza nakala na kujaribu tena unapofungua tena gumzo hili.",
   "studio.runStatus.failureNoAnswer": "Modeli ilimaliza bila kuandika jibu, kwa hivyo jukumu halikukamilika. Jaribu tena.",
   "studio.runStatus.failureCodexHome": "Codevalanche imeshindwa kuthibitisha folda ya Codex. Subiri kidogo kisha ujaribu tena.",
+  "studio.runStatus.failureAgentStartTimedOut": "Kompyuta ina shughuli nyingi, hivyo wakala hakuanza kwa wakati. Jaribu tena.",
+  "studio.runStatus.failureAgentHelperStopped": "Programu saidizi ilisimama wakati wa kuanzisha wakala. Jaribu tena.",
   "studio.runStatus.failureCodexGuardBusy": "PC ina shughuli nyingi sana, kwa hivyo kinga ya ufutaji ya Ufikiaji kamili haikuanza kwa wakati, hata kwenye jaribio la pili. Hakuna kilichoendeshwa. Subiri kidogo, kisha utume ujumbe tena.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche imeshindwa kuandaa folda ya jukumu hili.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex haikuthibitisha kwamba ilipokea faili zilizoambatishwa. Angalia jibu lake, au utume faili tena.",

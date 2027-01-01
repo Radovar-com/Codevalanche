@@ -1282,7 +1282,7 @@
         replan: bool,
     ) -> Result<StartResult, RuntimeRefusal> {
         let command = script.command();
-        supervisor.start_prepared_with("model-a", "model-a", Duration::from_secs(30), Some(inputs.to_owned()), replan, move |_| {
+        supervisor.start_prepared_with("model-a", "model-a", Duration::from_secs(30), Some(inputs.to_owned()), replan, move |_, _| {
             Ok(PreparedStart { command, artifact_lease: None, runtime_lease: None, consumed_planning_inputs: Some(inputs.to_owned()),
                 applied_context: Some(AppliedModelContext { observation: None, context_window_tokens: window, kv_cache_type: "f16".to_owned() }) })
         })
@@ -1304,7 +1304,7 @@
         let generation = model_generation(&supervisor);
 
         let outcome = supervisor.start_prepared_with("model-a", "model-a", Duration::from_secs(30),
-            Some("model-a|sha|Some(32768)".to_owned()), true, |_| panic!("unchanged inputs must not prepare a launch"));
+            Some("model-a|sha|Some(32768)".to_owned()), true, |_, _| panic!("unchanged inputs must not prepare a launch"));
         assert_eq!(outcome.unwrap(), StartResult::AlreadyLoaded);
         assert_eq!(model_generation(&supervisor), generation, "no respawn");
         assert_eq!(supervisor.snapshot(7)["contextWindowTokens"], json!(32768));
@@ -1333,7 +1333,7 @@
         );
         // The replan is not repeated by the next run-start.
         let again = supervisor.start_prepared_with("model-a", "model-a", Duration::from_secs(30),
-            Some("model-a|sha|Some(16384)".to_owned()), true, |_| panic!("already replanned"));
+            Some("model-a|sha|Some(16384)".to_owned()), true, |_, _| panic!("already replanned"));
         assert_eq!(again.unwrap(), StartResult::AlreadyLoaded);
         supervisor.stop();
     }
@@ -1350,7 +1350,7 @@
         let generation = model_generation(&supervisor);
 
         let outcome = supervisor.start_prepared_with("model-a", "model-a", Duration::from_secs(30),
-            Some("model-a|sha|Some(16384)".to_owned()), false, |_| panic!("a plain start never replans"));
+            Some("model-a|sha|Some(16384)".to_owned()), false, |_, _| panic!("a plain start never replans"));
         assert_eq!(outcome.unwrap(), StartResult::AlreadyLoaded);
         assert_eq!(model_generation(&supervisor), generation);
         assert_eq!(supervisor.snapshot(7)["contextWindowTokens"], json!(32768));
@@ -2019,7 +2019,7 @@
         let script = receipt_script("settings-aba-probe", 'b', 16384);
         let command = script.command();
         let mut actual_requested = None;
-        supervisor.start_prepared_with(&entry.tag, &entry.label, Duration::from_secs(30), Some(before_prepare), true, |_| {
+        supervisor.start_prepared_with(&entry.tag, &entry.label, Duration::from_secs(30), Some(before_prepare), true, |_, _| {
             write(16384); // A -> B between run-start key capture and real settings consumption.
             let inputs = capture_planning_inputs(&entry);
             inputs.validate().unwrap();
@@ -2036,7 +2036,7 @@
         let reload = receipt_script("settings-aba-reload", 'a', 32768);
         let command = reload.command();
         let reload_result = supervisor.start_prepared_with(&entry.tag, &entry.label, Duration::from_secs(30),
-            Some(planning_key(&entry)), true, |_| {
+            Some(planning_key(&entry)), true, |_, _| {
                 let inputs = capture_planning_inputs(&entry);
                 let context = inputs.context_tokens.unwrap();
                 Ok(PreparedStart { command, artifact_lease: None, runtime_lease: None, consumed_planning_inputs: Some(inputs.key),
@@ -2045,7 +2045,7 @@
         let after_reload = supervisor.snapshot(7);
         let current_after_reload = supervisor.planning_inputs_current(&entry);
         let warm_result = supervisor.start_prepared_with(&entry.tag, &entry.label, Duration::from_secs(30),
-            Some(planning_key(&entry)), true, |_| panic!("unchanged consumed inputs must keep the warm instance")).unwrap();
+            Some(planning_key(&entry)), true, |_, _| panic!("unchanged consumed inputs must keep the warm instance")).unwrap();
         supervisor.stop();
         std::env::remove_var("CODEVALANCHE_MANAGED_ENGINE_RUNTIME_SETTINGS_PATH");
         std::fs::remove_dir_all(root).unwrap();
@@ -2086,6 +2086,8 @@
     fn preview_matches_the_real_launch_and_respects_the_current_guardrail() {
         let _guard = context_env_lock();
         let (root, store, engine) = r16_scratch("preview-launch");
+        // Listing the devices is preparation here; its speed is not under test.
+        crate::hardware::wait_for_device_lists([Duration::from_secs(300); 2]);
         let bytes = tiny_tensor_gguf(262144);
         let mut entry = r16_deepseek();
         entry.chat_template = None;
@@ -2144,6 +2146,119 @@
         assert!(launches[3].is_none());
         assert_eq!(selected, ["Vulkan0", "Vulkan1", "Vulkan2"]);
         assert_eq!(previews, launches);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn stop_interrupts_the_device_query_before_the_next_model_starts() {
+        let _guard = context_env_lock();
+        let (root, store, engine) = r16_scratch("stop-devices");
+        let bytes = tiny_tensor_gguf(262144);
+        let mut entry = r16_deepseek();
+        entry.chat_template = None;
+        entry.sha256 = codevalanche_sha256::sha256_hex(&bytes);
+        entry.size_bytes = bytes.len() as u64;
+        r16_install(&store, &entry, &entry.sha256);
+        std::fs::write(crate::runtime_artifact_path(&store, &entry), bytes).unwrap();
+        let settings = root.join("settings.json");
+        std::fs::write(&settings, json!({"format": crate::RUNTIME_SETTINGS_FORMAT, "settings": {}}).to_string()).unwrap();
+        let asked = root.join("asked.txt");
+        let (activation, exe) = codevalanche_engine_control::runtime_pack_lease::test_pack::write(
+            &root, "silent-devices.cmd",
+            br#"@echo off
+if not "%~1"=="--list-devices" exit /b 2
+echo asked>>"%CV_TEST_ASKED%"
+"%SystemRoot%\System32\ping.exe" -n 40 127.0.0.1 >NUL
+"#,
+        ).unwrap();
+        let supervisor = test_supervisor();
+        let starting = supervisor.clone();
+        let marker = asked.clone();
+        let tag = entry.tag.clone();
+        let next = receipt_script("next-after-stop", 'a', 8192);
+        let start = std::thread::spawn(move || {
+            let _env = configured_environment::enter(Arc::new(std::collections::BTreeMap::from([
+                ("CODEVALANCHE_MANAGED_ENGINE_RUNTIME_SETTINGS_PATH".into(), settings.to_string_lossy().into_owned()),
+                ("CODEVALANCHE_RUST_ENGINE_HOST_EXECUTABLE".into(), "engine-host".into()),
+                ("CODEVALANCHE_MANAGED_LLAMA_RUNTIME_ACTIVATION_PATH".into(), activation.to_string_lossy().into_owned()),
+                (LLAMA_SERVER_EXECUTABLE_ENV.into(), exe.to_string_lossy().into_owned()),
+                ("CV_TEST_ASKED".into(), marker.to_string_lossy().into_owned()),
+                ("SystemRoot".into(), std::env::var("SystemRoot").unwrap()),
+            ])));
+            starting.start(&entry, &store, &engine)
+        });
+        let until = Instant::now() + Duration::from_secs(30);
+        while !asked.exists() {
+            assert!(Instant::now() < until && !start.is_finished(), "the device query never started");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let stopped = Instant::now();
+        supervisor.stop_model(&tag).unwrap();
+        let mut wait = None;
+        let loaded = supervisor.start_prepared("next", "next", Duration::from_secs(30), |_| {
+            wait = Some(stopped.elapsed());
+            Ok(PreparedStart {
+                command: next.command(), artifact_lease: None, runtime_lease: None, consumed_planning_inputs: None,
+                applied_context: Some(AppliedModelContext { observation: None, context_window_tokens: 8192, kv_cache_type: "f16".into() }),
+            })
+        });
+        let ready = supervisor.holds("next");
+        supervisor.stop();
+        let cancelled = start.join().unwrap();
+        let queries = std::fs::read_to_string(&asked).unwrap().lines().count();
+        std::fs::remove_dir_all(root).unwrap();
+        loaded.unwrap();
+        assert!(ready);
+        assert_eq!(cancelled.unwrap_err().code, "codevalanche_engine_start_cancelled");
+        let wait = wait.unwrap();
+        eprintln!("Stop to next model preparation: {wait:?}, device queries: {queries}");
+        assert!(wait < Duration::from_secs(2), "the previous device query held the switch for {wait:?}");
+        assert_eq!(queries, 1, "no retry after Stop");
+    }
+
+    /// Through the real launch: the first list never comes, the second does. The
+    /// card is used and the log says why the start took longer.
+    #[cfg(windows)]
+    #[test]
+    fn a_launch_asks_again_for_a_late_device_list_and_says_so() {
+        let _guard = context_env_lock();
+        let hw = crate::hardware::probe_system();
+        let Some(gpu) = hw.primary_gpu() else {
+            eprintln!("this computer reports no graphics card; the second question is covered in hardware.rs");
+            return;
+        };
+        let (root, store, engine) = r16_scratch("late-devices");
+        let bytes = tiny_tensor_gguf(262144);
+        let mut entry = r16_deepseek();
+        entry.chat_template = None;
+        entry.sha256 = codevalanche_sha256::sha256_hex(&bytes);
+        entry.size_bytes = bytes.len() as u64;
+        r16_install(&store, &entry, &entry.sha256);
+        std::fs::write(crate::runtime_artifact_path(&store, &entry), bytes).unwrap();
+        let settings = root.join("settings.json");
+        std::fs::write(&settings, json!({"format": crate::RUNTIME_SETTINGS_FORMAT, "settings": {}}).to_string()).unwrap();
+        let list = root.join("devices.txt");
+        std::fs::write(&list, format!("Vulkan0: {} ({} MiB, 0 MiB free)\n", gpu.name, gpu.vram_bytes.div_ceil(1024 * 1024))).unwrap();
+        let (activation, exe) = codevalanche_engine_control::runtime_pack_lease::test_pack::write(
+            &root, "list-devices.cmd",
+            b"@echo off\r\ntype \"%CV_TEST_DEVICE_LIST%\"\r\n",
+        ).unwrap();
+        let _env = configured_environment::enter(Arc::new(std::collections::BTreeMap::from([
+            ("CODEVALANCHE_MANAGED_ENGINE_RUNTIME_SETTINGS_PATH".into(), settings.to_string_lossy().into_owned()),
+            ("CODEVALANCHE_RUST_ENGINE_HOST_EXECUTABLE".into(), "engine-host".into()),
+            ("CODEVALANCHE_MANAGED_LLAMA_RUNTIME_ACTIVATION_PATH".into(), activation.to_string_lossy().into_owned()),
+            (LLAMA_SERVER_EXECUTABLE_ENV.into(), exe.to_string_lossy().into_owned()),
+            ("CV_TEST_DEVICE_LIST".into(), list.to_string_lossy().into_owned()),
+            ("SystemRoot".into(), std::env::var("SystemRoot").unwrap()),
+        ])));
+        // The first question has no time at all, so it is late on every machine.
+        crate::hardware::wait_for_device_lists([Duration::ZERO, Duration::from_secs(300)]);
+        let prepared = prepare_launch(&entry, &store, &engine, 11599);
+        let log = std::fs::read_to_string(engine.join("logs").join(BACKING_LOG_FILE_NAME)).unwrap_or_default();
+        let _ = std::fs::remove_dir_all(root);
+        let args = r16_args(&prepared.unwrap_or_else(|refusal| panic!("refused: {refusal:?}; log: {log}")));
+        assert_eq!(r16_pair(&args, "--llama-server-device").as_deref(), Some("Vulkan0"), "{log}");
+        assert!(log.contains("did not list its graphics cards within 0ns"), "{log}");
     }
 
     #[test]
@@ -2205,7 +2320,7 @@
         let supervisor = test_supervisor();
         let script = receipt_script("unknown-consumed-inputs", 'a', 32768);
         let command = script.command();
-        supervisor.start_prepared_with(&entry.tag,&entry.label,Duration::from_secs(30),Some(planning_key(&entry)),false, |_| {
+        supervisor.start_prepared_with(&entry.tag,&entry.label,Duration::from_secs(30),Some(planning_key(&entry)),false, |_, _| {
             Ok(PreparedStart {command,artifact_lease:None,runtime_lease:None,
                 applied_context:Some(AppliedModelContext{observation:None,context_window_tokens:32768,kv_cache_type:"f16".into()}),
                 consumed_planning_inputs:None})

@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Son mesajınız henüz sunucuyla eşitlenmedi. Codevalanche bir kopya tutar ve bu sohbeti tekrar açtığınızda yeniden dener.",
   "studio.runStatus.failureNoAnswer": "Model bir yanıt yazmadan bitirdi, bu yüzden görev tamamlanmadı. Yeniden deneyin.",
   "studio.runStatus.failureCodexHome": "Codevalanche, Codex klasörünü doğrulayamadı. Biraz bekleyip yeniden deneyin.",
+  "studio.runStatus.failureAgentStartTimedOut": "Bilgisayar çok yoğun olduğu için ajan zamanında başlamadı. Tekrar deneyin.",
+  "studio.runStatus.failureAgentHelperStopped": "Ajan başlatılırken yardımcı program durdu. Tekrar deneyin.",
   "studio.runStatus.failureCodexGuardBusy": "Bilgisayar çok meşgul; tam erişim için silme koruması ikinci denemede bile zamanında başlamadı. Hiçbir şey çalıştırılmadı. Biraz bekleyip mesajı yeniden gönderin.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche bu görevin klasörünü hazırlayamadı.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex ekli dosyaları aldığını doğrulamadı. Yanıtını kontrol edin veya dosyaları yeniden gönderin.",

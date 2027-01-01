@@ -1,4 +1,5 @@
 use super::*;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 fn matches_held_plan(inner: &Inner, key: &str) -> bool {
     inner.planning_inputs.as_deref() == Some(key)
@@ -24,6 +25,7 @@ impl RuntimeSupervisor {
                 applied_context: None,
                 planning_inputs: None,
                 operation: 0,
+                preparing: None,
                 phase: Phase::Stopped,
                 started_at: None,
                 ready_at: None,
@@ -261,7 +263,7 @@ impl RuntimeSupervisor {
         command: Command,
         context: u64,
     ) -> Result<(), RuntimeRefusal> {
-        self.start_prepared_with(tag, tag, Duration::from_secs(10), None, false, |_| {
+        self.start_prepared_with(tag, tag, Duration::from_secs(10), None, false, |_, _| {
             Ok(PreparedStart {
                 command,
                 artifact_lease: None,
@@ -560,7 +562,7 @@ impl RuntimeSupervisor {
             handshake_deadline(),
             Some(key),
             replan,
-            |host_port| {
+            |host_port, cancelled| {
                 prepare_launch_with_inputs(
                     entry,
                     model_store_root,
@@ -568,6 +570,7 @@ impl RuntimeSupervisor {
                     host_port,
                     true,
                     &inputs,
+                    cancelled,
                 )
             },
         )
@@ -599,7 +602,7 @@ impl RuntimeSupervisor {
         handshake_deadline: Duration,
         prepare: impl FnOnce(u16) -> Result<PreparedStart, RuntimeRefusal>,
     ) -> Result<(), RuntimeRefusal> {
-        self.start_prepared_with(tag, label, handshake_deadline, None, false, prepare)
+        self.start_prepared_with(tag, label, handshake_deadline, None, false, |port, _| prepare(port))
             .map(|_| ())
     }
 
@@ -623,7 +626,7 @@ impl RuntimeSupervisor {
         handshake_deadline: Duration,
         planning_inputs: Option<String>,
         replan: bool,
-        prepare: impl FnOnce(u16) -> Result<PreparedStart, RuntimeRefusal>,
+        prepare: impl FnOnce(u16, &AtomicBool) -> Result<PreparedStart, RuntimeRefusal>,
     ) -> Result<StartResult, RuntimeRefusal> {
         // What the held model is to this request: not held (`None`), held and
         // usable as it is (`Some(false)`), or held but planned from inputs the
@@ -693,7 +696,7 @@ impl RuntimeSupervisor {
         tag: &str,
         planning_inputs: Option<String>,
         handshake_deadline: Duration,
-        prepare: impl FnOnce(u16) -> Result<PreparedStart, RuntimeRefusal>,
+        prepare: impl FnOnce(u16, &AtomicBool) -> Result<PreparedStart, RuntimeRefusal>,
     ) -> Result<(), RuntimeRefusal> {
         let (operation, handshake) = self.begin_start_with(tag, planning_inputs, prepare)?;
         self.await_handshake(operation, handshake, handshake_deadline)
@@ -708,21 +711,23 @@ impl RuntimeSupervisor {
         tag: &str,
         prepare: impl FnOnce(u16) -> Result<PreparedStart, RuntimeRefusal>,
     ) -> Result<(u64, std::sync::mpsc::Receiver<HandshakeRead>), RuntimeRefusal> {
-        self.begin_start_with(tag, None, prepare)
+        self.begin_start_with(tag, None, |port, _| prepare(port))
     }
 
     pub(super) fn begin_start_with(
         &self,
         tag: &str,
         planning_inputs: Option<String>,
-        prepare: impl FnOnce(u16) -> Result<PreparedStart, RuntimeRefusal>,
+        prepare: impl FnOnce(u16, &AtomicBool) -> Result<PreparedStart, RuntimeRefusal>,
     ) -> Result<(u64, std::sync::mpsc::Receiver<HandshakeRead>), RuntimeRefusal> {
+        let cancelled = Arc::new(AtomicBool::new(false));
         let (operation, host_port) = {
             let mut inner = self.inner.lock().expect("runtime lock");
             // Stop the previous engine before preparation measures free resources.
             stop_locked(&mut inner);
             inner.operation += 1;
             inner.phase = Phase::Starting;
+            inner.preparing = Some(cancelled.clone());
             inner.tag = Some(tag.to_string());
             // Tentative input for the start decision. Successful preparation
             // replaces it with the identity of the inputs actually consumed.
@@ -733,11 +738,12 @@ impl RuntimeSupervisor {
         };
         // Artifact parsing/hashing can take minutes. Status and Stop must remain
         // available, and Stop fences both successful and failed preparation.
-        let prepared = prepare(host_port);
+        let prepared = prepare(host_port, &cancelled);
         let mut inner = self.inner.lock().expect("runtime lock");
         if inner.operation != operation {
             return Err(start_cancelled_refusal());
         }
+        inner.preparing = None;
         let PreparedStart {
             command,
             artifact_lease,
@@ -1072,6 +1078,9 @@ pub(super) fn switch_drain_deadline() -> Duration {
 /// is preserved: the polite request still goes first and is what the host acts
 /// on; kill only happens if it did not work in time.
 pub(super) fn stop_locked(inner: &mut Inner) {
+    if let Some(cancelled) = inner.preparing.take() {
+        cancelled.store(true, Ordering::Release);
+    }
     let polite = match (inner.token.clone(), inner.child.is_some()) {
         (Some(token), true) => {
             let host_port = inner.host_port;

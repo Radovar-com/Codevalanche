@@ -18,7 +18,7 @@ mod protocol;
 pub use protocol::{AdapterError, Protocol};
 
 mod session;
-pub use session::{Session, PROCESS_CLOSURE_UNCONFIRMED};
+pub use session::{Session, AGENT_HELPER_STOPPED, AGENT_START_TIMED_OUT, PROCESS_CLOSURE_UNCONFIRMED};
 mod notification;
 pub use notification::NotificationProjector;
 mod subagent;

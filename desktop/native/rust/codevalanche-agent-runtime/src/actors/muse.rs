@@ -503,7 +503,7 @@ pub fn spawn(resources: ActorResources, config: MuseRun, capacity: usize) -> Run
             // CLI's own abort, never the end of its Job; closing the agent is.
             let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
                 .map_err(|e| fail(e.code))?;
-            let process = cli.start(&resources, "muse", &mut closure).map_err(|_| fail("muse_process_failed"))?;
+            let process = cli.start(&resources, "muse", &mut closure).map_err(|e| fail(start::failure(&e, "muse_process_failed")))?;
             let client = Client::new(Context { run_id: config.run_id.clone(), connection_id: admitted.connection_id.clone() })
                 .and_then(|c| c.with_limits(config.request_timeout, None, crate::muse::client::FRAME_LIMIT))?;
             let mut live = Live {

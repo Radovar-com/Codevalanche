@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "आपका आख़िरी संदेश अभी सर्वर के साथ सिंक नहीं हुआ है। Codevalanche उसकी एक कॉपी रखता है और यह चैट दोबारा खोलने पर फिर से कोशिश करता है।",
   "studio.runStatus.failureNoAnswer": "मॉडल ने कोई जवाब लिखे बिना काम खत्म कर दिया, इसलिए कार्य पूरा नहीं हुआ। फिर से कोशिश करें।",
   "studio.runStatus.failureCodexHome": "Codevalanche, Codex फ़ोल्डर की पुष्टि नहीं कर सका। थोड़ा रुकें और फिर से कोशिश करें।",
+  "studio.runStatus.failureAgentStartTimedOut": "कंप्यूटर बहुत व्यस्त है, इसलिए एजेंट समय पर शुरू नहीं हुआ। फिर से कोशिश करें।",
+  "studio.runStatus.failureAgentHelperStopped": "एजेंट शुरू करते समय सहायक प्रोग्राम बंद हो गया। फिर से कोशिश करें।",
   "studio.runStatus.failureCodexGuardBusy": "PC बहुत व्यस्त है, इसलिए “पूर्ण पहुँच” के लिए फ़ाइलें हटाने से बचाने वाली सुरक्षा दूसरी कोशिश में भी समय पर शुरू नहीं हुई। कुछ भी नहीं चलाया गया। थोड़ा रुककर संदेश फिर से भेजें।",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche इस कार्य का फ़ोल्डर तैयार नहीं कर सका।",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex ने पुष्टि नहीं की कि उसे अटैच की गई फ़ाइलें मिलीं। उसका जवाब जाँचें, या फ़ाइलें फिर से भेजें।",

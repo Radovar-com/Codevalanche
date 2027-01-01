@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Your last message hasn't synced to the server yet. Codevalanche keeps a copy and retries when you reopen this chat.",
   "studio.runStatus.failureNoAnswer": "The model finished without writing an answer, so the task did not complete. Try again.",
   "studio.runStatus.failureCodexHome": "Codevalanche could not verify the Codex folder. Wait a moment and try again.",
+  "studio.runStatus.failureAgentStartTimedOut": "The PC is very busy, so the agent did not start in time. Try again.",
+  "studio.runStatus.failureAgentHelperStopped": "The helper stopped while starting the agent. Try again.",
   "studio.runStatus.failureCodexGuardBusy": "The PC is very busy, so the deletion guard for Full access did not start in time, not even on a second try. Nothing was run. Wait a moment, then send the message again.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche couldn't get this task's folder ready.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex did not confirm that it received the attached files. Check its answer, or send the files again.",

@@ -94,6 +94,8 @@ export type CodevalancheRunStatusKey =
   // Lot E — E4 (F16): a turn that ended without an answer, for either harness.
   | "studio.runStatus.failureNoAnswer"
   | "studio.runStatus.failureCodexHome"
+  | "studio.runStatus.failureAgentHelperStopped"
+  | "studio.runStatus.failureAgentStartTimedOut"
   | "studio.runStatus.failureCodexGuardBusy"
   | "studio.runStatus.failureWorkspacePreparation"
   // Item 1b (7 Oct 2026): the attachment Codex never confirmed -- a notice on a
@@ -278,6 +280,8 @@ export const CODEVALANCHE_RUN_STATUS_KEYS: readonly CodevalancheRunStatusKey[] =
   // Lot E — E4 (F16).
   "studio.runStatus.failureNoAnswer",
   "studio.runStatus.failureCodexHome",
+  "studio.runStatus.failureAgentHelperStopped",
+  "studio.runStatus.failureAgentStartTimedOut",
   "studio.runStatus.failureCodexGuardBusy",
   "studio.runStatus.failureWorkspacePreparation",
   // Item 1b.
@@ -401,6 +405,8 @@ const LOCALIZABLE_BODY_KEYS: readonly CodevalancheRunStatusKey[] = [
   // 10 Nov 2026: written alone for a run the provider refused with 429
   // (transcript.rs `unanswered_failure`); read in the reader's language.
   "studio.runStatus.failureRateLimited",
+  "studio.runStatus.failureAgentHelperStopped",
+  "studio.runStatus.failureAgentStartTimedOut",
   "studio.runStatus.failureFolderBusy",
   "studio.runStatus.failureWorkPlaceChanged",
   "studio.runStatus.failureRecordTooLarge",
@@ -459,6 +465,8 @@ export const CODEVALANCHE_RUN_FAILURE_CLASS_KEYS = [
   // Lot E — E4 (F16): a turn that ended without an answer, for either harness.
   "studio.runStatus.failureNoAnswer",
   "studio.runStatus.failureCodexHome",
+  "studio.runStatus.failureAgentHelperStopped",
+  "studio.runStatus.failureAgentStartTimedOut",
   "studio.runStatus.failureCodexGuardBusy",
   "studio.runStatus.failureWorkspacePreparation",
   "studio.runStatus.failureAttachmentNotConfirmed",

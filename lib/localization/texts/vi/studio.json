@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "Tin nhắn cuối cùng của bạn chưa được đồng bộ lên máy chủ. Codevalanche giữ một bản sao và thử lại khi bạn mở lại cuộc trò chuyện này.",
   "studio.runStatus.failureNoAnswer": "Mô hình đã kết thúc mà không viết câu trả lời nên tác vụ chưa hoàn tất. Hãy thử lại.",
   "studio.runStatus.failureCodexHome": "Codevalanche không thể kiểm tra thư mục Codex. Hãy đợi một lát rồi thử lại.",
+  "studio.runStatus.failureAgentStartTimedOut": "Máy tính quá bận nên tác nhân không khởi động kịp. Hãy thử lại.",
+  "studio.runStatus.failureAgentHelperStopped": "Chương trình trợ giúp đã dừng khi khởi động tác nhân. Hãy thử lại.",
   "studio.runStatus.failureCodexGuardBusy": "PC đang rất bận nên lớp bảo vệ chống xóa cho Toàn quyền truy cập không khởi động kịp, kể cả ở lần thử thứ hai. Chưa có gì được chạy. Hãy đợi một lát rồi gửi lại tin nhắn.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche không thể chuẩn bị thư mục cho tác vụ này.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex chưa xác nhận đã nhận các tệp đính kèm. Hãy kiểm tra câu trả lời hoặc gửi lại các tệp.",

@@ -6,8 +6,9 @@
 //! uint32 AdapterRAM overflow), `GlobalMemoryStatusEx`, and optional
 //! `llama-server --list-devices` Vulkan index matching.
 
-use std::path::Path;
+use std::{path::Path, sync::atomic::{AtomicBool, Ordering}, time::Duration};
 
+use codevalanche_process_supervisor::bounded_probe::ProbeError;
 use serde_json::{json, Value};
 
 const GIB: u64 = 1024 * 1024 * 1024;
@@ -383,41 +384,135 @@ pub fn select_primary_vulkan_device(output: &str, hw: &HardwareProfile) -> Optio
     select_device(&parse_llama_list_devices(output), hw).cloned()
 }
 
+/// What the engine said when asked which cards it can use. "It did not answer
+/// in time" is not "there is no card": a busy computer gives the first.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum DeviceAnswer {
+    Listed(String),
+    /// The engine ended without a usable list, or could not be asked.
+    Unusable(String),
+    /// Every question ran out of time.
+    Late,
+    Cancelled,
+}
+
+/// The time for the first question, and for the second one after a late answer.
+const DEVICE_LIST_LIMITS: [Duration; 2] = [Duration::from_secs(10), Duration::from_secs(20)];
+
+#[cfg(test)]
+thread_local! {
+    static TEST_LIMITS: std::cell::Cell<Option<[Duration; 2]>> = const { std::cell::Cell::new(None) };
+}
+/// Test seam: how long this thread waits for each device list.
+#[cfg(test)]
+pub(crate) fn wait_for_device_lists(limits: [Duration; 2]) {
+    TEST_LIMITS.with(|slot| slot.set(Some(limits)));
+}
+fn device_list_limits() -> [Duration; 2] {
+    #[cfg(test)]
+    if let Some(limits) = TEST_LIMITS.with(std::cell::Cell::get) {
+        return limits;
+    }
+    DEVICE_LIST_LIMITS
+}
+
 /// Enumerate once per real launch. A path is not a GPU identity: the same
 /// executable can see a different environment, driver or external adapter
-/// on the next launch. Never retain a failed enumeration.
-fn probe_device_output(llama_exe: &Path) -> Option<String> {
+/// on the next launch. Never retain a failed enumeration, nor an earlier good
+/// one: Windows keeps listing a card that was unplugged.
+fn probe_device_output(llama_exe: &Path, limit: Duration, cancelled: &AtomicBool) -> DeviceAnswer {
     let mut cmd = std::process::Command::new(llama_exe);
     crate::runtime::configured_environment::apply(&mut cmd);
     cmd.arg("--list-devices");
-    let out = codevalanche_process_supervisor::bounded_exchange::run_with_input(
+    match codevalanche_process_supervisor::bounded_exchange::run_with_input(
         &mut cmd,
         &[],
-        std::time::Duration::from_secs(10),
+        limit,
         256 * 1024,
-        &std::sync::atomic::AtomicBool::new(false),
-    ).ok()?;
-    if !out.success {
-        return None;
+        cancelled,
+    ) {
+        Ok(out) if out.success => DeviceAnswer::Listed(format!(
+            "{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        )),
+        Ok(out) => DeviceAnswer::Unusable(format!("it ended with code {:?}", out.status_code)),
+        Err(ProbeError::TimedOut) => DeviceAnswer::Late,
+        Err(ProbeError::Cancelled) => DeviceAnswer::Cancelled,
+        Err(error) => DeviceAnswer::Unusable(format!("it could not be asked ({error:?})")),
     }
-    let mut combined = String::from_utf8_lossy(&out.stdout).into_owned();
-    combined.push('\n');
-    combined.push_str(&String::from_utf8_lossy(&out.stderr));
-    Some(combined)
+}
+
+/// Ask, and ask once more only after a late answer and only where a card may
+/// exist: a computer whose system reports none starts no later than before.
+/// Every answer that is not a list leaves a line for the log.
+fn device_answer(
+    hw: &HardwareProfile,
+    limits: [Duration; 2],
+    cancelled: &AtomicBool,
+    mut ask: impl FnMut(Duration) -> DeviceAnswer,
+) -> (DeviceAnswer, Vec<String>) {
+    // Off Windows the system list is always empty, which says nothing.
+    let may_have_card = hw.primary_gpu_index.is_some() || !cfg!(windows);
+    let mut notes = Vec::new();
+    for (index, limit) in limits.into_iter().enumerate() {
+        // Stop may coincide with the first timeout. A cancelled start
+        // must not hold the next model up with another device query.
+        if cancelled.load(Ordering::Acquire) {
+            return (DeviceAnswer::Cancelled, notes);
+        }
+        match ask(limit) {
+            DeviceAnswer::Late => {
+                notes.push(format!("the engine did not list its graphics cards within {limit:?}"));
+                if index + 1 == limits.len() || !may_have_card {
+                    break;
+                }
+            }
+            DeviceAnswer::Unusable(reason) => {
+                notes.push(format!("the engine did not list its graphics cards: {reason}"));
+                return (DeviceAnswer::Unusable(reason), notes);
+            }
+            listed => return (listed, notes),
+        }
+    }
+    (DeviceAnswer::Late, notes)
 }
 
 pub fn probe_vulkan_device(llama_exe: &Path, hw: &HardwareProfile) -> Option<VulkanDevice> {
-    select_primary_vulkan_device(&probe_device_output(llama_exe)?, hw)
+    match probe_device_output(llama_exe, device_list_limits()[0], &AtomicBool::new(false)) {
+        DeviceAnswer::Listed(output) => select_primary_vulkan_device(&output, hw),
+        _ => None,
+    }
 }
 
-/// Bind this launch's profile to the selected device. The bool grants live
-/// counters and learned settings only for a one-to-one name match.
-pub(crate) fn bind_runtime_device(
-    llama_exe: &Path,
-    hw: &mut HardwareProfile,
-) -> (Option<VulkanDevice>, bool) {
-    let output = probe_device_output(llama_exe).unwrap_or_default();
-    bind_devices(&parse_llama_list_devices(&output), hw)
+/// The device of one launch and what may be concluded from it.
+#[derive(Debug)]
+pub(crate) struct DeviceBinding {
+    pub(crate) device: Option<VulkanDevice>,
+    /// Live counters and learned settings only for a one-to-one name match.
+    pub(crate) unique: bool,
+    /// The engine sees less or other memory than the system reported, so the
+    /// load budget has to be checked again. Never set by a late answer: that
+    /// one measured nothing, and must not refuse a model.
+    pub(crate) recheck_budget: bool,
+    pub(crate) notes: Vec<String>,
+}
+
+/// Bind this launch's profile to the selected device.
+pub(crate) fn bind_runtime_device(llama_exe: &Path, hw: &mut HardwareProfile, cancelled: &AtomicBool) -> DeviceBinding {
+    let answer = device_answer(hw, device_list_limits(), cancelled, |limit| probe_device_output(llama_exe, limit, cancelled));
+    bind_answer(answer, hw)
+}
+
+fn bind_answer((answer, notes): (DeviceAnswer, Vec<String>), hw: &mut HardwareProfile) -> DeviceBinding {
+    let before = hw.max_vram_bytes();
+    let output = match &answer {
+        DeviceAnswer::Listed(output) => output.as_str(),
+        _ => "",
+    };
+    let (device, unique) = bind_devices(&parse_llama_list_devices(output), hw);
+    let recheck_budget = answer != DeviceAnswer::Late && hw.max_vram_bytes() != before;
+    DeviceBinding { device, unique, recheck_budget, notes }
 }
 
 fn bind_devices(
@@ -742,6 +837,97 @@ mod tests {
             let shell = std::path::PathBuf::from(std::env::var("ComSpec").unwrap_or_else(|_| "cmd.exe".into()));
             assert!(probe_vulkan_device(&shell, &empty_profile()).is_none());
         }
+    }
+
+    const CARD: &str = "Vulkan0: Card (16384 MiB, 15000 MiB free)";
+
+    fn asked(hw: &HardwareProfile, answers: &[DeviceAnswer]) -> ((DeviceAnswer, Vec<String>), Vec<Duration>) {
+        let mut waits = Vec::new();
+        let mut answers = answers.iter().cloned();
+        let answer = device_answer(hw, DEVICE_LIST_LIMITS, &AtomicBool::new(false), |limit| {
+            waits.push(limit);
+            answers.next().expect("one question too many")
+        });
+        (answer, waits)
+    }
+
+    #[test]
+    fn stop_at_the_first_device_timeout_does_not_send_another_query() {
+        let hw = profile_with(&[("Card", 16, false)]);
+        let cancelled = AtomicBool::new(false);
+        let mut queries = 0;
+        let (answer, _) = device_answer(&hw, DEVICE_LIST_LIMITS, &cancelled, |_| {
+            queries += 1;
+            cancelled.store(true, Ordering::Release);
+            DeviceAnswer::Late
+        });
+        assert_eq!(queries, 1);
+        assert_eq!(answer, DeviceAnswer::Cancelled);
+    }
+
+    #[test]
+    fn an_answer_is_used_at_once_and_no_card_is_an_answer() {
+        let mut hw = profile_with(&[("Card", 16, false)]);
+        let (answer, waits) = asked(&hw, &[DeviceAnswer::Listed(CARD.into())]);
+        assert_eq!(waits.len(), 1);
+        let bound = bind_answer(answer, &mut hw);
+        assert_eq!(bound.device.unwrap().id, "Vulkan0");
+        assert!(bound.unique && !bound.recheck_budget && bound.notes.is_empty());
+        assert_eq!(hw.max_vram_bytes(), Some(16 * GIB));
+
+        // The engine looked and found nothing: asked once, and the budget that
+        // counted the card is checked again.
+        let mut hw = profile_with(&[("Card", 16, false)]);
+        let (answer, waits) = asked(&hw, &[DeviceAnswer::Listed(String::new())]);
+        assert_eq!(waits.len(), 1);
+        let bound = bind_answer(answer, &mut hw);
+        assert!(bound.device.is_none() && bound.recheck_budget);
+
+        let mut hw = profile_with(&[("Card", 16, false)]);
+        let (answer, waits) = asked(&hw, &[DeviceAnswer::Unusable("it ended with code Some(1)".into())]);
+        assert_eq!(waits.len(), 1);
+        let bound = bind_answer(answer, &mut hw);
+        assert!(bound.recheck_budget);
+        assert!(bound.notes[0].contains("code Some(1)"), "{:?}", bound.notes);
+    }
+
+    #[test]
+    fn a_late_answer_is_asked_for_once_more_and_never_refuses_a_model() {
+        let mut hw = profile_with(&[("Card", 16, false)]);
+        let (answer, waits) = asked(&hw, &[DeviceAnswer::Late, DeviceAnswer::Listed(CARD.into())]);
+        assert_eq!(waits, DEVICE_LIST_LIMITS);
+        let bound = bind_answer(answer, &mut hw);
+        assert_eq!(bound.device.unwrap().id, "Vulkan0");
+        assert_eq!(bound.notes.len(), 1, "the first wait is on record");
+
+        let mut hw = profile_with(&[("Card", 16, false)]);
+        let (answer, waits) = asked(&hw, &[DeviceAnswer::Late, DeviceAnswer::Late]);
+        assert_eq!(waits.len(), 2);
+        let bound = bind_answer(answer, &mut hw);
+        assert!(bound.device.is_none() && !bound.unique, "nothing is guessed about the card");
+        assert!(!bound.recheck_budget, "a late answer measured nothing");
+        assert_eq!(bound.notes.len(), 2);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_computer_without_a_card_is_never_asked_twice() {
+        let mut hw = profile_with(&[]);
+        let (answer, waits) = asked(&hw, &[DeviceAnswer::Late]);
+        assert_eq!(waits.len(), 1);
+        assert!(!bind_answer(answer, &mut hw).recheck_budget);
+    }
+
+    /// The real launcher: a program that never ends is late, not cardless.
+    #[cfg(windows)]
+    #[test]
+    fn a_program_that_does_not_answer_in_time_is_late() {
+        let dir = std::env::temp_dir().join(format!("cv-late-devices-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let slow = dir.join("slow.cmd");
+        std::fs::write(&slow, "@echo off\r\n:again\r\n\"%SystemRoot%\\System32\\ping.exe\" -n 30 127.0.0.1 >nul\r\ngoto again\r\n").unwrap();
+        assert_eq!(probe_device_output(&slow, Duration::from_millis(500), &AtomicBool::new(false)), DeviceAnswer::Late);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

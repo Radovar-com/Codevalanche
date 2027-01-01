@@ -443,7 +443,7 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
             }
             // The first prompt is a send: the source's fence is held from the spawn to the write.
             let mut first_prompt = Some(resources.model.hold_prompt().map_err(|e| e.code)?);
-            let mut process = cli.start(&resources, "claude", &mut closure).map_err(|_| "claude_spawn_failed")?;
+            let mut process = cli.start(&resources, "claude", &mut closure).map_err(|e| start::failure(&e, "claude_spawn_failed"))?;
             // #183: the child started; a fork's announcement goes on the run.
             resources.sink.fork_point(None).map_err(|e| e.code)?;
             let mut known_secrets = config.collector_options["knownSecrets"]

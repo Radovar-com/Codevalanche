@@ -38,6 +38,7 @@ pub mod reopen_after_close;
 pub mod dialog_centring;
 pub(crate) mod fatal_page;
 pub mod builder_platform;
+pub(crate) mod fatal_message;
 use builder_platform::{with_browser_data_directory, with_macos_titlebar_overlay};
 #[cfg(target_os = "windows")]
 pub mod focus_keeper;
@@ -615,7 +616,11 @@ impl<R: Runtime> StudioWindow<R> {
             if !matches!(payload.event(), PageLoadEvent::Finished) {
                 return;
             }
-            if StudioFatalGate::is_fatal(payload.url()) {
+            let fatal = StudioFatalGate::is_fatal(payload.url());
+            if !show_after_load(reopen_after_close::is_start_failed(), fatal) {
+                return;
+            }
+            if fatal {
                 // The ending. It disarms nothing and reports no milestone: the
                 // teardown that navigated here is already running and is what
                 // ends the process.
@@ -788,6 +793,13 @@ impl<R: Runtime> StudioWindow<R> {
     pub fn window(&self) -> &WebviewWindow<R> {
         &self.window
     }
+}
+
+/// A window attempt can already be in progress when startup fails. Only
+/// the error document may reveal it then. A late skeleton must stay hidden
+/// even if the operating system is already displaying the failure.
+fn show_after_load(failed: bool, fatal: bool) -> bool {
+    !failed || fatal
 }
 
 /// Show the Studio window for the first time — maximized in the same step
@@ -1467,6 +1479,13 @@ mod tests {
             assert!(FATAL_SURFACE_WAIT.as_millis() >= 1_000);
             assert!(FATAL_SURFACE_WAIT.as_millis() < teardown::FATAL_MESSAGE_HOLD.as_millis());
         }
+    }
+
+    #[test]
+    fn a_failed_boot_never_reveals_a_late_skeleton_beside_the_error() {
+        assert!(show_after_load(false, false));
+        assert!(!show_after_load(true, false));
+        assert!(show_after_load(true, true));
     }
 
     /// The flag the wait reads is the one the first paint sets.

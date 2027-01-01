@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Mbola tsy voampifanaraka tamin'ny mpizara ny hafatrao farany. Mitazona dika ny Codevalanche ary manandrana indray rehefa sokafanao indray ity chat ity.",
   "studio.runStatus.failureNoAnswer": "Vita ny modely nefa tsy nanoratra valiny, ka tsy vita ny asa. Andramo indray.",
   "studio.runStatus.failureCodexHome": "Tsy afaka nanamarina ny lahatahiry Codex ny Codevalanche. Andraso kely dia andramo indray.",
+  "studio.runStatus.failureAgentStartTimedOut": "Be asa loatra ny solosaina ka tsy nanomboka ara-potoana ny mpandraharaha. Andramo indray.",
+  "studio.runStatus.failureAgentHelperStopped": "Nijanona ny programa mpanampy teo am-panombohana ny mpandraharaha. Andramo indray.",
   "studio.runStatus.failureCodexGuardBusy": "Tena sahirana ny PC, ka tsy nanomboka ara-potoana ny fiarovana amin'ny famafana ho an'ny Fidirana feno, na tamin'ny fanandramana faharoa aza. Tsy nisy nandeha. Andraso kely, dia alefaso indray ny hafatra.",
   "studio.runStatus.failureWorkspacePreparation": "Tsy afaka nanomana ny lahatahirin'ity asa ity ny Codevalanche.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Tsy nanamarina ny Codex fa nandray ny rakitra miaraka izy. Zahao ny valiny, na alefaso indray ny rakitra.",

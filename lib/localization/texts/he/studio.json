@@ -2822,6 +2822,8 @@
   "studio.run.lastMessageNotSynced": "ההודעה האחרונה שלך עדיין לא סונכרנה לשרת. Codevalanche שומר עותק ומנסה שוב בפתיחה מחדש של הצ'אט.",
   "studio.runStatus.failureNoAnswer": "המודל סיים בלי לכתוב תשובה, ולכן המשימה לא הושלמה. כדאי לנסות שוב.",
   "studio.runStatus.failureCodexHome": "Codevalanche לא הצליח לאמת את תיקיית Codex. יש להמתין רגע ולנסות שוב.",
+  "studio.runStatus.failureAgentStartTimedOut": "המחשב עמוס מאוד ולכן הסוכן לא הופעל בזמן. נסו שוב.",
+  "studio.runStatus.failureAgentHelperStopped": "תוכנית העזר נעצרה בעת הפעלת הסוכן. נסו שוב.",
   "studio.runStatus.failureCodexGuardBusy": "המחשב עסוק מאוד, ולכן הגנת המחיקה של \"גישה מלאה\" לא עלתה בזמן, גם לא בניסיון שני. שום דבר לא רץ. יש להמתין רגע ואז לשלוח את ההודעה שוב.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche לא הצליח להכין את התיקייה של המשימה הזו.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex לא אישר שקיבל את הקבצים המצורפים. יש לבדוק את התשובה שלו או לשלוח את הקבצים שוב.",

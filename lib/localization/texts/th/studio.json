@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "ข้อความล่าสุดของคุณยังไม่ได้ซิงค์กับเซิร์ฟเวอร์ Codevalanche เก็บสำเนาไว้และจะลองใหม่เมื่อคุณเปิดแชทนี้อีกครั้ง",
   "studio.runStatus.failureNoAnswer": "โมเดลทำเสร็จโดยไม่ได้เขียนคำตอบ งานจึงไม่เสร็จ ลองอีกครั้ง",
   "studio.runStatus.failureCodexHome": "Codevalanche ยืนยันโฟลเดอร์ Codex ไม่สำเร็จ รอสักครู่แล้วลองอีกครั้ง",
+  "studio.runStatus.failureAgentStartTimedOut": "คอมพิวเตอร์กำลังทำงานหนัก เอเจนต์จึงเริ่มไม่ทันเวลา ลองอีกครั้ง",
+  "studio.runStatus.failureAgentHelperStopped": "โปรแกรมช่วยหยุดทำงานขณะเริ่มเอเจนต์ ลองอีกครั้ง",
   "studio.runStatus.failureCodexGuardBusy": "พีซีทำงานหนักมาก ตัวป้องกันการลบสำหรับสิทธิ์เข้าถึงเต็มรูปแบบจึงเริ่มไม่ทันเวลา แม้ลองครั้งที่สองแล้ว ไม่มีอะไรถูกรัน รอสักครู่ แล้วส่งข้อความอีกครั้ง",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche เตรียมโฟลเดอร์ของงานนี้ไม่สำเร็จ",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex ไม่ได้ยืนยันว่าได้รับไฟล์แนบ ตรวจสอบคำตอบ หรือส่งไฟล์อีกครั้ง",

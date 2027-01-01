@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Viimeisintä viestiäsi ei ole vielä synkronoitu palvelimelle. Codevalanche säilyttää kopion ja yrittää uudelleen, kun avaat tämän keskustelun uudelleen.",
   "studio.runStatus.failureNoAnswer": "Malli lopetti kirjoittamatta vastausta, joten tehtävä ei valmistunut. Yritä uudelleen.",
   "studio.runStatus.failureCodexHome": "Codevalanche ei voinut varmistaa Codex-kansiota. Odota hetki ja yritä uudelleen.",
+  "studio.runStatus.failureAgentStartTimedOut": "Tietokone on kuormittunut, joten agentti ei käynnistynyt ajoissa. Yritä uudelleen.",
+  "studio.runStatus.failureAgentHelperStopped": "Apuohjelma pysähtyi agentin käynnistyessä. Yritä uudelleen.",
   "studio.runStatus.failureCodexGuardBusy": "PC on erittäin kuormitettu, joten Täysi käyttöoikeus -tilan poistosuoja ei käynnistynyt ajoissa edes toisella yrityksellä. Mitään ei suoritettu. Odota hetki ja lähetä viesti sitten uudelleen.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche ei saanut tämän tehtävän kansiota valmiiksi.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex ei vahvistanut vastaanottaneensa liitettyjä tiedostoja. Tarkista sen vastaus tai lähetä tiedostot uudelleen.",

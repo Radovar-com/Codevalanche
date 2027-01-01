@@ -672,6 +672,8 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
             <RecoveryHunkSnapshotCard id={recoveryHunkSnapshotCardId} files={coordinationFileDiffs} />
           ) : null}
 
+          {edit.retry}
+
           {/*
             No Copy / Branch row for a message that is still being written: an
             empty one left a zero-height message whose only content was this

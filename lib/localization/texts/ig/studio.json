@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "Ozi ikpeazụ gị emekọrịtabeghị na sava. Codevalanche na-edebe oyiri ma nwaa ọzọ mgbe ị mepere chat a ọzọ.",
   "studio.runStatus.failureNoAnswer": "Model ahụ mechara na-edeghị azịza, ya mere ọrụ ahụ agwụbeghị. Nwaa ọzọ.",
   "studio.runStatus.failureCodexHome": "Codevalanche enwelighị ike ịnwapụta folda Codex. Chere ntakịrị ma nwaa ọzọ.",
+  "studio.runStatus.failureAgentStartTimedOut": "Kọmputa na-arụ ọtụtụ ọrụ, ya mere onye nnọchi anya amaliteghị n’oge. Nwaa ọzọ.",
+  "studio.runStatus.failureAgentHelperStopped": "Mmemme enyemaka kwụsịrị mgbe a na-amalite onye nnọchi anya. Nwaa ọzọ.",
   "studio.runStatus.failureCodexGuardBusy": "PC ahụ ji ọrụ nke ukwuu, ya mere nche nhichapụ maka Ohere zuru ezu amalitebeghị n'oge, ọbụlagodi na nnwale nke abụọ. O nweghị ihe agbara. Chere ntakịrị, wee zipu ozi ahụ ọzọ.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche enwelighị ike ịkwadebe folda ọrụ a.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex akwadoghị na ọ natara faịlụ etinyere. Lelee azịza ya, ma ọ bụ zipu faịlụ ahụ ọzọ.",

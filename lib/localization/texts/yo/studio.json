@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "Ìfiránṣẹ́ rẹ ìkẹyìn kò tíì ṣe ìṣọ̀kan sí sáfà. Codevalanche pa ẹ̀dà kan mọ́, yóò sì tún gbìyànjú nígbà tí o bá tún ìfọ̀rọ̀wérọ̀ yìí ṣí.",
   "studio.runStatus.failureNoAnswer": "Àwòṣe parí láìkọ ìdáhùn, nítorí náà iṣẹ́-ṣíṣe kò parí. Tún gbìyànjú.",
   "studio.runStatus.failureCodexHome": "Kò ṣeé ṣe fún Codevalanche láti jẹ́rìí fódà Codex. Dúró díẹ̀ kí o sì tún gbìyànjú.",
+  "studio.runStatus.failureAgentStartTimedOut": "Iṣẹ́ pọ̀ lórí kọ̀ǹpútà, nítorí náà aṣojú kò bẹ̀rẹ̀ ní àkókò. Gbìyànjú lẹ́ẹ̀kan sí i.",
+  "studio.runStatus.failureAgentHelperStopped": "Ètò ìrànlọ́wọ́ dúró nígbà tí aṣojú ń bẹ̀rẹ̀. Gbìyànjú lẹ́ẹ̀kan sí i.",
   "studio.runStatus.failureCodexGuardBusy": "Kọ̀ǹpútà ń ṣiṣẹ́ púpọ̀ jù, nítorí náà ààbò ìparẹ́ fún Ìráàyè kíkún kò bẹ̀rẹ̀ lásìkò, kódà ní ìgbìyànjú kejì. A kò ṣiṣẹ́ ohunkóhun. Dúró díẹ̀, lẹ́yìn náà tún ìfiránṣẹ́ náà fi ránṣẹ́.",
   "studio.runStatus.failureWorkspacePreparation": "Kò ṣeé ṣe fún Codevalanche láti pèsè fódà iṣẹ́-ṣíṣe yìí sílẹ̀.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex kò jẹ́rìí pé òun gba àwọn fáìlì tí a so mọ́ ọn. Ṣàyẹ̀wò ìdáhùn rẹ̀, tàbí tún fi àwọn fáìlì ránṣẹ́.",

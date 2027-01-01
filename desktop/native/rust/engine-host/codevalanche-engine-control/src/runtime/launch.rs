@@ -16,7 +16,7 @@ pub(super) fn prepare_launch(
     host_port: u16,
 ) -> Result<PreparedStart, RuntimeRefusal> {
     let inputs = capture_planning_inputs(entry);
-    prepare_launch_with_inputs(entry, model_store_root, engine_root, host_port, true, &inputs)
+    prepare_launch_with_inputs(entry, model_store_root, engine_root, host_port, true, &inputs, &std::sync::atomic::AtomicBool::new(false))
 }
 
 pub(super) fn prepare_launch_with_inputs(
@@ -26,6 +26,7 @@ pub(super) fn prepare_launch_with_inputs(
     host_port: u16,
     materialize: bool,
     inputs: &CapturedPlanningInputs,
+    cancelled: &std::sync::atomic::AtomicBool,
 ) -> Result<PreparedStart, RuntimeRefusal> {
     inputs.validate()?;
     let artifact = crate::runtime_artifact_path(model_store_root, entry);
@@ -158,10 +159,15 @@ pub(super) fn prepare_launch_with_inputs(
             code: "runtime_pack_admission_refused",
             message,
         })?;
-        let initial_vram = hw.max_vram_bytes();
-        let (vulkan, unique_adapter) =
-            crate::hardware::bind_runtime_device(std::path::Path::new(&llama_exe), &mut hw);
-        if hw.max_vram_bytes() != initial_vram {
+        let crate::hardware::DeviceBinding { device: vulkan, unique: unique_adapter, recheck_budget, notes } =
+            crate::hardware::bind_runtime_device(std::path::Path::new(&llama_exe), &mut hw, cancelled);
+        if cancelled.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(super::lifecycle::start_cancelled_refusal());
+        }
+        if materialize {
+            note_in_backing_log(&backing_log_directory, &notes);
+        }
+        if recheck_budget {
             check_budget(&hw)?;
         }
         let header = model_gguf_header(&artifact, &entry.sha256);
@@ -515,6 +521,20 @@ pub(super) fn context_fixture_override() -> Option<u64> {
     read_env("CODEVALANCHE_MANAGED_ENGINE_DEFAULT_CONTEXT_TOKENS")
         .and_then(|raw| raw.parse::<u64>().ok())
         .filter(|tokens| (1024..=1_048_576).contains(tokens))
+}
+
+/// Lines about this launch, next to what the engine host writes about it. Best
+/// effort: a log that cannot be written stops nothing.
+fn note_in_backing_log(directory: &std::path::Path, notes: &[String]) {
+    use std::io::Write as _;
+    if notes.is_empty() {
+        return;
+    }
+    let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_millis());
+    let lines: String = notes.iter().map(|note| format!("[{at}] engine-control: {note}\n")).collect();
+    if let Ok(mut file) = codevalanche_fs_atomic::atomic::open_append(&directory.join(BACKING_LOG_FILE_NAME)) {
+        let _ = file.write_all(lines.as_bytes());
+    }
 }
 
 /// The variable the engine host reads its backing-engine log path from, and the

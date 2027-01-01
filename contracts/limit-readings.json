@@ -769,6 +769,9 @@
   "name.len()>e.len()",
   "self.max_wait_sec.map(Duration::from_secs).unwrap_or(MAX_WAIT)"
  ],
+ "desktop/native/rust/codevalanche-agent-process/src/helper_start.rs": [
+  "index<unknown.len()"
+ ],
  "desktop/native/rust/codevalanche-agent-process/src/known_text.rs": [
   "k.chars().count()",
   "k.chars().count()>=PROTOCOL_SUBSTRING_MIN"
@@ -783,6 +786,7 @@
   "count>data_limit",
   "held<=HELD_OUTPUT_BYTES-OUTPUT_CHUNK",
   "held>HELD_OUTPUT_BYTES-OUTPUT_CHUNK",
+  "helper_start::helper_connection(&listener,&token,STILL_STARTING,||supervised.is_finished())",
   "let count=u32::from_le_bytes(header[1..].try_into().map_err(io::Error::other)?)as usize",
   "observed_exit.compare_exchange(i64::MIN,i64::from(code),Ordering::AcqRel,Ordering::Acquire,)",
   "read_frame_limited(&mut receive.as_ref(),OUTPUT_CHUNK)",
@@ -9432,6 +9436,7 @@
   "service.watch(PLACEMENT_WATCHER,PLACEMENT_LEASE)"
  ],
  "desktop/src-tauri/src/lib.rs": [
+  "shown.wait(window::fatal_message::ANSWERED_WITHIN,window::reopen_after_close::is_requested)",
   "window::teardown::StudioLoadWatchdog::watching(handoff.load_flag(),window::teardown::STUDIO_LOAD_DEADLINE,{let fatal=fatal.clone();move||fatal.trigger(\"studio_load_timeout\")},)",
   "window::teardown::shutdown_within(window::teardown::SESSION_END_DEADLINE,move||stop_everything(&handle),)",
   "window::teardown::shutdown_within(window::teardown::SESSION_END_DEADLINE,move||stop_everything(&teardown_app),)"
@@ -10350,7 +10355,9 @@
   "std::slice::from_raw_parts(bits as*const u8,MASK_SIZE*MASK_SIZE*4)"
  ],
  "desktop/src-tauri/src/window/builder_platform.rs": [
-  "tauri::LogicalPosition::new(TRAFFIC_LIGHT_INSET_X,inset_y)"
+  "tauri::LogicalPosition::new(TRAFFIC_LIGHT_INSET_X,inset_y)",
+  "wait(ASKED_AGAIN_AFTER)",
+  "waited>=THE_LAST_BROWSER_CLOSES_WITHIN"
  ],
  "desktop/src-tauri/src/window/chrome_colors.rs": [
   "luminance>=SYMBOL_CONTRAST_THRESHOLD"

@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "마지막 메시지가 아직 서버와 동기화되지 않았습니다. Codevalanche가 사본을 보관하고 이 대화를 다시 열 때 다시 시도합니다.",
   "studio.runStatus.failureNoAnswer": "모델이 답변을 작성하지 않고 끝나서 작업이 완료되지 않았습니다. 다시 시도하세요.",
   "studio.runStatus.failureCodexHome": "Codevalanche에서 Codex 폴더를 확인할 수 없습니다. 잠시 후 다시 시도하세요.",
+  "studio.runStatus.failureAgentStartTimedOut": "PC 부하가 높아 에이전트가 제시간에 시작되지 않았습니다. 다시 시도하세요.",
+  "studio.runStatus.failureAgentHelperStopped": "에이전트 시작 중에 도우미 프로그램이 중지되었습니다. 다시 시도하세요.",
   "studio.runStatus.failureCodexGuardBusy": "PC가 매우 바빠 전체 액세스용 삭제 보호가 두 번째 시도에서도 제시간에 시작되지 않았습니다. 아무것도 실행되지 않았습니다. 잠시 후 메시지를 다시 보내세요.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche가 이 작업의 폴더를 준비하지 못했습니다.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex가 첨부 파일을 받았는지 확인하지 않았습니다. 답변을 확인하거나 파일을 다시 보내세요.",

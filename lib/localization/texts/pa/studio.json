@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "ਤੁਹਾਡਾ ਆਖਰੀ ਸੁਨੇਹਾ ਅਜੇ ਸਰਵਰ ਨਾਲ ਸਿੰਕ ਨਹੀਂ ਹੋਇਆ। Codevalanche ਇੱਕ ਕਾਪੀ ਰੱਖਦਾ ਹੈ ਅਤੇ ਤੁਹਾਡੇ ਇਹ ਚੈਟ ਦੁਬਾਰਾ ਖੋਲ੍ਹਣ 'ਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰਦਾ ਹੈ।",
   "studio.runStatus.failureNoAnswer": "ਮਾਡਲ ਜਵਾਬ ਲਿਖੇ ਬਿਨਾਂ ਖਤਮ ਹੋ ਗਿਆ, ਇਸ ਲਈ ਟਾਸਕ ਪੂਰਾ ਨਹੀਂ ਹੋਇਆ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex ਫੋਲਡਰ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਕਰ ਸਕਿਆ। ਥੋੜ੍ਹਾ ਰੁਕੋ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  "studio.runStatus.failureAgentStartTimedOut": "ਕੰਪਿਊਟਰ ਬਹੁਤ ਰੁੱਝਿਆ ਹੋਣ ਕਰਕੇ ਏਜੰਟ ਸਮੇਂ ਸਿਰ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  "studio.runStatus.failureAgentHelperStopped": "ਏਜੰਟ ਸ਼ੁਰੂ ਕਰਨ ਵੇਲੇ ਸਹਾਇਕ ਪ੍ਰੋਗਰਾਮ ਰੁਕ ਗਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "studio.runStatus.failureCodexGuardBusy": "PC ਬਹੁਤ ਰੁੱਝਿਆ ਹੋਇਆ ਹੈ, ਇਸ ਲਈ “ਪੂਰੀ ਪਹੁੰਚ” ਵਾਸਤੇ ਮਿਟਾਉਣ ਤੋਂ ਬਚਾਅ ਸਮੇਂ ਸਿਰ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ, ਦੂਜੀ ਕੋਸ਼ਿਸ਼ 'ਤੇ ਵੀ ਨਹੀਂ। ਕੁਝ ਵੀ ਨਹੀਂ ਚਲਾਇਆ ਗਿਆ। ਥੋੜ੍ਹਾ ਰੁਕੋ, ਫਿਰ ਸੁਨੇਹਾ ਦੁਬਾਰਾ ਭੇਜੋ।",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche ਇਸ ਟਾਸਕ ਦਾ ਫੋਲਡਰ ਤਿਆਰ ਨਹੀਂ ਕਰ ਸਕਿਆ।",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex ਨੇ ਪੁਸ਼ਟੀ ਨਹੀਂ ਕੀਤੀ ਕਿ ਉਸਨੂੰ ਨੱਥੀ ਫਾਈਲਾਂ ਮਿਲੀਆਂ। ਇਸਦਾ ਜਵਾਬ ਜਾਂਚੋ, ਜਾਂ ਫਾਈਲਾਂ ਦੁਬਾਰਾ ਭੇਜੋ।",

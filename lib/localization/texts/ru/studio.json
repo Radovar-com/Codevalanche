@@ -2871,6 +2871,8 @@
   "studio.run.lastMessageNotSynced": "Ваше последнее сообщение ещё не синхронизировано с сервером. Codevalanche хранит копию и повторит попытку, когда вы снова откроете этот чат.",
   "studio.runStatus.failureNoAnswer": "Модель завершила работу, не написав ответа, поэтому задача не выполнена. Попробуйте ещё раз.",
   "studio.runStatus.failureCodexHome": "Codevalanche не удалось проверить папку Codex. Подождите немного и повторите попытку.",
+  "studio.runStatus.failureAgentStartTimedOut": "Компьютер сильно загружен, и агент не успел запуститься. Повторите попытку.",
+  "studio.runStatus.failureAgentHelperStopped": "Вспомогательная программа остановилась при запуске агента. Повторите попытку.",
   "studio.runStatus.failureCodexGuardBusy": "ПК сильно загружен, поэтому защита от удаления для полного доступа не запустилась вовремя даже со второй попытки. Ничего не было выполнено. Подождите немного и отправьте сообщение ещё раз.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche не удалось подготовить папку для этой задачи.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex не подтвердил получение прикреплённых файлов. Проверьте его ответ или отправьте файлы ещё раз.",

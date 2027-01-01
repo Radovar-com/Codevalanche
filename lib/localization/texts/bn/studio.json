@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "আপনার শেষ বার্তা এখনও সার্ভারে সিঙ্ক হয়নি। Codevalanche একটি কপি রাখে এবং আপনি এই চ্যাট আবার খুললে আবার চেষ্টা করে।",
   "studio.runStatus.failureNoAnswer": "মডেল কোনো উত্তর না লিখেই শেষ করেছে, তাই কাজটি সম্পন্ন হয়নি। আবার চেষ্টা করুন।",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex ফোল্ডার যাচাই করতে পারেনি। একটু অপেক্ষা করে আবার চেষ্টা করুন।",
+  "studio.runStatus.failureAgentStartTimedOut": "কম্পিউটার খুব ব্যস্ত থাকায় এজেন্ট সময়মতো চালু হয়নি। আবার চেষ্টা করুন।",
+  "studio.runStatus.failureAgentHelperStopped": "এজেন্ট চালু করার সময় সহায়ক প্রোগ্রামটি বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।",
   "studio.runStatus.failureCodexGuardBusy": "PC খুব ব্যস্ত, তাই “পূর্ণ অ্যাক্সেস”-এর মোছা-সুরক্ষা সময়মতো চালু হয়নি, দ্বিতীয় চেষ্টাতেও নয়। কিছুই চালানো হয়নি। একটু অপেক্ষা করে বার্তাটি আবার পাঠান।",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche এই কাজের ফোল্ডার প্রস্তুত করতে পারেনি।",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex সংযুক্ত ফাইলগুলো পেয়েছে কি না নিশ্চিত করেনি। তার উত্তর দেখুন, অথবা ফাইলগুলো আবার পাঠান।",

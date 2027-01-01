@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "ଆପଣଙ୍କ ଶେଷ ସନ୍ଦେଶ ଏପର୍ଯ୍ୟନ୍ତ ସର୍ଭର ସହ ସିଙ୍କ୍ ହୋଇନାହିଁ। Codevalanche ଏକ କପି ରଖେ ଓ ଆପଣ ଏହି ଚାଟ୍ ପୁଣି ଖୋଲିଲେ ପୁଣି ଚେଷ୍ଟା କରେ।",
   "studio.runStatus.failureNoAnswer": "ମଡେଲ୍ କୌଣସି ଉତ୍ତର ନଲେଖି ସମାପ୍ତ କଲା, ତେଣୁ ଟାସ୍କ ସମ୍ପୂର୍ଣ୍ଣ ହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex ଫୋଲ୍ଡର ସତ୍ୟାପନ କରିପାରିଲା ନାହିଁ। କିଛି କ୍ଷଣ ଅପେକ୍ଷା କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
+  "studio.runStatus.failureAgentStartTimedOut": "କମ୍ପ୍ୟୁଟର ବହୁତ ବ୍ୟସ୍ତ ଥିବାରୁ ଏଜେଣ୍ଟ ସମୟରେ ଆରମ୍ଭ ହୋଇନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
+  "studio.runStatus.failureAgentHelperStopped": "ଏଜେଣ୍ଟ ଆରମ୍ଭ କରିବାବେଳେ ସହାୟକ ପ୍ରୋଗ୍ରାମ୍ ବନ୍ଦ ହୋଇଗଲା। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   "studio.runStatus.failureCodexGuardBusy": "PC ବହୁତ ବ୍ୟସ୍ତ, ତେଣୁ ପୂର୍ଣ୍ଣ ଆକ୍ସେସ୍ ପାଇଁ ଡିଲିସନ୍ ସୁରକ୍ଷା ସମୟରେ ଆରମ୍ଭ ହେଲା ନାହିଁ, ଦ୍ୱିତୀୟ ଚେଷ୍ଟାରେ ମଧ୍ୟ ନୁହେଁ। କିଛି ଚାଲିନାହିଁ। କିଛି କ୍ଷଣ ଅପେକ୍ଷା କରି ସନ୍ଦେଶ ପୁଣି ପଠାନ୍ତୁ।",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche ଏହି ଟାସ୍କର ଫୋଲ୍ଡର ପ୍ରସ୍ତୁତ କରିପାରିଲା ନାହିଁ।",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex ଆଟାଚ୍ ଫାଇଲ୍ ପାଇଲା ବୋଲି ନିଶ୍ଚିତ କଲା ନାହିଁ। ଏହାର ଉତ୍ତର ଯାଞ୍ଚ କରନ୍ତୁ, କିମ୍ବା ଫାଇଲ୍ ପୁଣି ପଠାନ୍ତୁ।",

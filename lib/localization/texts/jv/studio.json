@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "Pesen pungkasan sampeyan durung sinkron menyang server. Codevalanche nyimpen salinan lan jajal maneh nalika sampeyan mbukak maneh obrolan iki.",
   "studio.runStatus.failureNoAnswer": "Model rampung tanpa nulis wangsulan, mula tugase ora rampung. Jajal maneh.",
   "studio.runStatus.failureCodexHome": "Codevalanche gagal verifikasi folder Codex. Enteni sedhela lan jajal maneh.",
+  "studio.runStatus.failureAgentStartTimedOut": "Komputer lagi sibuk banget, mula agen ora diwiwiti pas wektune. Coba maneh.",
+  "studio.runStatus.failureAgentHelperStopped": "Program pambiyantu mandheg nalika miwiti agen. Coba maneh.",
   "studio.runStatus.failureCodexGuardBusy": "PC lagi sibuk banget, mula penjaga pambusakan kanggo Akses kebak ora diwiwiti pas wektune, malah ing upaya kaloro uga ora. Ora ana sing dilakokake. Enteni sedhela, banjur kirim maneh pesene.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche gagal nyiapake folder tugas iki.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex ora ngonfirmasi yen wis nampa file sing dilampirake. Priksa wangsulane, utawa kirim maneh file-e.",

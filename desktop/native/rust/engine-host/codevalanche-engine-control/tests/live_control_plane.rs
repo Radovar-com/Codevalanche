@@ -131,7 +131,7 @@ fn three_conversations_share_one_loaded_model_and_cancelling_a_preserves_b_and_c
     let marker = marker_root.join("spawns.txt");
     let args = format!("--token-count 80 --token-interval-ms 25 --spawn-announce-file {}", marker.display());
     let harness = Harness::start("three-conversations", &[("CODEVALANCHE_ENGINE_CONTROL_BACKING_ARGS", &args)]);
-    assert_eq!(harness.post("/api/runtime/start", &json!({"model":MODEL_A})).status(),200);
+    harness.load(MODEL_A);
     let mut first = TcpStream::connect(harness.base.trim_start_matches("http://")).unwrap();
     first.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
     let body = payload("conversation-a").to_string();
@@ -190,7 +190,7 @@ fn a_crlf_stream_split_inside_a_code_point_arrives_intact_on_every_facade() {
     const DELTA: &str = "Știință 🧠 €";
     for protocol in ["responses", "messages", "chat/completions"] {
         let harness = Harness::start("crlf-split-unicode", &[]);
-        assert_eq!(harness.post("/api/runtime/start", &json!({"model":MODEL_A})).status(), 200);
+        harness.load(MODEL_A);
         let route = format!("/v1/{protocol}");
         let payload = if protocol == "responses" {
             json!({"model":MODEL_A,"input":"SPLIT_UNICODE_CRLF","stream":true})
@@ -227,7 +227,7 @@ fn cancelling_a_queued_native_request_releases_only_its_place() {
     use std::net::{Shutdown, TcpStream};
     for protocol in ["responses", "messages", "chat/completions"] {
         let harness = Harness::start("queued-native-cancel", &[("CODEVALANCHE_ENGINE_CONTROL_BACKING_ARGS", "--token-count 80 --token-interval-ms 50")]);
-        assert_eq!(harness.post("/api/runtime/start", &json!({"model":MODEL_A})).status(),200);
+        harness.load(MODEL_A);
         let route = format!("/v1/{protocol}");
         let payload = |conversation: &str| if protocol == "responses" {
             json!({"model":MODEL_A,"input":conversation,"stream":true})
@@ -482,6 +482,13 @@ impl Drop for Harness {
 }
 
 impl Harness {
+    /// Load a model; a refusal is printed whole, its status alone explains nothing.
+    fn load(&self, tag: &str) {
+        let answer = self.post("/api/runtime/start", &json!({ "model": tag }));
+        let status = answer.status();
+        assert_eq!(status, 200, "start of {tag}: {}", answer.into_string().unwrap_or_default());
+    }
+
     fn start(label: &str, extra_env: &[(&str, &str)]) -> Harness {
         ensure_sibling_binaries();
         let root = temp_root(label);
@@ -1846,7 +1853,7 @@ fn prediction_ready_only_never_starts_or_switches_a_model() {
     let started = harness.post("/api/runtime/start", &json!({ "model": MODEL_A }));
     assert_eq!(started.status(), 200, "{}", json_body(started));
     assert_eq!(harness.post("/v1/chat/completions", &body).status(), 200, "an already running model can predict");
-    assert_eq!(harness.post("/api/runtime/start", &json!({ "model": MODEL_B })).status(), 200);
+    harness.load(MODEL_B);
     let switched = harness.post("/v1/chat/completions", &body);
     assert_eq!(switched.status(), 503, "a stale prediction must not switch back to its old model");
     assert_eq!(harness.held_tag().as_deref(), Some(MODEL_B));

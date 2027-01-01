@@ -493,7 +493,7 @@ pub fn spawn_with_capacity_retry(
             .map_err(|e| e.code)?;
             let owned = cli.kept;
             let mut ended_cli_at_stop = false;
-            let mut process = cli.start_observing_exit(&resources, "gemini", &mut closure).map_err(|_| "gemini_cli_spawn_failed")?;
+            let mut process = cli.start_observing_exit(&resources, "gemini", &mut closure).map_err(|e| start::failure(&e, "gemini_cli_spawn_failed"))?;
             let mut exit_code = None;
             let mut child_exited = None;
             let mut dialogue = acp::Dialogue::new(&config);

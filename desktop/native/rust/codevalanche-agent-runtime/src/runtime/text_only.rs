@@ -48,13 +48,14 @@ pub(crate) fn may_have_changed_files(events: &[Value]) -> bool {
 
 /// True only when everything the turn did is on record and all of it only looked:
 /// a shared folder is then nothing to tell the person about. A tool whose work is
-/// not known (a connector's, a new one), a record cut short and a turn with nothing
-/// on record count as a change.
+/// not known (a connector's, a new one), a record cut short, a turn or a helper with
+/// nothing on record and work left running count as a change.
 pub(crate) fn changed_nothing(events: &[Value]) -> bool {
     use crate::steps::{fold_run_steps, fold_subagent_summaries, fold_subagent_transcript};
     let looked = |fold: &Value| {
         let steps = fold["steps"].as_array().map_or(&[][..], Vec::as_slice);
         fold["totalStepCount"].as_u64().is_none_or(|all| all <= steps.len() as u64)
+            && !steps.is_empty()
             && steps.iter().all(|step| match text(&step["kind"]) {
                 "file_read" | "search" | "web" | "question" | "approval" | "subagent" => true,
                 "file_edit" => step["status"] == "failed",
@@ -62,10 +63,17 @@ pub(crate) fn changed_nothing(events: &[Value]) -> bool {
                 _ => false,
             })
     };
-    fold_run_steps(events).is_ok_and(|run| run["steps"].as_array().is_some_and(|steps| !steps.is_empty()) && looked(&run))
-        && fold_subagent_summaries(events).is_ok_and(|children| children.iter().all(|child| {
+    let left_running = events.iter().any(|event| {
+        let payload = &event["payload"];
+        payload["kind"] == "harness_background"
+            && !serde_json::from_str::<Value>(text(&payload["content"])).is_ok_and(|background| background["taskCount"] == 0)
+    });
+    !left_running && fold_run_steps(events).is_ok_and(|run| {
+        let helpers = run["steps"].as_array().into_iter().flatten().filter(|step| step["kind"] == "subagent").count();
+        looked(&run) && fold_subagent_summaries(events).is_ok_and(|children| children.len() >= helpers && children.iter().all(|child| {
             fold_subagent_transcript(events, text(&child["childId"])).is_ok_and(|own| own.is_some_and(|own| looked(&own["steps"])))
         }))
+    })
 }
 
 /// A command made only of programs that look at files, with nothing sent to one.
@@ -270,7 +278,10 @@ mod tests {
         assert!(changed(vec![write(Value::Null), result(false)]));
         assert!(!changed(vec![write(Value::Null), result(true)]), "a refused write");
         assert!(changed(vec![task.clone(), write(json!("task_1"))]));
-        assert!(!changed(vec![task, claude(json!({"type":"text","text":"Done"}))]));
+        assert!(!changed(vec![task, claude(json!({"type":"text","text":"Done"}))]) && !looked.get(), "a helper with nothing on record");
+        let background = |count: usize| event("evidence.added", json!({"kind":"harness_background","content":json!({"taskCount":count}).to_string()}));
+        assert!(!changed(vec![read(1), background(0)]) && looked.get());
+        assert!(!changed(vec![read(1), background(1)]) && !looked.get(), "work left running can still write");
         assert!(changed(vec![native(codevalanche_codex_adapter::project_semantic("codex", &json!({"type":"item/completed","item":{
             "id":"i1","type":"fileChange","status":"completed","changes":[{"path":"a.txt","kind":{"type":"add"}}]}})))]));
     }

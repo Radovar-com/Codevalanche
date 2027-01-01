@@ -2443,7 +2443,9 @@
  ],
  "desktop/native/rust/codevalanche-agent-runtime/src/runtime/text_only.rs": [
   "all<=steps.len()as u64",
-  "all>steps.len()as u64"
+  "all>steps.len()as u64",
+  "children.len()>=helpers",
+  "let helpers=run[\"steps\"].as_array().into_iter().flatten().filter(|step|step[\"kind\"]==\"subagent\").count()"
  ],
  "desktop/native/rust/codevalanche-agent-runtime/src/runtime/transcript.rs": [
   "answer.len()>MAX_TOOL_RESOLVED_TRANSCRIPT_BYTES",

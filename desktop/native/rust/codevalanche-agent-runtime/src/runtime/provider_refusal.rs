@@ -32,7 +32,7 @@ static CREDIT: Pattern = LazyLock::new(|| {
     Regex::new(r"(?i)insufficient[\s_-]*(?:balance|quota|funds|credits?)|no resource package|out of credits?|no credits remaining|credit balance is too low|payment required|余额不足|餘額不足").ok()
 });
 static ACCOUNT: Pattern = LazyLock::new(|| {
-    Regex::new(r#"(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b(?:org|acct|account|user|proj|project|cus|sub|req|request)[-_][A-Z0-9_-]{6,}|\beyJ[A-Z0-9_-]+\.[A-Z0-9_.-]+|\?[A-Z0-9_]+=[^\s"'<>)]*|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|[A-Z0-9_-]+\*{3,}[A-Z0-9_-]+|[A-Z0-9_-]*\*{4,}[A-Z0-9_-]*"#).ok()
+    Regex::new(r#"(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b(?:org|acct|account|user|proj|project|cus|sub|req|request)[-_][A-Z0-9_-]{6,}|\beyJ[A-Z0-9_-]+\.[A-Z0-9_.-]+|//[^\s/@"'<>]+@|\?[A-Z0-9_.-]+=[^\s"'<>)]*|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|[A-Z0-9_-]+\*{3,}[A-Z0-9_-]+|[A-Z0-9_-]*\*{4,}[A-Z0-9_-]*"#).ok()
 });
 
 /// "user_messages" is a word of the request; the name of an account has a digit in it.
@@ -87,7 +87,8 @@ pub(super) fn sentence(reason: &str, message: &str, unconfirmed_sign_in: bool) -
         return failed(NO_CREDIT);
     }
     match status {
-        Some(401) => return failed(KEY_REJECTED),
+        // A Codex subscription has no key: only words about a key name one.
+        Some(401) if claude || message.to_lowercase().contains("api key") => return failed(KEY_REJECTED),
         Some(429) => return Some(PROVIDER_RATE_LIMITED_SENTENCE.into()),
         Some(500..=599) => return Some(PROVIDER_UNAVAILABLE_SENTENCE.into()),
         _ => {}
@@ -159,6 +160,7 @@ mod tests {
             (RESULT, "Error in line 503 of the file"),
             ("spawn_failed", "API Error: 401"),
             ("codex_native_turn_failed", "Expected a streaming prompt (HTTP 400)."),
+            ("codex_native_turn_failed", "Your session has ended (HTTP 401)."),
         ] {
             assert_eq!(sentence(reason, message, false), None, "{reason}: {message}");
         }
@@ -196,6 +198,8 @@ mod tests {
             ("key sk-ab****cdef or ****cdef", "key … or …"),
             ("Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.dozjgNryP4J3jVmN refused", "Bearer … refused"),
             ("http://10.1.2.3:8080/v1?key=abcdef123456 failed", "http://10.1.2.3:8080/v1… failed"),
+            ("http://localhost/v1?api-version=1&api-key=abcdef failed", "http://localhost/v1… failed"),
+            ("http://ana:secret@10.1.2.3/v1 failed", "http:…10.1.2.3/v1 failed"),
         ] {
             assert_eq!(without_account(told), left);
         }

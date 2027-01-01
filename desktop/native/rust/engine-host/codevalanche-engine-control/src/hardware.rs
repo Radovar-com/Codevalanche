@@ -404,7 +404,7 @@ thread_local! {
     static TEST_LIMITS: std::cell::Cell<Option<[Duration; 2]>> = const { std::cell::Cell::new(None) };
 }
 /// Test seam: how long this thread waits for each device list.
-#[cfg(test)]
+#[cfg(all(test, windows))]
 pub(crate) fn wait_for_device_lists(limits: [Duration; 2]) {
     TEST_LIMITS.with(|slot| slot.set(Some(limits)));
 }

@@ -532,10 +532,10 @@ fn note_in_backing_log(directory: &std::path::Path, notes: &[String]) {
     }
     let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_millis());
     let lines: String = notes.iter().map(|note| format!("[{at}] engine-control: {note}\n")).collect();
-    if let Ok(mut file) = codevalanche_fs_atomic::atomic::open_append(&directory.join(BACKING_LOG_FILE_NAME)) {
-        if let Err(error) = file.write_all(lines.as_bytes()) {
-            eprintln!("[codevalanche-engine-control] the engine log was not written: {error}");
-        }
+    let written = codevalanche_fs_atomic::atomic::open_append(&directory.join(BACKING_LOG_FILE_NAME))
+        .and_then(|mut file| file.write_all(lines.as_bytes()));
+    if let Err(error) = written {
+        eprintln!("[codevalanche-engine-control] the engine log was not written: {error}");
     }
 }
 

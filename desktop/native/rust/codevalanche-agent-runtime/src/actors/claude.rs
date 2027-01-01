@@ -29,8 +29,9 @@ use std::{
     time::{Duration, Instant},
 };
 mod flow;
-use flow::{apply_flow_actions, install_flow, take_back, write_follow_up, TurnOpening};
+use flow::{apply_flow_actions, install_flow, landed_follow_up, take_back, write_follow_up, write_urgent, TurnOpening};
 mod withdraw;
+mod unread;
 pub(super) use withdraw::Withdrawal;
 
 pub struct ClaudeRun {
@@ -190,6 +191,7 @@ impl FrameIngress<'_> {
                 return Ok(()); // Includes replies that crossed a Stop or a handoff.
             }
             if active && self.collector.owns_session_frame(&frame) {
+                self.controls.withdrawal.observe(&frame, self.collector);
                 self.controls.command_output.observe(&frame, Instant::now());
             }
             // Claude Code reports its limits once per process (and on a status
@@ -627,8 +629,13 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                         // Asked back before the interrupt: Claude would start what it has not read by itself.
                         controls.withdrawal.begin(collector.unread_steers(), Instant::now(), |frame| write(&mut process, frame))?;
                     }
+                    write_urgent(!parked && live_input_open && !inbox.retire_requested(), &mut controls.withdrawal, &mut process, &resources);
                     let given_back = controls.withdrawal.take();
-                    turn_already_over |= !given_back.is_empty() && take_back(given_back, &flow, &mut collector, &mut emitted, &resources)?;
+                    if !given_back.is_empty() && take_back(&given_back, &flow, &mut collector, &mut emitted, &resources)? {
+                        turn_already_over = true;
+                        unread::close_answered_turn(stopping || parked, &mut process, &mut live_input_open);
+                    }
+                    for message_id in &given_back { controls.withdrawal.answer(message_id, ControlReply::Accepted); }
                     let asking_back = !parked && controls.withdrawal.waits(Instant::now());
                     if stopping && turn_scoped && !turn_stopped && !asking_back {
                         // n10 NATIV: Stop is the CLI's own interrupt, nothing
@@ -922,6 +929,11 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                                 }
                                 delete_guard.permission(&mut controls, &mut process, &mode, message.reply)?;
                             }
+                            ControlCommand::Unread { action, message_id } => {
+                                let turn_open = !parked && live_input_open && !inbox.stop_requested() && !inbox.retire_requested();
+                                let waiting = turn_open && collector.unread_steers().contains(&message_id);
+                                unread::handle(action, &message_id, waiting, collector.runs_a_step(), message.reply, &mut controls, |frame| write(&mut process, frame))?;
+                            }
                             // Subagent control belongs to a Codex connection.
                             ControlCommand::Subagent { .. } => {
                                 let _ = message.reply.try_send(ControlReply::NextTurn);
@@ -929,6 +941,7 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                             ControlCommand::Steer {
                                 text,
                                 client_message_id,
+                                attachments,
                                 ..
                             } => {
                                 let Some(message_id) =
@@ -957,28 +970,17 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                                     let _ = message.reply.try_send(ControlReply::NextTurn);
                                     continue;
                                 };
-                                let written = write_follow_up(&flow, &mut controls.withdrawal, &message_id, &text, |line| process.write(line));
+                                let Ok(content) = crate::runtime::native_plans::claude_content(&text, &attachments) else {
+                                    let _ = message.reply.try_send(ControlReply::Refused("attachments_unavailable".into()));
+                                    continue;
+                                };
+                                let written = write_follow_up(&flow, &mut controls.withdrawal, &message_id, &content, |line| process.write(line));
                                 drop(sending);
                                 if written.is_err() {
                                     let _ = message.reply.try_send(ControlReply::NextTurn);
                                     continue;
                                 }
-                                // The bytes landed: from here a failure is
-                                // indeterminate, never "not delivered". Delivery
-                                // is not pickup; the collector now owes this
-                                // message a picked-up record from later frames.
-                                let turn = collector.active_turn_id();
-                                collector.flush_held();
-                                let delivered = commit_events(collector.events(), &mut emitted, resources.sink.as_ref())
-                                    .and_then(|()| {
-                                        resources.sink.commit(json!({"kind":"steer_ack","source":"claude_cli","clientMessageId":message_id,"status":"accepted","accepted":true,"turnId":turn})).map_err(|e|e.code)
-                                    });
-                                if let Err(error) = delivered {
-                                    let _ = message.reply.try_send(ControlReply::Indeterminate);
-                                    return Err(error);
-                                }
-                                collector.note_steer_delivered(&message_id, Some(&text));
-                                let _ = message.reply.try_send(ControlReply::Accepted);
+                                landed_follow_up(&message_id, &content, message.reply, &mut collector, &mut emitted, &resources)?;
                             }
                         }
                     }
@@ -1186,12 +1188,8 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                 bytes.finish(&mut ingress, check_tail)?;
                 opening.explain_end(!parked && between_turns, &mut collector);
                 collector.finalize_with_native_exit(native_exit);
-                // Claude closed without answering about these, and its last output
-                // does not show them read: nobody else can bring them back.
-                let unread = collector.unread_steers();
-                let mut given_back = controls.withdrawal.take();
-                given_back.extend(controls.withdrawal.unanswered().into_iter().filter(|id| unread.contains(id)));
-                take_back(given_back, &flow, &mut collector, &mut emitted, &resources)?;
+                let given_back = controls.withdrawal.left_at_exit(parked, &collector);
+                take_back(&given_back, &flow, &mut collector, &mut emitted, &resources)?;
                 flow.borrow_mut().dispose();
                 // Pickups proven by the drained tail are still records of this run.
                 let mut closed_input = false;

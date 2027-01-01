@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "삭제",
   "studio.midRun.seeWhatFollowed": "이어진 내용 보기",
   "studio.midRun.moreActions": "이 메시지에 대한 추가 작업",
+  "studio.midRun.sendNow": "지금 보내기",
+  "studio.midRun.takeBack": "취소하고 메시지 편집",
   "studio.composer.placeholderWhileRunning": "언제든지 입력하세요. 에이전트가 다음 단계에서 읽습니다.",
   "studio.composer.placeholderWhileQueued": "다음에 실행할 메시지를 작성하세요.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} 키로 대기열에 넣습니다.",

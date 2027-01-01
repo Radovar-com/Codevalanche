@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Sil",
   "studio.midRun.seeWhatFollowed": "Devamını gör",
   "studio.midRun.moreActions": "Bu mesaj için diğer işlemler",
+  "studio.midRun.sendNow": "Şimdi gönder",
+  "studio.midRun.takeBack": "İptal et ve mesajı düzenle",
   "studio.composer.placeholderWhileRunning": "İstediğiniz zaman yazın. Ajan bir sonraki adımda okur.",
   "studio.composer.placeholderWhileQueued": "Sırada çalıştırılacak bir mesaj yazın.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} bunun yerine sıraya alır.",

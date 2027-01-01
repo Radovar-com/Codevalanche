@@ -72,7 +72,7 @@ fn message_at_the_end(mode: &str) -> (ControlReply, Vec<Value>, Vec<Value>, Stri
         image_store: Box::new(|| Box::new(|_| codevalanche_codex_adapter::ImageStoreResult::Unavailable)), plugin: None,
     }, 4);
     support::wait_until(|| sink.0.lock().unwrap().iter().any(|e| e.to_string().contains("first answer")));
-    let reply = actor.handle.submit(ControlCommand::Steer { text: "and this too".into(), expected_turn_id: "turn_1".into(), client_message_id: Some("m1".into()) })
+    let reply = actor.handle.submit(ControlCommand::Steer { text: "and this too".into(), expected_turn_id: "turn_1".into(), client_message_id: Some("m1".into()), attachments: vec![] })
         .unwrap().recv_timeout(Duration::from_secs(5)).unwrap();
     let done = actor.completion.recv_timeout(Duration::from_secs(15)).unwrap();
     assert!(done.closure_confirmed && done.failure.is_none(), "{mode}: {done:?}");

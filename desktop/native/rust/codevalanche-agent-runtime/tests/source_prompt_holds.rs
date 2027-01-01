@@ -124,7 +124,7 @@ fn live(run: &Run) {
 fn steer(run: &Run) -> ControlReply {
     run.actor
         .handle
-        .submit(ControlCommand::Steer { text: "hello".into(), expected_turn_id: String::new(), client_message_id: Some("m1".into()) })
+        .submit(ControlCommand::Steer { text: "hello".into(), expected_turn_id: String::new(), client_message_id: Some("m1".into()), attachments: vec![] })
         .unwrap()
         .recv_timeout(Duration::from_secs(5))
         .unwrap()

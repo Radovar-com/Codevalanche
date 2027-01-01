@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "削除",
   "studio.midRun.seeWhatFollowed": "続きを見る",
   "studio.midRun.moreActions": "このメッセージのその他の操作",
+  "studio.midRun.sendNow": "今すぐ送信",
+  "studio.midRun.takeBack": "キャンセルしてメッセージを編集",
   "studio.composer.placeholderWhileRunning": "いつでも入力できます。エージェントは次のステップで読みます。",
   "studio.composer.placeholderWhileQueued": "次に実行するメッセージを入力してください。",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} でキューに入れます。",

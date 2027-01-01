@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "ဖျက်ရန်",
   "studio.midRun.seeWhatFollowed": "နောက်ဆက်ဖြစ်သည်ကို ကြည့်ရန်",
   "studio.midRun.moreActions": "ဤမက်ဆေ့ဂျ်အတွက် နောက်ထပ် လုပ်ဆောင်ချက်များ",
+  "studio.midRun.sendNow": "ယခုပို့ရန်",
+  "studio.midRun.takeBack": "ပယ်ဖျက်ပြီး မက်ဆေ့ချ်ကို ပြင်ရန်",
   "studio.composer.placeholderWhileRunning": "အချိန်မရွေး ရေးပါ။ အေးဂျင့်က နောက်အဆင့်တွင် ဖတ်ပါသည်။",
   "studio.composer.placeholderWhileQueued": "နောက်တွင် လုပ်ဆောင်မည့် မက်ဆေ့ဂျ် ရေးပါ။",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} က ၎င်းအစား တန်းစီပါသည်။",

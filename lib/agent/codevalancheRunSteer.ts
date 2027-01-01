@@ -34,7 +34,7 @@ export const steerPolicy = {
     }
   }
 } as const
-const actions = ["deliver","reconcile"] as const
+const actions = ["deliver","reconcile","send_now","take_back"] as const
 const redirect = "now"
 
 type SteerRequest = AgentMessageRequests["runs.steer"]

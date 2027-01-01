@@ -69,6 +69,17 @@ export function CodevalancheStudioMidRunMessageFrame(props: {
     : presentation.action === "send" ? studioT("studio.runCard.elicitation.send")
     : presentation.action === "send_again" ? studioT("studio.composer.steer.sendAgain")
     : presentation.action === "sign_in" ? studioT("studio.core.signIn") : null
+  const metaRef = useRef<HTMLDivElement | null>(null)
+  // The message's own hover bar (time, Copy, Edit) shares this line: it stops where the line under the message begins.
+  useLayoutEffect(() => {
+    const meta = metaRef.current, frame = meta?.parentElement
+    if (!meta || !frame) return
+    const measure = () => frame.style.setProperty("--cv-mid-run-meta", `${meta.offsetWidth}px`)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(meta)
+    return () => observer.disconnect()
+  }, [])
   return (
     <div
       data-testid={props.testId}
@@ -79,9 +90,10 @@ export function CodevalancheStudioMidRunMessageFrame(props: {
     >
       <div className={presentation.faded ? "opacity-60" : undefined}>{props.children}</div>
       <div
+        ref={metaRef}
         data-testid="codevalanche-mid-run-message-meta"
         aria-live="polite"
-        className={`flex flex-wrap items-center justify-end gap-x-2 text-right text-platform-caption leading-[1.5] text-[var(--cv-fg-muted)] ${presentation.phase === "held" ? "min-h-[var(--cv-control-md)]" : ""}`}
+        className={`relative z-10 flex w-fit max-w-full flex-wrap items-center justify-end gap-x-2 self-end text-right text-platform-caption leading-[1.5] text-[var(--cv-fg-muted)] ${presentation.phase === "held" ? "min-h-[var(--cv-control-md)]" : ""}`}
       >
         {quiet || !presentation.line ? null : <span>{presentation.line}</span>}
         {actionLabel && props.onAction ? (

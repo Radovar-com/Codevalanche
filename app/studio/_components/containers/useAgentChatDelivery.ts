@@ -24,6 +24,7 @@ import type { CodevalancheComposerFastModeSubmission } from "../codevalancheComp
 import type { StudioChatRunPromptDraft as StudioChatPromptDraft } from "./studioComposerRunDraftStorage.ts"
 import { isAgentChatSelectedRunChoiceAvailable } from "./agentChatNativeDefaultSelection.ts"
 import { DRAFT_WORKSPACE_CONVERSATION_ID, isDraftWorkspaceConversationId } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
+import { canSteerWithAttachments } from "./agentChatFollowUpSubmitPlan"
 import { useAgentChatQueuedRowsIntoLiveRun } from "./useAgentChatQueuedRowsIntoLiveRun"
 import { notifyCodevalancheDesktopRunCompleted, notifyCodevalancheDesktopRunFailed } from "./agentChatContainerHelpers"
 import { buildAgentChatDraftConversationKey, buildAgentChatDraftConversationComposerResetActions, materializeAgentChatDraftConversationForSubmit } from "./agentChatDraftConversationMaterialization"
@@ -301,7 +302,7 @@ export function useAgentChatDelivery(
     desktopAgentActionPresentation,
   })
   // #77 and 1.1.69.4: queued rows the live run takes by itself (useAgentChatQueuedRowsIntoLiveRun.ts).
-  useAgentChatQueuedRowsIntoLiveRun({ isRunningAgent: agentChatRunActivity.isRunning, runId: readWorkingRunId(), backgroundWorkState: harnessTelemetryByConversationRef.current.get(activeConversationKey)?.backgroundWork?.state, followUpBehavior: followUpCapability.effectiveBehavior, steerSupported: followUpCapability.steerSupported, runningModelId: chat.pendingPrompt?.modelId, queuedPrompts: chat.queuedPrompts, steer: handleSteerQueuedPrompt, resume: queueAuthority.resumeHeld })
+  const sendIntoLiveRun = useAgentChatQueuedRowsIntoLiveRun({ filesGoLive: canSteerWithAttachments(steerBinding?.modelChoice.harnessId ?? selectedHarnessId), isRunningAgent: agentChatRunActivity.isRunning, runId: readWorkingRunId(), backgroundWorkState: harnessTelemetryByConversationRef.current.get(activeConversationKey)?.backgroundWork?.state, followUpBehavior: followUpCapability.effectiveBehavior, steerSupported: followUpCapability.steerSupported, runningModelId: chat.pendingPrompt?.modelId, queuedPrompts: chat.queuedPrompts, steer: handleSteerQueuedPrompt, resume: queueAuthority.resumeHeld })
   function removeTransientLocalChatEntries(conversationKey: string, entryIds: string[]) {
     dispatchChatActionForConversation(conversationKey, {
       type: "chat/removeLocalEntries",
@@ -323,7 +324,7 @@ export function useAgentChatDelivery(
       input, chat, selectedHarnessId, nativePermission, readNativePermissionForSubmit, permissionDiscovery, nativePermissionAdmission,
       captureCurrentModelAuthorityTicket, resolveChatModelSelectionForSubmit, activeStudioRunRegistry, activeConversationKey,
       agentChatRunActivity, getActiveComposerDraftWorkspaceRevision, uploadTransientChatAttachmentFile, getActiveRunContext,
-      dispatch, readQueuedPrompts, queueAuthority, runWithCurrentModelAuthority, runMaterializedChatDraft, chatInputRef,
+      dispatch, readQueuedPrompts, queueAuthority, sendIntoLiveRun, runWithCurrentModelAuthority, runMaterializedChatDraft, chatInputRef,
       annotationChips, annotatedTurnInFlightRef, activeConversationKeyRef, submitDraftAfterPermission,
       dispatchChatActionForConversation, patchActiveComposerDraft, getConversationChatState,
     })

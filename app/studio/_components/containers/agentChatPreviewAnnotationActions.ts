@@ -11,6 +11,7 @@ import { refuseAgentChatPreviewEvidenceForPermission } from "./agentChatNativePe
 import { submitAgentChatPreviewEvidencePrompt } from "./agentChatPreviewEvidencePrompt"
 import { submitAgentChatAnnotatedTurn } from "./agentChatAnnotatedTurn"
 import { appendCodevalancheFigmaContextPrompt, type CodevalancheFigmaContext } from "@/lib/codevalanche/browser/codevalancheFigmaContextPrompt.ts"
+import { isAgentChatHeldQueuedPrompt } from "./agentChatQueuedPromptOperations"
 import { supportsStudioChatAttachmentsModel } from "./studioChatModelRouting"
 import { releaseAgentChatSubmittedAttachments, selectAgentChatFollowUpAttachments } from "./agentChatFollowUpAttachments"
 import { readAgentChatSteerFilesInFlight } from "./agentChatSteerFiles"
@@ -69,6 +70,8 @@ type PreviewActionPorts = {
   dispatch: (action: StudioAction) => void
   readQueuedPrompts: () => StudioChatRunPromptDraft[]
   queueAuthority: QueueAuthority
+  /** The live turn takes the queued message with this id, when it can. */
+  sendIntoLiveRun: (promptId: string) => void
   runWithCurrentModelAuthority: StudioRunAuthorityFence["runWithCurrentModelAuthority"]
   runMaterializedChatDraft: (input: RunDraftInput) => boolean
   chatInputRef: { current: HTMLTextAreaElement | null }
@@ -85,7 +88,7 @@ export function createAgentChatPreviewAnnotationActions(ports: PreviewActionPort
   const { input, chat, selectedHarnessId, nativePermission, permissionDiscovery, nativePermissionAdmission,
     captureCurrentModelAuthorityTicket, resolveChatModelSelectionForSubmit, activeStudioRunRegistry, activeConversationKey,
     agentChatRunActivity, getActiveComposerDraftWorkspaceRevision, uploadTransientChatAttachmentFile, getActiveRunContext,
-    dispatch, readQueuedPrompts, queueAuthority, runWithCurrentModelAuthority, runMaterializedChatDraft, chatInputRef,
+    dispatch, readQueuedPrompts, queueAuthority, sendIntoLiveRun, runWithCurrentModelAuthority, runMaterializedChatDraft, chatInputRef,
     annotationChips, annotatedTurnInFlightRef, activeConversationKeyRef, submitDraftAfterPermission,
     dispatchChatActionForConversation, patchActiveComposerDraft } = ports
   async function handleSubmitPreviewEvidencePrompt(
@@ -161,7 +164,11 @@ export function createAgentChatPreviewAnnotationActions(ports: PreviewActionPort
       readQueuedPrompts,
       // Lot E — E2 (B2): an annotation sent while a run is going joins the
       // durable queue through the composer's own door, never a local-only row.
-      enqueueQueuedPrompt: (draft) => queueAuthority.enqueue({ ...draft, body: buildGithubTaskSubmission(draft.body, composerTurn?.githubTaskContext).body }, "back"),
+      enqueueQueuedPrompt: (draft) => {
+        // It keeps its place: only with nothing waiting before it does it go to the agent now.
+        if (!pullRequestFix && readQueuedPrompts().every(isAgentChatHeldQueuedPrompt)) sendIntoLiveRun(draft.id)
+        return queueAuthority.enqueue({ ...draft, body: buildGithubTaskSubmission(draft.body, composerTurn?.githubTaskContext).body }, "back")
+      },
       // An annotation is a new turn, so it goes through route selection like
       // every other new turn. Calling the model loop directly stranded Full
       // Access annotations on the web route, where the attachment gate

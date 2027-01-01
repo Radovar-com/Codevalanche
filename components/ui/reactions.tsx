@@ -47,7 +47,7 @@ export function ReactionChips({ reactions, align = "start", className }: {
   return (
     <div data-slot="reaction-chips" className={cn("flex flex-wrap gap-[var(--cv-space-1)]", align === "end" ? "justify-end" : "justify-start", className)}>
       {reactions.map(reaction => {
-        const face = cn("inline-grid h-[var(--cv-space-6)] place-items-center rounded-[var(--cv-radius-pill)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] px-2 text-platform-caption leading-none")
+        const face = cn("cv-reaction inline-grid h-[var(--cv-space-6)] place-items-center rounded-[var(--cv-radius-pill)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] px-2 text-platform-caption leading-none")
         return reaction.onRemove ? (
           <button key={reaction.id} type="button" aria-pressed="true" aria-label={reaction.label} title={reaction.label} data-reaction={reaction.id}
             onClick={reaction.onRemove} className={cn(face, "cv-control cv-press ui-hover-card outline-none", PLATFORM_FOCUS_RING_CLASS)}>

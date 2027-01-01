@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "நீக்கவும்",
   "studio.midRun.seeWhatFollowed": "அதன் பிறகு நடந்ததைக் காண்க",
   "studio.midRun.moreActions": "இந்தச் செய்திக்கான மேலும் செயல்கள்",
+  "studio.midRun.sendNow": "இப்போதே அனுப்பு",
+  "studio.midRun.takeBack": "ரத்துசெய்து செய்தியைத் திருத்து",
   "studio.composer.placeholderWhileRunning": "எப்போது வேண்டுமானாலும் எழுதவும். Agent அடுத்த படியில் அதைப் படிக்கும்.",
   "studio.composer.placeholderWhileQueued": "அடுத்து இயங்க வேண்டிய செய்தியை எழுதவும்.",
   "studio.composer.followUpAlternateQueueHint": "அதற்குப் பதிலாக {shortcut} அதை வரிசையில் சேர்க்கும்.",

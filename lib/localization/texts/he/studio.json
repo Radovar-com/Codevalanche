@@ -3315,6 +3315,8 @@
   "studio.midRun.delete": "מחיקה",
   "studio.midRun.seeWhatFollowed": "הצגת ההמשך",
   "studio.midRun.moreActions": "פעולות נוספות להודעה הזו",
+  "studio.midRun.sendNow": "שליחה עכשיו",
+  "studio.midRun.takeBack": "ביטול ועריכת ההודעה",
   "studio.composer.placeholderWhileRunning": "אפשר לכתוב בכל עת. הסוכן קורא את זה בשלב הבא.",
   "studio.composer.placeholderWhileQueued": "אפשר לכתוב הודעה שתרוץ אחר כך.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} מוסיף אותה לתור במקום.",

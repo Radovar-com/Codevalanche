@@ -4,6 +4,7 @@
 #[path = "support/actors.rs"]
 mod support;
 use codevalanche_agent_runtime::{
+    runtime::native_plans::NativeAttachment,
     actors::{self, ActorEventSink, ActorOutcome, ControlCommand, ControlReply},
     ports::*,
     AgentError, AgentResult,
@@ -149,12 +150,16 @@ fn steer(run: &Run, id: Option<&str>) -> ControlReply {
     steer_text(run, id, "hello")
 }
 fn steer_text(run: &Run, id: Option<&str>, text: &str) -> ControlReply {
+    steer_files(run, id, text, vec![])
+}
+fn steer_files(run: &Run, id: Option<&str>, text: &str, attachments: Vec<NativeAttachment>) -> ControlReply {
     run.actor
         .handle
         .submit(ControlCommand::Steer {
             text: text.into(),
             expected_turn_id: String::new(),
             client_message_id: id.map(str::to_owned),
+            attachments,
         })
         .unwrap()
         .recv_timeout(Duration::from_secs(5))
@@ -192,6 +197,28 @@ fn claude_native_replay_is_the_pickup_evidence() {
     );
     let ack = position(&all, |e| e["kind"] == "steer_ack").unwrap();
     assert!(ack < pickup);
+}
+
+/// The words, the picture's own bytes and the file's reference in one message, read as one.
+#[test]
+fn a_picture_and_a_file_reach_the_working_agent_with_their_words() {
+    let run = start("replay");
+    wait_initial(&run);
+    let file = |kind: &str, name: &str, mime: &str, bytes: Option<Vec<u8>>| NativeAttachment {
+        kind: kind.into(), file_name: name.into(), absolute_path: name.into(), workspace_relative_path: name.into(), mime_type: mime.into(), bytes,
+    };
+    let files = vec![file("image", "one.png", "image/png", Some(b"picture".to_vec())), file("document", "my notes.txt", "text/plain", None)];
+    assert_eq!(steer_files(&run, Some("m1"), "hello", files), ControlReply::Accepted);
+    assert!(finish(&run) == ActorOutcome::Completed);
+    let pickup = events(&run).into_iter().find(|e| e["kind"] == "steer_picked_up").expect("read, files and all");
+    assert_eq!(pickup["pickup"]["messageId"], "m1");
+    let log = std::fs::read_to_string(&run.log).unwrap();
+    let sent = log.lines().filter_map(|line| line.find('{').and_then(|at| serde_json::from_str::<Value>(&line[at..]).ok()))
+        .find(|frame| frame["uuid"].is_string() && frame["type"] == "user").expect("written to Claude");
+    assert_eq!(sent["message"]["content"], json!([
+        {"type":"text","text":"hello\n\n@\"my notes.txt\""},
+        {"type":"image","source":{"type":"base64","media_type":"image/png","data":"cGljdHVyZQ=="}}
+    ]));
 }
 
 #[test]

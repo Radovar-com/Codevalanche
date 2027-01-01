@@ -18,6 +18,8 @@ use std::{
     path::{Component, Path, PathBuf},
     sync::{Arc, Mutex},
 };
+#[path = "accepted_material_steer.rs"]
+mod steer;
 fn fail(code: &str) -> AgentError {
     AgentError::new(409, code, code)
 }

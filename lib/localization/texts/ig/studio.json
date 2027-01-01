@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "Hichapụ",
   "studio.midRun.seeWhatFollowed": "Lee ihe sochiri",
   "studio.midRun.moreActions": "Omume ndị ọzọ maka ozi a",
+  "studio.midRun.sendNow": "Ziga ugbu a",
+  "studio.midRun.takeBack": "Kagbuo ma dezie ozi",
   "studio.composer.placeholderWhileRunning": "Dee mgbe ọ bụla. Agent na-agụ ya na nzọụkwụ na-esote.",
   "studio.composer.placeholderWhileQueued": "Dee ozi ga-agba na-esote.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} na-etinye ya n'usoro nchere kama.",

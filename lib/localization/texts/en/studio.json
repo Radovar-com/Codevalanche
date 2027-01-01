@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Delete",
   "studio.midRun.seeWhatFollowed": "See what followed",
   "studio.midRun.moreActions": "More actions for this message",
+  "studio.midRun.sendNow": "Send now",
+  "studio.midRun.takeBack": "Cancel and edit message",
   "studio.composer.placeholderWhileRunning": "Write anytime. The agent reads it at the next step.",
   "studio.composer.placeholderWhileQueued": "Write a message to run next.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} queues it instead.",

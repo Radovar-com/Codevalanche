@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "ลบ",
   "studio.midRun.seeWhatFollowed": "ดูสิ่งที่เกิดตามมา",
   "studio.midRun.moreActions": "การดำเนินการเพิ่มเติมสำหรับข้อความนี้",
+  "studio.midRun.sendNow": "ส่งตอนนี้",
+  "studio.midRun.takeBack": "ยกเลิกและแก้ไขข้อความ",
   "studio.composer.placeholderWhileRunning": "เขียนได้ทุกเมื่อ เอเจนต์จะอ่านในขั้นตอนถัดไป",
   "studio.composer.placeholderWhileQueued": "เขียนข้อความเพื่อรันถัดไป",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} จะเพิ่มลงคิวแทน",

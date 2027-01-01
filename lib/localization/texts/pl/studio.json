@@ -3387,6 +3387,8 @@
   "studio.midRun.delete": "Usuń",
   "studio.midRun.seeWhatFollowed": "Zobacz, co było dalej",
   "studio.midRun.moreActions": "Więcej działań dla tej wiadomości",
+  "studio.midRun.sendNow": "Wyślij teraz",
+  "studio.midRun.takeBack": "Anuluj i edytuj wiadomość",
   "studio.composer.placeholderWhileRunning": "Pisz w dowolnej chwili. Agent przeczyta to przy następnym kroku.",
   "studio.composer.placeholderWhileQueued": "Napisz wiadomość, która ma zostać uruchomiona jako następna.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} zamiast tego dodaje ją do kolejki.",

@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "ഇല്ലാതാക്കുക",
   "studio.midRun.seeWhatFollowed": "തുടർന്ന് സംഭവിച്ചത് കാണുക",
   "studio.midRun.moreActions": "ഈ സന്ദേശത്തിന് കൂടുതൽ പ്രവർത്തനങ്ങൾ",
+  "studio.midRun.sendNow": "ഇപ്പോൾ അയയ്ക്കുക",
+  "studio.midRun.takeBack": "റദ്ദാക്കി സന്ദേശം തിരുത്തുക",
   "studio.composer.placeholderWhileRunning": "എപ്പോൾ വേണമെങ്കിലും എഴുതുക. ഏജന്റ് അടുത്ത ഘട്ടത്തിൽ അത് വായിക്കും.",
   "studio.composer.placeholderWhileQueued": "അടുത്തതായി പ്രവർത്തിപ്പിക്കാൻ ഒരു സന്ദേശം എഴുതുക.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} പകരം അത് ക്യൂവിൽ ചേർക്കും.",

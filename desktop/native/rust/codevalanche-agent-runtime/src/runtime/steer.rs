@@ -3,7 +3,7 @@ use super::*;
 use crate::actors::{ControlCommand, ControlReply};
 use crate::kernel::RunStatus;
 use codevalanche_agent_control::{
-    steer::{DeliveryPorts, ReceiptAuthority},
+    steer::{intent_hash, DeliveryPorts, ReceiptAuthority},
     ControlResult,
 };
 use std::sync::Mutex;
@@ -11,6 +11,9 @@ pub type SharedReceipts = Mutex<ReceiptAuthority<receipts::ReceiptStore>>;
 pub(super) struct SteerBinding {
     pub(super) scope: Value,
     pub(super) message: String,
+    materials: Value,
+    /// Its files as the queue keeps them, should it wait there again.
+    pub(super) queue_attachments: Vec<Value>,
     source: &'static str,
     native_session: String,
     turn: Option<String>,
@@ -19,6 +22,13 @@ pub(super) struct SteerBinding {
     pub(super) withdrawn: bool,
 }
 /// Pure Node-compatible projection; this function does not authorize a write.
+/// The transcript row of a sent message shows the files that went with it.
+pub(super) fn name_files(metadata: &mut Value, materials: &Value) {
+    if let Some(files) = materials.as_array().filter(|files| !files.is_empty()) {
+        let ids: Vec<&Value> = files.iter().map(|file| &file["id"]).collect();
+        metadata["attachmentRequest"] = json!({"attachmentIds":ids,"batchId":files[0]["batchId"]});
+    }
+}
 pub fn acceptance_evidence(
     scope: &Value,
     message: &str,
@@ -96,14 +106,16 @@ impl NativeRuntime {
                 .accepted_at
                 .get_or_insert_with(|| now.into())
                 .clone();
-            acceptance_evidence(
+            let mut evidence = acceptance_evidence(
                 &binding.scope,
                 &binding.message,
                 binding.source,
                 &binding.native_session,
                 binding.turn.as_deref(),
                 &at,
-            )
+            );
+            evidence["provenance"]["bodySha256"] = json!(intent_hash(&binding.message, &binding.materials));
+            evidence
         };
         self.commit(id,"evidence.added",&json!({"kind":"artifact","toolCallId":tool["toolCallId"],"capabilityId":tool["capabilityId"],"providerId":tool["providerId"],"content":evidence.to_string()}),now)?;
         Ok(())
@@ -165,6 +177,26 @@ impl DeliveryPorts for SteerPorts<'_> {
             .map_err(|e| e.code)?
             .assert_current()
             .map_err(|e| e.code)?;
+        let materials = input["materials"].as_array().map(Vec::as_slice).unwrap_or_default();
+        let mut sent = None;
+        if !materials.is_empty() {
+            if !matches!(identity, Some(crate::actors::NativeIdentity::Claude { .. })) {
+                return Ok(json!({"ok":false,"error":"attachments_unsupported"}));
+            }
+            let services = &self.runtime.services;
+            let model = self.runtime.owned.lock().map_err(|_| "run_owner_poisoned")?.get(id).and_then(|run| run.model.clone());
+            let files = self.runtime.authorize_state(self.ctx, &state).and_then(|scope| {
+                let model = model.ok_or_else(|| fail("run_not_live"))?;
+                services.materials.steered(self.ctx, &scope, id, model.facts(), materials,
+                    self.runtime.clock.as_ref(), services.conversations.as_ref())
+            });
+            match files {
+                Ok(files) => sent = Some(files),
+                // Nothing was sent: the message waits in the queue with its files.
+                Err(_) => return Ok(json!({"ok":false,"error":"attachments_unavailable"})),
+            }
+        }
+        let (attachments, queue_attachments) = sent.map(|sent| (sent.files, sent.queue_rows)).unwrap_or_default();
         let source = match identity {
             Some(crate::actors::NativeIdentity::Codex { thread_id, turn_id }) => {
                 Some(("codex_cli", thread_id, Some(turn_id)))
@@ -191,6 +223,8 @@ impl DeliveryPorts for SteerPorts<'_> {
                 SteerBinding {
                     scope,
                     message: text(&input["message"]).into(),
+                    materials: json!(materials),
+                    queue_attachments,
                     source,
                     native_session: session,
                     turn,
@@ -200,9 +234,10 @@ impl DeliveryPorts for SteerPorts<'_> {
             );
         }
         let command = ControlCommand::Steer {
-            text: text(&input["message"]).into(),
+            text: super::native_plans::paths::with_picture_note(text(&input["message"]).into(), &attachments),
             expected_turn_id: expected,
             client_message_id: input["messageId"].as_str().map(str::to_owned),
+            attachments,
         };
         // An error here comes before the actor took the words: nothing was sent.
         let response = match self.runtime.control(id, command) {
@@ -249,7 +284,7 @@ impl DeliveryPorts for SteerPorts<'_> {
             return Ok(None);
         }
         let intent = codevalanche_agent_control::steer::intent_key(scope);
-        let body = codevalanche_agent_control::steer::body_hash(text(&input["message"]));
+        let body = codevalanche_agent_control::steer::intent_hash(text(&input["message"]), input.get("materials").unwrap_or(&json!([])));
         let mut found = None;
         let mut found_identity = None;
         for event in &events {
@@ -343,6 +378,8 @@ impl DeliveryPorts for SteerPorts<'_> {
         if self.runtime.steer_was_withdrawn(id, message_id) {
             return Ok(());
         }
+        let mut metadata = json!({"title":"Prompt","modelId":state.logic_view()["engine"]["selectedModelId"].as_str().unwrap_or("codevalanche-desktop-agent")});
+        name_files(&mut metadata, &receipt["materials"]);
         self.runtime
             .services
             .conversations
@@ -355,7 +392,7 @@ impl DeliveryPorts for SteerPorts<'_> {
                     role: "user".into(),
                     text: text(&receipt["message"]).into(),
                     created_at: text(&receipt["native"]["acceptedAt"]).into(),
-                    metadata: json!({"title":"Prompt","modelId":state.logic_view()["engine"]["selectedModelId"].as_str().unwrap_or("codevalanche-desktop-agent")}),
+                    metadata,
                 },
             )
             .map_err(|e| e.code)?;

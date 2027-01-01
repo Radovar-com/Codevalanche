@@ -8326,5 +8326,11 @@
   },
   "studio.boards.sectionMoved": {
     "note": "Read aloud after a section moved in the left bar: Pages: 2 / 5"
+  },
+  "studio.midRun.sendNow": {
+    "note": "Button on a message the working agent has not read yet: it stops waiting and reads it at once."
+  },
+  "studio.midRun.takeBack": {
+    "note": "Tooltip of the X on a message the agent has not read yet: the message is not sent and its text returns to the message box."
   }
 }

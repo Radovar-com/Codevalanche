@@ -3,7 +3,7 @@ import "../helpers/codevalancheLocalizationTestBundles.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import test from "node:test"
-import { resolveAgentChatFailedRunHeldMessages } from "../../app/studio/_components/containers/agentChatHeldRunQueueDelivery.ts"
+import { resolveAgentChatAnnotatedTurnDelivery, resolveAgentChatFailedRunHeldMessages } from "../../app/studio/_components/containers/agentChatHeldRunQueueDelivery.ts"
 import type { StudioChatRunPromptDraft } from "../../app/studio/_components/containers/studioComposerRunDraftStorage.ts"
 import type { StudioQueuedSteerAnswer } from "../../app/studio/_components/containers/agentChatQueueAuthorityClient.ts"
 import type { StudioAction } from "../../app/studio/_state/studioReducer.ts"
@@ -43,6 +43,25 @@ test("with Queue, or a message the live turn cannot take, the held messages wait
   ] as const) {
     assert.deepEqual(resolveAgentChatFailedRunHeldMessages({ ...base, ...change }), { kind: "resume", key: "run_new\u0000resume" }, label)
   }
+})
+
+test("a message with files goes in where the agent takes them", () => {
+  const queuedPrompts = [held("p1", "see this", { attachments: [{ id: "a", status: "ready" }] as never })]
+  assert.equal(resolveAgentChatFailedRunHeldMessages({ ...base, queuedPrompts, filesGoLive: true })?.kind, "steer")
+  const uploading = [held("p1", "see this", { attachments: [{ id: null, status: "uploading" }] as never })]
+  assert.equal(resolveAgentChatFailedRunHeldMessages({ ...base, queuedPrompts: uploading, filesGoLive: true })?.kind, "resume")
+})
+
+test("an annotated message sent with Steer goes to the working agent, in its turn", () => {
+  const row = (id: string, extra: Partial<StudioChatRunPromptDraft> = {}) => held(id, "make it blue", { queueDelivery: { state: "queued" }, attachments: [{ id: "a", status: "ready" }] as never, ...extra })
+  const sent = { ...base, filesGoLive: true, queuedPrompts: [row("p1")], asked: new Set(["p1"]) }
+  assert.equal(resolveAgentChatAnnotatedTurnDelivery(sent), "p1")
+  for (const [label, change] of [
+    ["Queue", { followUpBehavior: "queue" }], ["an agent that takes no files live", { filesGoLive: false }],
+    ["another row before it", { queuedPrompts: [row("p0"), row("p1")] }], ["a message nobody asked to send now", { asked: new Set<string>() }],
+    ["the queue is held", { queuedPrompts: [row("p1", { queueDelivery: { state: "paused", pauseReason: "stopped" } })] }],
+    ["no live turn", { isRunningAgent: false }], ["another model", { runningModelId: "gpt-5" }],
+  ] as const) assert.equal(resolveAgentChatAnnotatedTurnDelivery({ ...sent, ...change } as never), null, label)
 })
 
 test("nothing moves without a live turn, after the person's own Stop, or when the head is not held by a failure", () => {

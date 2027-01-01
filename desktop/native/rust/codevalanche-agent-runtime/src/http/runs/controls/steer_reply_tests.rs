@@ -27,7 +27,7 @@ fn evidence(phase: &str) -> Value {
 }
 
 fn early(body: Value) -> AgentResponse {
-    respond(RUN, NOW, &body, |_| panic!("unexpected delivery")).unwrap()
+    respond(RUN, NOW, &body, |_| panic!("unexpected delivery"), untouched).unwrap()
 }
 
 fn projected(action: &str, outcome: Value) -> AgentResponse {
@@ -35,6 +35,18 @@ fn projected(action: &str, outcome: Value) -> AgentResponse {
     respond(RUN, NOW, &body, |input| {
         assert_eq!(input, &json!({"action":action,"message":WORDS,"messageId":INTENT}));
         Ok(outcome)
+    }, untouched).unwrap()
+}
+
+fn untouched(_: &str, _: UnreadAction) -> Result<(), String> {
+    panic!("a delivery asks nothing about a message already sent")
+}
+
+fn unread(action: &str, expected: UnreadAction, answer: Result<(), String>) -> AgentResponse {
+    let body = json!({"action":action,"message":WORDS,"messageId":" intent_1 ","materials":[]});
+    respond(RUN, NOW, &body, |_| panic!("sent a second time"), |message_id, action| {
+        assert_eq!((message_id, action), (INTENT, expected));
+        answer
     }).unwrap()
 }
 
@@ -57,6 +69,8 @@ fn emission_samples() -> Vec<AgentResponse> {
         projected("reconcile", json!({
             "status":"unknown","reason":"steer_receipt_unverified","receipt":null
         })),
+        unread("send_now", UnreadAction::SendNow, Ok(())),
+        unread("take_back", UnreadAction::TakeBack, Err("message_not_waiting".into())),
     ]
 }
 
@@ -73,12 +87,14 @@ fn check(response: &AgentResponse, status: u16, expected: Value) {
 
 fn verify_cases() {
     let rows = emission_samples();
-    assert_eq!(rows.len(), 9);
+    assert_eq!(rows.len(), 11);
+    check(&rows[9], 200, json!({"ok":true,"runId":RUN}));
     for (i, status, error) in [
         (0, 400, "steer_message_required"),
         (1, 400, "steer_message_identity_required"),
         (2, 409, "steer_attachments_unsupported"),
         (3, 409, "steer_now_unsupported"),
+        (10, 409, "message_not_waiting"),
     ] {
         check(&rows[i], status, json!({"ok":false,"runId":RUN,"error":error}));
     }
@@ -104,11 +120,11 @@ fn verify_cases() {
 
 pub(super) fn verify() {
     verify_cases();
-    // 4 x 3 early fields, 5 accepted, 2 x 6 with and 2 x 5 without a receipt.
+    // 5 x 3 early fields, 2 for a message sent on, 5 accepted, 2 x 6 with and 2 x 5 without a receipt.
     let mutations = crate::http::runs::action_reply::mutations::verify_message(
-        "runs.steer", emission_samples, 39,
+        "runs.steer", emission_samples, 44,
     );
-    assert_eq!(mutations, 126);
+    assert_eq!(mutations, 143);
 }
 
 #[test]
@@ -118,8 +134,14 @@ fn steer_writer_rejects_live_mutations() {
 
 #[test]
 fn steer_preserves_fallbacks_and_propagates_owner_errors() {
-    check(&early(json!({"message":WORDS,"messageId":INTENT,"materials":[{}]})), 409,
-        json!({"ok":false,"runId":RUN,"error":"steer_attachments_unsupported"}));
+    check(&early(json!({"message":WORDS,"messageId":INTENT,"materials":[{}]})), 400,
+        json!({"ok":false,"runId":RUN,"error":"steer_materials_unsupported"}));
+    let files = json!([{"type":"attachment","batchId":"batch","id":"picture"}]);
+    let body = json!({"action":"deliver","message":WORDS,"messageId":INTENT,"materials":files});
+    respond(RUN, NOW, &body, |input| {
+        assert_eq!(input["materials"], files, "the files go with their words");
+        Ok(json!({"status":"accepted","receipt":evidence("accepted")}))
+    }, untouched).unwrap();
     check(&projected("deliver", json!({"status":"accepted","receipt":{"native":{}}})), 200,
         json!({"ok":true,"runId":RUN,"messageId":MESSAGE_ID,"createdAt":NOW,"receipt":{"native":{}}}));
     check(&projected("deliver", json!({"status":"accepted","receipt":null})), 503,
@@ -129,7 +151,7 @@ fn steer_preserves_fallbacks_and_propagates_owner_errors() {
     let result = respond(RUN, NOW, &body, |input| {
         assert_eq!(input, &body);
         Err(crate::AgentError::new(409, "synthetic", "owner error"))
-    });
+    }, untouched);
     let error = result.err().expect("owner error");
     assert_eq!(error.code, "synthetic");
     assert_eq!(error.status, 409);
@@ -138,6 +160,6 @@ fn steer_preserves_fallbacks_and_propagates_owner_errors() {
 #[test]
 fn export_message_samples() {
     crate::http::runs::action_reply::mutations::export_samples(
-        "runs.steer", &[emission_samples], 126,
+        "runs.steer", &[emission_samples], 143,
     );
 }

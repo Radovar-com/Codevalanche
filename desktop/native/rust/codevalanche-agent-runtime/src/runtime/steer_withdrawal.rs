@@ -40,14 +40,14 @@ impl NativeRuntime {
     /// Queue first: from here on the message is always in at least one place.
     /// Returns the run whose record should say so, when that is still open.
     pub(super) fn restore_withdrawn_steer(&self, ctx: &AgentContext, current_run: &str, message_id: &str) -> AgentResult<String> {
-        let (run_id, scope, message) = {
+        let (run_id, scope, message, attachments) = {
             let bindings = self.steer_bindings.lock().map_err(|_| fail("run_owner_poisoned"))?;
             // Claude's late answer can arrive in the turn after the stopped one.
             let found = bindings
                 .get_key_value(&(current_run.to_owned(), message_id.to_owned()))
                 .or_else(|| bindings.iter().find(|((_, id), _)| id == message_id));
             let Some(((run, _), binding)) = found else { return Err(fail("steer_withdrawal_unknown")) };
-            (run.clone(), binding.scope.clone(), binding.message.clone())
+            (run.clone(), binding.scope.clone(), binding.message.clone(), binding.queue_attachments.clone())
         };
         let (workspace, conversation) = (text(&scope["workspaceId"]), text(&scope["conversationId"]));
         let hint = registry::read_manifest_raw(&ctx.projects, workspace)?;
@@ -75,6 +75,10 @@ impl NativeRuntime {
         let mut payload = peers::turn::payload(&template, &format!("back_{}", &sha256_text(&id)[..40]), conversation, &message, &self.clock.now());
         if !template["attachments"].is_null() {
             payload["attachments"] = template["attachments"].clone();
+        }
+        if !attachments.is_empty() {
+            payload["attachmentBatchId"] = attachments[0]["batchId"].clone();
+            payload["attachments"] = json!(attachments);
         }
         let (payload, _) = peers::turn::accepted(payload).ok_or_else(|| fail("steer_withdrawal_selection_unavailable"))?;
         self.queue_withdrawn(ctx, &manifest, conversation, &payload, &format!("{WITHDRAWN_KEY_PREFIX}{id}"))?;

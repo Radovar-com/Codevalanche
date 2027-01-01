@@ -691,7 +691,7 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
           <div
             data-testid="studio-chat-message-actions"
             onFocusCapture={edit.inspect} onPointerEnter={edit.inspect}
-            className={["flex h-[var(--cv-control-sm)] items-center gap-[var(--cv-space-1)] transition-opacity", reacted ? "shrink-0" : "absolute inset-x-0 top-0 z-[1] [@media(hover:none)]:static",
+            className={["flex h-[var(--cv-control-sm)] items-center gap-[var(--cv-space-1)] transition-opacity", reacted ? "shrink-0" : "absolute inset-x-0 top-0 z-[1] pe-[var(--cv-mid-run-meta,0px)] [@media(hover:none)]:static [@media(hover:none)]:pe-0",
               // The person's row stays shown beside its emoji: hidden, it would leave a hole at the edge.
               reacted && isUser ? "" : "opacity-0 group-hover/message:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100",
               isUser ? "justify-end" : reacted ? "justify-start" : "-ms-[var(--cv-chat-actions-inset)] justify-start"].join(" ")}

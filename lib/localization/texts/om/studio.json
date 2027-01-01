@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Haqi",
   "studio.midRun.seeWhatFollowed": "Waan itti aane ilaali",
   "studio.midRun.moreActions": "Gochaawwan ergaa kanaa dabalataa",
+  "studio.midRun.sendNow": "Amma ergi",
+  "studio.midRun.takeBack": "Haqiitii ergaa gulaali",
   "studio.composer.placeholderWhileRunning": "Yeroo barbaaddetti barreessi. Ejentiin tarkaanfii itti aanutti dubbisa.",
   "studio.composer.placeholderWhileQueued": "Ergaa itti aansee hojjetu barreessi.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} immoo hiriira galcha.",

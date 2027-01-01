@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Изтриване",
   "studio.midRun.seeWhatFollowed": "Вижте какво последва",
   "studio.midRun.moreActions": "Още действия за това съобщение",
+  "studio.midRun.sendNow": "Изпращане сега",
+  "studio.midRun.takeBack": "Отказ и редактиране на съобщението",
   "studio.composer.placeholderWhileRunning": "Пишете по всяко време. Агентът го чете на следващата стъпка.",
   "studio.composer.placeholderWhileQueued": "Напишете съобщение, което да се изпълни след това.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} вместо това го поставя в опашката.",

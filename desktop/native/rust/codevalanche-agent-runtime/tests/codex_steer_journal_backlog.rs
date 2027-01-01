@@ -77,6 +77,7 @@ fn a_native_steer_ack_does_not_block_the_next_live_input_behind_old_journal_outp
                 text: format!("follow-up {id}"),
                 expected_turn_id: "fixture-turn".into(),
                 client_message_id: Some(id.into()),
+                attachments: vec![],
             })
             .unwrap()
     };

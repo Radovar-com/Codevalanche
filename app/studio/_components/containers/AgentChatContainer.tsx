@@ -19,6 +19,7 @@ import { AgentChatStopPresentation } from "./agentChatStopRunActions"
 import { VideoAnnotationProvider } from "../VideoAnnotation"
 import { SuggestedTaskProvider } from "./SuggestedTaskProvider"
 import { SentMessageEditProvider } from "./SentMessageEditProvider"
+import { UnreadMessageProvider } from "./UnreadMessageProvider"
 import { AgentChatBlockingSlotProvider } from "./agentChatBlockingSlot"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
@@ -227,6 +228,7 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
   return (
     <AgentHandoffHeaderSlotProvider value={handoffControl}>
     <SentMessageEditProvider input={input} session={sessionState} access={access} run={run} draft={draftState} delivery={delivery}>
+    <UnreadMessageProvider conversationId={input.conversationId} session={sessionState} draft={draftState} composer={composer} run={run} delivery={delivery}>
     <SuggestedTaskProvider input={input} session={sessionState} access={access} run={run} draft={draftState} delivery={delivery}>
     <VideoAnnotationProvider
       workspaceId={input.selectedWorkspace.id}
@@ -500,6 +502,7 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
     </AgentChatBlockingSlotProvider>
     </VideoAnnotationProvider>
     </SuggestedTaskProvider>
+    </UnreadMessageProvider>
     </SentMessageEditProvider>
     </AgentHandoffHeaderSlotProvider>
   )

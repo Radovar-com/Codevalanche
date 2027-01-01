@@ -3315,6 +3315,8 @@
   "studio.midRun.delete": "Izbriši",
   "studio.midRun.seeWhatFollowed": "Pogledajte što je uslijedilo",
   "studio.midRun.moreActions": "Više radnji za ovu poruku",
+  "studio.midRun.sendNow": "Pošalji odmah",
+  "studio.midRun.takeBack": "Odustani i uredi poruku",
   "studio.composer.placeholderWhileRunning": "Pišite bilo kada. Agent to čita na sljedećem koraku.",
   "studio.composer.placeholderWhileQueued": "Napišite poruku koja će se izvršiti sljedeća.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} umjesto toga stavlja u red čekanja.",

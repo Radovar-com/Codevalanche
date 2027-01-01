@@ -194,6 +194,19 @@ test("the composer transcript shows a steer as steering, then as picked up", () 
   assert.equal(describeAgentChatSteerState(telemetry.steers[0]), "Picked up in this turn")
 })
 
+test("a message given back unread is no longer one the agent will read", () => {
+  const telemetry = createAgentChatHarnessTelemetry()
+  const say = (what: string, messageId: string) => applyAgentChatHarnessTelemetryEvent(telemetry, stdoutEvent(`${JSON.stringify({
+    format: `codevalanche.harness_steer_${what}.v1`, source: "claude_cli", runId: "run_1", messageId, turnId: "sess#1",
+    deliveredAt: "2026-12-29T14:00:00.000Z", withdrawnAt: "2026-12-29T14:00:01.000Z",
+  })}\n`))
+  say("delivered", "m-1")
+  say("delivered", "m-2")
+  assert.equal(say("withdrawn", "m-1"), true)
+  assert.deepEqual(telemetry.steers.map(({ messageId }) => messageId), ["m-2"])
+  assert.equal(say("withdrawn", "m-1"), false, "the second record of the same withdrawal changes nothing")
+})
+
 test("a pickup that arrives for an unseen delivery still lands in the transcript", () => {
   const telemetry = createAgentChatHarnessTelemetry()
   applyAgentChatHarnessTelemetryEvent(

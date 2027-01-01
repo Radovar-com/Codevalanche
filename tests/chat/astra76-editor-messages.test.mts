@@ -9,6 +9,7 @@ import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { codevalancheWorkspaceFileOperationRequests, codevalancheWorkspaceFilesRequests } from "../../lib/generated/contracts/workspace-routes/index.ts"
 import { isEditorFileConflict, readEditorFileWrite } from "../../lib/generated/contracts/workspace-routes/editor-file-replies.ts"
 import { joinCodevalancheFailureDetail, toCodevalancheFailureNotice } from "../../lib/agent/codevalancheUserFacingFailure.ts"
+import { keepCodevalancheCauseInLog } from "../../lib/observability/codevalancheCauseLog.ts"
 
 const root = process.cwd()
 const controller = "app/studio/_components/containers/FileEditorContainer.tsx"
@@ -93,7 +94,7 @@ async function runHandler(file: string, name: string, call: string, options: { p
     openCodevalancheStudioPathInEditor: async () => options.outcome ?? { status: "failed", error: raw },
     offeredEditors: { primary: "vscode" },
     CODEVALANCHE_STUDIO_EXTERNAL_EDITORS: [{ id: "vscode", name: "VS Code" }],
-    joinCodevalancheFailureDetail, toCodevalancheFailureNotice,
+    joinCodevalancheFailureDetail, toCodevalancheFailureNotice, keepCodevalancheCauseInLog,
   }
   const declarations = file === controller
     ? [[failures, "fileEditorFailureDetail"], [failures, "fileActionError"], [failures, "presentFileActionFailure"], [file, name]]

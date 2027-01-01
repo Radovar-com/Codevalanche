@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Sula",
   "studio.midRun.seeWhatFollowed": "Bona okulandele",
   "studio.midRun.moreActions": "Izenzo ezengeziwe zalo mlayezo",
+  "studio.midRun.sendNow": "Thumela manje",
+  "studio.midRun.takeBack": "Khansela bese uhlela umlayezo",
   "studio.composer.placeholderWhileRunning": "Bhala noma nini. I-ejenti iyakufunda esinyathelweni esilandelayo.",
   "studio.composer.placeholderWhileQueued": "Bhala umlayezo ozoqhuba olandelayo.",
   "studio.composer.followUpAlternateQueueHint": "U-{shortcut} uwufaka kulayini kunalokho.",

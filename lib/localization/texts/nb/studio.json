@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Slett",
   "studio.midRun.seeWhatFollowed": "Se hva som skjedde etterpå",
   "studio.midRun.moreActions": "Flere handlinger for denne meldingen",
+  "studio.midRun.sendNow": "Send nå",
+  "studio.midRun.takeBack": "Avbryt og rediger meldingen",
   "studio.composer.placeholderWhileRunning": "Skriv når som helst. Agenten leser det ved neste trinn.",
   "studio.composer.placeholderWhileQueued": "Skriv en melding som skal kjøres neste gang.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} setter den i kø i stedet.",

@@ -7,7 +7,15 @@
 //! `stop-before-init` reads the interrupt first and sends the stopped turn's init after it;
 //! `line*` keep a line of their own, as Claude Code does: an interrupt ends the turn and the next
 //! waiting message starts by itself, unless `cancel_async_message` took it out (`line-old` does not
-//! know that request, `line-read` had already read the message, `line-late` answers after a while);
+//! know that request, `line-read` had already read the message, `line-late` answers after a while, `line-ends` ends its
+//! answer first); `background_tasks` moves the running command away, and the waiting messages are read;
+//! `line-write*` is in the middle of its answer: a message with priority `now` ends it there with a result and is
+//! read first, `background_tasks` moves nothing; `line-write-command` runs a command, `line-write-background`
+//! has a helper in the background, `line-write-read` had started on the message when asked for it;
+//! `line-write-uuids*` names in each result the messages it answers, as Claude Code 2.1.357 does, and
+//! `line-write-uuids-early*` says it started on the urgent message before the result of the answer it cut;
+//! `line-dies` ends with an error at the message that follows the first, `line-dies-read` after it said it
+//! started on it, `line-write-dies` at the urgent one, `line-refused` after a result that says the turn failed;
 //! `leftover-stop` and `leftover-answer` send words and a result that belong to no open turn;
 //! with `-no-init` the next turn opens without an init, and with `-named` only its result names its message;
 //! `refused-next` answers the second message with an error that opens no turn, and exits.
@@ -59,6 +67,28 @@ fn assistant(id: &str) -> Value {
 }
 fn replay(content: &Value) -> Value {
     json!({"type":"user","isReplay":true,"parent_tool_use_id":null,"message":{"role":"user","content":content}})
+}
+/// Claude Code 2.1.357: what it starts on is named at once, and replayed only with the model's first word.
+/// Several waiting messages start together, as one replay of all their words.
+fn start_waiting(waiting: &mut Vec<Value>) {
+    start_waiting_then(waiting, false, || ());
+}
+fn start_waiting_then(waiting: &mut Vec<Value>, names: bool, started: impl FnOnce()) {
+    let urgent = waiting.iter().any(|w| w["priority"] == "now");
+    let (batch, rest): (Vec<_>, Vec<_>) = std::mem::take(waiting).into_iter().partition(|w| !urgent || w["priority"] == "now");
+    *waiting = rest;
+    for next in &batch {
+        emit(json!({"type":"command_lifecycle","command_uuid":next["uuid"],"state":"started","session_id":SESSION}));
+    }
+    started();
+    emit(json!({"type":"system","subtype":"init","session_id":SESSION,"model":"fixture-model"}));
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let words = batch.iter().map(|w| w["message"]["content"].as_str().unwrap()).collect::<Vec<_>>().join("\n");
+    emit(replay(&json!(words)));
+    emit(assistant("after"));
+    let mut end = result("after text");
+    if names { end["user_message_uuids"] = batch.iter().map(|w| w["uuid"].clone()).collect(); }
+    emit(end);
 }
 fn result(text: &str) -> Value {
     json!({"type":"result","subtype":"success","is_error":false,"result":text,"session_id":SESSION,"usage":{"input_tokens":1,"output_tokens":2}})
@@ -118,9 +148,23 @@ fn main() {
                 if mode == "line-late" {
                     std::thread::sleep(std::time::Duration::from_millis(1_500));
                 }
+                if mode == "line-write-read" {
+                    emit(result("before text"));
+                    start_waiting(&mut waiting);
+                }
+                if mode == "line-ends" {
+                    emit(result("before text"));
+                }
                 let before = waiting.len();
                 waiting.retain(|w| w["uuid"] != frame["request"]["message_uuid"]);
                 answer(json!({"cancelled":waiting.len() < before,"message_uuid":frame["request"]["message_uuid"]}));
+            } else if frame["request"]["subtype"] == "background_tasks" {
+                answer(json!({}));
+                if mode.starts_with("line-write") && mode != "line-write-command" { continue; }
+                for next in std::mem::take(&mut waiting) {
+                    emit(replay(&next["message"]["content"]));
+                    emit(assistant("after"));
+                }
             } else if frame["request"]["subtype"] == "interrupt" {
                 answer(json!({"still_queued":waiting.iter().map(|w| w["uuid"].clone()).collect::<Vec<_>>()}));
                 emit(json!({"type":"result","subtype":"error_during_execution","is_error":true,"session_id":SESSION,"errors":["interrupted"]}));
@@ -154,6 +198,10 @@ fn main() {
                 emit(replay(&frame["message"]["content"]));
             }
             emit(assistant("before"));
+            if mode.starts_with("line-write") && mode.ends_with("background") { background(); }
+            if mode == "line-write-command" {
+                emit(json!({"type":"assistant","parent_tool_use_id":null,"message":{"id":"step","model":"fixture-model","content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"sleep 30"}}]}}));
+            }
             if mode == "background-no-pending" {
                 background();
                 emit(result("before text"));
@@ -180,6 +228,16 @@ fn main() {
             continue;
         }
         match mode.as_str() {
+            "line-dies" => std::process::exit(1),
+            "line-refused" => {
+                emit(json!({"type":"result","subtype":"error_during_execution","is_error":true,"session_id":SESSION,"errors":["the turn failed"]}));
+                std::process::exit(1);
+            }
+            "line-write-dies" if frame["priority"] == "now" => std::process::exit(1),
+            "line-dies-read" => {
+                emit(json!({"type":"command_lifecycle","command_uuid":frame["uuid"],"state":"started","session_id":SESSION}));
+                std::process::exit(1);
+            }
             "refused-next" => {
                 emit(json!({"type":"result","subtype":"error_during_execution","is_error":true,"session_id":SESSION,"errors":[format!("only prompt commands are supported in streaming mode, key sk-ant-api03-{}", "aB3xQ9mK2pL7vR4t".repeat(5))]}));
                 std::process::exit(1);
@@ -211,7 +269,24 @@ fn main() {
                 emit(replay(&frame["message"]["content"]));
                 emit(assistant("next"));
             }
-            "line" | "line-old" | "line-late" => waiting.push(frame.clone()),
+            mode if mode.starts_with("line-write-uuids") && frame["priority"] == "now" => {
+                waiting.push(frame.clone());
+                let cut = || {
+                    let mut end = result("before text");
+                    end["user_message_uuids"] = json!(["the-first-message"]);
+                    emit(end);
+                };
+                if mode.contains("early") { start_waiting_then(&mut waiting, true, cut) } else { cut() }
+                while !waiting.is_empty() { start_waiting_then(&mut waiting, true, || ()); }
+            }
+            mode if mode.starts_with("line-write") && frame["priority"] == "now" => {
+                waiting.push(frame.clone());
+                emit(result("before text"));
+                start_waiting(&mut waiting);
+                while !waiting.is_empty() { start_waiting(&mut waiting); }
+            }
+            mode if mode.starts_with("line-write") => waiting.push(frame.clone()),
+            "line" | "line-old" | "line-late" | "line-ends" => waiting.push(frame.clone()),
             "stop-before-init" => {
                 emit(json!({"type":"system","subtype":"init","session_id":SESSION,"model":"fixture-model"}));
                 emit(replay(&frame["message"]["content"]));

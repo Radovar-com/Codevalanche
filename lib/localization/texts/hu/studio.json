@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Törlés",
   "studio.midRun.seeWhatFollowed": "Mi következett utána",
   "studio.midRun.moreActions": "További műveletek ehhez az üzenethez",
+  "studio.midRun.sendNow": "Küldés most",
+  "studio.midRun.takeBack": "Mégse, és az üzenet szerkesztése",
   "studio.composer.placeholderWhileRunning": "Írjon bármikor. Az ügynök a következő lépésnél elolvassa.",
   "studio.composer.placeholderWhileQueued": "Írja meg a következőként futtatandó üzenetet.",
   "studio.composer.followUpAlternateQueueHint": "A(z) {shortcut} ehelyett sorba állítja.",

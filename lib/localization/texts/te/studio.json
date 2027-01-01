@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "తొలగించండి",
   "studio.midRun.seeWhatFollowed": "తర్వాత ఏమైందో చూడండి",
   "studio.midRun.moreActions": "ఈ సందేశానికి మరిన్ని చర్యలు",
+  "studio.midRun.sendNow": "ఇప్పుడే పంపండి",
+  "studio.midRun.takeBack": "రద్దు చేసి సందేశాన్ని సవరించండి",
   "studio.composer.placeholderWhileRunning": "ఎప్పుడైనా రాయండి. ఏజెంట్ తదుపరి దశలో చదువుతుంది.",
   "studio.composer.placeholderWhileQueued": "తర్వాత నడపడానికి సందేశం రాయండి.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} దాన్ని క్యూలో ఉంచుతుంది.",

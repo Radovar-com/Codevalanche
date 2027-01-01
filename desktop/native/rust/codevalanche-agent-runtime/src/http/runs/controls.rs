@@ -114,6 +114,7 @@ impl RunsService {
         id: &str,
         body: &Value,
     ) -> AgentResult<crate::http::response::AgentResponse> {
-        steer_reply::respond(id, &ctx.now, body, |input| self.runtime.steer(ctx, id, input))
+        let deliver = |input: &Value| self.runtime.steer(ctx, id, input);
+        steer_reply::respond(id, &ctx.now, body, deliver, |message_id, action| self.runtime.unread_message(id, message_id, action))
     }
 }

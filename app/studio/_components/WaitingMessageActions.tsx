@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useContext, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { formatStudioChatPromptForDisplay } from "./previewAnnotationDisplay"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
+import { UnreadMessageButtons, UnreadMessageContext } from "./UnreadMessageActions"
 import type { CodevalancheStudioQueuedPrompt } from "./codevalancheStudioChatPanelShared"
 import type { WaitingMessageChange } from "./containers/agentChatQueueClientModel"
 import { STUDIO_UI_STATE_MAX_DRAFT_BODY_CHARS } from "../../../lib/codevalanche/studio/studioUiStateDocument"
@@ -25,6 +26,7 @@ export function WaitingMessageActions({ row, change, warn, owner }: {
   const pending = useRef(false)
   const { queueRowId: rowId, queueRowRevision: revision } = row
   const mounted = useRef(false)
+  const unread = useContext(UnreadMessageContext)
   useEffect(() => {
     mounted.current = true
     return () => { mounted.current = false }
@@ -161,7 +163,11 @@ export function WaitingMessageActions({ row, change, warn, owner }: {
     </> : draft ? <>
       {draft.text.trim() ? action(studioT("studio.core.save"), () => void act("save_edit")) : null}
       {action(studioT("studio.core.cancel"), () => void act("cancel_edit"))}
-    </> : <>
+    </> : unread && !held && !row.queueEditing ? (
+      // A row without words still waits for the end of the turn.
+      <UnreadMessageButtons sendNow={unread.liveRunId && row.body.trim() ? () => unread.sendRowNow(row) : undefined}
+        takeBack={async () => { if (!await unread.takeRowBack(row)) await act("begin_edit") }} />
+    ) : <>
       {action(owner && row.queueEditing ? studioT("studio.controls.goal.resume") : studioT("studio.midRun.edit"),
         () => void act("begin_edit"))}
       {held && !row.queueEditing ? null : action(studioT("studio.queue.withdraw"), () => void act("remove"))}

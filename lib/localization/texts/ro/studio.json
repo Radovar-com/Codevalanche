@@ -3315,6 +3315,8 @@
   "studio.midRun.delete": "Șterge",
   "studio.midRun.seeWhatFollowed": "Vezi continuarea",
   "studio.midRun.moreActions": "Mai multe acțiuni pentru acest mesaj",
+  "studio.midRun.sendNow": "Trimite acum",
+  "studio.midRun.takeBack": "Anulează și editează mesajul",
   "studio.composer.placeholderWhileRunning": "Scrie oricând. Agentul citește la următorul pas.",
   "studio.composer.placeholderWhileQueued": "Scrie un mesaj care să ruleze la rând.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} îl pune în coadă.",

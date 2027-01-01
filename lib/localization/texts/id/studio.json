@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "Hapus",
   "studio.midRun.seeWhatFollowed": "Lihat kelanjutannya",
   "studio.midRun.moreActions": "Tindakan lain untuk pesan ini",
+  "studio.midRun.sendNow": "Kirim sekarang",
+  "studio.midRun.takeBack": "Batalkan dan edit pesan",
   "studio.composer.placeholderWhileRunning": "Tulis kapan saja. Agen membacanya pada langkah berikutnya.",
   "studio.composer.placeholderWhileQueued": "Tulis pesan untuk dijalankan berikutnya.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} memasukkannya ke antrean.",

@@ -20,6 +20,13 @@ pub enum ControlCommand {
         text: String,
         expected_turn_id: String,
         client_message_id: Option<String>,
+        /// The person's files. Only Claude's actor takes them (`runtime/steer.rs` asks no other).
+        attachments: Vec<crate::runtime::native_plans::NativeAttachment>,
+    },
+    /// A message this turn took and the agent has not read yet.
+    Unread {
+        action: UnreadAction,
+        message_id: String,
     },
     Respond {
         id: Value,
@@ -42,6 +49,13 @@ pub enum ControlCommand {
         message: String,
         message_id: String,
     },
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnreadAction {
+    /// The agent reads it at once: what it is running goes on in the background.
+    SendNow,
+    /// The agent gives it back, and it never runs.
+    TakeBack,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ControlReply {
@@ -434,7 +448,7 @@ mod steer_boundary_tests {
     use super::*;
     use std::time::Duration;
 
-    fn steer() -> ControlCommand { ControlCommand::Steer { text: "next words".into(), expected_turn_id: "turn".into(), client_message_id: Some("intent".into()) } }
+    fn steer() -> ControlCommand { ControlCommand::Steer { text: "next words".into(), expected_turn_id: "turn".into(), client_message_id: Some("intent".into()), attachments: vec![] } }
 
     #[test]
     fn a_codex_thread_without_its_native_turn_is_not_ready_for_startup_input() {

@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "លុប",
   "studio.midRun.seeWhatFollowed": "មើលអ្វីដែលកើតឡើងបន្ទាប់",
   "studio.midRun.moreActions": "សកម្មភាពបន្ថែមសម្រាប់សារនេះ",
+  "studio.midRun.sendNow": "ផ្ញើឥឡូវនេះ",
+  "studio.midRun.takeBack": "បោះបង់ និងកែសារ",
   "studio.composer.placeholderWhileRunning": "សរសេរពេលណាក៏បាន។ ភ្នាក់ងារអានវានៅជំហានបន្ទាប់។",
   "studio.composer.placeholderWhileQueued": "សរសេរសារដើម្បីដំណើរការបន្ទាប់។",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} ដាក់វាក្នុងជួររង់ចាំជំនួសវិញ។",

@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Futa",
   "studio.midRun.seeWhatFollowed": "Tazama kilichofuata",
   "studio.midRun.moreActions": "Vitendo zaidi vya ujumbe huu",
+  "studio.midRun.sendNow": "Tuma sasa",
+  "studio.midRun.takeBack": "Ghairi na uhariri ujumbe",
   "studio.composer.placeholderWhileRunning": "Andika wakati wowote. Wakala atausoma katika hatua inayofuata.",
   "studio.composer.placeholderWhileQueued": "Andika ujumbe wa kuendeshwa unaofuata.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} inauweka kwenye foleni badala yake.",

@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "ڊليٽ ڪريو",
   "studio.midRun.seeWhatFollowed": "ڏسو پوءِ ڇا ٿيو",
   "studio.midRun.moreActions": "هن پيغام لاءِ وڌيڪ عمل",
+  "studio.midRun.sendNow": "هاڻي موڪليو",
+  "studio.midRun.takeBack": "رد ڪريو ۽ پيغام ۾ ترميم ڪريو",
   "studio.composer.placeholderWhileRunning": "ڪنهن به وقت لکو. ايجنٽ اهو ايندڙ قدم تي پڙهي ٿو.",
   "studio.composer.placeholderWhileQueued": "اڳتي هلائڻ لاءِ پيغام لکو.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} ان بدران قطار ۾ رکي ٿو.",

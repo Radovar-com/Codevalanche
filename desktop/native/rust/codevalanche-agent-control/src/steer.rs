@@ -40,13 +40,31 @@ pub fn validate_intent(
     materials: Option<&Value>,
 ) -> ControlResult<()> {
     validate_scope(scope)?;
-    if materials.is_some_and(|v| v.as_array().is_none_or(|a| !a.is_empty())) {
+    if materials.is_some_and(|materials| !valid_materials(materials)) {
         return Err("steer_materials_unsupported".into());
     }
     if js_trim(message).is_empty() || message.len() > 262_144 {
         return Err("steer_body_invalid".into());
     }
     Ok(())
+}
+/// References into the attachment store (`SteerMaterialsSchema`): one batch, at
+/// most twelve files, none twice. Never bytes, paths or a client's description.
+pub fn valid_materials(materials: &Value) -> bool {
+    let Some(rows) = materials.as_array() else { return false };
+    let id = |value: &Value| value.as_str().is_some_and(|s| {
+        !s.is_empty() && s.len() <= 96 && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+    });
+    let mut seen = std::collections::BTreeSet::new();
+    rows.len() <= 12
+        && rows.iter().all(|row| {
+            row.as_object().is_some_and(|fields| fields.len() == 3)
+                && row["type"] == "attachment"
+                && id(&row["batchId"])
+                && id(&row["id"])
+                && row["batchId"] == rows[0]["batchId"]
+                && seen.insert(text(&row["id"]))
+        })
 }
 pub fn intent_key(scope: &Value) -> String {
     sha256_text(&canonical_json(scope))
@@ -59,7 +77,11 @@ pub fn run_key(scope: &Value) -> String {
     sha256_text(&canonical_json(&run))
 }
 pub fn body_hash(message: &str) -> String {
-    sha256_text(&canonical_json(&json!({"message":message,"materials":[]})))
+    intent_hash(message, &json!([]))
+}
+/// The words together with their files: the same words with other files are another message.
+pub fn intent_hash(message: &str, materials: &Value) -> String {
+    sha256_text(&canonical_json(&json!({"message":message,"materials":materials})))
 }
 /// The refusals that surely left the turn without the words. A code that is
 /// not here counts as unknown, so a new refusal of an actor is added here.
@@ -80,6 +102,9 @@ const STEER_DEFINITE_REFUSALS: &[&str] = &[
     "actor_closed",
     "actor_handed_over",
     "actor_mailbox_full",
+    // The files could not go with the words, so neither went.
+    "attachments_unsupported",
+    "attachments_unavailable",
 ];
 
 pub fn definite_refusal(error: &str) -> bool {
@@ -144,8 +169,8 @@ pub fn validate_receipt(receipt: &Value, scope: &Value, message: &str) -> Contro
         || !hex64(&receipt["key"])
         || !hex64(&receipt["bodySha256"])
         || !receipt["message"].is_string()
-        || receipt["bodySha256"] != body_hash(text(&receipt["message"]))
-        || receipt["materials"] != json!([])
+        || !valid_materials(&receipt["materials"])
+        || receipt["bodySha256"] != intent_hash(text(&receipt["message"]), &receipt["materials"])
         || !uuid(&receipt["attemptId"])
         || !timestamp(&receipt["createdAt"])
     {
@@ -171,7 +196,7 @@ pub fn validate_receipt(receipt: &Value, scope: &Value, message: &str) -> Contro
     if !receipt["refusal"].is_null() && !identity(&receipt["refusal"]) {
         return Err(invalid());
     }
-    if receipt["bodySha256"] != body_hash(message) {
+    if receipt["message"] != message {
         return Err("steer_message_identity_conflict".into());
     }
     Ok(())
@@ -207,14 +232,16 @@ impl<P: ReceiptPersistence> ReceiptAuthority<P> {
         now: &str,
     ) -> ControlResult<Value> {
         validate_intent(scope, message, materials)?;
+        let materials = materials.cloned().unwrap_or_else(|| json!([]));
         let key = intent_key(scope);
         self.persistence.transaction(&run_key(scope),&key,&mut |existing,count|{
             if let Some(receipt)=existing {
                 validate_receipt(&receipt,scope,message)?;
+                if receipt["materials"]!=materials {return Err("steer_message_identity_conflict".into())}
                 return Ok(ReceiptTransaction{commit:(receipt["phase"]=="accepted").then(||receipt.clone()),output:json!({"fresh":false,"receipt":receipt})})
             }
             if count>=4096 {return Err("steer_receipt_capacity".into())}
-            let receipt=json!({"format":"codevalanche.steer_receipt.v1","scope":scope,"key":key,"bodySha256":body_hash(message),"message":message,"materials":[],"attemptId":attempt_id,"phase":"dispatching","createdAt":now,"native":null,"refusal":null,"projection":"pending"});
+            let receipt=json!({"format":"codevalanche.steer_receipt.v1","scope":scope,"key":key,"bodySha256":intent_hash(message,&materials),"message":message,"materials":materials,"attemptId":attempt_id,"phase":"dispatching","createdAt":now,"native":null,"refusal":null,"projection":"pending"});
             validate_receipt(&receipt,scope,message)?;
             Ok(ReceiptTransaction{commit:Some(receipt.clone()),output:json!({"fresh":true,"receipt":receipt})})
         })
@@ -405,9 +432,10 @@ impl<P: ReceiptPersistence> ReceiptAuthority<P> {
         binding(input, &scope)?;
         let message = input["message"].as_str().ok_or("steer_body_invalid")?;
         validate_intent(&scope, message, input.get("materials"))?;
+        let materials = input.get("materials").cloned().unwrap_or_else(|| json!([]));
         let mut receipt = match self.read(&scope, message) {
-            Ok(v) => v,
-            Err(_) => {
+            Ok(v) if v.is_null() || v["materials"] == materials => v,
+            _ => {
                 return Ok(outcome(
                     "unknown",
                     Value::Null,
@@ -421,7 +449,7 @@ impl<P: ReceiptPersistence> ReceiptAuthority<P> {
                     return Ok(None);
                 };
                 if evidence["intentKey"] != intent_key(&scope)
-                    || evidence["bodySha256"] != body_hash(message)
+                    || evidence["bodySha256"] != intent_hash(message, &materials)
                 {
                     return Ok(Some(outcome(
                         "unknown",
@@ -432,7 +460,7 @@ impl<P: ReceiptPersistence> ReceiptAuthority<P> {
                 if evidence["ok"] == true || definite_refusal(text(&evidence["error"])) {
                     if receipt.is_null() {
                         receipt =
-                            self.claim(&scope, message, None, attempt_id, now)?["receipt"].clone()
+                            self.claim(&scope, message, Some(&materials), attempt_id, now)?["receipt"].clone()
                     }
                     receipt =
                         self.finish(&scope, message, text(&receipt["attemptId"]), &evidence, now)?;
@@ -467,12 +495,31 @@ impl<P: ReceiptPersistence> ReceiptAuthority<P> {
 
 #[cfg(test)]
 mod tests {
-    use super::definite_refusal;
+    use super::{definite_refusal, intent_hash, valid_materials};
+    use serde_json::json;
+
+    #[test]
+    fn a_message_is_named_by_its_words_and_its_files() {
+        let file = |id: &str, batch: &str| json!({"type":"attachment","batchId":batch,"id":id});
+        // The Studio computes the same value (`encodeSteerBodyIdentity`).
+        assert_eq!(intent_hash("look", &json!([file("a", "b")])), "c6bfee91646c5dc17bbe4cb2c18f25ce3bf47df87ba4135c532f908cc38ac5d7");
+        assert_ne!(intent_hash("look", &json!([file("a", "b")])), intent_hash("look", &json!([])));
+        assert!(valid_materials(&json!([])) && valid_materials(&json!([file("a", "b"), file("c", "b")])));
+        let mut extra = file("a", "b");
+        extra["path"] = json!("C:/x.png");
+        for wrong in [json!(null), json!([file("a", "b"), file("a", "b")]), json!([file("a", "b"), file("c", "d")]), json!([file("../a", "b")]),
+            json!([extra]), json!((0..13).map(|n| file(&format!("f{n}"), "b")).collect::<Vec<_>>())] {
+            assert!(!valid_materials(&wrong), "{wrong}");
+        }
+    }
 
     #[test]
     fn a_program_that_says_no_is_a_refusal_and_an_unanswered_one_is_not() {
         for code in ["gemini_cli_follow_up_unsupported", "pi_steer_refused", "actor_stopping", "actor_mailbox_full"] {
             assert!(definite_refusal(code), "{code}");
+        }
+        for code in ["attachments_unsupported", "attachments_unavailable"] {
+            assert!(definite_refusal(code), "{code}: the message waits in the queue with its files");
         }
         for code in ["steer_delivery_unknown", "run_owner_poisoned", ""] {
             assert!(!definite_refusal(code), "{code}");

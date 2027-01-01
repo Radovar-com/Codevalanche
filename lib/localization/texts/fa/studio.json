@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "حذف",
   "studio.midRun.seeWhatFollowed": "ببینید پس از آن چه شد",
   "studio.midRun.moreActions": "اقدام‌های بیشتر برای این پیام",
+  "studio.midRun.sendNow": "ارسال در همین لحظه",
+  "studio.midRun.takeBack": "لغو و ویرایش پیام",
   "studio.composer.placeholderWhileRunning": "هر زمان بنویسید. عامل آن را در مرحلهٔ بعد می‌خواند.",
   "studio.composer.placeholderWhileQueued": "پیامی برای اجرای بعدی بنویسید.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} به‌جای آن در صف می‌گذارد.",

@@ -37,6 +37,7 @@ import type { TranscriptForkPresentation } from "./transcript/timelineRowModel"
 import { codevalancheTranscriptTurnRenderKey } from "./transcript/transcriptTurnRenderKey"
 import { readCodevalancheStudioVoiceReplyId } from "./useCodevalancheStudioVoiceReply"
 import { buildScopedTranscriptAnchorId } from "./transcript/markerResolution"
+import { UnreadSentMessageActions } from "./UnreadMessageActions"
 import { revealCodevalancheStudioSteerContinuation } from "./transcript/revealSteerContinuation.ts"
 import { projectStudioAttachmentDelivery } from "./codevalancheStudioAttachmentDelivery"
 import { isCodevalancheTranscriptChangedFilesFolded } from "./transcript/codevalancheTranscriptChangedFilesPlacement.ts"
@@ -177,6 +178,8 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
         transcriptMessageId={buildCodevalancheStudioSteerMessageId(receipt.runId, receipt.messageId)}
         presentation={presentCodevalancheStudioMidRunSteer(receipt, options.answeredBelow === true)}
         onAction={receipt.retry}
+        waitingActions={receipt.state === "steering"
+          ? <UnreadSentMessageActions message={{ runId: receipt.runId, messageId: receipt.messageId, body: turn.body }} /> : null}
         menu={menu}
         continuationTargetId={continuationTargetId}
       >

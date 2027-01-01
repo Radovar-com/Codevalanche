@@ -18,6 +18,11 @@ export function readCodevalancheHarnessLiveInputExtras(harnessId: string | null 
   return { steerAttachments: adapter?.steerAttachments ?? false, steerNow: adapter?.steerNow ?? false }
 }
 
+/** Whether this harness can read a sent message at once, or give it back unread, while it works (`send_now`, `take_back`). */
+export function hasCodevalancheHarnessUnreadMessageControls(harnessId: string | null | undefined): boolean {
+  return harnessId === "claude-code"
+}
+
 export function hasCodevalancheHarnessNativeQuestionResumeAdapter(_harnessId: string | null | undefined): boolean {
   // No shipped adapter currently exposes native question resume.
   return false

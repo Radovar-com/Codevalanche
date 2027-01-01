@@ -111,6 +111,9 @@ const GROUPS: [(&str, &str, &str); 11] = [
 /// never took it. These four are then offered from the first request.
 const FIRST_MISSIONS: [&str; 4] =
     ["missions_start_agents", "missions_list_agents", "missions_read_agent", "missions_verify_agent"];
+/// A reaction is worth something only at once. Behind the search step it came about 13 s after
+/// the message, or never (29 Dec 2026): Claude Code then has it from the first request.
+const FIRST_REACTION: &str = "codevalanche_react";
 /// One tool's definition, for an agent that is told of it without a server.
 pub fn definition(group: &str, name: &str) -> Option<Value> {
     let catalog: Value = serde_json::from_str(include_str!("catalog.json")).ok()?;
@@ -159,7 +162,7 @@ impl BridgeSession {
                     names.push(Value::String(name.into()));
                 }
             }
-            if enabled("CODEVALANCHE_MISSIONS_FIRST_ENABLED") && FIRST_MISSIONS.contains(&name) {
+            if name == FIRST_REACTION || enabled("CODEVALANCHE_MISSIONS_FIRST_ENABLED") && FIRST_MISSIONS.contains(&name) {
                 entry["_meta"] = json!({"anthropic/alwaysLoad": true});
             }
             listed.push(entry);

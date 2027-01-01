@@ -689,38 +689,46 @@ export function useStudioComposerController(input: {
     queuedEditDelegationRequestedRef.current = (
       queuedPrompt as Record<string, unknown>
     )["orchestr\u0061tionRequested"] === true
-    const currentRevision = input.getLatestObservedWorkspaceRevision()
     if (!retainQueuedPrompt) {
       input.replaceQueuedPrompts(nextPrompts)
       void input.queueAuthority.removeByPromptId(promptId)
     }
+    fillBoxFromQueuedPrompt(queuedPrompt, message)
+  }
+
+  /** Words already in the box stay, after the returned ones, with the model and options picked for them. */
+  function fillBoxFromQueuedPrompt(queuedPrompt: StudioChatRunPromptDraft, message: string, boxWords = "") {
+    const currentRevision = input.getLatestObservedWorkspaceRevision()
     // The box gets the person's words back, never the Figma block the agent
     // receives after them (a row queued with a Figma file open keeps that
     // block in its text). The chip already shows the open file, and the send
     // from the box adds the block for whichever file is open then.
     // RETIRED HERE: the box and its saved draft showed "[figma] file: … url: …
     // Read this Figma design …" after the words on Edit and Make next.
-    const personWords = splitCodevalancheFigmaContextPrompt(queuedPrompt.displayBody ?? queuedPrompt.body).message
-    restoreGithubTaskQueuedDraft(githubTaskDraftStorageKey(input.composerDraftStorageSubject, input.selectedWorkspaceId, input.conversationId), queuedPrompt.body, personWords)
+    const rowWords = splitCodevalancheFigmaContextPrompt(queuedPrompt.displayBody ?? queuedPrompt.body).message
+    restoreGithubTaskQueuedDraft(githubTaskDraftStorageKey(input.composerDraftStorageSubject, input.selectedWorkspaceId, input.conversationId), queuedPrompt.body, rowWords)
+    const personWords = boxWords ? `${rowWords}\n\n${boxWords}` : rowWords
     input.dispatch({ type: "chat/setPrompt", prompt: personWords })
     // The row brings its OWN references back, replacing whatever is on the
     // composer - restoring a queued row replaces the current draft, not a merge.
     input.dispatch({ type: "chat/setComposerReferences", references: queuedPrompt.references ?? [] })
-    restoreRunSelection(queuedPrompt)
+    if (!boxWords) restoreRunSelection(queuedPrompt)
     input.dispatch({ type: "chat/setPendingAttachments", attachments: queuedPrompt.attachments })
     if (queuedPrompt.attachmentBatchId) {
       input.dispatch({ type: "chat/setAttachmentBatchId", batchId: queuedPrompt.attachmentBatchId })
     }
-    input.setSelectedChatModelReasoning(queuedPrompt.reasoningEffort)
+    if (!boxWords) input.setSelectedChatModelReasoning(queuedPrompt.reasoningEffort)
     input.patchActiveComposerDraft({
       body: personWords,
-      mode: queuedPrompt.mode,
-      ...(queuedPrompt.modelChoice ? buildAgentChatRunChoiceSelection(queuedPrompt.modelChoice, queuedPrompt.modelId) : { modelId: queuedPrompt.modelId }),
-      reasoningEffort: queuedPrompt.reasoningEffort,
+      ...(boxWords ? {} : {
+        mode: queuedPrompt.mode,
+        ...(queuedPrompt.modelChoice ? buildAgentChatRunChoiceSelection(queuedPrompt.modelChoice, queuedPrompt.modelId) : { modelId: queuedPrompt.modelId }),
+        reasoningEffort: queuedPrompt.reasoningEffort,
+        executionContext: queuedPrompt.executionContext,
+      }),
       attachments: queuedPrompt.attachments,
       attachmentBatchId: queuedPrompt.attachmentBatchId || input.chat.attachmentBatchId,
       references: queuedPrompt.references ?? [],
-      executionContext: queuedPrompt.executionContext,
       workspaceRevision: currentRevision,
     })
     input.applyQueuedPromptWorkspaceRevision(currentRevision)
@@ -751,6 +759,12 @@ export function useStudioComposerController(input: {
     }
     // RETIRED HERE: with no run going, the row left the queue for the box, over the draft in it.
     return runQueuedPromptCommand("promote", () => undefined, () => input.queueAuthority.promoteByPromptId(promptId))
+  }
+
+  /** The row is out of the queue already. */
+  function handleTakeQueuedPromptBack(queuedPrompt: StudioChatRunPromptDraft) {
+    const box = input.chatInputRef.current?.value ?? input.chat.agentPrompt
+    fillBoxFromQueuedPrompt(queuedPrompt, studioT("studio.queue.readyToEdit"), box.trim() ? box : "")
   }
 
   function handleEditQueuedPrompt(promptId: string) {
@@ -842,6 +856,7 @@ export function useStudioComposerController(input: {
     handleRemoveQueuedPrompt,
     handleMakeQueuedPromptNext,
     handleEditQueuedPrompt,
+    handleTakeQueuedPromptBack,
     handleClearQueuedPrompts,
     handleMoveQueuedPrompt,
     buildLifecyclePromptDraft,

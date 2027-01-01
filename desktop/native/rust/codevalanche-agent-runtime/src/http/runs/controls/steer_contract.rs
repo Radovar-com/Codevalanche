@@ -1,5 +1,6 @@
-//! The native owner refuses attachments and redirect. The retained Studio
-//! transport can send both. Never discard an attachment to make a request fit.
+//! `materials` are references into the attachment store; the owner refuses the
+//! ones an agent cannot take live, and redirect. Never discard an attachment to
+//! make a request fit.
 use super::steer_reply::response_schema;
 use serde_json::{json, Value};
 
@@ -10,6 +11,9 @@ pub const BAD_ACTION: &str = "steer_action_invalid";
 pub const UNSUPPORTED: &str = "steer_materials_unsupported";
 pub(super) const NATIVE_ID: &str = "^[A-Za-z0-9_-]{1,200}$";
 pub(super) const MODE: &str = "now";
+/// For a message the running turn took and has not read yet.
+pub(super) const SEND_NOW: &str = "send_now";
+pub(super) const TAKE_BACK: &str = "take_back";
 pub(super) const PREFIX: &str = "desktop-run-steer:";
 const MESSAGE_LENGTH: usize = 4_000_000;
 const ID_LENGTH: usize = 512;
@@ -26,8 +30,8 @@ pub(in crate::http::runs) const fn operation_contract() -> crate::http::runs::me
                 "conversationId":{"anyOf":[{"type":"string","maxLength":512},{"type":"null"}]},
                 "modelId":{"anyOf":[{"type":"string","maxLength":512},{"type":"null"}]},
                 "messageId":{"type":"string","maxLength":ID_LENGTH},
-                "materials":{"type":"array","items":{"not":{}}},
-                "action":{"type":"string","enum":["deliver","reconcile"]}
+                "materials":{"type":"array","items":{}},
+                "action":{"type":"string","enum":["deliver","reconcile",SEND_NOW,TAKE_BACK]}
             },"additionalProperties":{}
         },
         "studio":{"fields":{"materials":{"type":"array","items":{}},"mode":{"const":MODE}},

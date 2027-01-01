@@ -3315,6 +3315,8 @@
   "studio.midRun.delete": "Eliminar",
   "studio.midRun.seeWhatFollowed": "Ver o que veio a seguir",
   "studio.midRun.moreActions": "Mais ações para esta mensagem",
+  "studio.midRun.sendNow": "Enviar agora",
+  "studio.midRun.takeBack": "Cancelar e editar a mensagem",
   "studio.composer.placeholderWhileRunning": "Escreva a qualquer momento. O agente lê no passo seguinte.",
   "studio.composer.placeholderWhileQueued": "Escreva uma mensagem para executar a seguir.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} coloca-a antes em fila.",

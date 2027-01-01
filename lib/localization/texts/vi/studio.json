@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "Xóa",
   "studio.midRun.seeWhatFollowed": "Xem phần tiếp theo",
   "studio.midRun.moreActions": "Thao tác khác cho tin nhắn này",
+  "studio.midRun.sendNow": "Gửi ngay",
+  "studio.midRun.takeBack": "Hủy và sửa tin nhắn",
   "studio.composer.placeholderWhileRunning": "Viết bất cứ lúc nào. Tác nhân sẽ đọc ở bước tiếp theo.",
   "studio.composer.placeholderWhileQueued": "Viết tin nhắn để chạy tiếp theo.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} để đưa vào hàng đợi.",

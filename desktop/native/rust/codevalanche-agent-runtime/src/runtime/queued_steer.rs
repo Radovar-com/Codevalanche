@@ -123,13 +123,17 @@ impl QueuedSteerOutcome {
 /// production one; the evidence and receipt answers carry the durable receipt.
 pub trait SteerChannel {
     /// `deliverCodevalancheDurableSteerDispatch`: `{ok, harnessId?, error?, durableReceipt?}`.
-    fn deliver(&self, run_id: &str, message: &str, message_id: &str) -> Value;
+    fn deliver(&self, run_id: &str, message: &str, materials: &Value, message_id: &str) -> Value;
     /// `readCodevalancheDurableSteerEvidence`: `{outcome, error?|reason?, durableReceipt?}`.
-    fn evidence(&self, run_id: &str, message_id: &str, message: &str) -> Value;
+    fn evidence(&self, run_id: &str, message_id: &str, message: &str, materials: &Value) -> Value;
     /// `readCodevalancheDurableSteerReceipt` (errors read as no receipt).
     fn receipt(&self, run_id: &str, message_id: &str) -> Option<Value>;
     /// `probeCodevalancheHarnessLiveFollowUpRun`.
     fn liveness(&self, run_id: &str) -> &'static str;
+    /// The live agent takes a message's files with it.
+    fn takes_files(&self, _run_id: &str) -> bool {
+        false
+    }
 }
 
 pub struct NativeSteerChannel<'a> {
@@ -145,8 +149,8 @@ impl NativeSteerChannel<'_> {
     }
 }
 impl SteerChannel for NativeSteerChannel<'_> {
-    fn deliver(&self, run_id: &str, message: &str, message_id: &str) -> Value {
-        let outcome = match self.runtime.steer(self.ctx, run_id, &json!({"messageId":message_id,"message":message})) {
+    fn deliver(&self, run_id: &str, message: &str, materials: &Value, message_id: &str) -> Value {
+        let outcome = match self.runtime.steer(self.ctx, run_id, &json!({"messageId":message_id,"message":message,"materials":materials})) {
             Ok(outcome) => outcome,
             // The write may have landed; only the answer was lost.
             Err(_) => return json!({"ok":false,"error":"delivery_indeterminate"}),
@@ -161,12 +165,12 @@ impl SteerChannel for NativeSteerChannel<'_> {
         }
         dispatch
     }
-    fn evidence(&self, run_id: &str, message_id: &str, message: &str) -> Value {
+    fn evidence(&self, run_id: &str, message_id: &str, message: &str, materials: &Value) -> Value {
         let unknown = json!({"outcome":"unknown","reason":"indeterminate"});
         let Ok(outcome) = self.runtime.steer(
             self.ctx,
             run_id,
-            &json!({"action":"reconcile","messageId":message_id,"message":message}),
+            &json!({"action":"reconcile","messageId":message_id,"message":message,"materials":materials}),
         ) else {
             return unknown;
         };
@@ -199,6 +203,16 @@ impl SteerChannel for NativeSteerChannel<'_> {
             _ => "not_live",
         }
     }
+    fn takes_files(&self, run_id: &str) -> bool {
+        self.runtime.actor(run_id).is_ok_and(|actor| matches!(actor.native_identity(), Some(crate::actors::NativeIdentity::Claude { .. })))
+    }
+}
+
+/// The references a waiting row's files are sent by; `None` when they cannot go as one message.
+fn row_materials(row: &Value) -> Option<Value> {
+    let files = row["payload"]["attachments"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let materials = Value::Array(files.iter().map(|file| json!({"type":"attachment","batchId":file["batchId"],"id":file["id"]})).collect());
+    codevalanche_agent_control::steer::valid_materials(&materials).then_some(materials)
 }
 
 /// The queue and conversation this operation is bound to.
@@ -253,7 +267,7 @@ impl Bound<'_> {
         }
         Ok(Err("stale_sequence".into()))
     }
-    fn record_steered_message(&self, run_id: &str, message_id: &str, body: &str, created_at: &str, model_id: &str) {
+    fn record_steered_message(&self, run_id: &str, message_id: &str, body: &str, files: &Value, created_at: &str, model_id: &str) {
         // The agent already has the message and the row is settled; a
         // transcript miss is never turned into "not delivered".
         let Ok(scope) = self.runtime.services.conversations.read_scope(
@@ -268,6 +282,9 @@ impl Bound<'_> {
         if self.runtime.steer_was_withdrawn(run_id, delivery_id) {
             return;
         }
+        // "Automatic" names no model.
+        let mut metadata = json!({"title":"Prompt","modelId":Some(model_id).filter(|id| !id.is_empty())});
+        super::steer::name_files(&mut metadata, files);
         let _ = self.runtime.services.conversations.persist(
             self.ctx,
             &TranscriptWrite {
@@ -277,8 +294,7 @@ impl Bound<'_> {
                 role: "user".into(),
                 text: body.into(),
                 created_at: created_at.into(),
-                // "Automatic" names no model.
-                metadata: json!({"title":"Prompt","modelId":Some(model_id).filter(|id| !id.is_empty())}),
+                metadata,
             },
         );
         if self.runtime.steer_was_withdrawn(run_id, delivery_id) {
@@ -323,7 +339,8 @@ impl Bound<'_> {
         let message_id = queued_steer_message_id(run_id, delivery_id);
         let delivered = resolution == "delivered";
         if delivered && receipt.is_none_or(|r| r["projection"] != "complete") {
-            self.record_steered_message(run_id, &message_id, body, &created_at, model_id);
+            let files = receipt.map(|r| &r["materials"]).unwrap_or(&Value::Null);
+            self.record_steered_message(run_id, &message_id, body, files, &created_at, model_id);
         }
         Ok(QueuedSteerOutcome {
             status: resolution.into(),
@@ -383,7 +400,8 @@ impl Bound<'_> {
         }
         let body = text(&row["payload"]["body"]).to_owned();
         if reserved.is_none() {
-            let attachments = row["payload"]["attachments"].as_array().is_some_and(|a| !a.is_empty());
+            let attachments = row["payload"]["attachments"].as_array().is_some_and(|a| !a.is_empty())
+                && (body.trim().is_empty() || row_materials(&row).is_none() || !self.channel.takes_files(run_id));
             if attachments || is_session_command(&body) {
                 return Ok(QueuedSteerOutcome {
                     status: "refused".into(),
@@ -395,6 +413,7 @@ impl Bound<'_> {
                 });
             }
         }
+        let materials = row_materials(&row).unwrap_or_else(|| json!([]));
         let model_id = text(&row["payload"]["modelId"]).to_owned();
         let mut reserve = json!({"kind":"reserve_steer","rowId":s.row_id,"promptId":prompt_id,"steerId":steer_id,"deliveryId":delivery_id,"runId":run_id});
         if let Some(hash) = self.expected_hash { reserve["snapshotSha256"] = json!(hash); }
@@ -424,7 +443,7 @@ impl Bound<'_> {
         }
         if reserved.as_ref().is_some_and(|r| r["delivery"]["deliveryId"] == delivery_id) {
             // A reservation that survived a restart is not a new dispatch.
-            let evidence = self.channel.evidence(run_id, delivery_id, &body);
+            let evidence = self.channel.evidence(run_id, delivery_id, &body, &materials);
             let (resolution, reason) = match text(&evidence["outcome"]) {
                 "delivered" => ("delivered", None),
                 "not_delivered" => ("refused", evidence["error"].as_str().map(str::to_owned)),
@@ -433,7 +452,7 @@ impl Bound<'_> {
             return self.settle(&steer_id, delivery_id, run_id, &body, &model_id, resolution, reason, evidence.get("durableReceipt"));
         }
         self.runtime.note_steer_source(run_id, delivery_id, &row["payload"]);
-        let dispatch = self.channel.deliver(run_id, &body, delivery_id);
+        let dispatch = self.channel.deliver(run_id, &body, &materials, delivery_id);
         let (resolution, reason) = if dispatch["ok"] == true {
             ("delivered", None)
         } else {
@@ -452,7 +471,7 @@ impl Bound<'_> {
         };
         let d = &row["delivery"];
         let (run_id, delivery_id, body) = (text(&d["runId"]), text(&d["deliveryId"]), text(&row["payload"]["body"]));
-        let evidence = self.channel.evidence(run_id, delivery_id, body);
+        let evidence = self.channel.evidence(run_id, delivery_id, body, &row_materials(&row).unwrap_or_else(|| json!([])));
         let (resolution, reason) = match text(&evidence["outcome"]) {
             "delivered" => ("delivered", None),
             "not_delivered" => ("refused", evidence["error"].as_str().map(str::to_owned)),

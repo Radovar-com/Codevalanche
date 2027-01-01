@@ -181,9 +181,8 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
     const stillHere = (ports.activeConversationKeyRef?.current ?? activeConversationKey) === conversationKey
     if (stillHere || !ports.dispatchChatActionForConversation) dispatch(remove)
     else ports.dispatchChatActionForConversation(conversationKey, remove)
-    const released = releaseAgentChatSubmittedAttachments(stillHere ? composerDraftRef.current?.attachments ?? chat.pendingChatAttachments : chat.pendingChatAttachments,
-      localIds.map((localId) => ({ localId })))
-    if (released) patchActiveComposerDraft({ attachments: released })
+    const release = (saved: readonly StudioChatPendingAttachment[]) => releaseAgentChatSubmittedAttachments(saved, localIds.map((localId) => ({ localId })))
+    patchActiveComposerDraft(({ attachments }) => release(attachments) && { attachments: release(attachments)! })
   }
   /**
    * B1: a steer on its way holds this conversation's submit slot as a
@@ -527,8 +526,9 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
           fastModeSubmission, submissionContext?.capturedAt, executionContext, submissionContext?.githubTaskContext, sendPermission))
       }
       // Annotation chips make this send ONE new turn carrying the message and
-      // every chip. Never a steer: the element context and the pictures have to
-      // reach the agent with the words.
+      // every chip. While the agent works it is queued whole and the live turn takes it
+      // from there (`resolveAgentChatAnnotatedTurnDelivery`): the element context and the
+      // pictures have to reach the agent with the words.
       if (!spoken && annotationChips.chips.length > 0) {
         return (outcome = await submitAnnotatedComposerTurn({
           executionContext,

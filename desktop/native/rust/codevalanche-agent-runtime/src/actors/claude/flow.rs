@@ -27,22 +27,59 @@ pub(super) fn write_follow_up(
     flow: &RefCell<StreamFlow>,
     withdrawal: &mut Withdrawal,
     message_id: &str,
-    text: &str,
+    content: &Value,
     write: impl FnOnce(&[u8]) -> std::io::Result<()>,
 ) -> std::io::Result<()> {
     flow.borrow_mut().note_follow_up_delivered();
-    let written = withdrawal.write(message_id, |uuid| write(codevalanche_claude_adapter::steered_message_line(text, uuid).as_bytes()));
+    let written = withdrawal.write(message_id, |uuid| write(codevalanche_claude_adapter::steered_message_line(content, uuid).as_bytes()));
     if written.is_err() {
         flow.borrow_mut().rollback_follow_up_delivery();
+    } else {
+        withdrawal.keep_content(message_id, content);
     }
     written
+}
+
+/// Writes again, at the head of Claude's line, what "Send now" took out of it.
+pub(super) fn write_urgent(open: bool, withdrawal: &mut Withdrawal, process: &mut AgentProcess, resources: &ActorResources) {
+    withdrawal.send_urgent(open, |content, uuid| {
+        let sending = resources.model.hold_prompt().map_err(|e| std::io::Error::other(e.code))?;
+        let written = process.write(codevalanche_claude_adapter::urgent_message_line(content, uuid).as_bytes());
+        drop(sending);
+        written
+    });
+}
+
+/// The bytes of a steered message landed: from here a failure is indeterminate,
+/// never "not delivered". Delivery is not pickup; the collector now owes this
+/// message a picked-up record from later frames.
+pub(super) fn landed_follow_up(
+    message_id: &str,
+    content: &Value,
+    reply: mpsc::SyncSender<ControlReply>,
+    collector: &mut Collector,
+    emitted: &mut usize,
+    resources: &ActorResources,
+) -> Result<(), String> {
+    let turn = collector.active_turn_id();
+    collector.flush_held();
+    let delivered = commit_events(collector.events(), emitted, resources.sink.as_ref()).and_then(|()| {
+        resources.sink.commit(json!({"kind":"steer_ack","source":"claude_cli","clientMessageId":message_id,"status":"accepted","accepted":true,"turnId":turn})).map_err(|e|e.code)
+    });
+    if let Err(error) = delivered {
+        let _ = reply.try_send(ControlReply::Indeterminate);
+        return Err(error);
+    }
+    collector.note_steer_delivered(message_id, codevalanche_claude_adapter::replayed_words(content).as_deref());
+    let _ = reply.try_send(ControlReply::Accepted);
+    Ok(())
 }
 
 /// The messages Claude gave back after a Stop: this turn no longer owes them,
 /// and the run owner puts each one back in sight. True when the turn had
 /// already ended and only waited for them.
 pub(super) fn take_back(
-    given_back: Vec<String>,
+    given_back: &[String],
     flow: &Rc<RefCell<StreamFlow>>,
     collector: &mut Collector,
     emitted: &mut usize,
@@ -53,8 +90,8 @@ pub(super) fn take_back(
     commit_events(collector.events(), emitted, resources.sink.as_ref())?;
     for message_id in given_back {
         // An answer that comes after the next turn began owes that turn nothing.
-        if collector.unread_steers().contains(&message_id) {
-            collector.forget_steer(&message_id);
+        if collector.unread_steers().contains(message_id) {
+            collector.forget_steer(message_id);
             over |= flow.borrow_mut().withdraw_follow_up();
         }
         resources
@@ -138,7 +175,7 @@ mod tests {
         let flow = RefCell::new(StreamFlow::new(true, false));
         let mut withdrawal = Withdrawal::default();
         let broken = |_: &[u8]| Err(std::io::Error::from(std::io::ErrorKind::BrokenPipe));
-        assert!(write_follow_up(&flow, &mut withdrawal, "one", "hello", broken).is_err());
+        assert!(write_follow_up(&flow, &mut withdrawal, "one", &json!("hello"), broken).is_err());
         assert_eq!(flow.borrow().pending_follow_ups(), 0);
         assert_eq!(withdrawal.sent().count(), 0);
         // Stop has nothing to ask back for it.
@@ -146,7 +183,7 @@ mod tests {
 
         // The same words, written on a second try, are owed once and go out whole.
         let mut line = Vec::new();
-        write_follow_up(&flow, &mut withdrawal, "one", "hello", |bytes| {
+        write_follow_up(&flow, &mut withdrawal, "one", &json!("hello"), |bytes| {
             line.extend_from_slice(bytes);
             Ok(())
         })
@@ -158,7 +195,7 @@ mod tests {
         assert!(frame["message"].to_string().contains("hello"), "{frame}");
 
         // A later message that fails takes back only itself.
-        assert!(write_follow_up(&flow, &mut withdrawal, "two", "again", broken).is_err());
+        assert!(write_follow_up(&flow, &mut withdrawal, "two", &json!("again"), broken).is_err());
         assert_eq!(flow.borrow().pending_follow_ups(), 1);
         assert_eq!(withdrawal.sent().count(), 1);
     }

@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Poista",
   "studio.midRun.seeWhatFollowed": "Katso, mitä seurasi",
   "studio.midRun.moreActions": "Lisää toimintoja tälle viestille",
+  "studio.midRun.sendNow": "Lähetä nyt",
+  "studio.midRun.takeBack": "Peruuta ja muokkaa viestiä",
   "studio.composer.placeholderWhileRunning": "Kirjoita milloin tahansa. Agentti lukee viestin seuraavassa vaiheessa.",
   "studio.composer.placeholderWhileQueued": "Kirjoita seuraavaksi suoritettava viesti.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} lisää sen sijaan jonoon.",

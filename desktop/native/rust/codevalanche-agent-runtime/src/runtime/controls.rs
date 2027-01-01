@@ -1,7 +1,7 @@
 use super::transitions::{ended, fail, text};
 use super::*;
 use crate::{
-    actors::{ActorHandle, ControlCommand, ControlReply},
+    actors::{ActorHandle, ControlCommand, ControlReply, UnreadAction},
     ports::ModelChoice,
 };
 use std::time::Duration;
@@ -532,6 +532,18 @@ impl NativeRuntime {
             ControlReply::Refused(code) => Err(code),
             ControlReply::NextTurn => Err(RUN_NOT_LIVE.into()),
             ControlReply::Indeterminate => Err("turn_rejected".into()),
+        }
+    }
+    /// "Send now" and the X of a message the running turn took and has not read.
+    /// `Err` says it stays as it is: read already, or an agent that has neither.
+    pub fn unread_message(&self, id: &str, message_id: &str, action: UnreadAction) -> Result<(), String> {
+        let command = ControlCommand::Unread { action, message_id: message_id.to_owned() };
+        match self.control(id, command) {
+            Ok(ControlReply::Accepted) => Ok(()),
+            Ok(ControlReply::Refused(code)) => Err(code),
+            Ok(ControlReply::NextTurn) => Err("message_action_unsupported".into()),
+            Ok(ControlReply::Indeterminate) => Err("message_action_unanswered".into()),
+            Err(_) => Err(RUN_NOT_LIVE.into()),
         }
     }
     pub(super) fn control(&self, id: &str, command: ControlCommand) -> AgentResult<ControlReply> {

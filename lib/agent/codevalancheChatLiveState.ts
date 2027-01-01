@@ -270,6 +270,16 @@ function applyAgentChatHarnessTelemetryOutput(
     if (recordAgentChatHarnessSteerDelivery(telemetry, steerDelivered)) onSteerReceiptsChanged?.()
     return true
   }
+  const steerWithdrawn = output.steerWithdrawn
+  if (steerWithdrawn) {
+    // Given back: the working line no longer says that the agent will read it.
+    const index = telemetry.steers.findIndex((entry) => entry.state === "steering"
+      && entry.runId === steerWithdrawn.runId && entry.messageId === steerWithdrawn.messageId)
+    if (index < 0) return false
+    telemetry.steers.splice(index, 1)
+    onSteerReceiptsChanged?.()
+    return true
+  }
   const steerPickedUp = output.steerPickedUp
   if (steerPickedUp) {
     const existing = telemetry.steers.find((entry) =>

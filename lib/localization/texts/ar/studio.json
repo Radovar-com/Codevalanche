@@ -3531,6 +3531,8 @@
   "studio.midRun.delete": "حذف",
   "studio.midRun.seeWhatFollowed": "عرض ما تلاه",
   "studio.midRun.moreActions": "مزيد من الإجراءات لهذه الرسالة",
+  "studio.midRun.sendNow": "إرسال الآن",
+  "studio.midRun.takeBack": "إلغاء الرسالة وتعديلها",
   "studio.composer.placeholderWhileRunning": "اكتب في أي وقت. يقرؤه الوكيل في الخطوة التالية.",
   "studio.composer.placeholderWhileQueued": "اكتب رسالة لتُنفَّذ تاليًا.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} لوضعها في قائمة الانتظار.",

@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "Busak",
   "studio.midRun.seeWhatFollowed": "Delengen apa sing nututi",
   "studio.midRun.moreActions": "Tumindak liyane kanggo pesen iki",
+  "studio.midRun.sendNow": "Kirim saiki",
+  "studio.midRun.takeBack": "Batalna lan owahi pesen",
   "studio.composer.placeholderWhileRunning": "Tulis kapan wae. Agen maca ing langkah sabanjure.",
   "studio.composer.placeholderWhileQueued": "Tulis pesen kanggo dilakokake sabanjure.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} ngantrekake wae.",

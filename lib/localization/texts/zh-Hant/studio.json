@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "刪除",
   "studio.midRun.seeWhatFollowed": "查看後續",
   "studio.midRun.moreActions": "此訊息的更多操作",
+  "studio.midRun.sendNow": "立即傳送",
+  "studio.midRun.takeBack": "取消並編輯訊息",
   "studio.composer.placeholderWhileRunning": "隨時輸入。代理會在下一步讀取。",
   "studio.composer.placeholderWhileQueued": "輸入接下來要執行的訊息。",
   "studio.composer.followUpAlternateQueueHint": "按 {shortcut} 加入佇列。",

@@ -1485,7 +1485,7 @@
   "reactions": [
     {
       "name": "codevalanche_react",
-      "description": "Put one emoji under the person's message you are answering. Now and then, when it fits (thanks, good news, a joke), or when they ask for one; not on every message. It never replaces an answer, and your answer does not mention it.",
+      "description": "Put one emoji under the person's message you are answering, as people do in a chat: for thanks, praise, good news or a joke, or when they ask for one. Pick the one that fits; most messages need none. Call it first, before any words or other tool, so they see it at once. After thanks, praise or an \"ok\" that asks for nothing, one short line is then a full reply. A question or a request is always answered, and your words do not mention the emoji.",
       "inputSchema": {
         "type": "object",
         "properties": {

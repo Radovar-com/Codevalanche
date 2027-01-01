@@ -335,6 +335,7 @@ fn two_timed_out_steers_reconcile_out_of_order_by_caller_intent() {
                     text: format!("followup {id}"),
                     expected_turn_id: "fixture-turn".into(),
                     client_message_id: Some((*id).into()),
+                    attachments: vec![],
                 })
                 .unwrap()
         })

@@ -110,6 +110,7 @@ fn steer_text(run: &Run, id: Option<&str>, text: &str) -> ControlReply {
             text: text.into(),
             expected_turn_id: String::new(),
             client_message_id: id.map(str::to_owned),
+            attachments: vec![],
         })
         .unwrap()
         .recv_timeout(Duration::from_secs(5))

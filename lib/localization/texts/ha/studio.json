@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Goge",
   "studio.midRun.seeWhatFollowed": "Duba abin da ya biyo baya",
   "studio.midRun.moreActions": "Ƙarin ayyuka don wannan saƙon",
+  "studio.midRun.sendNow": "Aika yanzu",
+  "studio.midRun.takeBack": "Soke kuma gyara saƙon",
   "studio.composer.placeholderWhileRunning": "Rubuta a kowane lokaci. Wakilin yana karanta shi a mataki na gaba.",
   "studio.composer.placeholderWhileQueued": "Rubuta saƙon da zai gudana a gaba.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} yana saka shi a jerin jira maimakon haka.",

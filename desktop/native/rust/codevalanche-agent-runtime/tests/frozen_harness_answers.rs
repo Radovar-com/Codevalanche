@@ -119,7 +119,7 @@ fn a_turn_waits_for_a_message_sent_into_it_as_before() {
         let mut flow = StreamFlow::new(case["replay"] == true, name == "background-park");
         let (mut verdicts, mut closes, mut missing) = (vec![], vec![], 0);
         for (at, step) in list(&case["steps"]).iter().enumerate() {
-            let result = |tasks, origin: Option<&str>| TurnResultState { pending_background_task_count: tasks, queued_turn_count: 0, origin_kind: origin.map(str::to_owned) };
+            let result = |tasks, origin: Option<&str>| TurnResultState { pending_background_task_count: tasks, queued_turn_count: 0, origin_kind: origin.map(str::to_owned), message_unanswered: false };
             let state = match text(step) {
                 "note" => {
                     flow.note_follow_up_delivered();

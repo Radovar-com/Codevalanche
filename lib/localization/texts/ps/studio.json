@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "ړنګ کړئ",
   "studio.midRun.seeWhatFollowed": "وګورئ چې وروسته څه وشول",
   "studio.midRun.moreActions": "د دې پیغام لپاره نورې کړنې",
+  "studio.midRun.sendNow": "اوس یې ولېږئ",
+  "studio.midRun.takeBack": "لغوه او پیغام سم کړئ",
   "studio.composer.placeholderWhileRunning": "هر وخت ولیکئ. اجنټ یې په راتلونکي ګام کې لولي.",
   "studio.composer.placeholderWhileQueued": "د راتلونکي چلولو لپاره پیغام ولیکئ.",
   "studio.composer.followUpAlternateQueueHint": "پر ځای یې، {shortcut} پیغام په کتار کې ږدي.",

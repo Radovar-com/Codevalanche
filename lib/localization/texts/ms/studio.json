@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "Padam",
   "studio.midRun.seeWhatFollowed": "Lihat apa yang berlaku selepas itu",
   "studio.midRun.moreActions": "Lagi tindakan untuk mesej ini",
+  "studio.midRun.sendNow": "Hantar sekarang",
+  "studio.midRun.takeBack": "Batalkan dan edit mesej",
   "studio.composer.placeholderWhileRunning": "Tulis pada bila-bila masa. Ejen membacanya pada langkah seterusnya.",
   "studio.composer.placeholderWhileQueued": "Tulis mesej untuk dijalankan seterusnya.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} memasukkannya ke baris gilir.",

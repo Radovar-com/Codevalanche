@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Жою",
   "studio.midRun.seeWhatFollowed": "Одан кейін не болғанын көру",
   "studio.midRun.moreActions": "Бұл хабардың басқа әрекеттері",
+  "studio.midRun.sendNow": "Қазір жіберу",
+  "studio.midRun.takeBack": "Бас тартып, хабарды өңдеу",
   "studio.composer.placeholderWhileRunning": "Кез келген уақытта жазыңыз. Агент келесі қадамда оқиды.",
   "studio.composer.placeholderWhileQueued": "Келесіде орындалатын хабар жазыңыз.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} оны кезекке қояды.",

@@ -687,6 +687,13 @@ export function readCodevalancheHarnessSteerPickedUpValue(value: unknown): Codev
   }
 }
 
+/** A message the harness gave back unread (`steer_withdrawn_envelope` in Rust): nobody will read it in this run. */
+export function readCodevalancheHarnessSteerWithdrawnValue(value: unknown): { readonly runId: string; readonly messageId: string } | null {
+  if (!isRecord(value) || value.format !== "codevalanche.harness_steer_withdrawn.v1") return null
+  const { runId, messageId } = value
+  return typeof runId === "string" && runId && typeof messageId === "string" && messageId ? { runId, messageId } : null
+}
+
 type CodevalancheSteerPickup = {
   readonly messageId: string
   readonly deliveredTurnId: string | null

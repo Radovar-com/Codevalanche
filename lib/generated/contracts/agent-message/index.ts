@@ -128,7 +128,7 @@ export type AgentMessageRequests = {
   "runs.question": { "id": string | null; "requestId": string; "answers"?: Record<string, unknown>; "elicitation"?: Record<string, unknown>; "resumePrompt"?: string; "expectedRequestEventRef"?: string; "expectedRequestRevision"?: number }
   "runs.effort": { "effort": string | null; "modelChoice": Record<string, unknown> | null }
   "runs.permissionMode": { "permission": string | Record<string, unknown> | null }
-  "runs.steer": { "message": string; "workspaceId"?: string | null; "conversationId"?: string | null; "modelId"?: string | null; "messageId": string; "materials": Array<unknown>; "action": "deliver" | "reconcile"; "mode"?: "now" }
+  "runs.steer": { "message": string; "workspaceId"?: string | null; "conversationId"?: string | null; "modelId"?: string | null; "messageId": string; "materials": Array<unknown>; "action": "deliver" | "reconcile" | "send_now" | "take_back"; "mode"?: "now" }
   "runs.queuedSteer": { "workspaceId": string; "conversationId": string; "rowId": string; "promptId"?: string; "runId": string; "deliveryId"?: string; "action": "steer" | "reconcile" | "resend" | "discard" }
   "runs.restartIntent": { "reason": "update" | "service" }
   "workspaces.close": { "workspaceId": string }

@@ -4,6 +4,7 @@ import { limitTypedWorkspaceFileTitle } from "../../../lib/codevalanche/workspac
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 import { Card, CardTitle } from "@/components/ui/card"
 import { useStudioArtifacts } from "./CodevalancheStudioArtifactsContext.tsx"
+import { keepCodevalancheCauseInLog } from "@/lib/observability/codevalancheCauseLog"
 import { artifactKind, safeArtifactPath } from "@/lib/codevalanche/workspace/workspaceArtifactsModel.ts"
 import { Banner } from "@/components/ui/banner"
 import { EmptyState, BusyIndicator } from "@/components/ui/screen-states"
@@ -215,8 +216,7 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
       if (owner === fileActionOwnerRef.current && completed) setFileAction(null)
     } catch (error) {
       if (owner === fileActionOwnerRef.current) {
-        // eslint-disable-next-line no-console -- the raw cause stays in the log; the person sees the localized sentence
-        console.warn("Codevalanche file action failed", error)
+        keepCodevalancheCauseInLog("Codevalanche file action failed", error)
         setFileActionError(fileActionFailureNotice(fileAction, error))
       }
     }
@@ -232,8 +232,7 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
   async function handleRevealFolder() {
     if (!absolutePath || fileActionOwner !== fileActionOwnerRef.current) return
     const outcome = await revealCodevalancheStudioFileFolder(absolutePath)
-    // eslint-disable-next-line no-console -- the raw cause stays in the log; the person sees the localized sentence
-    if ("error" in outcome) console.warn("Codevalanche folder reveal failed", outcome.error)
+    if ("error" in outcome) keepCodevalancheCauseInLog("Codevalanche folder reveal failed", outcome.error)
     if (fileActionOwner !== fileActionOwnerRef.current) return
     const message: FileActionNotice | null = outcome.status === "copied"
       ? { key: "studio.files.folderPathCopied" }
@@ -250,8 +249,7 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
   async function handleOpenInEditor(editor: CodevalancheStudioExternalEditor = offeredEditors.primary ?? "vscode") {
     if (!absolutePath || fileActionOwner !== fileActionOwnerRef.current) return
     const outcome = await openCodevalancheStudioPathInEditor(absolutePath, editor)
-    // eslint-disable-next-line no-console -- the raw cause stays in the log; the person sees the localized sentence
-    if ("error" in outcome) console.warn("Codevalanche external editor open failed", outcome.error)
+    if ("error" in outcome) keepCodevalancheCauseInLog("Codevalanche external editor open failed", outcome.error)
     if (fileActionOwner !== fileActionOwnerRef.current) return
     const name = CODEVALANCHE_STUDIO_EXTERNAL_EDITORS.find(entry => entry.id === editor)?.name ?? editor
     const message: FileActionNotice | null = "error" in outcome && outcome.error === "workspace_editor_not_installed"

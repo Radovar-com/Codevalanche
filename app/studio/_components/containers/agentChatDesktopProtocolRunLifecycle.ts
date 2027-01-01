@@ -1,5 +1,6 @@
 import { announcePersistedTurn } from "../codevalancheStudioWorkspaceFilesEvent.ts"
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { keepCodevalancheCauseInLog } from "../../../../lib/observability/codevalancheCauseLog.ts"
 import { giveAgentChatDraftBack, handOnAgentChatBusyStart, restoreAgentChatAdmittedRetry, settleAgentChatDesktopFailedDraft } from "./agentChatFailedDraftSettlement.ts"
 import type { AgentChatSendAdmissionReceipt } from "./agentChatRunReceipts.ts"
 import { readAgentChatPersonStops } from "./agentChatReturnedFollowUp.ts"
@@ -976,8 +977,7 @@ function appendDesktopAgentRateLimitConversationNotice(
   } catch (error) {
     // Goes no further. See the contract above: a failure to ANNOUNCE a limit
     // must never be upgraded into a failure OF the run that hit it.
-    // eslint-disable-next-line no-console -- the raw cause stays in the log; the run goes on
-    console.warn("Codevalanche limit notice was not written", error)
+    keepCodevalancheCauseInLog("Codevalanche limit notice was not written", error)
   }
 }
 
@@ -1023,7 +1023,6 @@ async function notifyDesktopAgentApproachingRateLimit(
     })
   } catch (error) {
     // Best-effort UX signal; must never affect the run it rides along with.
-    // eslint-disable-next-line no-console -- the raw cause stays in the log; the run goes on
-    console.warn("Codevalanche limit reading was not announced", error)
+    keepCodevalancheCauseInLog("Codevalanche limit reading was not announced", error)
   }
 }

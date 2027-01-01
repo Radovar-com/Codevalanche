@@ -7,6 +7,7 @@ import { DRAFT_WORKSPACE_CONVERSATION_ID } from "../../../lib/codevalanche/works
 import { createCodevalancheStudioConversation } from "./codevalancheStudioCreateConversation.ts"
 import { writeCodevalancheStudioProjectSetup, type CodevalancheStudioProjectSetup } from "./codevalancheStudioProjectKind.ts"
 import { writeCodevalancheStudioProjectIcon, type CodevalancheStudioProjectIcon } from "./codevalancheStudioProjectIcons.ts"
+import { flushStudioDurableRendererPreferences } from "./containers/studioDurableUiStateClient.ts"
 import type { StudioComposerDraftStorageSubject } from "./containers/studioComposerDraftStorage.ts"
 import { CODEVALANCHE_ROUTE_NO_LIMIT } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
@@ -177,8 +178,12 @@ async function completeHub(request: CodevalancheStudioNewHubRequest, ports: Code
   checkpoint({ workspaceId, name: created.name, ...(request.resume?.conversationId ? { conversationId: request.resume.conversationId } : {}) })
   if (request.icon && (ports.writeIcon ?? writeCodevalancheStudioProjectIcon)(workspaceId, request.icon) === false)
     throw new CodevalancheStudioNewHubError("icon", undefined, { workspaceId, name: created.name, conversationId: request.resume?.conversationId })
-  // Not kept means only that the project shows every tool.
-  if (request.setup) writeCodevalancheStudioProjectSetup(workspaceId, request.setup)
+  // The dialog can disappear just as the process is killed. Finish the kind
+  // write now, before returning the new project with only a WebView cache.
+  if (request.setup && writeCodevalancheStudioProjectSetup(workspaceId, request.setup)) {
+    await flushStudioDurableRendererPreferences()
+    signal.throwIfAborted()
+  }
   const leaveDraft = (conversationId: string) => {
     if (request.draft?.trim() && ports.subject)
       (ports.seed ?? seedCodevalancheStudioFirstRunComposerDraft)({ subject: ports.subject, workspaceId, conversationId, prompt: request.draft })

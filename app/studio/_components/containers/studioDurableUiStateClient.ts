@@ -49,8 +49,11 @@ import {
   adoptLateStudioSidebarOrganizer,
   keepUnreadStudioUiStateChange,
   mayPublishStudioUiStateCache,
+  noteStudioUiStateSaved,
+  noteStudioUiStateSend,
   rememberUnreadStudioUiState,
   settleUnreadStudioUiState,
+  studioUiStateChangedSinceBoot,
   studioUiStateNeedsRead,
 } from "./studioUiStateCacheOwner.ts"
 import { nextStudioUiStateRevision, studioUiStateWriteOrder, type StudioUiStateRevision } from "./studioUiStateWriteOrder.ts"
@@ -420,8 +423,8 @@ function preferenceBody(batch: PreferenceBatch): string {
 let rendererPreferenceWrites: Promise<void> | null = null
 let flushRendererPreferences: (() => Promise<void>) | null = null
 
-/** Finish the current PATCH and send any debounced preferences before a confirmed desktop quit. */
-function flushStudioDurableRendererPreferencesBeforeQuit(): Promise<void> {
+/** Finish the current PATCH and send debounced preferences before a project opens or the desktop quits. */
+export function flushStudioDurableRendererPreferences(): Promise<void> {
   return flushRendererPreferences?.() ?? rendererPreferenceWrites ?? Promise.resolve()
 }
 
@@ -486,7 +489,9 @@ export function installStudioDurableRendererPreferencesMirror(): () => void {
     const attempt = async (): Promise<boolean> => {
       try {
         // A 5xx is a file the engine could not write just then; a refusal would be refused again.
-        return (await requestRouteWithin(STUDIO_APP_UI_STATE_PATH, durableWriteInit(preferenceBody(batch), teardown))).status < 500
+        const answer = await requestRouteWithin(STUDIO_APP_UI_STATE_PATH, durableWriteInit(preferenceBody(batch), teardown))
+        if (answer.ok) for (const [key, { value }] of batch) noteStudioUiStateSaved(key, value)
+        return answer.status < 500
       } catch {
         return false
       }
@@ -519,6 +524,7 @@ export function installStudioDurableRendererPreferencesMirror(): () => void {
     if (!isStudioDurableRendererPreferenceKey(key)) return
     if (value !== null && value.length > STUDIO_UI_STATE_MAX_RENDERER_PREFERENCE_CHARS) return
     pending.set(key, { value, order: nextStudioUiStateRevision() })
+    noteStudioUiStateSend(key, value)
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => { void flush(false) }, STUDIO_DURABLE_RENDERER_PREFERENCE_DEBOUNCE_MS)
   }
@@ -537,6 +543,7 @@ export function installStudioDurableRendererPreferencesMirror(): () => void {
   target.addEventListener(CODEVALANCHE_DURABLE_RENDERER_PREFERENCE_EVENT, onAnnounce)
   target.addEventListener("pagehide", onPageHide)
   settle(null)
+  for (const [key, value] of studioUiStateChangedSinceBoot()) if (mayPublishStudioUiStateCache(key)) keepForSending(key, value)
   rememberUnreadStudioUiState()
   readAgainLater()
   return () => {
@@ -917,7 +924,7 @@ export async function flushStudioDurableWritesBeforeQuit(): Promise<void> {
     })
   })
   pendingDraftWrites.clear()
-  await Promise.all([...drafts, ...draftWritesInFlight.values(), flushStudioDurableRendererPreferencesBeforeQuit(),
+  await Promise.all([...drafts, ...draftWritesInFlight.values(), flushStudioDurableRendererPreferences(),
     sidebarOrganizerWrites, sidebarCollapsedWrites])
 }
 

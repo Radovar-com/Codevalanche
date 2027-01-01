@@ -58,9 +58,14 @@ impl NativeRuntime {
                 Some(RunStatus::CancelRequested) => "Stop was requested before the run produced an answer.",
                 _ => "",
             });
+        // H44: the turn's own Undo group is recorded before its transcript row,
+        // so a card the user can see is never one the Undo route knows nothing
+        // about. Total: a failure here never costs the user their transcript.
+        let _ = crate::workspace::undo_record::record_native_turn(&ctx.projects, &scope.workspace_id, state, &self.clock.now());
         let unanswered;
         let answer = if answer.is_empty() {
-            unanswered = unanswered_failure(state);
+            let Some(reason) = missing_answer(state) else { return Ok(()) };
+            unanswered = reason;
             unanswered.as_ref()
         } else if let Some(told) = answer_with_failure(state, answer) {
             unanswered = told.into();
@@ -68,10 +73,6 @@ impl NativeRuntime {
         } else {
             answer
         };
-        // H44: the turn's own Undo group is recorded before its transcript row,
-        // so a card the user can see is never one the Undo route knows nothing
-        // about. Total: a failure here never costs the user their transcript.
-        let _ = crate::workspace::undo_record::record_native_turn(&ctx.projects, &scope.workspace_id, state, &self.clock.now());
         let mut metadata = json!({"modelId":state["engine"]["selectedModelId"],"status":state["status"]});
         if only_if_missing {
             metadata["recoveredReplyOnlyIfMissing"] = json!(true);
@@ -196,6 +197,30 @@ fn kept_tool(state: &Value) -> Option<(usize, &Value)> {
     state["toolCalls"].as_array()?.iter().enumerate().rev()
         .find(|(_, tool)| tool["capabilityId"] == "external_agent.run" && tool["status"] == "resolved")
         .filter(|(_, tool)| tool["output"]["diffArtifact"]["unavailable"] == true)
+}
+
+/// A manual Codex /compact has its own divider and no text reply. An
+/// automatic compaction during a normal turn never answers that turn.
+fn missing_answer(state: &Value) -> Option<std::borrow::Cow<'static, str>> {
+    let Some([tool]) = state["toolCalls"].as_array().map(Vec::as_slice) else {
+        return Some(unanswered_failure(state));
+    };
+    if RunStatus::read(state) == Some(RunStatus::Finished)
+        && tool["status"] == "resolved" && tool["capabilityId"] == "external_agent.run"
+        && tool["providerId"] == "external-agent" && tool["toolCallId"].is_string()
+        && text(&tool["input"]["displayPrompt"]).trim() == "/compact"
+        && state["evidence"].as_array().is_some_and(|items| items.iter().any(|entry| {
+            entry["kind"] == "stream_json" && entry["toolCallId"] == tool["toolCallId"]
+                && serde_json::from_str::<Value>(text(&entry["content"])).is_ok_and(|event| {
+                    super::native_final_answer::is_semantic(&event)
+                        && event["harnessId"] == "codex" && event["eventType"] == "item/completed"
+                        && event["raw"]["item"]["type"] == "contextCompaction"
+                })
+        }))
+    {
+        return None;
+    }
+    Some(unanswered_failure(state))
 }
 
 /// The sentence a run that ended without an answer leaves in the transcript.
@@ -396,6 +421,38 @@ pub(crate) const PROVIDER_RATE_LIMITED_SENTENCE: &str =
 #[cfg(test)]
 mod unanswered_failure_tests {
     use super::*;
+
+    #[test]
+    fn only_completed_codex_compact_has_no_missing_answer() {
+        let completed = codevalanche_codex_adapter::project_semantic(
+            "codex",
+            &json!({"type":"item/completed","item":{"type":"contextCompaction","id":"item1"}}),
+        );
+        let compact = json!({
+            "status":"finished",
+            "toolCalls":[{"status":"resolved","capabilityId":"external_agent.run","providerId":"external-agent",
+                "toolCallId":"turn","input":{"displayPrompt":"/compact"}}],
+            "evidence":[{"kind":"stream_json","toolCallId":"turn","content":completed.to_string()}]
+        });
+        assert_eq!(missing_answer(&compact), None);
+        // Automatic compaction inside a regular turn does not answer the person's question.
+        let mut ordinary = compact.clone();
+        ordinary["toolCalls"][0]["input"]["displayPrompt"] = json!("Explain the code");
+        assert_eq!(missing_answer(&ordinary).as_deref(), Some(UNANSWERED_SENTENCE));
+        let mut failed = compact.clone();
+        failed["status"] = json!("failed");
+        failed["failedReason"] = json!("codex_cli_rate_limited");
+        assert_eq!(missing_answer(&failed).as_deref(), Some(PROVIDER_RATE_LIMITED_SENTENCE));
+        let mut unrelated = compact.clone();
+        unrelated["evidence"][0]["toolCallId"] = json!("other");
+        assert_eq!(missing_answer(&unrelated).as_deref(), Some(UNANSWERED_SENTENCE));
+        let mut unresolved = compact.clone();
+        unresolved["toolCalls"][0]["status"] = json!("failed");
+        assert_eq!(missing_answer(&unresolved).as_deref(), Some(UNANSWERED_SENTENCE));
+        let mut started = compact;
+        started["evidence"][0]["content"] = json!(completed.to_string().replace("item/completed", "item/started"));
+        assert_eq!(missing_answer(&started).as_deref(), Some(UNANSWERED_SENTENCE));
+    }
 
     #[test]
     fn an_agents_error_shows_its_own_words_or_says_it_gave_none() {

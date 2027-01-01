@@ -2836,7 +2836,7 @@
   "app/studio/settings/_components/CodevalancheDesktopSetupGuideSection.tsx": "claude-code in_progress",
   "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx": "signed-out",
   "app/studio/settings/_components/CodevalancheSettingsMcpEvidence.tsx": "claude-code",
-  "app/studio/settings/_components/CodevalancheSupabaseSection.tsx": "needs_sign_in*3 no-store",
+  "app/studio/settings/_components/CodevalancheSupabaseSection.tsx": "needs_sign_in*4 no-store",
   "app/studio/settings/_components/CodevalancheTerminalCommandRow.tsx": "content-type no-store",
   "app/studio/settings/_components/CodevalancheVercelSettings.tsx": "content-type secret_custody_unavailable*2",
   "app/studio/settings/_components/CodexOwnHistorySignInRow.tsx": "codex-sign-in content-type no-store*2 same-origin",

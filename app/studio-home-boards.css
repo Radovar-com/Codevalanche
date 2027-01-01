@@ -103,8 +103,8 @@
 .cv-board-filters:empty { overflow: hidden; }
 .cv-board-filters > [data-slot="chip-group"] { flex-wrap: nowrap; width: max-content; padding-inline-end: 18px; }
 .cv-board-end { display: flex; flex: none; align-items: center; gap: var(--cv-space-2); min-width: 0; }
-/* The frame that stands here until a page's own arrives. The page, or its failure, takes its place. */
-#codevalanche-studio-board-slot:has(> .cv-board:not([data-waiting]), > [data-panel-error]) > .cv-board[data-waiting] { display: none; }
+/* The one frame that stands here until a page's own arrives. The page, before or after it, or its failure, takes its place. */
+#codevalanche-studio-board-slot:has(> .cv-board[data-waiting] ~ .cv-board, > .cv-board ~ .cv-board[data-waiting], > [data-panel-error]) > .cv-board[data-waiting] { display: none; }
 .cv-board-wait-search { width: calc(var(--cv-u) * 224); height: var(--cv-control-md); }
 .cv-board-wait-card { height: calc(var(--cv-u) * 180); border-radius: var(--cv-radius-panel); }
 /* Bones only once the wait can be noticed; a page that is ready never shows them. */

@@ -7,7 +7,7 @@ import type { CodevalancheProviderDriverId } from "@/lib/ai/providerIdentity.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { ProviderIcon } from "./ProviderIcon"
 import { CodevalancheSidebarScrollingTitle } from "./CodevalancheSidebarScrollingTitle"
-import { sidebarCardSignalTone, type SidebarCardSignal } from "./codevalancheStudioSidebarCardModel.ts"
+import { sidebarCardNamesBranch, sidebarCardSignalTone, type SidebarCardSignal } from "./codevalancheStudioSidebarCardModel.ts"
 import { projectSidebarStatusHasChip } from "./codevalancheStudioProjectSidebarGroupsModel.ts"
 import { CodevalancheStudioProjectSidebarErrorChip, CodevalancheStudioProjectSidebarPlaceRow, CodevalancheStudioProjectSidebarStatusSlot,
   type CodevalancheStudioProjectCardFacts } from "./CodevalancheStudioProjectSidebarCardParts"
@@ -138,7 +138,9 @@ export function CodevalancheStudioSidebarCardLabels({ labels }: { labels: readon
 
 export function CodevalancheStudioSidebarCardBody(input: CodevalancheStudioSidebarCardBodyProps) {
   const working = input.signal?.kind === "working" || input.signal?.kind === "progress"
-  const recap = useCodevalancheStudioSidebarCardRecapLine({ recap: input.project?.recap ?? input.recap, working })
+  const line = useCodevalancheStudioSidebarCardRecapLine({ recap: input.project?.recap ?? input.recap, working })
+  // A project card is as tall as its words: an empty line there kept only its gap, an empty strip under the title.
+  const recap = input.project && !line?.text ? null : line
   return <>
     {working || input.cooling ? <span className="cv-sbc-heat" aria-hidden="true" data-cooling={input.cooling && !working ? "" : undefined}>
       <i className="heat-base" /><i className="heat-a" /><i className="heat-b" /><i className="heat-c" />
@@ -168,7 +170,7 @@ export function CodevalancheStudioSidebarCardBody(input: CodevalancheStudioSideb
     {recap ? <span className="cv-sbc-recap" data-testid="sidebar-card-recap" dir="auto" data-lines={input.project || input.twoLineRecap ? "2" : undefined} data-pending={recap.pending ? "" : undefined} title={recap.pending ? undefined : recap.text}>{recap.text}</span> : null}
     {input.project ? <CodevalancheStudioProjectSidebarPlaceRow place={input.project.place} /> : <span className="cv-sbc-r2">
       <span className="cv-sbc-wt" data-testid="sidebar-card-branch">
-        {input.branch ? <><GitBranch aria-hidden="true" /><bdi dir="ltr">{input.branch}</bdi></> : null}
+        {sidebarCardNamesBranch(input.branch) ? <><GitBranch aria-hidden="true" /><bdi dir="ltr">{input.branch}</bdi></> : null}
       </span>
       {input.model?.label ? <span className="cv-sbc-mdl" data-testid="sidebar-card-model">
         {input.model.provider ? <ProviderIcon provider={input.model.provider} agentId={input.model.agentId} className="size-[var(--cv-icon)] shrink-0" data-testid="codevalanche-conversation-agent-icon" /> : null}

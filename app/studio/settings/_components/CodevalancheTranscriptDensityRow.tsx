@@ -13,7 +13,7 @@ export function CodevalancheTranscriptDensityRow() {
   return <section className={SETTINGS_CARD_CLASS} aria-label={settingsT("settings.transcriptDensity.title")} data-testid="settings-transcript-density">
     <div className="flex items-center justify-between gap-4 px-4 py-3">
       <div className="min-w-0">
-        <label htmlFor={id} className={SETTINGS_ROW_LABEL_CLASS}>{settingsT("settings.transcriptDensity.title")}</label>
+        <label htmlFor={id} className={`block ${SETTINGS_ROW_LABEL_CLASS}`}>{settingsT("settings.transcriptDensity.title")}</label>
         <p className={SETTINGS_ROW_DESCRIPTION_CLASS}>{settingsT("settings.transcriptDensity.description")}</p>
       </div>
       <Switch id={id} checked={density === "expanded"} onCheckedChange={(checked) => setCodevalancheTranscriptDensity(checked ? "expanded" : "compact")} />

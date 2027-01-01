@@ -125,6 +125,7 @@ export type CodevalancheStudioProjectCardSource = { status: ProjectSidebarStatus
   /** An agent's task, to tell the coordinator what the owner did with it. */
   task?: CodevalancheStudioTellableAgent | null }
 import type { CodevalancheStudioTellableAgent } from "./codevalancheStudioTellCoordinator.ts"
+import { sidebarCardNamesBranch } from "./codevalancheStudioSidebarCardModel.ts"
 export const CodevalancheStudioProjectCardContext = createContext<ReadonlyMap<string, CodevalancheStudioProjectCardSource> | null>(null)
 export const useCodevalancheStudioProjectCardSource = (conversationId: string) => useContext(CodevalancheStudioProjectCardContext)?.get(conversationId) ?? null
 
@@ -135,6 +136,7 @@ export function projectSidebarBranchLabel(branch: string | null): string | null 
 
 /** The place row's icon follows who works there: an agent (compass), a fork, the person's branch, or only a folder. */
 export function projectSidebarPlaceOf(input: { source: CodevalancheStudioProjectCardSource; branch: string | null; forked: boolean }): CodevalancheStudioProjectCardFacts["place"] {
-  if (input.branch) return { kind: input.source.agent ? "agent" : input.forked ? "fork" : "branch", full: input.branch }
+  const branch = sidebarCardNamesBranch(input.branch)
+  if (branch) return { kind: input.source.agent ? "agent" : input.forked ? "fork" : "branch", full: branch }
   return input.source.worktreePath ? { kind: "folder", full: input.source.worktreePath } : null
 }

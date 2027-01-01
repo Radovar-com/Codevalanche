@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+#[path = "support/http_remote.rs"]
+mod http_remote;
+
 fn setup() -> (tempfile::TempDir, ProjectsContext) {
     let parent = std::env::var_os("FN1_TEST_ROOT").map(PathBuf::from).expect("FN1_TEST_ROOT must name owned test storage");
     let temp = tempfile::tempdir_in(parent).unwrap();
@@ -49,6 +52,7 @@ fn save_during_fetch(ctx: &ProjectsContext, a: &Value, b: &Value, rounds: usize,
     // measure each other's fetch.
     static ONE_FETCH: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _one = ONE_FETCH.lock().unwrap_or_else(|e| e.into_inner());
+    http_remote::git_reaches_http_remotes();
     let root = ctx.root(a).unwrap();
     let remote = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     git::run(&root, &["remote", "add", "localprobe", &format!("http://{}/synthetic.git", remote.local_addr().unwrap())]).unwrap();

@@ -347,6 +347,14 @@
             assert!(trace.lock().unwrap().contains(&"refresh"));
             let switching = backend.clone(); let selected = reference.clone(); let (sender, receiver) = std::sync::mpsc::channel();
             let switch = std::thread::spawn(move || sender.send(switching.switch_account(&selected, &mut |_| {})).unwrap());
+            // On a busy machine the switch can start late: count from the moment it has withdrawn the renewal.
+            let withdrawn = || backend.mutation.lock().unwrap().renewal.as_ref().is_some_and(|(_, _, token)| token.is_cancelled());
+            for _ in 0..2000 {
+                if withdrawn() { break; }
+                let early = receiver.recv_timeout(Duration::from_millis(5));
+                assert!(early.is_err(), "the switch answered before it withdrew the renewal: {early:?}");
+            }
+            assert!(withdrawn(), "the switch never withdrew the renewal");
             let premature = receiver.recv_timeout(Duration::from_millis(100));
             let before = vault.load().unwrap();
             drop(held); renewal.join().unwrap(); switch.join().unwrap();

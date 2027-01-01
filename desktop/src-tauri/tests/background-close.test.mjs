@@ -70,7 +70,7 @@ test("Quit restores the hidden Studio before asking for a decision", () => {
   const gate = src("window/close_gate.rs")
   const model = read("../../../app/studio/_components/codevalancheStudioQuitGateModel.ts")
   const dialog = read("../../../app/studio/_components/useCodevalancheRestartGate.tsx")
-  assert.match(dialog, /options\?\.onAsk\?\.\(\)\s+setQuestion\(copy\)/)
+  assert.match(dialog, /options\?\.onAsk\?\.\(\)\s+setMix\(protection\)\s+setQuestion\(copy\)/)
   assert.match(model, /input\.confirm\("quit", \{ onAsk: \(\) => input\.send\("showing"\)/)
   assert.match(gate, /CloseGateSignal::Showing => GateStep[\s\S]*GateAction::BringToFront/)
   assert.match(gate, /\(GateAction::BringToFront, Some\(studio\)\)[\s\S]*studio\.show\(\)[\s\S]*studio\.set_focus\(\)/)

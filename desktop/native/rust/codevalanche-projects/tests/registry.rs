@@ -347,6 +347,7 @@ fn native_settings_writer_waits_for_another_programs_lock_and_preserves_acl() {
     let held = c.profile_dir.join("settings.json.write.lock");
     fs::create_dir(&held).unwrap();
     // On Windows a live holder also keeps that folder open; one nobody has open was left by a crash.
+    #[cfg(windows)]
     let holder = {
         use std::os::windows::fs::OpenOptionsExt;
         const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
@@ -362,6 +363,7 @@ fn native_settings_writer_waits_for_another_programs_lock_and_preserves_acl() {
         let untouched: Value =
             serde_json::from_slice(&fs::read(c.profile_dir.join("settings.json")).unwrap()).unwrap();
         assert_eq!(untouched["projects"]["lastAddProjectDirectory"], "");
+        #[cfg(windows)]
         drop(holder);
         let _ = fs::remove_dir(&held);
         saved.recv_timeout(Duration::from_secs(30)).expect("the save goes on once the lock is free").unwrap();

@@ -13,6 +13,9 @@ use std::process::{Command, Output};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
+#[path = "support/http_remote.rs"]
+mod http_remote;
+
 /// The answer to a push whose destination is inside the project.
 const PUSH_INSIDE_PROJECT: &str = "git_remote_refused";
 
@@ -539,6 +542,7 @@ fn served(remote: &Path, reached: impl FnOnce() + Send, act: impl FnOnce(&str)) 
 /// written in between was not there when the app looked.
 #[test]
 fn a_program_named_after_the_settings_were_read_does_not_run() {
+    http_remote::git_reaches_http_remotes();
     let build = || {
         let project = Project::new("planted");
         Step::Pull.prepare(&project);

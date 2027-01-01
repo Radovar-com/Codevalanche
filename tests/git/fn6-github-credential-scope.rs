@@ -144,7 +144,8 @@ fn a_program_the_checkout_names_for_credentials_never_runs_and_the_token_is_not_
     }
     // The bait works: Git started in the checkout itself does run the project's program.
     let _ = std::process::Command::new(git_exe()).args(["ls-remote", &format!("{}/octo/repo.git", github.url())])
-        .current_dir(root).env("GIT_TERMINAL_PROMPT", "0").output().unwrap();
+        // The credential program of this computer stays out of it: it would open a sign-in window and wait.
+        .current_dir(root).env("GIT_TERMINAL_PROMPT", "0").env("GIT_CONFIG_NOSYSTEM", "1").env("GCM_INTERACTIVE", "never").output().unwrap();
     assert!(ran.exists());
     fs::remove_file(&ran).unwrap();
     github.heard();

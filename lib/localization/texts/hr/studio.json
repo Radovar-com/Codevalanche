@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Više je poteza istodobno koristilo ovu mapu. Njihove se promjene ne mogu zasebno poništiti.",
   "studio.turnJournal.commands": "Promjene koje su napravile naredbe u ovom potezu ne mogu se poništiti odavde.",
   "studio.turnJournal.copyLate": "Promjene ovog poteza ne mogu se poništiti odavde: mapu nije uspjelo kopirati na vrijeme prije početka.",
+  "studio.turnJournal.copyPending": "Promjene ovog poteza ne mogu se poništiti odavde: prva kopija mape još nije spremna.",
   "studio.turnJournal.copyNone": "Promjene ovog poteza ne mogu se poništiti odavde: ne postoji kopija mape od prije početka.",
   "studio.turnJournal.lost": "Promjene ovog poteza ne mogu se poništiti odavde: aplikacija ih nije uspjela do kraja zabilježiti.",
   "studio.turnJournal.title": "Promjene poteza",

@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Bu jilddan bir vaqtning oʻzida bir nechta sikl foydalangan. Ularning oʻzgarishlarini alohida ortga qaytarib boʻlmaydi.",
   "studio.turnJournal.commands": "Bu siklda buyruqlar qilgan oʻzgarishlarni bu yerdan ortga qaytarib boʻlmaydi.",
   "studio.turnJournal.copyLate": "Bu sikl oʻzgarishlarini bu yerdan ortga qaytarib boʻlmaydi: sikl boshlanishidan oldin jildni vaqtida nusxalab boʻlmadi.",
+  "studio.turnJournal.copyPending": "Bu sikl oʻzgarishlarini bu yerdan ortga qaytarib boʻlmaydi: jildning birinchi nusxasi hali tayyor emas.",
   "studio.turnJournal.copyNone": "Bu sikl oʻzgarishlarini bu yerdan ortga qaytarib boʻlmaydi: jildning sikl boshlanishidan oldingi nusxasi yoʻq.",
   "studio.turnJournal.lost": "Bu sikl oʻzgarishlarini bu yerdan ortga qaytarib boʻlmaydi: ilova ularni qayd etishni yakunlay olmadi.",
   "studio.turnJournal.title": "Sikl oʻzgarishlari",

@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Bir neçə gediş eyni vaxtda bu qovluqdan istifadə etdi. Onların dəyişikliklərini ayrıca geri qaytarmaq mümkün deyil.",
   "studio.turnJournal.commands": "Bu gedişdə əmrlərin etdiyi dəyişiklikləri buradan geri qaytarmaq mümkün deyil.",
   "studio.turnJournal.copyLate": "Bu gedişin dəyişikliklərini buradan geri qaytarmaq mümkün deyil: qovluq o başlamazdan əvvəl vaxtında kopyalana bilmədi.",
+  "studio.turnJournal.copyPending": "Bu gedişin dəyişikliklərini buradan geri qaytarmaq mümkün deyil: qovluğun ilk nüsxəsi hələ hazır deyil.",
   "studio.turnJournal.copyNone": "Bu gedişin dəyişikliklərini buradan geri qaytarmaq mümkün deyil: qovluğun o başlamazdan əvvəlki nüsxəsi yoxdur.",
   "studio.turnJournal.lost": "Bu gedişin dəyişikliklərini buradan geri qaytarmaq mümkün deyil: tətbiq onların qeydini tamamlaya bilmədi.",
   "studio.turnJournal.title": "Gedişin dəyişiklikləri",

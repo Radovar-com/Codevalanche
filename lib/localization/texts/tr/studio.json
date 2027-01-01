@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Birden fazla tur bu klasörü aynı anda kullandı. Değişiklikler ayrı ayrı geri alınamaz.",
   "studio.turnJournal.commands": "Bu turda komutların yaptığı değişiklikler buradan geri alınamaz.",
   "studio.turnJournal.copyLate": "Bu turdaki değişiklikler buradan geri alınamaz: klasör, tur başlamadan önce zamanında kopyalanamadı.",
+  "studio.turnJournal.copyPending": "Bu turdaki değişiklikler buradan geri alınamaz: klasörün ilk kopyası henüz hazır değil.",
   "studio.turnJournal.copyNone": "Bu turdaki değişiklikler buradan geri alınamaz: klasörün tur başlamadan önceki bir kopyası yok.",
   "studio.turnJournal.lost": "Bu turdaki değişiklikler buradan geri alınamaz: uygulama bunların kaydını tamamlayamadı.",
   "studio.turnJournal.title": "Tur değişiklikleri",

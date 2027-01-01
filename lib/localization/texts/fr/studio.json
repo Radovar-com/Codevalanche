@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Plusieurs tours ont utilisé ce dossier en même temps. Impossible d’annuler leurs modifications séparément.",
   "studio.turnJournal.commands": "Les modifications faites par des commandes pendant ce tour ne peuvent pas être annulées ici.",
   "studio.turnJournal.copyLate": "Les modifications de ce tour ne peuvent pas être annulées ici : le dossier n’a pas pu être copié à temps avant son début.",
+  "studio.turnJournal.copyPending": "Les modifications de ce tour ne peuvent pas être annulées ici : la première copie du dossier n’est pas encore prête.",
   "studio.turnJournal.copyNone": "Les modifications de ce tour ne peuvent pas être annulées ici : il n’existe pas de copie du dossier datant d’avant son début.",
   "studio.turnJournal.lost": "Les modifications de ce tour ne peuvent pas être annulées ici : l’application n’a pas pu finir de les enregistrer.",
   "studio.turnJournal.title": "Modifications du tour",

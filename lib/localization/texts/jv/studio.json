@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Pirang-pirang giliran nganggo folder iki bebarengan. Owahane ora bisa diurungake kapisah.",
   "studio.turnJournal.commands": "Owah-owahan sing digawe prentah ing giliran iki ora bisa diurungake saka kene.",
   "studio.turnJournal.copyLate": "Owah-owahan giliran iki ora bisa diurungake saka kene: folder gagal disalin pas wektune sadurunge diwiwiti.",
+  "studio.turnJournal.copyPending": "Owah-owahan giliran iki ora bisa diurungake saka kene: salinan kapisan folder durung siyap.",
   "studio.turnJournal.copyNone": "Owah-owahan giliran iki ora bisa diurungake saka kene: ora ana salinan folder sadurunge diwiwiti.",
   "studio.turnJournal.lost": "Owah-owahan giliran iki ora bisa diurungake saka kene: aplikasi gagal ngrampungake nyathet.",
   "studio.turnJournal.title": "Owah-owahan giliran",

@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Nhiều lượt đã dùng thư mục này cùng lúc. Không thể hoàn tác riêng các thay đổi của từng lượt.",
   "studio.turnJournal.commands": "Không thể hoàn tác tại đây các thay đổi do lệnh thực hiện trong lượt này.",
   "studio.turnJournal.copyLate": "Không thể hoàn tác tại đây các thay đổi trong lượt này: không kịp sao chép thư mục trước khi lượt bắt đầu.",
+  "studio.turnJournal.copyPending": "Không thể hoàn tác tại đây các thay đổi trong lượt này: bản sao đầu tiên của thư mục chưa sẵn sàng.",
   "studio.turnJournal.copyNone": "Không thể hoàn tác tại đây các thay đổi trong lượt này: không có bản sao thư mục từ trước khi lượt bắt đầu.",
   "studio.turnJournal.lost": "Không thể hoàn tác tại đây các thay đổi trong lượt này: ứng dụng không ghi lại được đầy đủ các thay đổi.",
   "studio.turnJournal.title": "Thay đổi của lượt",

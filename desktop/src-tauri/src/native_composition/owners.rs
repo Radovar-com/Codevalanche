@@ -261,6 +261,7 @@ impl ProjectLifecycleService for ProjectQuiescenceOwner {
         let mut laps = codevalanche_projects::answer_steps::Laps::start();
         reservation.check_current()?;
         laps.lap("quiesce_recheck");
+        codevalanche_agent_runtime::workspace::turns::forget_copies(&scope.code_roots, &ctx.profile_dir);
         Ok(reservation)
     }
 }

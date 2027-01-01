@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Kilka tur używało tego folderu jednocześnie. Ich zmian nie można cofnąć osobno.",
   "studio.turnJournal.commands": "Zmian wprowadzonych przez polecenia w tej turze nie można stąd cofnąć.",
   "studio.turnJournal.copyLate": "Zmian z tej tury nie można stąd cofnąć: nie udało się skopiować folderu na czas przed jej rozpoczęciem.",
+  "studio.turnJournal.copyPending": "Zmian z tej tury nie można stąd cofnąć: pierwsza kopia folderu nie jest jeszcze gotowa.",
   "studio.turnJournal.copyNone": "Zmian z tej tury nie można stąd cofnąć: nie ma kopii folderu sprzed jej rozpoczęcia.",
   "studio.turnJournal.lost": "Zmian z tej tury nie można stąd cofnąć: aplikacji nie udało się dokończyć ich zapisywania.",
   "studio.turnJournal.title": "Zmiany w turze",

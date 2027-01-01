@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Több kör használta egyszerre ezt a mappát. A módosításaik nem vonhatók vissza külön.",
   "studio.turnJournal.commands": "Az ebben a körben parancsokkal végzett módosítások innen nem vonhatók vissza.",
   "studio.turnJournal.copyLate": "E kör módosításai innen nem vonhatók vissza: a mappát nem sikerült időben lemásolni a kezdés előtt.",
+  "studio.turnJournal.copyPending": "E kör módosításai innen nem vonhatók vissza: a mappa első másolata még nem készült el.",
   "studio.turnJournal.copyNone": "E kör módosításai innen nem vonhatók vissza: nincs másolat a mappáról a kezdés előttről.",
   "studio.turnJournal.lost": "E kör módosításai innen nem vonhatók vissza: az alkalmazás nem tudta befejezni a rögzítésüket.",
   "studio.turnJournal.title": "A kör módosításai",

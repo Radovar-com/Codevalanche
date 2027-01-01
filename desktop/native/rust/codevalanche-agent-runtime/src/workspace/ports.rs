@@ -66,12 +66,16 @@ pub trait TurnMutationOwner: Send + Sync {
     fn quiet(&self) -> bool {
         true
     }
+    /// The copies a project's first turn needs are made, or cannot be: its next turn may have its
+    /// Undo. `room`: false when they were deleted because the disk is short.
+    fn copies_settled(&self, _root: &std::path::Path, _profile: &std::path::Path, _room: bool) {}
     /// Whether the run changed files by a command that nothing here can put back. `lost`: its
     /// snapshot was begun and could not be finished.
     fn commands_without_undo(&self, _ctx: &ProjectsContext, _manifest: &Value, _run_id: &str, _lost: bool) -> ProjectsResult<bool> {
         Ok(false)
     }
-    /// Why nothing here can put back what the run may have changed: `copy_late`, `copy_none`, or
+    /// Why nothing here can put back what the run may have changed: `copy_late`, `copy_none`,
+    /// `copy_pending` or `copy_waiting` (the copies go on, said once or already said), or
     /// `lost` when its snapshot was begun and could not be finished.
     fn undo_unavailable(&self, _ctx: &ProjectsContext, _manifest: &Value, _run_id: &str, _lost: bool) -> ProjectsResult<Option<&'static str>> {
         Ok(None)

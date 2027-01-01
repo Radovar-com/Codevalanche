@@ -2800,9 +2800,15 @@
   "values.len()>500"
  ],
  "desktop/native/rust/codevalanche-agent-runtime/src/workspace/turns.rs": [
+  "name.len()<=codevalanche_fs_journal::paths::MAX_PATH_BYTES",
   "run_id.len()<=64",
   "turn.changes.len()>1",
   "turn.kept.iter().take(KEPT_SHOWN)"
+ ],
+ "desktop/native/rust/codevalanche-agent-runtime/src/workspace/turns/copies.rs": [
+  "free>=LEAST_FREE",
+  "start(&ctx.root(m)?,&ctx.profile_dir,owner,QUIET_WITHIN,room_on_disk)",
+  "start(root,profile,owner,LATE_WITHIN,room_on_disk)"
  ],
  "desktop/native/rust/codevalanche-agent-runtime/src/workspace/turns/proof.rs": [
   "details.len()>=128",
@@ -7760,20 +7766,18 @@
   "..FsLimits::DEFAULT",
   "bytes.len()>self.limits.max_journal_record_bytes"
  ],
- "desktop/native/rust/kernel/codevalanche-fs-journal/src/turn_capture.rs": [
-  "self.keep_unfinished(prepare::MOST_BYTES)"
- ],
  "desktop/native/rust/kernel/codevalanche-fs-journal/src/turn_contents.rs": [
   "paths.len()>self.bounded.max_transaction_ops"
  ],
  "desktop/native/rust/kernel/codevalanche-fs-journal/src/turn_prepare.rs": [
-  "(0..UNUSED_FOR).contains(&clock_ms().saturating_sub(at))",
+  "*at-now<UNUSED_FOR",
   "at_place<MOST_UNUSED",
+  "bytes<=MOST_UNUSED_BYTES",
+  "clock_ms().saturating_sub(at).saturating_abs()<UNUSED_FOR",
   "now-at<UNUSED_FOR",
-  "self.fits_within(MOST_BYTES,on_thread)",
   "self.write_mark(WHOLE)",
   "text.strip_suffix(WHOLE)",
-  "turn_tree::files_to_prepare(&self.filesystem,&self.blobs,&self.limits,stop,MOST_FILES,MOST_BYTES)"
+  "turn_tree::files_to_prepare(&self.filesystem,&self.blobs,&self.limits,stop,MOST_FILES,most)"
  ],
  "desktop/native/rust/kernel/codevalanche-fs-journal/src/turn_selection.rs": [
   "indices.len()>snapshot.record.changes.len()"
@@ -8868,6 +8872,7 @@
  ],
  "desktop/src-tauri/src/commands/authorities/update_fn3_turn_limit.rs": [
   "marks.until.len()>TOO_LARGE_MAX_MARKS",
+  "marks.untold.len()>=NO_UNDO_KEPT",
   "metadata.len()>TOO_LARGE_FILE_MAX_BYTES",
   "roots.iter().take(TOO_LARGE_MAX_MARKS)",
   "runs.len()>=NO_UNDO_KEPT",

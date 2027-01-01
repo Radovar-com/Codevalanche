@@ -515,7 +515,7 @@ pub(super) fn initial_summary(event: &Value) -> Value {
 }
 
 /// Why a turn has no Undo, as its last event says it.
-pub(crate) const UNDO_HINTS: [&str; 4] = ["undoBlockedByOverlap", "commandsWithoutUndo", "undoCopyLate", "undoCopyNone"];
+pub(crate) const UNDO_HINTS: [&str; 6] = ["undoBlockedByOverlap", "commandsWithoutUndo", "undoCopyLate", "undoCopyNone", "undoCopyPending", "undoCopyWaiting"];
 
 pub(super) fn fold_summary(summary: &mut Value, event: &Value) {
     summary["lastTs"] = event["ts"].clone();

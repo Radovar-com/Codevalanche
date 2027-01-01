@@ -26,6 +26,10 @@
 //! moment is not a large folder: the first measuring beside a run comes after
 //! `TOO_LARGE_FIRST_CHECK`, and only a folder that fails that too waits a day.
 //! Marks made when the files were still copied one after another are not read.
+//!
+//! 29 Dec 2026 (Maintainer: a project of 771 MB never had its Undo). The copies such a folder's
+//! first snapshot had made now stay, and go on while no agent works (`late_reason`,
+//! `copies_settled`); the person is told once that Undo is not ready yet.
 use codevalanche_agent_runtime::{actors::controls::LeftRunning, AgentResult};
 use serde_json::{json, Value};
 use std::{
@@ -53,6 +57,12 @@ const TOO_LARGE_MAX_MARKS: usize = 256;
 #[derive(Default)]
 struct Marks {
     until: HashMap<PathBuf, SystemTime>,
+    /// Marked folders whose first copies went on: `true` once the person was told that they
+    /// do, `false` once they were made and the snapshot still did not fit.
+    copies: HashMap<PathBuf, bool>,
+    /// Runs that would be the first to tell it, with their folder and profile file. One that
+    /// changed nothing says nothing, and leaves it to the next.
+    untold: std::collections::VecDeque<(String, PathBuf, PathBuf)>,
     /// Profile files already merged into `until`, so each is read once.
     loaded: HashSet<PathBuf>,
 }
@@ -102,14 +112,89 @@ impl TooLargeRoots {
             .name("undo-recheck".into())
             .spawn(move || {
                 if fits(&folder) {
-                    let mut marks = self.marks();
-                    marks.until.remove(&mark);
-                    marks.until.remove(&folder);
-                    drop(marks);
-                    self.persist(&store);
+                    self.unmark(&[&mark, &folder], &store);
                 }
             })
             .ok()
+    }
+    fn unmark(&self, folders: &[&Path], store: &Path) {
+        let mut marks = self.marks();
+        for folder in folders {
+            marks.until.remove(*folder);
+            marks.copies.remove(*folder);
+        }
+        drop(marks);
+        self.persist(store);
+    }
+    /// Why `run_id` in `root` has no snapshot. `begun`: whether the copies of a snapshot that ran
+    /// out of time are kept; asked until they were made in vain. Copies that were told and are
+    /// gone (the project was removed, or stayed unused) begin again, and are told again.
+    pub(super) fn late_reason(&self, run_id: &str, root: &Path, store: &Path, begun: impl FnOnce() -> bool) -> &'static str {
+        let (marked, copies) = {
+            let marks = self.marks();
+            (marked_by(&marks, root), marks.copies.get(root).copied())
+        };
+        match (marked, copies) {
+            (None, _) => FOLDER_HELD,
+            (Some(mark), told) if mark == root && told != Some(false) => match (begun(), told.is_some()) {
+                (true, true) => COPIES_GOING_ON,
+                (false, false) => FOLDER_TOO_LARGE,
+                (_, told) => {
+                    let mut marks = self.marks();
+                    if told {
+                        marks.copies.remove(root);
+                    }
+                    if marks.untold.len() >= NO_UNDO_KEPT {
+                        marks.untold.pop_front();
+                    }
+                    marks.untold.push_back((run_id.to_owned(), root.to_owned(), store.to_owned()));
+                    drop(marks);
+                    if told {
+                        self.persist(store);
+                    }
+                    COPIES_BEGUN
+                }
+            },
+            _ => FOLDER_TOO_LARGE,
+        }
+    }
+    /// The last event of `run_id` told the person that the copies go on.
+    pub(super) fn told(&self, run_id: &str) {
+        let mut marks = self.marks();
+        let Some(at) = marks.untold.iter().position(|(run, ..)| run == run_id) else { return };
+        let Some((_, root, store)) = marks.untold.remove(at) else { return };
+        if !marks.until.contains_key(&root) {
+            return;
+        }
+        marks.copies.entry(root).or_insert(true);
+        drop(marks);
+        self.persist(&store);
+    }
+    /// The first copies of `root` are made, or cannot be: a marked folder is measured now.
+    /// Without `room` they were deleted, and may begin again when a snapshot leaves some.
+    pub(super) fn copies_settled(&self, root: &Path, store: &Path, room: bool, fits: impl FnOnce(&Path) -> bool) {
+        self.remember(store, SystemTime::now());
+        // The same folder may be written another way there. Asked without the lock: a folder on
+        // a drive that does not answer must not hold the turns of the others.
+        let folders: Vec<PathBuf> = self.marks().until.keys().cloned().collect();
+        let same = |mark: &PathBuf| mark.as_path() == root || std::fs::canonicalize(mark).is_ok_and(|mark| mark == root);
+        let Some(mark) = folders.into_iter().find(same) else { return };
+        let made_in_vain = {
+            let mut marks = self.marks();
+            marks.untold.retain(|(_, folder, _)| *folder != mark);
+            marks.copies.get(&mark) == Some(&false)
+        };
+        if !room {
+            self.marks().copies.remove(&mark);
+            self.persist(store);
+        } else if made_in_vain {
+            // Measured already: once a day is enough (`recheck_when_due`).
+        } else if fits(&mark) {
+            self.unmark(&[&mark], store);
+        } else {
+            self.marks().copies.insert(mark, false);
+            self.persist(store);
+        }
     }
     /// Mark `root`, to be measured from `now + TOO_LARGE_FIRST_CHECK` (memory only), and with it
     /// every other copy of the same repository.
@@ -122,6 +207,7 @@ impl TooLargeRoots {
         if marks.until.len() > TOO_LARGE_MAX_MARKS {
             if let Some(oldest) = marks.until.iter().min_by_key(|(_, until)| **until).map(|(p, _)| p.clone()) {
                 marks.until.remove(&oldest);
+                marks.copies.remove(&oldest);
             }
         }
     }
@@ -132,8 +218,11 @@ impl TooLargeRoots {
         if !marks.loaded.insert(file.to_owned()) {
             return;
         }
-        for (root, until) in read_marks(file) {
+        for (root, until, copies) in read_marks(file) {
             if until <= now + TOO_LARGE_RETRY {
+                if let Some(copies) = copies {
+                    marks.copies.entry(root.clone()).or_insert(copies);
+                }
                 let entry = marks.until.entry(root).or_insert(until);
                 if *entry < until {
                     *entry = until;
@@ -150,7 +239,11 @@ impl TooLargeRoots {
                 .until
                 .iter()
                 .filter_map(|(root, until)| {
-                    Some(json!({"root": root.to_str()?, "untilMs": unix_ms(*until)?}))
+                    let mut mark = json!({"root": root.to_str()?, "untilMs": unix_ms(*until)?});
+                    if let Some(copies) = marks.copies.get(root) {
+                        mark["copiesGoOn"] = json!(copies);
+                    }
+                    Some(mark)
                 })
                 .collect::<Vec<_>>();
             roots.sort_by(|a, b| a["root"].as_str().cmp(&b["root"].as_str()));
@@ -208,6 +301,13 @@ pub(super) fn snapshot_fits(folder: &Path, user_data: &Path) -> bool {
     fits
 }
 
+/// Whether the copies of a first snapshot that ran out of time were kept, to go on later. An
+/// agent's own checkout is thrown away with its work: its copies do not go on.
+pub(super) fn copies_begun(folder: &Path, user_data: &Path) -> bool {
+    sibling_copies(folder).is_none()
+        && codevalanche_fs_journal::turn::TurnStore::open(folder, user_data).is_ok_and(|turns| turns.copies_ahead().is_some())
+}
+
 /// 1.1.73.4 (Maintainer's probe, 22 Nov 2026): each agent's own copy of a large
 /// repository waited the whole 15 s again, because every copy is a new
 /// folder. For a linked copy (`.git` is a file naming
@@ -236,7 +336,7 @@ fn unix_ms(at: SystemTime) -> Option<u64> {
     at.duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as u64)
 }
 
-fn read_marks(file: &Path) -> Vec<(PathBuf, SystemTime)> {
+fn read_marks(file: &Path) -> Vec<(PathBuf, SystemTime, Option<bool>)> {
     let Ok(metadata) = std::fs::metadata(file) else { return Vec::new() };
     if !metadata.is_file() || metadata.len() > TOO_LARGE_FILE_MAX_BYTES {
         return Vec::new();
@@ -255,7 +355,7 @@ fn read_marks(file: &Path) -> Vec<(PathBuf, SystemTime)> {
                 .filter_map(|entry| {
                     let root = entry["root"].as_str().filter(|r| !r.is_empty())?;
                     let until = UNIX_EPOCH + Duration::from_millis(entry["untilMs"].as_u64()?);
-                    Some((PathBuf::from(root), until))
+                    Some((PathBuf::from(root), until, entry["copiesGoOn"].as_bool()))
                 })
                 .collect()
         })
@@ -352,6 +452,9 @@ impl TurnlessWriters {
 /// agent's card (`missions_list_agents`, the agent window). The newest
 /// `NO_UNDO_KEPT` runs only; a run not here has its Undo or is unknown.
 pub(super) const FOLDER_TOO_LARGE: &str = "folder_too_large";
+/// Its first copies stay and go on: told once, then only known.
+pub(super) const COPIES_BEGUN: &str = "folder_copies_begun";
+pub(super) const COPIES_GOING_ON: &str = "folder_copies_going_on";
 pub(super) const FOLDER_HELD: &str = "folder_held_by_another_turn";
 /// No snapshot was begun: a wake, or a message to an agent process whose own turn had none.
 pub(super) const NOT_BEGUN: &str = "not_begun";

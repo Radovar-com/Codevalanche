@@ -12,7 +12,7 @@ import { CodevalancheStudioTurnUndoSelection } from "./CodevalancheStudioTurnUnd
 import { CodevalancheStudioTurnRecheckLine } from "./CodevalancheStudioTurnRecheckLine"
 import { AgentTurnJournalNotReady, changeAgentTurnJournal, readAgentTurnJournal, summarizeTurn, type TurnSummary, type UndoSelection } from "./agentTurnJournalClient.ts"
 
-const NO_UNDO_COPY = { copy_late: "studio.turnJournal.copyLate", copy_none: "studio.turnJournal.copyNone", lost: "studio.turnJournal.lost" } as const
+const NO_UNDO_COPY = { copy_late: "studio.turnJournal.copyLate", copy_none: "studio.turnJournal.copyNone", copy_pending: "studio.turnJournal.copyPending", copy_waiting: null, lost: "studio.turnJournal.lost" } as const
 
 /** The journal is the authority for this row; a diff is never evidence of a saved snapshot. */
 export function CodevalancheStudioAgentTurnJournalRow(input: {
@@ -152,10 +152,13 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
     {input.children?.(true, turn)}
   </>
   // The files a tool named keep their own card. Its Undo stays only while there may be a copy to put back.
-  if (turn?.undoUnavailable || turn?.commandsWithoutUndo) return <>
-    <p role="status" className={CHAT_META_CLASS}>{t(turn.undoUnavailable ? NO_UNDO_COPY[turn.undoUnavailable] : "studio.turnJournal.commands")}</p>
-    {input.children?.(Boolean(turn.undoUnavailable), turn)}
-  </>
+  if (turn?.undoUnavailable || turn?.commandsWithoutUndo) {
+    const why = turn.undoUnavailable ? NO_UNDO_COPY[turn.undoUnavailable] : "studio.turnJournal.commands"
+    return <>
+      {why ? <p role="status" className={CHAT_META_CLASS}>{t(why)}</p> : null}
+      {input.children?.(Boolean(turn.undoUnavailable), turn)}
+    </>
+  }
 
   // A turn that stopped before it finished keeps its files until the person asks to restore them.
   const action = turn?.needsRestore ? "restore" : turn?.status === "undone" ? "redo" : turn?.status === "complete" ? "undo" : null

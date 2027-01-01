@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "多輪執行同時使用了此資料夾，無法分別復原各輪的變更。",
   "studio.turnJournal.commands": "本輪中由命令所做的變更無法在此復原。",
   "studio.turnJournal.copyLate": "本輪的變更無法在此復原：開始前未能及時複製資料夾。",
+  "studio.turnJournal.copyPending": "本輪的變更無法在此復原：資料夾的首個副本尚未就緒。",
   "studio.turnJournal.copyNone": "本輪的變更無法在此復原：沒有開始前的資料夾副本。",
   "studio.turnJournal.lost": "本輪的變更無法在此復原：應用程式未能完成這些變更的記錄。",
   "studio.turnJournal.title": "本輪變更",

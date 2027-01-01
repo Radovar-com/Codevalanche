@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Tuto složku současně použilo několik tahů. Jejich změny nelze vrátit samostatně.",
   "studio.turnJournal.commands": "Změny provedené příkazy v tomto tahu odtud nelze vrátit zpět.",
   "studio.turnJournal.copyLate": "Změny z tohoto tahu odtud nelze vrátit zpět: složku se před jeho začátkem nepodařilo včas zkopírovat.",
+  "studio.turnJournal.copyPending": "Změny z tohoto tahu odtud nelze vrátit zpět: první kopie složky ještě není hotová.",
   "studio.turnJournal.copyNone": "Změny z tohoto tahu odtud nelze vrátit zpět: neexistuje kopie složky z doby před jeho začátkem.",
   "studio.turnJournal.lost": "Změny z tohoto tahu odtud nelze vrátit zpět: aplikaci se nepodařilo dokončit jejich záznam.",
   "studio.turnJournal.title": "Změny z tahu",

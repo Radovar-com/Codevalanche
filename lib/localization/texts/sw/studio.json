@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Zamu nyingi zilitumia folda hii kwa wakati mmoja. Haiwezekani kutendua mabadiliko yake kando kando.",
   "studio.turnJournal.commands": "Haiwezekani kutendua kutoka hapa mabadiliko yaliyofanywa na amri katika zamu hii.",
   "studio.turnJournal.copyLate": "Haiwezekani kutendua mabadiliko ya zamu hii kutoka hapa: folda haikuweza kunakiliwa kwa wakati kabla haijaanza.",
+  "studio.turnJournal.copyPending": "Haiwezekani kutendua mabadiliko ya zamu hii kutoka hapa: nakala ya kwanza ya folda bado haijawa tayari.",
   "studio.turnJournal.copyNone": "Haiwezekani kutendua mabadiliko ya zamu hii kutoka hapa: hakuna nakala ya folda ya kabla haijaanza.",
   "studio.turnJournal.lost": "Haiwezekani kutendua mabadiliko ya zamu hii kutoka hapa: programu imeshindwa kumaliza kuyarekodi.",
   "studio.turnJournal.title": "Mabadiliko ya zamu",

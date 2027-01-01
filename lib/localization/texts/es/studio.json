@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Varios turnos usaron esta carpeta al mismo tiempo. No se pueden deshacer sus cambios por separado.",
   "studio.turnJournal.commands": "Los cambios hechos por comandos en este turno no se pueden deshacer desde aquí.",
   "studio.turnJournal.copyLate": "Los cambios de este turno no se pueden deshacer desde aquí: no se pudo copiar la carpeta a tiempo antes de que empezara.",
+  "studio.turnJournal.copyPending": "Los cambios de este turno no se pueden deshacer desde aquí: la primera copia de la carpeta aún no está lista.",
   "studio.turnJournal.copyNone": "Los cambios de este turno no se pueden deshacer desde aquí: no hay una copia de la carpeta de antes de que empezara.",
   "studio.turnJournal.lost": "Los cambios de este turno no se pueden deshacer desde aquí: la aplicación no pudo terminar de registrarlos.",
   "studio.turnJournal.title": "Cambios del turno",

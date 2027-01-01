@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Flere runder brukte denne mappen samtidig. Endringene deres kan ikke angres hver for seg.",
   "studio.turnJournal.commands": "Endringer gjort av kommandoer i denne runden kan ikke angres herfra.",
   "studio.turnJournal.copyLate": "Endringene i denne runden kan ikke angres herfra: mappen kunne ikke kopieres i tide før den startet.",
+  "studio.turnJournal.copyPending": "Endringene i denne runden kan ikke angres herfra: den første kopien av mappen er ikke klar ennå.",
   "studio.turnJournal.copyNone": "Endringene i denne runden kan ikke angres herfra: det finnes ingen kopi av mappen fra før den startet.",
   "studio.turnJournal.lost": "Endringene i denne runden kan ikke angres herfra: appen klarte ikke å fullføre registreringen av dem.",
   "studio.turnJournal.title": "Endringer i runden",

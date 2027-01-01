@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Mai multe ture au lucrat simultan în acest folder. Modificările nu pot fi anulate separat.",
   "studio.turnJournal.commands": "Modificările făcute de comenzi în această tură nu pot fi anulate de aici.",
   "studio.turnJournal.copyLate": "Modificările din această tură nu pot fi anulate de aici: folderul nu a putut fi copiat la timp înainte de începutul ei.",
+  "studio.turnJournal.copyPending": "Modificările din această tură nu pot fi anulate de aici: prima copie a folderului nu este încă gata.",
   "studio.turnJournal.copyNone": "Modificările din această tură nu pot fi anulate de aici: nu există o copie a folderului dinainte de începutul ei.",
   "studio.turnJournal.lost": "Modificările din această tură nu pot fi anulate de aici: aplicația nu a putut termina înregistrarea lor.",
   "studio.turnJournal.title": "Modificările turei",

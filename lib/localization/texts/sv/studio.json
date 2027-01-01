@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Flera omgångar använde den här mappen samtidigt. Deras ändringar kan inte ångras var för sig.",
   "studio.turnJournal.commands": "Ändringar som gjorts av kommandon i den här omgången kan inte ångras härifrån.",
   "studio.turnJournal.copyLate": "Omgångens ändringar kan inte ångras härifrån: mappen hann inte kopieras innan den startade.",
+  "studio.turnJournal.copyPending": "Omgångens ändringar kan inte ångras härifrån: den första kopian av mappen är inte klar än.",
   "studio.turnJournal.copyNone": "Omgångens ändringar kan inte ångras härifrån: det finns ingen kopia av mappen från innan den startade.",
   "studio.turnJournal.lost": "Omgångens ändringar kan inte ångras härifrån: appen kunde inte slutföra registreringen av dem.",
   "studio.turnJournal.title": "Omgångens ändringar",

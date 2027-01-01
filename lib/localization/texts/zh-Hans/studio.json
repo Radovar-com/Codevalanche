@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "有多轮运行同时使用了此文件夹，无法分别撤销各轮的更改。",
   "studio.turnJournal.commands": "本轮中由命令所做的更改无法在此撤销。",
   "studio.turnJournal.copyLate": "本轮的更改无法在此撤销：开始前未能及时复制文件夹。",
+  "studio.turnJournal.copyPending": "本轮的更改无法在此撤销：文件夹的首个副本尚未就绪。",
   "studio.turnJournal.copyNone": "本轮的更改无法在此撤销：没有开始前的文件夹副本。",
   "studio.turnJournal.lost": "本轮的更改无法在此撤销：应用未能完成对这些更改的记录。",
   "studio.turnJournal.title": "本轮更改",

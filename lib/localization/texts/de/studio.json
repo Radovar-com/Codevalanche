@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Mehrere Durchgänge haben gleichzeitig in diesem Ordner gearbeitet. Ihre Änderungen lassen sich nicht getrennt rückgängig machen.",
   "studio.turnJournal.commands": "Änderungen durch Befehle in diesem Durchgang lassen sich hier nicht rückgängig machen.",
   "studio.turnJournal.copyLate": "Die Änderungen dieses Durchgangs lassen sich hier nicht rückgängig machen: Der Ordner konnte vor dem Start nicht rechtzeitig kopiert werden.",
+  "studio.turnJournal.copyPending": "Die Änderungen dieses Durchgangs lassen sich hier nicht rückgängig machen: Die erste Kopie des Ordners ist noch nicht fertig.",
   "studio.turnJournal.copyNone": "Die Änderungen dieses Durchgangs lassen sich hier nicht rückgängig machen: Es gibt keine Kopie des Ordners von vor dem Start.",
   "studio.turnJournal.lost": "Die Änderungen dieses Durchgangs lassen sich hier nicht rückgängig machen: Die App konnte sie nicht vollständig aufzeichnen.",
   "studio.turnJournal.title": "Änderungen dieses Durchgangs",

@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Vários turnos utilizaram esta pasta em simultâneo. Não é possível anular as alterações em separado.",
   "studio.turnJournal.commands": "Não é possível anular aqui as alterações feitas por comandos neste turno.",
   "studio.turnJournal.copyLate": "Não é possível anular aqui as alterações deste turno: não foi possível copiar a pasta a tempo antes de ele começar.",
+  "studio.turnJournal.copyPending": "Não é possível anular aqui as alterações deste turno: a primeira cópia da pasta ainda não está pronta.",
   "studio.turnJournal.copyNone": "Não é possível anular aqui as alterações deste turno: não existe uma cópia da pasta anterior ao início.",
   "studio.turnJournal.lost": "Não é possível anular aqui as alterações deste turno: a aplicação não conseguiu concluir o respetivo registo.",
   "studio.turnJournal.title": "Alterações do turno",

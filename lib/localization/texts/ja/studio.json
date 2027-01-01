@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "複数のターンが同時にこのフォルダーを使用しました。ターンごとに変更を元に戻すことはできません。",
   "studio.turnJournal.commands": "このターンでコマンドが行った変更は、ここからは元に戻せません。",
   "studio.turnJournal.copyLate": "このターンの変更は、ここからは元に戻せません。開始前にフォルダーのコピーが間に合いませんでした。",
+  "studio.turnJournal.copyPending": "このターンの変更は、ここからは元に戻せません。フォルダーの最初のコピーがまだ完了していません。",
   "studio.turnJournal.copyNone": "このターンの変更は、ここからは元に戻せません。開始前のフォルダーのコピーがありません。",
   "studio.turnJournal.lost": "このターンの変更は、ここからは元に戻せません。アプリが変更の記録を完了できませんでした。",
   "studio.turnJournal.title": "ターンの変更",

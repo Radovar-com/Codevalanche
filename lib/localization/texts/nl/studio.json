@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Meerdere beurten gebruikten deze map tegelijk. Hun wijzigingen kunnen niet apart ongedaan worden gemaakt.",
   "studio.turnJournal.commands": "Wijzigingen door commando's in deze beurt kunnen hier niet ongedaan worden gemaakt.",
   "studio.turnJournal.copyLate": "De wijzigingen van deze beurt kunnen hier niet ongedaan worden gemaakt: de map kon niet op tijd worden gekopieerd voordat de beurt begon.",
+  "studio.turnJournal.copyPending": "De wijzigingen van deze beurt kunnen hier niet ongedaan worden gemaakt: de eerste kopie van de map is nog niet klaar.",
   "studio.turnJournal.copyNone": "De wijzigingen van deze beurt kunnen hier niet ongedaan worden gemaakt: er is geen kopie van de map van vóór het begin.",
   "studio.turnJournal.lost": "De wijzigingen van deze beurt kunnen hier niet ongedaan worden gemaakt: de app kon het vastleggen ervan niet voltooien.",
   "studio.turnJournal.title": "Wijzigingen van beurt",

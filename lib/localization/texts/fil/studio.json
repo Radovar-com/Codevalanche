@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Maraming turn ang sabay na gumamit ng folder na ito. Hindi maa-undo nang hiwalay ang mga pagbabago nila.",
   "studio.turnJournal.commands": "Hindi maa-undo mula rito ang mga pagbabagong ginawa ng mga command sa turn na ito.",
   "studio.turnJournal.copyLate": "Hindi maa-undo mula rito ang mga pagbabago ng turn na ito: hindi nakopya sa tamang oras ang folder bago ito nagsimula.",
+  "studio.turnJournal.copyPending": "Hindi maa-undo mula rito ang mga pagbabago ng turn na ito: hindi pa handa ang unang kopya ng folder.",
   "studio.turnJournal.copyNone": "Hindi maa-undo mula rito ang mga pagbabago ng turn na ito: walang kopya ng folder mula bago ito nagsimula.",
   "studio.turnJournal.lost": "Hindi maa-undo mula rito ang mga pagbabago ng turn na ito: hindi natapos ng app ang pagtatala sa mga ito.",
   "studio.turnJournal.title": "Mga pagbabago ng turn",

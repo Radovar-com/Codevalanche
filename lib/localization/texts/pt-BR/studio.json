@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Vários turnos usaram esta pasta ao mesmo tempo. Não é possível desfazer as alterações separadamente.",
   "studio.turnJournal.commands": "As alterações feitas por comandos neste turno não podem ser desfeitas aqui.",
   "studio.turnJournal.copyLate": "As alterações deste turno não podem ser desfeitas aqui: não foi possível copiar a pasta a tempo antes do início.",
+  "studio.turnJournal.copyPending": "As alterações deste turno não podem ser desfeitas aqui: a primeira cópia da pasta ainda não está pronta.",
   "studio.turnJournal.copyNone": "As alterações deste turno não podem ser desfeitas aqui: não há uma cópia da pasta de antes do início.",
   "studio.turnJournal.lost": "As alterações deste turno não podem ser desfeitas aqui: o aplicativo não conseguiu terminar de registrá-las.",
   "studio.turnJournal.title": "Alterações do turno",

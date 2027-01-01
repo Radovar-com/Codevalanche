@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Beberapa giliran menggunakan folder ini pada masa yang sama. Perubahannya tidak boleh dibuat asal secara berasingan.",
   "studio.turnJournal.commands": "Perubahan yang dibuat oleh arahan dalam giliran ini tidak boleh dibuat asal dari sini.",
   "studio.turnJournal.copyLate": "Perubahan giliran ini tidak boleh dibuat asal dari sini: folder tidak dapat disalin tepat pada masanya sebelum ia bermula.",
+  "studio.turnJournal.copyPending": "Perubahan giliran ini tidak boleh dibuat asal dari sini: salinan pertama folder belum siap.",
   "studio.turnJournal.copyNone": "Perubahan giliran ini tidak boleh dibuat asal dari sini: tiada salinan folder dari sebelum ia bermula.",
   "studio.turnJournal.lost": "Perubahan giliran ini tidak boleh dibuat asal dari sini: aplikasi tidak dapat selesai merekodkannya.",
   "studio.turnJournal.title": "Perubahan giliran",

@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Più turni hanno usato questa cartella contemporaneamente. Non è possibile annullare le modifiche separatamente.",
   "studio.turnJournal.commands": "Le modifiche apportate dai comandi in questo turno non possono essere annullate da qui.",
   "studio.turnJournal.copyLate": "Le modifiche di questo turno non possono essere annullate da qui: non è stato possibile copiare la cartella in tempo prima dell’inizio.",
+  "studio.turnJournal.copyPending": "Le modifiche di questo turno non possono essere annullate da qui: la prima copia della cartella non è ancora pronta.",
   "studio.turnJournal.copyNone": "Le modifiche di questo turno non possono essere annullate da qui: non esiste una copia della cartella precedente all’inizio.",
   "studio.turnJournal.lost": "Le modifiche di questo turno non possono essere annullate da qui: l’app non è riuscita a completarne la registrazione.",
   "studio.turnJournal.title": "Modifiche del turno",

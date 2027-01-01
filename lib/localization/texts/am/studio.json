@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "ብዙ ዙሮች ይህን አቃፊ በአንድ ጊዜ ተጠቅመዋል። ለውጦቻቸውን ለየብቻ መቀልበስ አይቻልም።",
   "studio.turnJournal.commands": "በዚህ ዙር በትዕዛዞች የተደረጉ ለውጦችን ከዚህ መቀልበስ አይቻልም።",
   "studio.turnJournal.copyLate": "የዚህን ዙር ለውጦች ከዚህ መቀልበስ አይቻልም፦ ከመጀመሩ በፊት አቃፊውን በጊዜ መቅዳት አልተቻለም።",
+  "studio.turnJournal.copyPending": "የዚህን ዙር ለውጦች ከዚህ መቀልበስ አይቻልም፦ የአቃፊው የመጀመሪያ ቅጂ ገና አልተዘጋጀም።",
   "studio.turnJournal.copyNone": "የዚህን ዙር ለውጦች ከዚህ መቀልበስ አይቻልም፦ ከመጀመሩ በፊት የነበረ የአቃፊው ቅጂ የለም።",
   "studio.turnJournal.lost": "የዚህን ዙር ለውጦች ከዚህ መቀልበስ አይቻልም፦ መተግበሪያው መዝግቦ መጨረስ አልቻለም።",
   "studio.turnJournal.title": "የዙር ለውጦች",

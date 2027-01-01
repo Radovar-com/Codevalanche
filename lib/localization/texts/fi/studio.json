@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Useat vuorot käyttivät tätä kansiota samaan aikaan. Niiden muutoksia ei voi kumota erikseen.",
   "studio.turnJournal.commands": "Tässä vuorossa komennoilla tehtyjä muutoksia ei voi kumota täältä.",
   "studio.turnJournal.copyLate": "Tämän vuoron muutoksia ei voi kumota täältä: kansiota ei ehditty kopioida ennen vuoron alkua.",
+  "studio.turnJournal.copyPending": "Tämän vuoron muutoksia ei voi kumota täältä: kansion ensimmäinen kopio ei ole vielä valmis.",
   "studio.turnJournal.copyNone": "Tämän vuoron muutoksia ei voi kumota täältä: kansiosta ei ole kopiota ajalta ennen vuoron alkua.",
   "studio.turnJournal.lost": "Tämän vuoron muutoksia ei voi kumota täältä: sovellus ei pystynyt tallentamaan niitä loppuun.",
   "studio.turnJournal.title": "Vuoron muutokset",

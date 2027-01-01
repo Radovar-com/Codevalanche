@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Tento priečinok naraz používalo viacero ťahov. Ich zmeny nemožno vrátiť samostatne.",
   "studio.turnJournal.commands": "Zmeny vykonané príkazmi v tomto ťahu sa odtiaľto nedajú vrátiť späť.",
   "studio.turnJournal.copyLate": "Zmeny tohto ťahu sa odtiaľto nedajú vrátiť späť: priečinok sa pred jeho začiatkom nepodarilo včas skopírovať.",
+  "studio.turnJournal.copyPending": "Zmeny tohto ťahu sa odtiaľto nedajú vrátiť späť: prvá kópia priečinka ešte nie je hotová.",
   "studio.turnJournal.copyNone": "Zmeny tohto ťahu sa odtiaľto nedajú vrátiť späť: neexistuje kópia priečinka spred jeho začiatku.",
   "studio.turnJournal.lost": "Zmeny tohto ťahu sa odtiaľto nedajú vrátiť späť: aplikácia ich nedokázala dozaznamenať.",
   "studio.turnJournal.title": "Zmeny ťahu",

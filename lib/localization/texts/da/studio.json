@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Flere runder brugte denne mappe samtidig. Deres ændringer kan ikke fortrydes hver for sig.",
   "studio.turnJournal.commands": "Ændringer lavet af kommandoer i denne runde kan ikke fortrydes herfra.",
   "studio.turnJournal.copyLate": "Denne rundes ændringer kan ikke fortrydes herfra: mappen kunne ikke kopieres i tide, før den startede.",
+  "studio.turnJournal.copyPending": "Denne rundes ændringer kan ikke fortrydes herfra: den første kopi af mappen er ikke klar endnu.",
   "studio.turnJournal.copyNone": "Denne rundes ændringer kan ikke fortrydes herfra: der er ingen kopi af mappen fra før, den startede.",
   "studio.turnJournal.lost": "Denne rundes ændringer kan ikke fortrydes herfra: appen kunne ikke færdiggøre registreringen af dem.",
   "studio.turnJournal.title": "Rundens ændringer",

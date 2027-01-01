@@ -151,6 +151,7 @@
   "studio.turnJournal.overlap": "Multiple turns used this folder at the same time. Their changes can’t be undone separately.",
   "studio.turnJournal.commands": "Changes made by commands in this turn can’t be undone from here.",
   "studio.turnJournal.copyLate": "This turn’s changes can’t be undone from here: the folder couldn’t be copied in time before it started.",
+  "studio.turnJournal.copyPending": "This turn’s changes can’t be undone from here: the folder’s first copy isn’t ready yet.",
   "studio.turnJournal.copyNone": "This turn’s changes can’t be undone from here: there is no copy of the folder from before it started.",
   "studio.turnJournal.lost": "This turn’s changes can’t be undone from here: the app couldn’t finish recording them.",
   "studio.turnJournal.title": "Turn changes",

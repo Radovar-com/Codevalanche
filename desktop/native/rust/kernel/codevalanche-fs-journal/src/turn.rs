@@ -22,7 +22,7 @@ use history::{blob_refs, RetentionEntry};
 #[path = "turn_nodes.rs"] mod nodes;
 #[path = "turn_crashed.rs"] mod crashed;
 pub use retire::{old_turns_reclaimable, retire_old_turns, set_aside, set_unfinished_aside, TurnRetireReport};
-pub use prepare::{discard_unused_preparations, UndoPreparation};
+pub use prepare::{discard_copies_of, discard_unused_preparations, UndoPreparation};
 use liveness::process_alive;
 
 use crate::{

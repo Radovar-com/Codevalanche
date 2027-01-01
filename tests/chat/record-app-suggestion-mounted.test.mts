@@ -14,7 +14,7 @@ const bundle = () => buildCodevalancheChromiumBundle({
   import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
   import {CodevalancheStudioTranscriptTurnRows as Rows} from '@/app/studio/_components/transcript/CodevalancheStudioTranscriptTurnRows';
   import {takeCodevalancheStudioBrowserOpenRequests as take} from '@/app/studio/_components/codevalancheStudioBrowserOpenRequest';
-  window.__reads=[];window.__journal={};
+  window.__reads=[];window.__journal={};window.codevalancheDesktop={enabled:true,platform:'windows'};
   window.fetch=async url=>{const at=new URL(url,'http://studio.test');
     if(!at.pathname.endsWith('/agent-turns'))return Response.json({},{status:404});
     const run=at.searchParams.get('runId'),{changes,status='complete'}=window.__journal[run],summary=at.searchParams.get('view')==='summary';
@@ -61,6 +61,12 @@ test("a native run that wrote a page and named its address offers to record it, 
   await offer.click() // the preview had already opened by itself, without the recording controls
   assert.deepEqual(await page.evaluate(() => (window as any).__asked()), [{ url: "http://127.0.0.1:4173/", record: true }])
 
+  for (const platform of ["linux", "macos"]) {
+    await page.evaluate(platform => { (window as any).codevalancheDesktop.platform = platform }, platform)
+    await answer(platform, { changes: [{ kind: "created", path: "index.html" }] })
+    assert.equal(await offer.count(), 0, "not where the Browser pane cannot record")
+  }
+  await page.evaluate(() => { (window as any).codevalancheDesktop.platform = "windows" })
   await answer("notes", { changes: [{ kind: "modified", path: "notes.md" }, { kind: "deleted", path: "old.html" }] })
   assert.equal(await offer.count(), 0, "no page was written")
   await answer("undone", { status: "undone", changes: [{ kind: "created", path: "index.html" }] })

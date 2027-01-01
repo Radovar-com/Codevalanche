@@ -48,6 +48,10 @@ export type CodevalancheUserBrowserTab = {
   readonly faviconUrl: string | null
   /** The tab waits for a page; absent means it does not. */
   readonly loading?: boolean
+  /** The site of the page that is really in the tab; `url` is already the next address while one is on its way. */
+  readonly pageOrigin?: string | null
+  /** The person asked for another site and its page has not begun to arrive. */
+  readonly leaving?: boolean
 }
 
 export type CodevalancheUserBrowserTabsState = {

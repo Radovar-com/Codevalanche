@@ -18,6 +18,7 @@ import {
 import { useCodevalancheStudioAutoOpenLocalPreview } from "./codevalancheStudioAutoOpenLocalPreview.ts"
 import { findCodevalancheStudioLocalPreviewUrl } from "./codevalancheStudioLocalPreviewUrl.ts"
 import { isCodevalancheStudioLocalHttpLink, requestCodevalancheStudioBrowserOpen } from "./codevalancheStudioBrowserOpenRequest.ts"
+import { browserPaneRecords } from "./video/recordingOffer.ts"
 import { recordWords } from "./video/recordWords.ts"
 import { Button } from "@/components/ui/button"
 import { CodevalancheStudioReadAloud } from "./CodevalancheStudioReadAloud.tsx"
@@ -650,7 +651,7 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
             <CodevalancheStudioAgentTurnJournalRow key={`${input.workspaceId}:${input.visualProofRunId ?? ""}`} workspaceId={input.workspaceId} conversationId={input.conversationId} runId={input.visualProofRunId ?? ""} running={input.isStreaming === true} compact={coordinatorConversation}>
             {(hasJournal, turn) => <>
             {answerRunId && appPreview && turn?.status === "complete" && turn.total > 0 && input.workspaceId && input.conversationId
-              && isCodevalancheStudioLocalHttpLink(appPreview)
+              && browserPaneRecords() && isCodevalancheStudioLocalHttpLink(appPreview)
               ? <RecordAppSuggestion url={appPreview} workspaceId={input.workspaceId} conversationId={input.conversationId} runId={answerRunId} /> : null}
             {input.changedPaths.length > 0 ? <ChangedFilesCard
               hideUndo={hasJournal || input.changedPaths.length > CODEVALANCHE_WORKSPACE_UNDO_TRANSACTION_MAX_PATHS}

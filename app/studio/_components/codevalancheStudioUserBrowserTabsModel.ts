@@ -206,8 +206,9 @@ export function navigateCodevalancheUserBrowserTab(
   // the same address keeps its name, and a page of the same site its icon.
   const title = tab.url === url ? tab.title : ""
   const faviconUrl = originOf(tab.url) === originOf(url) ? tab.faviconUrl : null
+  const leaving = tab.pageOrigin !== undefined && tab.pageOrigin !== originOf(url)
   const tabs = state.tabs.map((candidate) =>
-    candidate.id === tabId ? { ...candidate, url, title, faviconUrl } : candidate,
+    candidate.id === tabId ? { ...candidate, url, title, faviconUrl, leaving } : candidate,
   )
   return { tabs, activeTabId: state.activeTabId, version: state.version + 1 }
 }
@@ -257,8 +258,31 @@ export function beginCodevalancheUserBrowserTabDocument(
   url: string,
 ): CodevalancheUserBrowserTabsState {
   const tab = state.tabs.find((candidate) => candidate.id === tabId)
-  if (!tab || originOf(tab.url) === originOf(url)) return state
-  return updateCodevalancheUserBrowserTabMetadata(state, tabId, { title: "", faviconUrl: null })
+  if (!tab) return state
+  const pageOrigin = originOf(url)
+  const sameSite = pageOriginOf(tab) === pageOrigin
+  if (sameSite && tab.pageOrigin === pageOrigin && !tab.leaving) return state
+  const page = sameSite ? { title: tab.title, faviconUrl: tab.faviconUrl } : { title: "", faviconUrl: null }
+  const tabs = state.tabs.map((candidate) => candidate.id === tabId ? { ...candidate, ...page, pageOrigin, leaving: false } : candidate)
+  return { tabs, activeTabId: state.activeTabId, version: state.version + 1 }
+}
+
+const pageOriginOf = (tab: CodevalancheUserBrowserTab) => tab.pageOrigin === undefined ? originOf(tab.url) : tab.pageOrigin
+
+/**
+ * The name or icon a page says it has. Only the page that is in the tab may
+ * say it: the one being left still runs until the next begins to arrive, and a
+ * picture can come after its page has gone.
+ */
+export function nameCodevalancheUserBrowserTabPage(
+  state: CodevalancheUserBrowserTabsState,
+  tabId: string,
+  pageUrl: string,
+  patch: Pick<CodevalancheUserBrowserTabMetadataPatch, "title" | "faviconUrl">,
+): CodevalancheUserBrowserTabsState {
+  const tab = state.tabs.find((candidate) => candidate.id === tabId)
+  if (!tab || tab.leaving || pageOriginOf(tab) !== originOf(pageUrl)) return state
+  return updateCodevalancheUserBrowserTabMetadata(state, tabId, patch)
 }
 
 function resolveSurvivingActiveTabId(

@@ -8,7 +8,7 @@ import {
   type CodevalancheUserBrowserTabNavigation,
   type CodevalancheUserBrowserTabsState,
 } from "../../../lib/codevalanche/browser/codevalancheUserBrowserContracts.ts"
-import { beginCodevalancheUserBrowserTabDocument, isSecondSignIn, secondSignInTabId, createCodevalancheUserBrowserTabId, openCodevalancheUserBrowserTab, updateCodevalancheUserBrowserTabMetadata } from "./codevalancheStudioUserBrowserTabsModel.ts"
+import { beginCodevalancheUserBrowserTabDocument, isSecondSignIn, secondSignInTabId, createCodevalancheUserBrowserTabId, openCodevalancheUserBrowserTab, nameCodevalancheUserBrowserTabPage, updateCodevalancheUserBrowserTabMetadata } from "./codevalancheStudioUserBrowserTabsModel.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { codevalancheStudioBrowserNoticeAfterPageLoad, type CodevalancheStudioBrowserRefusedTab } from "./codevalancheStudioBrowserFailureMessage.ts"
 
@@ -78,7 +78,7 @@ export function applyCodevalancheStudioBrowserNativeEvent(input: {
     return
   }
   if (action.type === "faviconChanged") {
-    input.setTabsState((current) => updateCodevalancheUserBrowserTabMetadata(current, action.tabId, { faviconUrl: action.icon || null }))
+    input.setTabsState((current) => nameCodevalancheUserBrowserTabPage(current, action.tabId, action.url, { faviconUrl: action.icon || null }))
     return
   }
   if (action.type === "commitNavigation") {
@@ -107,7 +107,7 @@ export function applyCodevalancheStudioBrowserNativeEvent(input: {
     // which its floating bar and the composer's context chip show too.)
     const title = isCodevalancheStudioBrowserPageTitleMeaningful(action.title, action.url) ? action.title.trim() : ""
     if (title) input.rememberBrowserTitle?.(input.workspaceId, action.tabId, action.url, title)
-    input.setTabsState((current) => updateCodevalancheUserBrowserTabMetadata(current, action.tabId, { title }))
+    input.setTabsState((current) => nameCodevalancheUserBrowserTabPage(current, action.tabId, action.url, { title }))
     return
   }
   if (action.type === "openTab") {

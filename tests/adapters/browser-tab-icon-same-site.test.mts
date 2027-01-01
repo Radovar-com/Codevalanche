@@ -3,7 +3,7 @@ import test from "node:test"
 import { registerRepositoryImportResolution } from "../_helpers/sessionTestHelpers.mts"
 
 registerRepositoryImportResolution()
-const { navigateCodevalancheUserBrowserTab, openCodevalancheUserBrowserTab, updateCodevalancheUserBrowserTabMetadata } = await import("../../app/studio/_components/codevalancheStudioUserBrowserTabsModel.ts")
+const { beginCodevalancheUserBrowserTabDocument, nameCodevalancheUserBrowserTabPage, navigateCodevalancheUserBrowserTab, openCodevalancheUserBrowserTab, updateCodevalancheUserBrowserTabMetadata } = await import("../../app/studio/_components/codevalancheStudioUserBrowserTabsModel.ts")
 
 test("an address typed on the same site keeps the icon WebView2 will not tell again; another site drops it", () => {
   const icon = "data:image/png;base64,iVBORw0KGgo="
@@ -20,4 +20,32 @@ test("an address typed on the same site keeps the icon WebView2 will not tell ag
   state = navigateCodevalancheUserBrowserTab(state, "t", "https://other.test/")
   assert.equal(state.tabs[0]!.title, "")
   assert.equal(state.tabs[0]!.faviconUrl, null)
+})
+
+test("the page being left never names the tab of the address that was asked for", () => {
+  const icon = "data:image/png;base64,iVBORw0KGgo=", first = "https://first.test/", next = "https://next.test/"
+  const shown = () => [state.tabs[0]!.title, state.tabs[0]!.faviconUrl]
+  const says = (url: string, title: string) => { state = nameCodevalancheUserBrowserTabPage(state, "t", url, { title, faviconUrl: icon }) }
+  let state = openCodevalancheUserBrowserTab({ tabs: [], activeTabId: null, version: 0 }, { url: first }, () => "t")
+  state = beginCodevalancheUserBrowserTabDocument(state, "t", first)
+  says(first, "First")
+  assert.deepEqual(shown(), ["First", icon])
+  state = navigateCodevalancheUserBrowserTab(state, "t", next)
+  says(first, "Next, says the first")
+  assert.deepEqual(shown(), ["", null], "until the next page begins")
+  state = beginCodevalancheUserBrowserTabDocument(state, "t", next)
+  says(first, "A late picture")
+  assert.deepEqual(shown(), ["", null], "and after it has")
+  says(next, "Next")
+  assert.deepEqual(shown(), ["Next", icon])
+
+  // A link: the address follows only when the page is there, its name comes before.
+  state = beginCodevalancheUserBrowserTabDocument(state, "t", first)
+  says(first, "First again")
+  assert.deepEqual(shown(), ["First again", icon])
+  state = updateCodevalancheUserBrowserTabMetadata(state, "t", { url: first })
+  // An address that was refused: the page that stayed names its tab again.
+  state = navigateCodevalancheUserBrowserTab(navigateCodevalancheUserBrowserTab(state, "t", next), "t", first)
+  says(first, "Still here")
+  assert.deepEqual(shown(), ["Still here", icon])
 })

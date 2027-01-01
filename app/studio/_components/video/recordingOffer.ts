@@ -7,3 +7,8 @@ import { readCodevalancheDesktopModeFromGlobal } from "../../../../lib/desktop/c
 export function recordingOffer(mode: { enabled: boolean, platform?: string | null } = readCodevalancheDesktopModeFromGlobal()) {
   return { screen: !mode.enabled || mode.platform === "windows", camera: !mode.enabled }
 }
+
+/** The Browser pane records only in the desktop app, where its window can be captured. */
+export function browserPaneRecords() {
+  return readCodevalancheDesktopModeFromGlobal().enabled && recordingOffer().screen
+}

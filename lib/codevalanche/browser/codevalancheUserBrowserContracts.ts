@@ -46,6 +46,8 @@ export type CodevalancheUserBrowserTab = {
   /** Last known document title; empty until the page reports one. */
   readonly title: string
   readonly faviconUrl: string | null
+  /** The tab waits for a page; absent means it does not. */
+  readonly loading?: boolean
 }
 
 export type CodevalancheUserBrowserTabsState = {
@@ -445,7 +447,7 @@ export type CodevalancheUserBrowserNativeEventAction =
   | { readonly type: "commitNavigation"; readonly tabId: string; readonly url: string }
   | { readonly type: "openTab"; readonly sourceTabId: string; readonly url: string }
   // What the shell announced, passed on as it came.
-  | Extract<CodevalancheDesktopHostUserBrowserEvent, { type: "historyChanged" | "navigationDenied" | "popupDenied" | "downloadRefused" | "permissionDenied" | "titleChanged" }>
+  | Extract<CodevalancheDesktopHostUserBrowserEvent, { type: "historyChanged" | "navigationDenied" | "popupDenied" | "downloadRefused" | "permissionDenied" | "titleChanged" | "loadStarted" | "faviconChanged" | "loadingChanged" | "closed" }>
 
 const nativeTabOperationQueues = new Map<string, Promise<void>>()
 
@@ -835,13 +837,15 @@ export function resolveCodevalancheUserBrowserNativeEventAction(
     case "downloadRefused":
     case "permissionDenied":
     case "titleChanged":
+    case "loadStarted":
+    case "faviconChanged":
+    case "loadingChanged":
+    case "closed":
       return event
     // Inspector frames belong to the annotation transport, not to tab state.
     case "created":
-    case "loadStarted":
     case "boundsChanged":
     case "visibilityChanged":
-    case "closed":
     case "inspector":
       return null
   }

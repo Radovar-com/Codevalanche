@@ -13,6 +13,7 @@ import { CodevalancheStudioPaneConversationPicker } from "@/app/studio/_componen
 import { CodevalancheStudioSideChatBridgeControls, CodevalancheStudioSideChatPending } from "@/app/studio/_components/CodevalancheStudioSideChatPanel"
 import { CodevalancheStudioTerminalDisplayMenu, CodevalancheStudioTerminalEmptyState, CodevalancheStudioTerminalPaneHeader, terminalSessionDomSuffix } from "@/app/studio/_components/CodevalancheStudioTerminalDisplayMenu"
 import { buildCodevalancheUserBrowserAddressSuggestions, normalizeCodevalancheUserBrowserAddressInput } from "@/app/studio/_components/codevalancheStudioUserBrowserSuggestions"
+import { moveCodevalancheUserBrowserTab } from "@/app/studio/_components/codevalancheStudioUserBrowserTabsModel"
 import { StudioPanelLoadingState } from "@/app/studio/_components/StudioPanelLoadingState"
 import { getStudioPanelDescriptor } from "@/app/studio/_components/studioPanelRegistry"
 import { Button } from "@/components/ui/button"
@@ -74,6 +75,7 @@ function BrowserPreview({ controls }: { controls: ReactNode }) {
 
   return <>
     <CodevalancheStudioBrowserTabStrip tabs={tabs} activeTabId={active} onSelectTab={select} onCloseTab={close}
+      onMoveTab={(id, target, position) => setTabs(current => [...moveCodevalancheUserBrowserTab({ tabs: current, activeTabId: active, version: 0 }, id, target, position).tabs])}
       onNewTab={() => add()} onNewFigmaTab={() => add("figma")} trailing={controls} />
     <CodevalancheStudioBrowserToolbar activeBrowserUrl={committed} committedBrowserUrl={committed}
       displayedBrowserAddress={address ?? (showFullUrl ? committed : committed.replace(/^https?:\/\//u, ""))}

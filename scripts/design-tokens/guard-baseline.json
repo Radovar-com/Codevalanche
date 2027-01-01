@@ -377,7 +377,6 @@
     ["app/studio/_components/codevalancheStudioBrowserRecording.css","custom-hover",".cv-browser-record .cvcut-record button.primary:hover → border-color","border-color: var(--cv-accent)",1],
     ["app/studio/_components/codevalancheStudioBrowserRecording.css","custom-hover",".cv-browser-record .cvcut-record button:hover → background","background: var(--cv-surface-hover)",1],
     ["app/studio/_components/codevalancheStudioBrowserRecording.css","custom-hover",".cv-browser-record .cvcut-record[data-state=recording] button.primary:hover → filter","filter: brightness(1.12)",1],
-    ["app/studio/_components/codevalancheStudioBrowserRecording.css","custom-hover",".cv-browser-record-dismiss:hover → background","background: var(--cv-surface-hover)",1],
     ["app/studio/_components/codevalancheStudioProjectIcons.ts","raw-hex","codevalancheStudioMonogramPaint → color","#ffffff",1],
     ["app/studio/_components/onboarding/CodevalancheOnboardingCard.tsx","off-scale-radius","CodevalancheOnboardingCard → className","rounded-[var(--ui-radius-xl)]",1],
     ["app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx","custom-hover","CardFooter → QUIET","hover:text-[var(--cv-fg)]",1],

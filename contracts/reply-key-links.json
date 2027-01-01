@@ -1084,7 +1084,7 @@
 "desktop/native/rust/codevalanche-missions/src/steps.rs::add_agent_steps": [["app/studio/_components/codevalancheCoordinatorStepsPlan.ts::steps","done new text",1,1,1,0]],
 "desktop/native/rust/codevalanche-missions/src/steps.rs::replace_agent_steps": [["app/studio/_components/codevalancheCoordinatorStepsPlan.ts::steps","done new text",1,2,1,0]],
 "desktop/native/rust/codevalanche-missions/src/store.rs::with_check_verification": [["app/studio/_components/codevalancheStudioEvidenceModel.ts::evidenceView","evidence staleReason",1,0,1,0]],
-"desktop/native/rust/codevalanche-missions/src/takeover.rs::Takeover": [["app/studio/_components/CodevalancheStudioAgentTakeover.tsx::give","effort model",1,0,1,2],["app/studio/_components/CodevalancheStudioCodeEditor.tsx::StudioCodeEditor","from to",1,0,2,0]],
+"desktop/native/rust/codevalanche-missions/src/takeover.rs::Takeover": [["app/studio/_components/CodevalancheStudioAgentTakeover.tsx::give","effort model",1,0,1,2],["app/studio/_components/useCodevalancheStudioBrowserTabDrag.ts::tab","from id to",1,0,1,0]],
 "desktop/native/rust/codevalanche-missions/src/takeover.rs::show_takeovers": [["lib/projects/codevalancheProjectsView.ts::ProjectsOverviewTask","by state",1,0,1,3]],
 "desktop/native/rust/codevalanche-missions/src/tools.rs::call_in_batch": [["app/studio/_components/containers/useAgentChatGoalRegistry.ts::refreshConversationGoals","error ok partial",1,1,1,1]],
 "desktop/native/rust/codevalanche-missions/src/tools.rs::coded": [["lib/codevalanche/workspace/git/readGitPreferences.ts::preferencesSaved","code error ok",1,0,1,0]],

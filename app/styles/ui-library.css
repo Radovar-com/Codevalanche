@@ -847,6 +847,28 @@
 .cv-clamp-fade-inline { mask-image: linear-gradient(to right, #000 calc(100% - 1em), transparent); }
 .cv-clamp-fade-inline:dir(rtl) { mask-image: linear-gradient(to left, #000 calc(100% - 1em), transparent); }
 
+/* Page tabs of the Browser (pageTabFaceClassName): a hairline between two tabs
+   at rest, none beside the one in use or under the pointer. */
+.cv-page-tab + .cv-page-tab::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -2px;
+  top: 25%;
+  height: 50%;
+  width: 1px;
+  background: var(--cv-border);
+}
+.cv-page-tab:is([data-active="true"], :hover)::before,
+.cv-page-tab:is([data-active="true"], :hover) + .cv-page-tab::before { opacity: 0; }
+/* A held tab follows the pointer and the others make room (useCodevalancheStudioBrowserTabDrag). */
+.cv-page-tabs[data-dragging] { cursor: grabbing; }
+.cv-page-tabs[data-dragging] .cv-page-tab { pointer-events: none; transition: transform 160ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+.cv-page-tabs[data-dragging] .cv-page-tab::before { opacity: 0; }
+.cv-page-tabs[data-dragging] .cv-page-tab[data-shift="back"] { transform: translateX(calc(-1 * var(--cv-tab-room))); }
+.cv-page-tabs[data-dragging] .cv-page-tab[data-shift="on"] { transform: translateX(var(--cv-tab-room)); }
+.cv-page-tabs[data-dragging] .cv-page-tab[data-held] { z-index: 1; transform: translateX(var(--cv-tab-held)); transition: none; background: var(--cv-surface-hover); box-shadow: 0 0 0 1px var(--cv-border-strong); }
+@media (prefers-reduced-motion: reduce) { .cv-page-tabs[data-dragging] .cv-page-tab { transition: none; } }
+
 /* System color schemes can draw resting and focused borders with the same ink. */
 @media (forced-colors: active) {
   :is([data-slot="input"]:not([data-variant="bare"]), [data-slot="textarea"]):focus-visible {

@@ -5,6 +5,7 @@ import { CODEVALANCHE_BROWSER_NAV_BUTTON_CLASS } from "./CodevalancheStudioBrows
 import { PageAnnotationRecheck } from "./PageAnnotationRecheck"
 import { buildCodevalancheUserBrowserTabCapture } from "@/lib/codevalanche/browser/codevalancheUserBrowserFloatingCover.ts"
 import { CODEVALANCHE_STUDIO_BROWSER_ANNOTATE_EVENT } from "./codevalancheStudioBrowserAnnotateShortcut.ts"
+import { browserPaneRecords } from "./video/recordingOffer.ts"
 import { CodevalancheStudioPublish } from "./CodevalancheStudioPublish"
 import dynamic from "next/dynamic"
 
@@ -70,6 +71,7 @@ import { useCodevalancheStudioBrowserAgentStrip } from "./codevalancheStudioBrow
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
+// Loaded only once a recording is asked for in the menu.
 const BrowserRecording = dynamic(() => import("./CodevalancheStudioBrowserRecording"), { ssr: false })
 
 /**
@@ -133,9 +135,10 @@ function CodevalancheStudioBrowserWorkspacePanel(
   },
 ) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
-  const [recordingView, setRecordingView] = useState<"page" | "editing">("page")
+  const [recordingView, setRecordingView] = useState<"page" | "recording" | "editing">("page")
   const editingRecording = recordingView === "editing"
   const setEditingRecording = useCallback((on: boolean) => setRecordingView(on ? "editing" : "page"), [])
+  const recordApp = input.recordingScope && browserPaneRecords() ? () => setRecordingView(view => view === "page" ? "recording" : view) : undefined
   // The native annotation dock never has an iframe; the container's iframe
   // ref is a preview-transport concern and stays empty for it.
   const nativeInspectorIframeRef = useRef<HTMLIFrameElement | null>(null)
@@ -296,6 +299,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
     activeBrowserUrl,
     runningPreviewUrl,
     browserSettings,
+    onRecordApp: recordApp,
     serverHistory,
     userBrowserBridge,
     iframeRef,
@@ -796,6 +800,8 @@ function CodevalancheStudioBrowserWorkspacePanel(
         waitingRunIds={browserAgent.waitingRunIds}
         onSelectTab={browserAgent.onSelectTab}
         onCloseTab={browserAgent.onCloseTab}
+        onMoveTab={nav.handleMoveTab}
+        canMoveTab={(tabId) => tabsState.tabs.some((tab) => tab.id === tabId)}
         onNewTab={nav.handleNewTab}
         onSecondSignIn={supportsSecondSession ? nav.handleSecondSignIn : undefined}
         onNewFigmaTab={figma.openFigmaTab}
@@ -838,10 +844,11 @@ function CodevalancheStudioBrowserWorkspacePanel(
         onToggleFullUrl={() => void handleToggleFullUrl()}
         onShowHistory={() => toggleDataPanel("history")}
         onShowDownloads={() => toggleDataPanel("downloads")}
+        onRecordApp={recordApp}
       />
-      {input.recordingScope && <BrowserRecording key={input.recordingScope} scope={input.recordingScope}
+      {input.recordingScope && recordingView !== "page" && <BrowserRecording key={input.recordingScope} scope={input.recordingScope}
         modelChoice={input.recordingModel} hidden={input.recordingHidden} onKeep={input.onKeepRecording}
-        project={input.selectedWorkspaceName} onEditing={setEditingRecording} />}
+        project={input.selectedWorkspaceName} onEditing={setEditingRecording} onClose={() => setRecordingView("page")} />}
       {activeTab?.kind === "preview" ? <CodevalancheStudioPublish workspaceId={input.selectedWorkspaceId} /> : null}
       {pendingConsents.map((request) => (
         <CodevalancheStudioBrowserConsentBanner

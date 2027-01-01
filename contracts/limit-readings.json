@@ -9272,6 +9272,7 @@
   "bounded_string(object,\"workspaceId\",MAX_WORKSPACE_ID,WORKSPACE_ID_INVALID,)",
   "cutouts.len()>MAX_CUTOUTS",
   "data.len()-data.trim_end_matches('=').len()<=2",
+  "data.len()<=MAX_FAVICON_BASE64",
   "data.len()<=SCREENSHOT_MAX_BASE64",
   "error.len()<=160",
   "integer_in(object,\"amount\",1,MAX_SCROLL_AMOUNT,RESULT_INVALID)",
@@ -10413,6 +10414,10 @@
  "desktop/src-tauri/src/window/user_browser_windows/capture.rs": [
   "bytes.len()>MAX_CAPTURE_BYTES",
   "super::super::user_browser_screenshot::bound_screenshot_png(capture,super::super::user_browser_screenshot::SCREENSHOT_MAX_EDGE,super::super::user_browser_screenshot::SCREENSHOT_MAX_BYTES,)"
+ ],
+ "desktop/src-tauri/src/window/user_browser_windows/favicon.rs": [
+  "bytes.len()<=USER_BROWSER_MAX_FAVICON_BYTES",
+  "png.len()<=USER_BROWSER_MAX_FAVICON_BYTES"
  ],
  "desktop/src-tauri/src/window/user_browser_windows/focus_handoff.rs": [
   "now.saturating_sub(previous)<FOCUS_HANDOFF_MIN_INTERVAL_MS"

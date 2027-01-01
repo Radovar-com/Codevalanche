@@ -22,7 +22,7 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
   running?: boolean
   /** Coordinator messages retain recovery actions without repeating saved-turn metadata. */
   compact?: boolean
-  children?: (hasJournal: boolean) => ReactNode
+  children?: (hasJournal: boolean, turn: TurnSummary | null) => ReactNode
 }) {
   const { t, translator } = useCodevalancheStudioLocalization()
   // undefined while checking, null only after a read confirmed no snapshot.
@@ -149,12 +149,12 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
   }
   if (turn?.undoBlockedByOverlap) return <>
     <p role="status" className={CHAT_META_CLASS}>{t("studio.turnJournal.overlap")}</p>
-    {input.children?.(true)}
+    {input.children?.(true, turn)}
   </>
   // The files a tool named keep their own card. Its Undo stays only while there may be a copy to put back.
   if (turn?.undoUnavailable || turn?.commandsWithoutUndo) return <>
     <p role="status" className={CHAT_META_CLASS}>{t(turn.undoUnavailable ? NO_UNDO_COPY[turn.undoUnavailable] : "studio.turnJournal.commands")}</p>
-    {input.children?.(Boolean(turn.undoUnavailable))}
+    {input.children?.(Boolean(turn.undoUnavailable), turn)}
   </>
 
   // A turn that stopped before it finished keeps its files until the person asks to restore them.
@@ -205,6 +205,6 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
       confirmLabel={t("studio.remaining.undoConfirmAction")} isPending={busy}
       testId="codevalanche-changed-files-undo-confirm"
       onConfirm={() => { if (undoConfirmation !== identity) return; setUndoConfirmation(null); void apply("undo") }} />
-    {input.children?.(waiting || Boolean(turn && ["active", "complete", "undone", "interrupted"].includes(turn.status)))}
+    {input.children?.(waiting || Boolean(turn && ["active", "complete", "undone", "interrupted"].includes(turn.status)), turn ?? null)}
   </>
 }

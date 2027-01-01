@@ -38,6 +38,12 @@ const MAX_URL: usize = 2_048;
 /// unit the renderer counts); the window side cuts to it before it emits.
 pub const USER_BROWSER_MAX_TITLE_UTF16: usize = 512;
 const MAX_TITLE: usize = USER_BROWSER_MAX_TITLE_UTF16;
+/// The largest page icon a `faviconChanged` event carries, before base64. A tab
+/// icon is a few KiB; a page that declares a poster as its icon shows none.
+pub const USER_BROWSER_MAX_FAVICON_BYTES: usize = 65_536;
+pub const USER_BROWSER_FAVICON_PREFIX: &str = "data:image/png;base64,";
+/// The same limit in base64 characters (4 for every 3 bytes begun).
+const MAX_FAVICON_BASE64: usize = USER_BROWSER_MAX_FAVICON_BYTES.div_ceil(3) * 4;
 const MAX_BOUND: i64 = 32_768;
 /// Renderer layers seen through one tab at a time; the renderer freezes the page past it.
 const MAX_CUTOUTS: usize = 16;
@@ -256,6 +262,28 @@ pub fn validate_event(event: &Value) -> Checked<()> {
             (url != "about:blank" && is_navigation_url(url))
                 .then_some(())
                 .ok_or(Refusal(EVENT_INVALID))
+        }
+        // The page's own icon, or an empty `icon` when it has none: a PNG only,
+        // never an address the Studio would have to ask for.
+        "faviconChanged" => {
+            let object = exact_object(event, &["type", "tabId", "url", "icon"], &[], EVENT_INVALID)?;
+            validate_event_tab_id(object)?;
+            let url = validate_event_url(object)?;
+            let icon = object.get("icon").and_then(Value::as_str).ok_or(Refusal(EVENT_INVALID))?;
+            let shown = icon.is_empty() || icon.strip_prefix(USER_BROWSER_FAVICON_PREFIX).is_some_and(|data| {
+                data.len() <= MAX_FAVICON_BASE64
+                    && data.starts_with(PNG_BASE64_SIGNATURE)
+                    && data.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/' | b'='))
+            });
+            (shown && url != "about:blank" && is_navigation_url(url))
+                .then_some(())
+                .ok_or(Refusal(EVENT_INVALID))
+        }
+        "loadingChanged" => {
+            let object = exact_object(event, &["type", "tabId", "loading"], &[], EVENT_INVALID)?;
+            validate_event_tab_id(object)?;
+            bool_field(object, "loading", EVENT_INVALID)?;
+            Ok(())
         }
         // The overlay's frame is validated by the renderer against the
         // inspector protocol; here it only has to be an object from a tab.
@@ -909,6 +937,31 @@ mod tests {
             json!({ "type": "titleChanged", "tabId": "tab_1", "url": "https://example.com/", "title": "Docs", "favicon": "x" }),
         ] {
             assert!(validate_event(&hostile).is_err(), "accepted {hostile}");
+        }
+    }
+
+    #[test]
+    fn a_page_icon_is_an_exact_bounded_png_and_loading_is_a_yes_or_no() {
+        let icon = |icon: Value| json!({ "type": "faviconChanged", "tabId": "tab_1", "url": "http://localhost:4004/", "icon": icon });
+        let png = |length: usize| json!(format!("data:image/png;base64,{PNG_BASE64_SIGNATURE}{}", "A".repeat(length - PNG_BASE64_SIGNATURE.len())));
+        assert!(validate_event(&icon(json!(""))).is_ok(), "a page without an icon");
+        assert!(validate_event(&icon(png(MAX_FAVICON_BASE64))).is_ok(), "a picture at the bound passes");
+        for refused in [
+            icon(png(MAX_FAVICON_BASE64 + 4)),
+            icon(json!("https://example.com/favicon.ico")),
+            icon(json!("data:image/svg+xml;base64,iVBORw0KGgo")),
+            icon(json!("data:image/png;base64,iVBORw0KGgo\" onerror=\"x")),
+            icon(json!("data:image/png;base64,R0lGODlh")),
+            icon(json!(7)),
+            json!({ "type": "faviconChanged", "tabId": "tab_1", "url": "about:blank", "icon": "" }),
+            json!({ "type": "faviconChanged", "tabId": "tab_1", "url": "http://localhost:4004/" }),
+            json!({ "type": "loadingChanged", "tabId": "tab_1", "loading": "yes" }),
+            json!({ "type": "loadingChanged", "tabId": "tab_1" }),
+        ] {
+            assert!(validate_event(&refused).is_err(), "{refused}");
+        }
+        for loading in [true, false] {
+            assert!(validate_event(&json!({ "type": "loadingChanged", "tabId": "tab_1", "loading": loading })).is_ok());
         }
     }
 }

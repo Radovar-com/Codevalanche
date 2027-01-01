@@ -58,6 +58,7 @@ import { formatStudioChatPromptForDisplay, readStudioAnnotatedTurnForDisplay, re
 import { formatCodevalancheFigmaContextLabel } from "@/lib/codevalanche/browser/codevalancheFigmaContextPrompt.ts"
 import { CodevalancheFigmaLogo } from "./CodevalancheFigmaLogo"
 import { readAgentHandoffMarker, readAgentHandoffState, type AgentHandoffState } from "./agentHandoffMarker"
+import { readAgentTurnJournal } from "./agentTurnJournalClient.ts"
 import { CodevalancheStudioAgentTurnJournalRow } from "./CodevalancheStudioAgentTurnJournalRow"
 import { ChangedFilesCard } from "./CodevalancheStudioChangedFilesCard"
 import { CODEVALANCHE_WORKSPACE_UNDO_TRANSACTION_MAX_PATHS } from "@/lib/codevalanche/workspace/operations/undoLimits.ts"
@@ -286,27 +287,42 @@ export function ChatMessage(input: CodevalancheStudioChatMessageProps) {
     ? readCodevalancheCoordinatorAnswerAgents(input.body) : []
   return <>{sources}<RichChatMessage {...input} {...about.length ? { originLabel: about.length === 1 ? about[0]! : studioT("studio.coordinator.reports.topicMany", { count: about.length }) } : {}} />{actions}</>
 }
-function RecordAppSuggestion({ url, workspaceId, conversationId }: {
-  url: string; workspaceId: string; conversationId: string
+/** Offered once the turn's own journal names a page it wrote: the saved answer of a native run carries no files. */
+function RecordAppSuggestion({ url, workspaceId, conversationId, runId }: {
+  url: string; workspaceId: string; conversationId: string; runId: string
 }) {
   const { translator } = useCodevalancheStudioLocalization()
+  const [wrote, setWrote] = useState<"unknown" | "page">("unknown")
+  useEffect(() => {
+    const reading = new AbortController()
+    void readAgentTurnJournal(workspaceId, runId, undefined, reading.signal).then(turn => {
+      if (!reading.signal.aborted && turn && "changes" in turn && turn.status === "complete"
+        && turn.changes.some(change => change.kind !== "deleted" && APP_PAGE_FILE.test(change.path))) setWrote("page")
+    }, () => { /* An offer, not a result: without the journal there is none. */ })
+    return () => reading.abort()
+  }, [workspaceId, runId])
+  if (wrote !== "page") return null
   return (
     <Button type="button" size="xs" variant="outline" className="mt-2" data-testid="studio-record-app-suggestion"
-      onClick={() => requestCodevalancheStudioBrowserOpen({ url, workspaceId, conversationId, source: "agent" })}>
+      onClick={() => requestCodevalancheStudioBrowserOpen({ url, workspaceId, conversationId, source: "agent", record: true })}>
       <ScreenShare aria-hidden="true" className={CHAT_MESSAGE_ACTION_ICON_CLASS} />
       {recordWords(translator.locale)("record")}
     </Button>
   )
 }
 
+const APP_PAGE_FILE = /\.(?:html?|[cm]?jsx?|tsx?|vue|svelte|astro|css|scss)$/iu
+
 function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
   const { state } = useCodevalancheAppearance()
   const isUser = input.role === "user"
-  const [streamedId, setStreamedId] = useState<string | null>(null)
+  // By run: the saved answer replaces the streamed one under another id.
+  const answerRunId = input.visualProofRunId ?? null
+  const [streamedRunId, setStreamedRunId] = useState<string | null>(null)
   useEffect(() => {
-    if (!isUser && input.isStreaming) setStreamedId(input.id)
-  }, [input.id, input.isStreaming, isUser])
-  useCodevalancheStudioAutoOpenLocalPreview({ messageId: input.id, text: input.messageBody ?? input.body, streaming: input.isStreaming === true,
+    if (!isUser && input.isStreaming) setStreamedRunId(answerRunId)
+  }, [answerRunId, input.isStreaming, isUser])
+  useCodevalancheStudioAutoOpenLocalPreview({ answerId: answerRunId ?? input.id, text: input.messageBody ?? input.body, streaming: input.isStreaming === true,
     workspaceId: input.workspaceId ?? null, enabled: !isUser && !input.hideMessageActions })
   const attachments = input.attachments || []
   // #200: a generated picture is drawn above the answer and is not a file chip.
@@ -359,8 +375,8 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
     && (statusPresentation.status === null || statusPresentation.status === "done")
     && input.workspaceAgentRun?.status !== "failed"
   // Only a freshly delivered app preview. Reopening old messages must not offer to record them.
-  const appPreview = successfulAnswer && streamedId === input.id && !input.isStreaming && !input.hideMessageActions
-    && !input.activityWindow?.runLive && input.changedPaths.some(path => /\.(?:html?|[cm]?jsx?|tsx?|vue|svelte|astro|css|scss)$/iu.test(path))
+  const appPreview = successfulAnswer && answerRunId && streamedRunId === answerRunId && !input.isStreaming && !input.hideMessageActions
+    && !input.activityWindow?.runLive
     ? findCodevalancheStudioLocalPreviewUrl(readAloudBody) : null
   const shouldShowTitle = false
   const userActionBadgeLabel = isUser ? getUserActionBadgeLabel(input.title) : null
@@ -627,15 +643,16 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
                 <AgentRunVerdictLine run={input.workspaceAgentRun} />
               ) : null}
               {input.isStreaming ? null : <CodevalancheStudioRunFailureSignInAction body={input.body} />}
-              {appPreview && input.workspaceId && input.conversationId && isCodevalancheStudioLocalHttpLink(appPreview) ? (
-                <RecordAppSuggestion url={appPreview} workspaceId={input.workspaceId} conversationId={input.conversationId} />
-              ) : null}
             </>
           ))}
 
           {!isUser && showChangeReview ? (
             <CodevalancheStudioAgentTurnJournalRow key={`${input.workspaceId}:${input.visualProofRunId ?? ""}`} workspaceId={input.workspaceId} conversationId={input.conversationId} runId={input.visualProofRunId ?? ""} running={input.isStreaming === true} compact={coordinatorConversation}>
-            {hasJournal => input.changedPaths.length > 0 ? <ChangedFilesCard
+            {(hasJournal, turn) => <>
+            {answerRunId && appPreview && turn?.status === "complete" && turn.total > 0 && input.workspaceId && input.conversationId
+              && isCodevalancheStudioLocalHttpLink(appPreview)
+              ? <RecordAppSuggestion url={appPreview} workspaceId={input.workspaceId} conversationId={input.conversationId} runId={answerRunId} /> : null}
+            {input.changedPaths.length > 0 ? <ChangedFilesCard
               hideUndo={hasJournal || input.changedPaths.length > CODEVALANCHE_WORKSPACE_UNDO_TRANSACTION_MAX_PATHS}
               id={changedFilesCardId}
               messageId={input.id}
@@ -659,7 +676,7 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
               onReviewHunkCommentDelete={input.onReviewHunkCommentDelete}
               aiReviewDecisions={input.aiReviewDecisions}
               aiReviewComments={input.aiReviewComments}
-            /> : null}
+            /> : null}</>}
             </CodevalancheStudioAgentTurnJournalRow>
           ) : null}
 

@@ -90,6 +90,9 @@
     if (value.type === 'closed') return exact(['type', 'tabId']) && userBrowserId(value.tabId, 128)
     // Owner, 12 Oct 2026: the page named itself (its browsing-history entry).
     if (value.type === 'titleChanged') return exact(['type', 'tabId', 'url', 'title']) && userBrowserId(value.tabId, 128) && value.url !== 'about:blank' && userBrowserNavigationUrl(value.url) && typeof value.title === 'string' && value.title.length > 0 && value.title.length <= 512 && !value.title.includes('\0')
+    // The page's own icon, a PNG or empty (it has none), and whether the tab waits for a page.
+    if (value.type === 'faviconChanged') return exact(['type', 'tabId', 'url', 'icon']) && userBrowserId(value.tabId, 128) && value.url !== 'about:blank' && userBrowserNavigationUrl(value.url) && typeof value.icon === 'string' && value.icon.length <= 87406 && (value.icon === '' || /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]*$/.test(value.icon))
+    if (value.type === 'loadingChanged') return exact(['type', 'tabId', 'loading']) && userBrowserId(value.tabId, 128) && typeof value.loading === 'boolean'
     if (value.type === 'inspector') return exact(['type', 'tabId', 'payload', 'pressed']) && typeof value.pressed === 'boolean' && userBrowserId(value.tabId, 128) && !!value.payload && typeof value.payload === 'object' && !Array.isArray(value.payload)
     return false
   }

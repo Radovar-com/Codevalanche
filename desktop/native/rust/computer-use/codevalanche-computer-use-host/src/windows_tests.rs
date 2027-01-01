@@ -631,30 +631,50 @@ fn the_start_menu_list_is_readable() {
         .all(|entry| !entry.display_name.is_empty() && !entry.parsing_name.is_empty()));
 }
 
+/// The host asks UI Automation from its one dispatch thread. Two tests that ask
+/// at once get E_FAIL from Windows, so they take turns.
+static UI_AUTOMATION: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[test]
 fn password_element_refuses_value_replacement_without_touching_its_text() {
+    let _turn = UI_AUTOMATION.lock().unwrap_or_else(|p| p.into_inner());
     unsafe {
         use windows::core::w;
+        use windows::Win32::Foundation::{LPARAM, WPARAM};
+        use windows::Win32::System::Threading::GetCurrentThreadId;
         use windows::Win32::UI::WindowsAndMessaging::{
-            CreateWindowExW, DestroyWindow, GetWindowTextW, ES_PASSWORD, WINDOW_EX_STYLE,
-            WINDOW_STYLE, WS_POPUP,
+            CreateWindowExW, DestroyWindow, DispatchMessageW, GetMessageW, GetWindowTextW, PostThreadMessageW,
+            ES_PASSWORD, MSG, WINDOW_EX_STYLE, WINDOW_STYLE, WM_QUIT, WS_POPUP,
         };
+        // UI Automation asks the window through its messages, so the window lives on a thread
+        // of its own that reads them. A thread that asks about its own window cannot answer.
+        let (ready, window) = std::sync::mpsc::channel();
+        let owner = std::thread::spawn(move || {
+            let hwnd = CreateWindowExW(
+                WINDOW_EX_STYLE::default(),
+                w!("EDIT"),
+                w!("unchanged"),
+                WS_POPUP | WINDOW_STYLE(ES_PASSWORD as u32),
+                0,
+                0,
+                100,
+                30,
+                None,
+                None,
+                None,
+                None,
+            )
+            .unwrap();
+            ready.send((hwnd.0 as isize, GetCurrentThreadId())).unwrap();
+            let mut message = MSG::default();
+            while GetMessageW(&mut message, None, 0, 0).0 > 0 {
+                DispatchMessageW(&message);
+            }
+            let _ = DestroyWindow(hwnd);
+        });
+        let (hwnd, owner_id) = window.recv().expect("the window opens");
+        let hwnd = HWND(hwnd as *mut _);
         CoInitializeEx(None, COINIT_MULTITHREADED).ok().unwrap();
-        let hwnd = CreateWindowExW(
-            WINDOW_EX_STYLE::default(),
-            w!("EDIT"),
-            w!("unchanged"),
-            WS_POPUP | WINDOW_STYLE(ES_PASSWORD as u32),
-            0,
-            0,
-            100,
-            30,
-            None,
-            None,
-            None,
-            None,
-        )
-        .unwrap();
         let automation: IUIAutomation =
             CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).unwrap();
         let element = automation.ElementFromHandle(hwnd).unwrap();
@@ -666,10 +686,11 @@ fn password_element_refuses_value_replacement_without_touching_its_text() {
             String::from_utf16_lossy(&text[..count as usize]),
             "unchanged"
         );
-        let _ = DestroyWindow(hwnd);
         drop(element);
         drop(automation);
         CoUninitialize();
+        PostThreadMessageW(owner_id, WM_QUIT, WPARAM(0), LPARAM(0)).unwrap();
+        owner.join().unwrap();
         assert_eq!(result.unwrap_err().code, ComputerUseErrorCode::TargetDenied);
     }
 }
@@ -679,12 +700,13 @@ fn a_pointer_action_refuses_an_overlay_owned_by_another_window() {
     unsafe {
         use windows::core::w;
         use windows::Win32::UI::WindowsAndMessaging::{
-            CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+            CreateWindowExW, DestroyWindow, GetClassNameW, WindowFromPoint, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
         };
         // Use hit-testable controls. WindowFromPoint can skip STATIC text,
-        // which made even the unobstructed target fail the positive check.
+        // which made even the unobstructed target fail the positive check. Both stay above
+        // the other windows of the machine: the overlay, made later, is above the target.
         let target = CreateWindowExW(
-            WINDOW_EX_STYLE::default(),
+            WS_EX_TOPMOST,
             w!("BUTTON"),
             w!("approved pointer fixture"),
             WS_POPUP | WS_VISIBLE,
@@ -717,13 +739,17 @@ fn a_pointer_action_refuses_an_overlay_owned_by_another_window() {
         let rejected = ensure_pointer_target(target, (50, 50));
         let _ = DestroyWindow(overlay);
         let healthy = ensure_pointer_target(target, (50, 50));
+        let mut class = [0u16; 64];
+        let found = WindowFromPoint(windows::Win32::Foundation::POINT { x: 50, y: 50 });
+        let count = GetClassNameW(found, &mut class);
+        let found = String::from_utf16_lossy(&class[..count as usize]);
         let _ = DestroyWindow(target);
         assert!(overlay_hit.is_ok());
         assert_eq!(
             rejected.unwrap_err().code,
             ComputerUseErrorCode::TargetChanged
         );
-        assert!(healthy.is_ok());
+        assert!(healthy.is_ok(), "a window of class {found:?} is above the target");
     }
 }
 
@@ -885,6 +911,7 @@ fn typing_reaches_a_web_view_field_inside_the_approved_window_only() {
 /// only where one exists; the rule itself is pinned above.
 #[test]
 fn the_focused_root_window_of_the_desktop_focus_is_a_top_level_window() {
+    let _turn = UI_AUTOMATION.lock().unwrap_or_else(|p| p.into_inner());
     // SAFETY: Initializing COM for this test thread; failure skips the check.
     if unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_err() {
         return;

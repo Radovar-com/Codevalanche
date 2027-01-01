@@ -285,7 +285,7 @@ pub fn restore(ctx: &ProjectsContext, root: &Path, only: Option<&str>) -> Projec
             return Ok(Some(m));
         }
     }
-    if only.is_none() && super::moved::is_place_of_lost_project(ctx, root)? {
+    if only.is_none() && super::moved::is_place_of_lost_project(ctx, root, None)? {
         return Err(error(409, "folder_replaced", identity::REPLACED));
     }
     Ok(None)

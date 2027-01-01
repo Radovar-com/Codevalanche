@@ -27,6 +27,7 @@ import { CodevalancheComposerExecutionContextSchema } from "../workspace/workspa
 import { z } from "zod"
 import { CodevalancheAgentDefaultChoiceSchema } from "../workspace/codevalancheModelChoiceSchema.ts"
 import { CodevalancheModelPreferenceSchema } from "../../ai/codevalancheModelPreference.ts"
+import { isCodevalancheNativePermissionHarnessId } from "../../ai/codevalancheNativePermission.ts"
 
 export const STUDIO_UI_STATE_SCHEMA_VERSION = 1
 
@@ -158,10 +159,15 @@ export function isStudioPaneLayoutConversationPreferenceKey(key: string): boolea
   return /^codevalanche-studio:pane-layout:v2:[^:\s]{1,200}:[^:\s]{1,200}$/u.test(key)
 }
 
+/** A remembered permission mode: every harness with modes of its own keeps it. */
+function isNativePermissionPreferenceKey(key: string): boolean {
+  const kept = /^codevalanche-studio:(?:app-native-permission:v1:[^:]+:[^:]+|workspace-native-permission:v1:[^:]+:[^:]+:[^:]+:[^:]+):([^:]+)$/u.exec(key)
+  return kept !== null && isCodevalancheNativePermissionHarnessId(kept[1])
+}
+
 export function isStudioDurableRendererPreferenceKey(key: string): key is StudioDurableRendererPreferenceKey {
   return (STUDIO_DURABLE_RENDERER_PREFERENCE_KEYS as readonly string[]).includes(key)
-    || /^codevalanche-studio:app-native-permission:v1:[^:]+:[^:]+:(?:codex|claude-code|zcode)$/u.test(key)
-    || /^codevalanche-studio:workspace-native-permission:v1:[^:]+:[^:]+:[^:]+:[^:]+:(?:codex|claude-code|zcode)$/u.test(key)
+    || isNativePermissionPreferenceKey(key)
     || isStudioPaneLayoutConversationPreferenceKey(key)
     || key === CODEVALANCHE_STUDIO_PANE_LAYOUT_INDEX_STORAGE_KEY
 }

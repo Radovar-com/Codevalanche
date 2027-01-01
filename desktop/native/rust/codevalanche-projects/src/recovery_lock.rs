@@ -70,6 +70,32 @@ fn stale_unknown(path: &Path) -> bool {
         .and_then(|time| SystemTime::now().duration_since(time).ok())
         .is_some_and(|age| age > Duration::from_secs(30))
 }
+/// A lock without a name in it whose owner is gone. The owner keeps the file open for writing
+/// from the moment it creates it until its name is written, so an empty one that nobody has
+/// open for writing was left by a process that ended in between: nothing to wait for.
+/// This look refuses writers only: an owner that is done can still remove its lock meanwhile.
+/// Elsewhere a file being written can still be opened, and the grace of `stale_unknown` decides.
+#[cfg(windows)]
+fn left_unnamed(path: &Path) -> bool {
+    use std::{io::Read, os::windows::fs::OpenOptionsExt};
+    const SHARE_READ: u32 = 1;
+    const SHARE_DELETE: u32 = 4;
+    let Ok(mut unwritten) = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(SHARE_READ | SHARE_DELETE)
+        .open(path)
+    else {
+        return false;
+    };
+    matches!(unwritten.read(&mut [0; 1]), Ok(0))
+}
+#[cfg(not(windows))]
+fn left_unnamed(_path: &Path) -> bool {
+    false
+}
+fn abandoned(path: &Path) -> bool {
+    left_unnamed(path) || stale_unknown(path)
+}
 fn remove_stale(path: &Path, token: &str) -> ProjectsResult<bool> {
     if !plain_file(path) {
         return Ok(false);
@@ -79,7 +105,7 @@ fn remove_stale(path: &Path, token: &str) -> ProjectsResult<bool> {
         Err(_) => return Ok(false),
     };
     let owner = owner_alive(&previous);
-    if owner == Some(true) || (owner.is_none() && !stale_unknown(path)) {
+    if owner == Some(true) || (owner.is_none() && !abandoned(path)) {
         return Ok(false);
     }
     // Same name, owner token, stale-owner recovery and bounded nesting as Node.
@@ -107,7 +133,7 @@ fn remove_stale(path: &Path, token: &str) -> ProjectsResult<bool> {
     {
         return Ok(false);
     }
-    if owner.is_none() && !stale_unknown(path) {
+    if owner.is_none() && !abandoned(path) {
         return Ok(false);
     }
     match std::fs::remove_file(path) {

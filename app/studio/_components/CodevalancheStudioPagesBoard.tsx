@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { CardButton, CardDescription, CardTitle } from "@/components/ui/card"
 import { ChipGroup } from "@/components/ui/chip-group"
 import { LoadingState } from "@/components/ui/screen-states"
-import { readCodevalancheStudioFormattingLocale, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { findConversation, PagesSourceCard, type PagesOrigin } from "./PagesSourceCard"
 import { resultFileUrl } from "./codevalancheStudioResultVersions"
 import { BoardEmpty, BoardFrame, BoardNew, BoardProject, BoardSearch } from "./CodevalancheStudioHomeBoards"
@@ -21,6 +21,7 @@ import {
   addCodevalancheStudioVideos, codevalancheStudioPagesBoardType,
   type CodevalancheStudioPageItem, type CodevalancheStudioPageOrBoard, type PagesFilter,
 } from "./codevalancheStudioPagesBoardModel.ts"
+import { nameCodevalancheStudioUnreadProjects } from "./codevalancheStudioUnreadProjects.ts"
 import { ignoreCodevalancheStudioPressesMeantForCard } from "./codevalancheStudioPressAfterOpening.ts"
 import { isDraftWorkspaceConversationId } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient.ts"
@@ -88,12 +89,6 @@ export function CodevalancheStudioPagesBoard(input: PagesOrigin & {
     renderIcon={item => <CodevalancheStudioProjectIcon workspaceId={item.workspaceId} fallbackName={item.projectName} size={16} />} />
 }
 
-/** A project's name keeps its own direction inside a sentence of another. */
-function joined(names: readonly string[]): string {
-  const items = names.map(name => `\u2068${name}\u2069`)
-  try { return new Intl.ListFormat(readCodevalancheStudioFormattingLocale(), { style: "long", type: "conjunction" }).format(items) } catch { return items.join(", ") }
-}
-
 export function CodevalancheStudioPagesBoardView(input: PagesOrigin & {
   items: readonly CodevalancheStudioPageOrBoard[]
   loading: boolean
@@ -142,10 +137,9 @@ export function CodevalancheStudioPagesBoardView(input: PagesOrigin & {
     }
   }, [items, input.unreadProjects])
   const { unreadProjects } = input
-  const names = [...unreadProjects.slice(0, 3), ...(unreadProjects.length > 3 ? [`+${unreadProjects.length - 3}`] : [])]
   const warning = unreadProjects.length
     ? <Banner tone="warning" className="w-fit max-w-full shrink-0 self-start" actionPlacement="end" data-testid="board-pages-incomplete"
-        action={<Button ref={trackFocus} variant="outline" size="sm" onClick={input.retry}>{t("studio.core.retry")}</Button>}>{t("studio.boards.pagesUnread", { projects: joined(names) })}</Banner>
+        action={<Button ref={trackFocus} variant="outline" size="sm" onClick={input.retry}>{t("studio.core.retry")}</Button>}>{t("studio.boards.pagesUnread", { projects: nameCodevalancheStudioUnreadProjects(unreadProjects) })}</Banner>
     : null
   return <BoardFrame {...frame}
     // Keep a temporarily missing project until the reader edits the search under the visible filter.

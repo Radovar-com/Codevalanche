@@ -124,6 +124,33 @@ fn recovery_lock_recovers_a_crashed_empty_owner_after_the_existing_stale_grace()
         "saved"
     );
 }
+/// A process killed right after it created the lock leaves it empty. The next start saves at
+/// once; a lock whose owner still holds the file open is waited for.
+#[cfg(windows)]
+#[test]
+fn recovery_lock_left_empty_by_a_killed_owner_does_not_hold_up_the_next_save() {
+    let (_dir, c) = setup();
+    let store = recovery::RecoveryStore::new(&c);
+    std::fs::create_dir_all(store.directory()).unwrap();
+    let lock = store.directory().join(".session.lock");
+    let input = &fixture()["normalize"][6]["input"];
+    // Another process created it this moment and has not written its name yet: it is the owner.
+    let mut held = std::fs::File::create_new(&lock).unwrap();
+    let refused = store.save(input);
+    assert_eq!(refused["state"], "failed", "{refused}");
+    // Its name lands in the lock it created, not in one that was taken from under it.
+    let name = format!("{}:1:owner:", std::process::id());
+    std::io::Write::write_all(&mut held, name.as_bytes()).unwrap();
+    drop(held);
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), name);
+    let refused = store.save(input);
+    assert_eq!(refused["state"], "failed", "{refused}");
+    // The same lock, left empty by an owner that ended before it wrote.
+    std::fs::write(&lock, "").unwrap();
+    let saved = store.save(input);
+    assert_eq!(saved["state"], "saved", "{saved}");
+    assert!(!lock.exists());
+}
 #[test]
 fn recovery_lock_respects_the_same_live_abandoned_claim_as_node() {
     use sha2::{Digest, Sha256};

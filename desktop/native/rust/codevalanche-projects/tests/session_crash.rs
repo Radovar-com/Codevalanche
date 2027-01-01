@@ -105,7 +105,8 @@ fn a_writer_killed_while_it_saves_leaves_its_last_words_and_the_next_one_goes_on
         before = revision;
     }
     // A window that starts counting again does not replace what survived.
-    assert_eq!(store(temp.path()).save(&session(1, "window-a"))["state"], "stale");
+    let answer = store(temp.path()).save(&session(1, "window-a"));
+    assert_eq!(answer["state"], "stale", "{answer}");
     assert_eq!(opened(temp.path()).0, before);
 }
 
@@ -121,7 +122,8 @@ fn a_second_window_is_refused_until_it_names_the_session_it_was_shown() {
     assert_eq!((&refused["state"], &refused["stored"]["writerId"]), (&json!("conflict"), &json!("window-a")));
     assert_eq!(opened(temp.path()), (revision, "window-a".into()));
     let shown = json!({"writerId": "window-a", "revision": revision});
-    assert_eq!(store.save_claiming(&session(revision + 1, "window-b"), &shown)["state"], "saved");
+    let answer = store.save_claiming(&session(revision + 1, "window-b"), &shown);
+    assert_eq!(answer["state"], "saved", "{answer}");
     assert_eq!(opened(temp.path()), (revision + 1, "window-b".into()));
 }
 

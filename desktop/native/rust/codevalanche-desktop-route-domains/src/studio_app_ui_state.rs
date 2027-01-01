@@ -730,7 +730,7 @@ fn renderer_key(key: &[u16]) -> bool {
             let parts: Vec<&[u16]> = tail.split(|c| *c == b':' as u16).collect();
             if parts.len() == count
                 && parts.iter().all(|part| !part.is_empty())
-                && ["codex", "claude-code", "zcode"]
+                && ["codex", "claude-code", "zcode", "gemini-cli"]
                     .iter()
                     .any(|name| parts[count - 1] == units(name))
             {

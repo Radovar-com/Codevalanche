@@ -48,7 +48,9 @@ export function CodevalancheStudioMissingFolder({ workspaceId, problem, project 
       }
       const response = await restoreCodevalancheStudioWorkspaceFolder({ name: project?.name || workspaceId, rootDir, restoreWorkspaceId: workspaceId, ...(agreed ? { confirmFolder: agreed.confirmFolder } : {}) })
       const payload = await readCreatedProject(response, { restore: workspaceId })
-      if (!payload.ok && payload.code === "folder_replaced" && payload.folder && payload.confirmFolder) {
+      // A lost link leaves nothing to tell by whether the folder in the old place is the project's own
+      // (`folder_in_place`): the engine then asks the same question, and only a yes links the chosen one.
+      if (!payload.ok && (payload.code === "folder_replaced" || payload.code === "folder_in_place") && payload.folder && payload.confirmFolder) {
         next = { folder: payload.folder, confirmFolder: payload.confirmFolder }
         return
       }

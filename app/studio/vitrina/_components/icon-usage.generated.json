@@ -1298,6 +1298,7 @@
     "app/studio/_components/CodevalancheStudioCodeWorkspace.tsx"
   ],
   "ScreenShare": [
+    "app/studio/_components/CodevalancheStudioBrowserPanelModel.tsx",
     "app/studio/_components/CodevalancheStudioChatTimeline.tsx",
     "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx"
   ],

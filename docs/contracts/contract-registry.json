@@ -794,7 +794,6 @@
       "validationDepth": "shape-full",
       "consumers": [
         "lib/desktop/codevalancheDesktopRustDownloaderClient.ts",
-        "lib/desktop/updates/codevalancheDesktopUpdateService.ts",
         "lib/ai/runtimePackActivation.ts",
         "desktop/native/rust/codevalanche-conversations/src/voice/transport.rs"
       ],
@@ -1764,7 +1763,6 @@
       "validationDepth": "shape-partial",
       "consumers": [
         "desktop/src-tauri/src/commands/update.rs",
-        "lib/desktop/updates/codevalancheDesktopUpdateService.ts",
         "lib/desktop/updates/codevalancheDesktopUpdateFeedSource.ts"
       ],
       "copies": ["lib/desktop/updates/codevalancheDesktopUpdateFeedSource.ts", "desktop/src-tauri/src/update_publisher.rs"],

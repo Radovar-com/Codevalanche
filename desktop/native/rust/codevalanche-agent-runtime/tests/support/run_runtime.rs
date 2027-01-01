@@ -224,6 +224,9 @@ impl ConversationOwner for Owners {
             .lock()
             .unwrap()
             .push(format!("body:{}:{}", w.role, w.text));
+        if let Some(files) = w.metadata.get("attachmentRequest") {
+            self.log.lock().unwrap().push(format!("files:{}:{files}", w.message_id));
+        }
         if let Some(row) = w.metadata["queueRowId"].as_str() {
             self.log.lock().unwrap().push(format!("queue-row:{row}:{}", w.message_id));
         }

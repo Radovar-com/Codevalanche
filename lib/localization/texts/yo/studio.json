@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "Pa rẹ́",
   "studio.midRun.seeWhatFollowed": "Wo ohun tó tẹ̀lé e",
   "studio.midRun.moreActions": "Àwọn ìgbésẹ̀ sí i fún ìfiránṣẹ́ yìí",
+  "studio.midRun.sendNow": "Fi ránṣẹ́ báyìí",
+  "studio.midRun.takeBack": "Fagilé kí o sì ṣàtúnṣe ìfiránṣẹ́",
   "studio.composer.placeholderWhileRunning": "Kọ nígbàkúùgbà. Aṣojú yóò kà á ní ìgbésẹ̀ tó kàn.",
   "studio.composer.placeholderWhileQueued": "Kọ ìfiránṣẹ́ tí a ó ṣiṣẹ́ lẹ́yìn èyí.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} máa fi sí ìtòlẹ́sẹẹsẹ dípò bẹ́ẹ̀.",

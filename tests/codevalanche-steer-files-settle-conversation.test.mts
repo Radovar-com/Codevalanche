@@ -41,7 +41,10 @@ function scenario() {
       dispatchChatActionForConversation: (key, action) => {
         if (action.type === "chat/removePendingAttachments") removed.push({ key, localIds: action.localIds })
       },
-      patchActiveComposerDraft: (patch) => { if (patch.attachments) savedAttachments.push(patch.attachments.map((file) => file.localId)) },
+      patchActiveComposerDraft: (change) => {
+        const patch = typeof change === "function" ? change(composerDraftRef.current as never) : change
+        if (patch?.attachments) savedAttachments.push(patch.attachments.map((file) => file.localId))
+      },
     },
     entry: {
       chat,
@@ -92,4 +95,15 @@ test("after switching conversation, the steered files leave the composer of thei
   assert.equal(await pending, "accepted")
   assert.deepEqual(s.removed, [{ key: "ws:conv", localIds: ["shot-1"] }],
     "the steered conversation lets go of its files, so its next message does not send them again")
+})
+
+test("a file added to the box before leaving its conversation stays in that conversation's saved draft", async () => {
+  const s = scenario()
+  const pending = s.send()
+  await new Promise((resolve) => setImmediate(resolve))
+  s.addFile()
+  s.switchConversation()
+  s.deliver()
+  assert.equal(await pending, "accepted")
+  assert.deepEqual(s.savedAttachments.at(-1), ["shot-2"], "only the sent file leaves it")
 })

@@ -1686,6 +1686,7 @@
     "app/studio/_components/CodevalancheStudioUiStatePicker.tsx",
     "app/studio/_components/CodevalancheSuggestedTasks.tsx",
     "app/studio/_components/StudioActionError.tsx",
+    "app/studio/_components/UnreadMessageActions.tsx",
     "app/studio/_components/VideoAnnotation.tsx",
     "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx",
     "app/studio/_components/onboarding/CodevalancheOnboardingStateBadge.tsx",

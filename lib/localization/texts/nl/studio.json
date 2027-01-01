@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Verwijderen",
   "studio.midRun.seeWhatFollowed": "Bekijk wat erop volgde",
   "studio.midRun.moreActions": "Meer acties voor dit bericht",
+  "studio.midRun.sendNow": "Nu verzenden",
+  "studio.midRun.takeBack": "Annuleren en bericht bewerken",
   "studio.composer.placeholderWhileRunning": "Schrijf wanneer je wilt. De agent leest het bij de volgende stap.",
   "studio.composer.placeholderWhileQueued": "Schrijf een bericht om hierna uit te voeren.",
   "studio.composer.followUpAlternateQueueHint": "Met {shortcut} zet je het in plaats daarvan in de wachtrij.",

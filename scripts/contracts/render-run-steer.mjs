@@ -11,7 +11,7 @@ export function renderSteerClient(op) {
   const mode = op.studio.fields.mode?.const
   if (op.method !== "POST" || !limit(deadlines.clientAttempt, "ms") || deadlines.engine?.unit !== "ms" ||
       deadlines.engine.value !== null || !values.messagePrefix || !values.nativeIntent ||
-      actions?.join() !== "deliver,reconcile" || mode !== "now" || op.response.required.join() !== "ok,runId" ||
+      actions?.join() !== "deliver,reconcile,send_now,take_back" || mode !== "now" || op.response.required.join() !== "ok,runId" ||
       op.response.properties.ok?.type !== "boolean" || op.response.properties.receipt?.type !== "object" ||
       !["message", "messageId"].every(key => limit(limits[key], "unicodeScalars") &&
         op.request.properties[key]?.maxLength === limits[key].value && op.request.properties[key]?.type === "string")) {

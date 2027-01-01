@@ -383,6 +383,8 @@ pub const TABLE: &[(&str, FailureClass)] = {
         ("local_round_native_config_required", Safe),
         ("local_round_request_authority_mismatch", Safe),
         ("managed_connection_new_run_unavailable", Safe),
+        ("message_action_unanswered", Safe),
+        ("message_action_unsupported", Safe),
         ("message_empty", Safe),
         ("missing_attachment_fields", Safe),
         ("missions_access_changed", Transient),

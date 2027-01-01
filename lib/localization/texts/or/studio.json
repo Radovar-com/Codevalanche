@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "ଡିଲିଟ୍ କରନ୍ତୁ",
   "studio.midRun.seeWhatFollowed": "ପରେ କ'ଣ ହେଲା ଦେଖନ୍ତୁ",
   "studio.midRun.moreActions": "ଏହି ସନ୍ଦେଶ ପାଇଁ ଅଧିକ କାର୍ଯ୍ୟ",
+  "studio.midRun.sendNow": "ଏବେ ପଠାନ୍ତୁ",
+  "studio.midRun.takeBack": "ବାତିଲ କରି ବାର୍ତ୍ତା ସମ୍ପାଦନ କରନ୍ତୁ",
   "studio.composer.placeholderWhileRunning": "ଯେକୌଣସି ସମୟରେ ଲେଖନ୍ତୁ। ଏଜେଣ୍ଟ ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପରେ ପଢ଼େ।",
   "studio.composer.placeholderWhileQueued": "ପରବର୍ତ୍ତୀ ଚାଲିବା ପାଇଁ ଏକ ସନ୍ଦେଶ ଲେଖନ୍ତୁ।",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} ପରିବର୍ତ୍ତେ କ୍ୟୁରେ ରଖେ।",

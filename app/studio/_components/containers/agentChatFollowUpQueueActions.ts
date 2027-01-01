@@ -17,6 +17,7 @@ import { splitCodevalancheFigmaContextPrompt } from "@/lib/codevalanche/browser/
 import { buildStudioChatPromptDraftId } from "./studioComposerDraftStorage"
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { agentChatRunEntrySelection } from "./agentChatRunSelectionPresentation.ts"
+import { summarizeAgentChatSteerFiles } from "./agentChatSteerFiles.ts"
 import { resolveStudioQueuedSteerFeedback } from "./agentChatQueuedSteerFeedback.ts"
 import { holdAgentChatSubmissionHandover, type AgentChatSubmitSlots } from "./agentChatSubmitAdmissionActions"
 
@@ -490,6 +491,7 @@ export function createAgentChatQueuedSteerActions({
         body: result.body ?? queuedPrompt.body,
         createdAt: result.createdAt || new Date().toISOString(),
         ...agentChatRunEntrySelection(queuedPrompt),
+        ...(queuedPrompt.attachments?.length ? { attachments: summarizeAgentChatSteerFiles(queuedPrompt.attachments) } : {}),
       }
       dispatchChatActionForConversation(activeConversationKey, { type: "chat/addLocalEntries", entries: [entry] })
     }

@@ -23,7 +23,7 @@ mod fixture {
     }
 }
 use codevalanche_agent_runtime::{
-    actors::{self, ActorResources, RunningActor},
+    actors::{self, ActorResources, RunningActor, UnreadAction},
     ports::*,
     runtime::{queued_steer::{NativeSteerChannel, QueuedSteerScope}, ActorFactory, NativeActorPlan, NativeRuntime},
     workspace::{ports::{ClaimRecoveryEvidence, QueueAdmissionGuard, QueueRunOwner, QueueRunStatus, Scope}, queue},
@@ -245,6 +245,111 @@ fn comes_back_once_and_waits_for_send(w: World) {
     assert_ne!(row["held"], true);
     claim(&w, &row).unwrap();
     assert_eq!(snapshot(&w)["rows"].as_array().unwrap().iter().filter(|r| r["payload"]["body"] == "and also this" && r["delivery"]["state"] == "pending").count(), 0);
+}
+
+/// The X beside a sent message: when the answer is in, the message already waits in the queue,
+/// held, and the turn it was sent to goes on.
+#[test]
+fn a_message_taken_back_is_in_sight_when_the_answer_comes() {
+    let w = world("line");
+    let sent = w.rt.steer(&w.ctx, &w.run, &json!({"messageId":"m1","message":"and also this"})).unwrap();
+    assert_eq!(sent["status"], "accepted", "{sent}");
+    assert_eq!(w.rt.unread_message(&w.run, "m1", UnreadAction::TakeBack), Ok(()));
+    let rows = snapshot(&w)["rows"].clone();
+    let id = format!("desktop-run-steer:{}:m1", w.run);
+    assert_eq!((rows.as_array().unwrap().len(), &rows[0]["payload"]["body"], &rows[0]["held"]), (1, &json!("and also this"), &json!(true)));
+    assert_eq!(rows[0]["idempotencyKey"], json!(format!("steer-withdrawn:{id}")));
+    assert_ne!(w.rt.state(&w.ctx, &w.run).unwrap().try_value().unwrap()["status"], "cancelled");
+    assert_eq!(w.rt.unread_message(&w.run, "m1", UnreadAction::SendNow), Err("message_not_waiting".into()));
+    stop(&w);
+    assert_eq!(snapshot(&w)["rows"].as_array().unwrap().len(), 1, "the Stop after it brings nothing twice");
+    assert!(w.rt.unread_message(&w.run, "m1", UnreadAction::TakeBack).is_err());
+}
+
+const PICTURE: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+fn upload(w: &World, name: &str) -> Value {
+    use codevalanche_agent_runtime::http::metadata::attachments::{self, NativeAttachmentIntegrity};
+    let root = codevalanche_projects::registry::metadata_root(&w.ctx.projects, &w.manifest).unwrap();
+    let row = attachments::upload(&w.ctx.projects, &root, w.manifest["id"].as_str().unwrap(), "batch", name, "image/png", PICTURE, &NativeAttachmentIntegrity).unwrap();
+    json!({"type":"attachment","batchId":"batch","id":row["id"]})
+}
+
+/// A picture sent while Claude works goes with its words, is shown with them, and returns with them.
+#[test]
+fn a_picture_goes_with_its_words_and_comes_back_with_them() {
+    let w = world("line");
+    let (one, two) = (upload(&w, "one.png"), upload(&w, "two.png"));
+    let sent = w.rt.steer(&w.ctx, &w.run, &json!({"messageId":"m1","message":"look at this","materials":[one]})).unwrap();
+    assert_eq!((&sent["status"], &sent["receipt"]["materials"]), (&json!("accepted"), &json!([one])), "{sent}");
+    let id = format!("desktop-run-steer:{}:m1", w.run);
+    let shown = format!("files:{id}:{}", json!({"attachmentIds":[one["id"]],"batchId":"batch"}));
+    assert!(w.log.lock().unwrap().contains(&shown), "its bubble has the picture: {:?}", w.log);
+    // Asked again after a lost answer: the same message, sent once. With another picture it is not the same.
+    let again = |file: &Value| w.rt.steer(&w.ctx, &w.run, &json!({"messageId":"m1","message":"look at this","materials":[file]})).unwrap();
+    assert_eq!(again(&one)["status"], "accepted");
+    assert_eq!((&again(&two)["status"], &again(&two)["reason"]), (&json!("refused"), &json!("steer_message_identity_conflict")));
+    let asked = w.rt.steer(&w.ctx, &w.run, &json!({"action":"reconcile","messageId":"m1","message":"look at this","materials":[one]})).unwrap();
+    assert_eq!(asked["status"], "accepted", "{asked}");
+
+    assert_eq!(w.rt.unread_message(&w.run, "m1", UnreadAction::TakeBack), Ok(()));
+    let row = snapshot(&w)["rows"][0]["payload"].clone();
+    assert_eq!((&row["body"], &row["attachmentBatchId"]), (&json!("look at this"), &json!("batch")));
+    assert_eq!((&row["attachments"][0]["id"], &row["attachments"][0]["fileName"], &row["attachments"][0]["status"]), (&one["id"], &json!("one.png"), &json!("ready")));
+    stop(&w);
+}
+
+/// A waiting message with a picture (an annotation) goes whole, and comes back whole.
+#[test]
+fn a_queued_message_goes_into_the_turn_with_its_files() {
+    for codex in [false, true] {
+        let w = if codex { world_of(Arc::new(RealCodex("drops"))) } else { world("line") };
+        let file = upload(&w, "one.png");
+        let mut own = payload(&w, "p1", "look at this");
+        own["attachmentBatchId"] = json!("batch");
+        own["attachments"] = json!([{"localId":"l1","id":file["id"],"batchId":"batch","fileName":"one.png","mimeType":"image/png","sizeBytes":1,"kind":"image","previewUrl":null,"status":"ready","error":null}]);
+        apply(&w, json!({"kind":"enqueue","priority":"back","payload":own})).unwrap();
+        let row = snapshot(&w)["rows"][0]["rowId"].as_str().unwrap().to_owned();
+        let scope = QueuedSteerScope { workspace_id: w.manifest["id"].as_str().unwrap(), conversation_id: CONV, row_id: &row };
+        let outcome = w.rt.queued_steer(&w.ctx, &scope, "steer", "p1", &w.run, "d1", &NativeSteerChannel { runtime: &w.rt, ctx: &w.ctx }).unwrap();
+        if codex {
+            assert_eq!((outcome.status.as_str(), outcome.reason.as_deref()), ("refused", Some("steer_row_has_attachments")));
+        } else {
+            assert_eq!(outcome.status, "delivered", "{:?}", outcome.reason);
+            let shown = format!("files:desktop-run-steer:{}:d1:", w.run);
+            assert!(w.log.lock().unwrap().iter().any(|line| line.starts_with(&shown)));
+            assert_eq!(w.rt.unread_message(&w.run, "d1", UnreadAction::TakeBack), Ok(()));
+        }
+        let rows = snapshot(&w)["rows"].clone();
+        assert_eq!((rows.as_array().unwrap().len(), &rows[0]["payload"]["body"], &rows[0]["payload"]["attachments"][0]["id"]), (1, &json!("look at this"), &file["id"]));
+        stop(&w);
+    }
+}
+
+/// Neither the words nor the file go when the file cannot: the Studio queues them together.
+#[test]
+fn words_never_go_without_their_file() {
+    let w = world("line");
+    let gone = json!([{"type":"attachment","batchId":"batch","id":"gone"}]);
+    let sent = w.rt.steer(&w.ctx, &w.run, &json!({"messageId":"m1","message":"look","materials":gone})).unwrap();
+    assert_eq!((&sent["status"], &sent["receipt"]["refusal"]), (&json!("refused"), &json!("attachments_unavailable")), "{sent}");
+    assert_eq!(w.rt.unread_message(&w.run, "m1", UnreadAction::TakeBack), Err("message_not_waiting".into()));
+    stop(&w);
+    let w = world_of(Arc::new(RealCodex("drops")));
+    let file = upload(&w, "one.png");
+    let sent = w.rt.steer(&w.ctx, &w.run, &json!({"messageId":"m1","message":"look","materials":[file]})).unwrap();
+    assert_eq!((&sent["status"], &sent["receipt"]["refusal"]), (&json!("refused"), &json!("attachments_unsupported")), "{sent}");
+    stop(&w);
+    assert!(snapshot(&w)["rows"].as_array().unwrap().is_empty(), "Codex never had it");
+}
+
+/// Codex has neither: the message stays as sent.
+#[test]
+fn a_message_codex_took_cannot_be_taken_back_while_it_works() {
+    let w = world_of(Arc::new(RealCodex("drops")));
+    w.rt.steer(&w.ctx, &w.run, &json!({"messageId":"m1","message":"and also this"})).unwrap();
+    assert_eq!(w.rt.unread_message(&w.run, "m1", UnreadAction::TakeBack), Err("message_action_unsupported".into()));
+    assert!(snapshot(&w)["rows"].as_array().unwrap().is_empty());
+    stop(&w);
 }
 
 #[test]

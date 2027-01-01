@@ -52,6 +52,30 @@ fn a_local_coordinator_gets_its_four_working_tools_without_a_search() {
     assert!(list("0").iter().all(|tool| tool.get("_meta").is_none()));
 }
 
+/// 29 Dec 2026: "thanks" got no reaction, because the tool was behind Claude Code's search step.
+#[test]
+fn the_reaction_is_offered_without_a_search_and_nothing_beside_it() {
+    let env = HashMap::from([
+        ("CODEVALANCHE_REACTION_TOOL_ENABLED".into(), "1".into()),
+        ("CODEVALANCHE_TASK_SUGGESTIONS_ENABLED".into(), "1".into()),
+        ("CODEVALANCHE_MISSIONS_TOOLS_ENABLED".into(), "1".into()),
+    ]);
+    let Action::Reply(reply) = BridgeSession::new(&env).prepare(r#"{"id":1,"method":"tools/list"}"#) else {
+        panic!("missing tool list");
+    };
+    let tools = reply["result"]["tools"].as_array().unwrap();
+    let marked: Vec<_> = tools.iter().filter(|tool| tool.get("_meta").is_some()).collect();
+    assert_eq!(marked.len(), 1);
+    assert_eq!(marked[0]["name"], "codevalanche_react");
+    assert_eq!(marked[0]["_meta"], json!({"anthropic/alwaysLoad": true}));
+    // It is read on every turn, so it stays small.
+    assert!(serde_json::to_vec(marked[0]).unwrap().len() <= 1_000);
+    let words = marked[0]["description"].as_str().unwrap();
+    for rule in ["Call it first", "always answered", "most messages need none"] {
+        assert!(words.contains(rule), "{rule}");
+    }
+}
+
 /// 17 Nov 2026: the shortened descriptions had lost these rules.
 #[test]
 fn coordinator_tool_descriptions_keep_their_rules() {

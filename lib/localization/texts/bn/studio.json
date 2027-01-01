@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "মুছুন",
   "studio.midRun.seeWhatFollowed": "এরপর কী হয়েছে দেখুন",
   "studio.midRun.moreActions": "এই বার্তার আরও কাজ",
+  "studio.midRun.sendNow": "এখনই পাঠান",
+  "studio.midRun.takeBack": "বাতিল করে বার্তা সম্পাদনা করুন",
   "studio.composer.placeholderWhileRunning": "যেকোনো সময় লিখুন। এজেন্ট পরের ধাপে এটি পড়বে।",
   "studio.composer.placeholderWhileQueued": "এরপর চালানোর জন্য একটি বার্তা লিখুন।",
   "studio.composer.followUpAlternateQueueHint": "তার বদলে {shortcut} এটি সারিতে রাখে।",

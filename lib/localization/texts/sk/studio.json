@@ -3387,6 +3387,8 @@
   "studio.midRun.delete": "Vymazať",
   "studio.midRun.seeWhatFollowed": "Zobraziť, čo nasledovalo",
   "studio.midRun.moreActions": "Ďalšie akcie pre túto správu",
+  "studio.midRun.sendNow": "Odoslať teraz",
+  "studio.midRun.takeBack": "Zrušiť a upraviť správu",
   "studio.composer.placeholderWhileRunning": "Píšte kedykoľvek. Agent si to prečíta v ďalšom kroku.",
   "studio.composer.placeholderWhileQueued": "Napíšte správu, ktorá sa spustí ako ďalšia.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} ju namiesto toho zaradí do frontu.",

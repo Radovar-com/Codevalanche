@@ -7,6 +7,7 @@ import {
   readCodevalancheHarnessGenerationSpeedValue,
   readCodevalancheHarnessSteerDeliveredValue,
   readCodevalancheHarnessSteerPickedUpValue,
+  readCodevalancheHarnessSteerWithdrawnValue,
   readCodevalancheHarnessTransportErrorValue,
   readCodevalancheHarnessWaitingValue,
   type CodevalancheHarnessBackgroundWork,
@@ -42,6 +43,7 @@ export type CodevalancheAgentChatStreamOutput = {
   readonly generationSpeed: CodevalancheHarnessGenerationSpeed | null
   readonly steerDelivered: CodevalancheHarnessSteerDelivered | null
   readonly steerPickedUp: CodevalancheHarnessSteerPickedUp | null
+  readonly steerWithdrawn: { readonly runId: string; readonly messageId: string } | null
   readonly steer: CodevalancheAgentChatSteerObservation | null
   readonly plan: CodevalancheAgentPlan | null
   readonly command: CodexCommandActivity | null
@@ -112,6 +114,7 @@ export function decodeCodevalancheAgentChatOutputLine(
   return {
     assistantDelta,
     transportError, waiting, backgroundWork, generationSpeed, steerDelivered, steerPickedUp, steer,
+    steerWithdrawn: readCodevalancheHarnessSteerWithdrawnValue(parsed),
     plan: line.includes("codevalanche.agent_plan.v1") ? parseCodevalancheAgentPlanEnvelope(parsed) : null,
     command,
   }

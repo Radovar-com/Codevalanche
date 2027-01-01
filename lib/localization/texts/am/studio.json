@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "ይሰርዙ",
   "studio.midRun.seeWhatFollowed": "ቀጥሎ የሆነውን ይመልከቱ",
   "studio.midRun.moreActions": "ለዚህ መልዕክት ተጨማሪ እርምጃዎች",
+  "studio.midRun.sendNow": "አሁን ላክ",
+  "studio.midRun.takeBack": "ሰርዝ እና መልዕክቱን አርትዕ",
   "studio.composer.placeholderWhileRunning": "በማንኛውም ጊዜ ይጻፉ። ወኪሉ በሚቀጥለው ደረጃ ያነበዋል።",
   "studio.composer.placeholderWhileQueued": "ቀጥሎ የሚሠራ መልዕክት ይጻፉ።",
   "studio.composer.followUpAlternateQueueHint": "በምትኩ {shortcut} ወረፋ ያስይዘዋል።",

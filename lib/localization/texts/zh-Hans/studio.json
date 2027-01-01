@@ -3171,6 +3171,8 @@
   "studio.midRun.delete": "删除",
   "studio.midRun.seeWhatFollowed": "查看后续",
   "studio.midRun.moreActions": "此消息的更多操作",
+  "studio.midRun.sendNow": "立即发送",
+  "studio.midRun.takeBack": "取消并编辑消息",
   "studio.composer.placeholderWhileRunning": "随时输入。智能体会在下一步读取。",
   "studio.composer.placeholderWhileQueued": "输入接下来要运行的消息。",
   "studio.composer.followUpAlternateQueueHint": "按 {shortcut} 加入队列。",

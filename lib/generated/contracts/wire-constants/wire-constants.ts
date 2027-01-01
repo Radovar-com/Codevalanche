@@ -224,7 +224,7 @@ export const SNAPSHOT_REVIEW_STALE = "snapshot_restore_conflict_authority_stale"
 export const SNAPSHOT_WARNINGS = 50
 
 /** Owner: `desktop/native/rust/codevalanche-agent-control/src/steer.rs:STEER_DEFINITE_REFUSALS` (&[&str]). Family: agent-api.run-steer. */
-export const STEER_DEFINITE_REFUSALS = ["run_not_live", "run_not_live_or_identity_missing", "message_empty", "message_identity_required", "message_identity_conflict", "stdin_closed", "turn_rejected", "gemini_cli_follow_up_unsupported", "pi_steer_refused", "retained_cli_check_failed", "actor_stopping", "actor_closed", "actor_handed_over", "actor_mailbox_full"] as const
+export const STEER_DEFINITE_REFUSALS = ["run_not_live", "run_not_live_or_identity_missing", "message_empty", "message_identity_required", "message_identity_conflict", "stdin_closed", "turn_rejected", "gemini_cli_follow_up_unsupported", "pi_steer_refused", "retained_cli_check_failed", "actor_stopping", "actor_closed", "actor_handed_over", "actor_mailbox_full", "attachments_unsupported", "attachments_unavailable"] as const
 
 /** Owner: `desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_LABEL_CHARS` (usize). Family: agent-api.run-steps. */
 export const STEP_LABEL_CHARS = 400

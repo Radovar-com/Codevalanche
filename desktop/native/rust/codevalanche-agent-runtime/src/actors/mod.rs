@@ -33,7 +33,7 @@ pub use owned_idle::TurnHandoff;
 pub mod subagent;
 pub mod zcode;
 use crate::{ports::ModelReservation, AgentResult};
-pub use controls::{ActorHandle, ControlCommand, ControlReply};
+pub use controls::{ActorHandle, ControlCommand, ControlReply, UnreadAction};
 use serde_json::Value;
 use std::{io, sync::Arc};
 pub trait ActorAuthority: Send + Sync {

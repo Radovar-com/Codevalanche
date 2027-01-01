@@ -64,6 +64,7 @@ function conversation(options: { isRunning: boolean; choice?: unknown }) {
     dispatch: () => undefined,
     readQueuedPrompts: () => [],
     queueAuthority: { enqueue: async (draft: StudioChatRunPromptDraft) => { enqueued.push(draft); return true } } as never,
+    sendIntoLiveRun: () => undefined,
     runWithCurrentModelAuthority: ((_ticket: unknown, run: () => unknown) => ({ started: true, value: run() })) as never,
     runMaterializedChatDraft: (run) => { started.push(run.draft); return true },
     chatInputRef: { current: null },

@@ -560,7 +560,7 @@ test("the container resolves the composer's binding BEFORE the annotation draft 
   assert.match(body, /nativePermission: sendPermission,/u, "the permission profile travels with the annotation turn too")
   // Lot E — E1 (for E2's B2): the container hands the submission the composer's own queue door.
   // Astra 45: the queued draft carries the GitHub task context, still through the same door.
-  assert.match(body, /enqueueQueuedPrompt: \(draft\) => queueAuthority\.enqueue\(\{ \.\.\.draft, body: buildGithubTaskSubmission\(draft\.body, composerTurn\?\.githubTaskContext\)\.body \}, "back"\),/u, "an annotation sent while a run is going must join the durable queue through the composer's own door")
+  assert.match(body, /enqueueQueuedPrompt: \(draft\) => \{[^}]*return queueAuthority\.enqueue\(\{ \.\.\.draft, body: buildGithubTaskSubmission\(draft\.body, composerTurn\?\.githubTaskContext\)\.body \}, "back"\)/u, "an annotation sent while a run is going must join the durable queue through the composer's own door")
 })
 
 /**

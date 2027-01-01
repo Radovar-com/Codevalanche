@@ -22,11 +22,11 @@ struct Channel {
     calls: RefCell<Vec<String>>,
 }
 impl SteerChannel for Channel {
-    fn deliver(&self, run: &str, message: &str, id: &str) -> Value {
+    fn deliver(&self, run: &str, message: &str, _: &Value, id: &str) -> Value {
         self.calls.borrow_mut().push(format!("deliver:{run}:{id}:{message}"));
         self.deliveries.borrow_mut().pop_front().expect("an expected delivery")
     }
-    fn evidence(&self, run: &str, id: &str, _: &str) -> Value {
+    fn evidence(&self, run: &str, id: &str, _: &str, _: &Value) -> Value {
         self.calls.borrow_mut().push(format!("evidence:{run}:{id}"));
         self.evidence.borrow_mut().pop_front().unwrap_or(json!({"outcome":"unknown","reason":"indeterminate"}))
     }
@@ -149,7 +149,7 @@ fn queued_steer_refusal_returns_the_row_and_uncertainty_keeps_it_reserved() {
     let (_, resumed) = post(&w, &channel, steer(&w, &row, "prompt-1", "d2"));
     assert_eq!((resumed["status"].clone(), resumed["reason"].clone()), (json!("refused"), json!("stdin_closed")));
     assert_eq!(channel.calls.borrow().iter().filter(|c| c.starts_with("deliver")).count(), 2);
-    // A row with files, or a session command, is never steered and keeps its place.
+    // A row with files (this agent takes none live), or a session command, is never steered and keeps its place.
     let files = enqueue(&w, "prompt-f", "see attached", json!([{"localId":"l1","id":"att_1","batchId":"b1","fileName":"a.png","mimeType":"image/png","sizeBytes":1,"kind":"image","previewUrl":null,"status":"ready","error":null}]));
     let (_, attached) = post(&w, &channel, steer(&w, &files, "prompt-f", "d3"));
     assert_eq!((attached["status"].clone(), attached["reason"].clone(), attached["body"].clone()), (json!("refused"), json!(qs::ROW_HAS_ATTACHMENTS), Value::Null));

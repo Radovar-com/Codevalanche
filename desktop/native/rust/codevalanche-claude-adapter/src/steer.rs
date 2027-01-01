@@ -4,6 +4,20 @@
 //! delivery only; a pickup is reported solely from later native frames.
 use super::*;
 
+#[derive(Clone, Debug)]
+pub struct TurnResultState {
+    pub pending_background_task_count: usize,
+    pub queued_turn_count: u64,
+    pub origin_kind: Option<String>,
+    /// Claude started on a message that this result does not answer.
+    pub message_unanswered: bool,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TurnVerdict {
+    Continue,
+    Finish,
+}
+
 const PICKUP_EVIDENCE_REPLAY: &str = "native_user_message_replay";
 
 /// `createCodevalancheSteerPickupTracker`: steers still owed a picked-up record.
@@ -57,6 +71,11 @@ struct PendingReplay {
     delivered_turn_id: Option<String>,
     turn_count: u64,
 }
+struct StartedMessage {
+    uuid: String,
+    /// Until the replay that repeats them, which proves nothing more.
+    words: Option<String>,
+}
 /// Collector-side steer state; owned by [`Collector`].
 #[derive(Default)]
 pub(crate) struct CollectorSteer {
@@ -65,6 +84,10 @@ pub(crate) struct CollectorSteer {
     input_drained_after_missing_replay: bool,
     pending_user_replays: Vec<PendingReplay>,
     pickups: PickupTracker,
+    /// The messages Claude said it started on, until a result answers them.
+    started: Vec<StartedMessage>,
+    /// The steps the main agent asked for that have not ended yet.
+    running_tools: std::collections::BTreeSet<String>,
     handler: Option<Box<dyn FnMut(Value)>>,
 }
 impl CollectorSteer {
@@ -73,7 +96,7 @@ impl CollectorSteer {
     }
     pub(crate) fn background_release_waits_for_pickup(&self) -> bool {
         !self.input_drained_after_missing_replay
-            && (!self.pending_user_replays.is_empty() || !self.pickups.pending.is_empty())
+            && (!self.started.is_empty() || !self.pending_user_replays.is_empty() || !self.pickups.pending.is_empty())
     }
 }
 
@@ -139,6 +162,11 @@ impl Collector {
         let replays = self.steer.pending_user_replays.iter().map(|p| &p.message_id);
         replays.chain(self.steer.pickups.pending.iter().map(|p| &p.message_id)).cloned().collect()
     }
+    /// The steers Claude never read, now that its output has ended. One without a replay
+    /// may have answered them unsaid, so nothing is claimed there.
+    pub fn steers_lost_at_exit(&self) -> Vec<String> {
+        if self.steer.input_drained_after_missing_replay { Vec::new() } else { self.unread_steers() }
+    }
     /// The session gave this steer back unread: it is owed no pickup.
     pub fn forget_steer(&mut self, message_id: &str) {
         self.steer.pending_user_replays.retain(|p| p.message_id != message_id);
@@ -167,32 +195,47 @@ impl Collector {
         if !self.replays_user_messages() || e["isReplay"] != true {
             return;
         }
-        let content = &e["message"]["content"];
-        let text = if let Some(s) = content.as_str() {
-            Some(s.to_owned())
-        } else {
-            content.as_array().map(|blocks| {
-                blocks
-                    .iter()
-                    .filter(|b| b.is_object() && b["type"] == "text")
-                    .map(|b| match &b["text"] {
-                        Value::Null => String::new(),
-                        Value::String(s) => s.clone(),
-                        other => js_string(other),
-                    })
-                    .collect::<String>()
-            })
-        };
+        let text = replayed_words(&e["message"]["content"]);
         if !self.steer.initial_user_replay_observed {
             self.steer.initial_user_replay_observed = true;
             return;
         }
-        let matches = text.is_some()
-            && self.steer.pending_user_replays.first().map(|p| &p.text) == text.as_ref();
-        if !matches {
+        let Some(text) = text else { return };
+        if let Some(started) = self.steer.started.iter_mut().find(|s| s.words.as_ref() == Some(&text)) {
+            started.words = None;
             return;
         }
-        let pending = self.steer.pending_user_replays.remove(0);
+        // Not always the oldest: "Send now" lets a message pass the ones before it.
+        if let Some(at) = self.steer.pending_user_replays.iter().position(|p| p.text == text) {
+            self.steer_read(at);
+        }
+    }
+    /// Claude says it started on this message. That comes at once, while the
+    /// replay waits for the model's first word, and is one frame per message
+    /// where a single replay may repeat several of them.
+    pub fn note_steer_started(&mut self, message_id: &str, uuid: &str) {
+        if let Some(at) = self.steer.pending_user_replays.iter().position(|p| p.message_id == message_id) {
+            let words = Some(self.steer.pending_user_replays[at].text.clone());
+            self.steer.started.push(StartedMessage { uuid: uuid.into(), words });
+            // Its turn is about to open: nothing is over yet.
+            self.background_hold_pending = false;
+            self.steer_read(at);
+        }
+    }
+    /// Claude is done with this message: no result is owed to it any more.
+    pub fn note_steer_over(&mut self, uuid: &str) {
+        self.steer.started.retain(|s| s.uuid != uuid);
+    }
+    /// A result names the messages it answers. True when Claude has started on one it
+    /// does not name: the answer that was cut there ends, the turn does not.
+    /// An older Claude names nothing, and its result settles all.
+    pub(crate) fn steer_result_leaves_a_message(&mut self, e: &Value) -> bool {
+        let answered = e["user_message_uuids"].as_array().filter(|uuids| !uuids.is_empty());
+        self.steer.started.retain(|s| answered.is_some_and(|uuids| uuids.iter().all(|uuid| *uuid != json!(s.uuid))));
+        !self.steer.started.is_empty()
+    }
+    fn steer_read(&mut self, at: usize) {
+        let pending = self.steer.pending_user_replays.remove(at);
         let turn = self.active_turn_id();
         let same = pending.turn_count == self.turns
             && pending.delivered_turn_id.as_deref() == Some(turn.as_str());
@@ -205,6 +248,21 @@ impl Collector {
     pub(crate) fn steer_turn_ended(&mut self) {
         self.steer.pickups.note_turn_ended();
         self.steer.in_flight_message_at_last_steer = None;
+        self.steer.running_tools.clear();
+    }
+    /// Whether the main agent is inside a step (a command, an edit, a question to the person).
+    pub fn runs_a_step(&self) -> bool {
+        !self.steer.running_tools.is_empty()
+    }
+    /// Top-level assistant and user frames only: a helper's steps are its own.
+    pub(crate) fn steer_observe_steps(&mut self, e: &Value) {
+        for block in e["message"]["content"].as_array().into_iter().flatten() {
+            if block["type"] == "tool_use" {
+                self.steer.running_tools.extend(block["id"].as_str().map(str::to_owned));
+            } else if block["type"] == "tool_result" {
+                self.steer.running_tools.remove(block["tool_use_id"].as_str().unwrap_or_default());
+            }
+        }
     }
 }
 /// `String(value)` for the non-string scalars a text block could carry.
@@ -326,6 +384,10 @@ impl StreamFlow {
         if !housekeeping {
             self.awaiting_initial_user_result = false;
         }
+        // Its own result is still to come, however long the model takes.
+        if state.message_unanswered {
+            return TurnVerdict::Continue;
+        }
         if self.pending_follow_ups > 0 {
             if self.native_replay {
                 if self.ack_deadline_ms.is_some() {
@@ -359,9 +421,8 @@ impl StreamFlow {
         if (pickup["sameTurn"] == true || self.native_replay) && self.pending_follow_ups > 0 {
             self.pending_follow_ups -= 1;
         }
-        if self.pending_follow_ups == 0 {
-            self.ack_deadline_ms = None;
-        }
+        // Claude is on its next turn: that turn's result waits for the messages still behind.
+        self.ack_deadline_ms = None;
         self.actions.push(StreamAction::PickedUp(pickup.clone()));
     }
 }
@@ -397,11 +458,36 @@ pub const STEER_WITHDRAWN_FORMAT: &str = "codevalanche.harness_steer_withdrawn.v
 pub fn steer_withdrawn_envelope(run_id: &str, message_id: &str, withdrawn_at: &str) -> Value {
     json!({"format":STEER_WITHDRAWN_FORMAT,"source":"claude_cli","runId":run_id,"messageId":message_id,"withdrawnAt":withdrawn_at})
 }
+/// The words of a user message: itself, or its text blocks without the files beside them.
+pub fn replayed_words(content: &Value) -> Option<String> {
+    if let Some(s) = content.as_str() {
+        return Some(s.to_owned());
+    }
+    content.as_array().map(|blocks| {
+        blocks
+            .iter()
+            .filter(|b| b.is_object() && b["type"] == "text")
+            .map(|b| match &b["text"] {
+                Value::Null => String::new(),
+                Value::String(s) => s.clone(),
+                other => js_string(other),
+            })
+            .collect::<String>()
+    })
+}
 /// A message for the running turn, named so that a Stop can ask for it back.
-pub fn steered_message_line(message: &str, uuid: &str) -> String {
+pub fn steered_message_line(content: &Value, uuid: &str) -> String {
     format!(
         "{}\n",
-        json!({"type":"user","uuid":uuid,"message":{"role":"user","content":message}})
+        json!({"type":"user","uuid":uuid,"message":{"role":"user","content":content}})
+    )
+}
+/// The same, read at once: Claude ends what it is writing there, keeps it, and answers this
+/// next. A command it runs is let to finish, and work in the background goes on.
+pub fn urgent_message_line(content: &Value, uuid: &str) -> String {
+    format!(
+        "{}\n",
+        json!({"type":"user","uuid":uuid,"priority":"now","message":{"role":"user","content":content}})
     )
 }
 /// `formatClaudeCliUserMessageLine`.

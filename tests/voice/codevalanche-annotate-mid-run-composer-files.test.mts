@@ -58,6 +58,7 @@ function actions(options: { isRunning: boolean; pending: StudioChatPendingAttach
   const dispatched: Array<{ key: string; action: StudioAction }> = []
   const patches: unknown[] = []
   const enqueued: StudioChatPromptDraft[] = []
+  const live: string[] = []
   const started: StudioChatPromptDraft[] = []
   const uploads: string[] = []
   let chips = [chip()]
@@ -88,6 +89,7 @@ function actions(options: { isRunning: boolean; pending: StudioChatPendingAttach
     dispatch: () => undefined,
     readQueuedPrompts: () => [],
     queueAuthority: { enqueue: async (draft: StudioChatPromptDraft) => { enqueued.push(draft); return options.enqueue ?? true } } as never,
+    sendIntoLiveRun: (id: string) => { live.push(id) },
     runWithCurrentModelAuthority: (() => ({ started: false })) as never,
     runMaterializedChatDraft: () => false,
     chatInputRef: { current: null },
@@ -105,7 +107,7 @@ function actions(options: { isRunning: boolean; pending: StudioChatPendingAttach
     send: () => built.submitAnnotatedComposerTurn({
       message: "uite sa faci si foreign payments", modelAuthorityTicket: { ticket: 1 } as never, isPermissionPolicyCurrent: () => true,
     }),
-    dispatched, patches, enqueued, started, uploads,
+    dispatched, patches, enqueued, started, uploads, live,
   }
 }
 
@@ -116,6 +118,7 @@ test("Annotate sent mid-run: the four screenshots added for it go to the queue w
   assert.equal(await h.send(), "accepted")
   assert.equal(h.enqueued.length, 1, "one queued turn")
   const [row] = h.enqueued
+  assert.deepEqual(h.live, [row.id], "and the working agent may take it from there at once")
   assert.deepEqual(row.attachments.map((attachment) => attachment.localId), ["s1", "s2", "s3", "s4", "picture-1"],
     "the four screenshots and the chip's picture, never the running turn's file")
   assert.equal(row.attachmentBatchId, "batch-next", "one batch for the row: the queue runs a row only when every file is in it")

@@ -3387,6 +3387,8 @@
   "studio.midRun.delete": "Видалити",
   "studio.midRun.seeWhatFollowed": "Переглянути, що було далі",
   "studio.midRun.moreActions": "Інші дії з цим повідомленням",
+  "studio.midRun.sendNow": "Надіслати зараз",
+  "studio.midRun.takeBack": "Скасувати й змінити повідомлення",
   "studio.composer.placeholderWhileRunning": "Пишіть будь-коли. Агент прочитає це на наступному кроці.",
   "studio.composer.placeholderWhileQueued": "Напишіть повідомлення, яке виконається наступним.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} натомість додасть його в чергу.",

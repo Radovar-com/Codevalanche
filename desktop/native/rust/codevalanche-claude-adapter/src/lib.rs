@@ -29,22 +29,10 @@ mod replay;
 pub use replay::{replay, replay_with_clock};
 pub mod usage_rows;
 pub use steer::{
-    steer_delivered_envelope, steer_picked_up_envelope, steer_withdrawn_envelope, steered_message_line, user_message_line, StreamAction, StreamFlow,
+    replayed_words, steer_delivered_envelope, steer_picked_up_envelope, steer_withdrawn_envelope, steered_message_line, urgent_message_line, user_message_line, StreamAction, StreamFlow, TurnResultState, TurnVerdict,
     STEER_PICKED_UP_FORMAT, STEER_WITHDRAWN_FORMAT,
     NATIVE_REPLAY_ACK_WAIT_MS,
 };
-
-#[derive(Clone, Debug)]
-pub struct TurnResultState {
-    pub pending_background_task_count: usize,
-    pub queued_turn_count: u64,
-    pub origin_kind: Option<String>,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TurnVerdict {
-    Continue,
-    Finish,
-}
 
 fn epoch_ms() -> u64 {
     SystemTime::now()
@@ -807,6 +795,7 @@ impl Collector {
                     self.first_token = Some((self.clock)());
                 }
                 self.steer_observe_assistant(&e);
+                self.steer_observe_steps(&e);
                 let m = &e["message"];
                 if let Some(id) = m["id"].as_str() {
                     self.message_id = id.into()
@@ -857,6 +846,7 @@ impl Collector {
             "user" => {
                 if e["message"].is_object() {
                     self.steer_observe_user(&e);
+                    self.steer_observe_steps(&e);
                 }
                 self.observe_tool_results(&e)
             }
@@ -891,6 +881,7 @@ impl Collector {
             pending_background_task_count: self.native_background.len(),
             queued_turn_count: positive(&e["queued_turn_count"]).unwrap_or(0),
             origin_kind: e["origin"]["kind"].as_str().map(str::to_owned),
+            message_unanswered: self.steer_result_leaves_a_message(e),
         };
         let verdict = if e["is_error"] == true {
             TurnVerdict::Finish

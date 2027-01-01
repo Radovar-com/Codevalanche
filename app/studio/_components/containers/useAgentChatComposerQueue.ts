@@ -116,6 +116,7 @@ export function useAgentChatComposerQueue(
     handleRemoveQueuedPrompt,
     handleMakeQueuedPromptNext,
     handleEditQueuedPrompt,
+    handleTakeQueuedPromptBack,
     handleClearQueuedPrompts,
     handleMoveQueuedPrompt,
   } = useStudioComposerController({
@@ -193,7 +194,7 @@ export function useAgentChatComposerQueue(
     chatModelTriggerLabel, selectedChatModelIntelligenceLabel, chatModelTriggerTitle,
     chatModelFallbackNote, chatModelsLoadFailed, activeAgentRunMode, setChatModelPickerOpen,
     setChatModelPickerView, handleQueueAgentPrompt, isEditingQueuedPrompt, handleRemoveQueuedPrompt,
-    handleMakeQueuedPromptNext, handleEditQueuedPrompt, handleClearQueuedPrompts, handleMoveQueuedPrompt,
+    handleMakeQueuedPromptNext, handleEditQueuedPrompt, handleTakeQueuedPromptBack, handleClearQueuedPrompts, handleMoveQueuedPrompt,
     submittedPromptGuard, resolveChatModelSelectionForSubmit, handleSelectChatModelId,
     handleSelectChatRunModelChoice, handleSelectChatModelWithIntelligence,
     handleSelectChatModelIntelligence,

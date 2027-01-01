@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Oʻchirish",
   "studio.midRun.seeWhatFollowed": "Keyin nima boʻlganini koʻrish",
   "studio.midRun.moreActions": "Bu xabar uchun boshqa amallar",
+  "studio.midRun.sendNow": "Hozir yuborish",
+  "studio.midRun.takeBack": "Bekor qilish va xabarni tahrirlash",
   "studio.composer.placeholderWhileRunning": "Istalgan payt yozing. Agent uni keyingi qadamda oʻqiydi.",
   "studio.composer.placeholderWhileQueued": "Keyin bajariladigan xabar yozing.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} esa uni navbatga qoʻyadi.",

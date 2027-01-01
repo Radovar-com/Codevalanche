@@ -21,10 +21,44 @@ import { isCodevalancheAgentDefaultRunChoice } from "../../../../lib/agent/codev
  * the person queued them in is the order the agent reads them.
  *
  * A row that cannot go in live stays queued and runs when the hold ends, as
- * before: one with files (the live channel takes text), a session command, one
+ * before: one with files the harness takes none of live, a session command, one
  * for another model, one already held for Retry. One automatic attempt per
  * row and run: a refusal is never retried in a loop.
  */
+type LiveRun = {
+  readonly steerSupported: boolean
+  /** The harness takes a message's files live. Absent: it does not. */
+  readonly filesGoLive?: boolean
+  readonly runningModelId: string | null | undefined
+}
+
+/** The live turn can take this row as it is: words, the turn's own model, and files only where they go with it. */
+function liveTurnTakes(head: StudioChatRunPromptDraft, run: LiveRun): boolean {
+  return run.steerSupported && !isCodevalancheAgentDefaultRunChoice(head.modelChoice)
+    && Boolean(head.body.trim()) && !isCodevalancheComposerSessionCommand(head.body)
+    && (head.attachments.length === 0 || (run.filesGoLive === true && head.attachments.every((file) => file.status === "ready" && file.id)))
+    && Boolean(run.runningModelId) && head.modelId === run.runningModelId
+}
+
+/**
+ * An annotated message sent with Steer. It is queued first, which keeps its
+ * words, element data and pictures together, and the live turn takes it from
+ * there at once, unless something waits before it.
+ */
+export function resolveAgentChatAnnotatedTurnDelivery(input: LiveRun & {
+  readonly isRunningAgent: boolean
+  readonly runId: string | null | undefined
+  readonly followUpBehavior: "steer" | "queue"
+  readonly queuedPrompts: readonly StudioChatRunPromptDraft[]
+  /** The messages sent this way, by id, not yet handed over. */
+  readonly asked: ReadonlySet<string>
+}): string | null {
+  if (!input.isRunningAgent || !input.runId?.trim() || input.followUpBehavior !== "steer") return null
+  const head = input.queuedPrompts.find((prompt) => prompt.queueDelivery?.state !== "sent")
+  if (!head || !input.asked.has(head.id) || (head.queueDelivery?.state ?? "queued") !== "queued") return null
+  return liveTurnTakes(head, input) ? head.id : null
+}
+
 export type AgentChatHeldRunQueueDelivery = Readonly<{ key: string; promptId: string; runId: string }>
 
 export function resolveAgentChatHeldRunQueueDelivery(input: {
@@ -33,6 +67,7 @@ export function resolveAgentChatHeldRunQueueDelivery(input: {
   /** The run's own word on its state: `held` is the model done, the harness waiting on background work. */
   readonly backgroundWorkState: string | null | undefined
   readonly steerSupported: boolean
+  readonly filesGoLive?: boolean
   /** The model the running turn uses. */
   readonly runningModelId: string | null | undefined
   readonly queuedPrompts: readonly StudioChatRunPromptDraft[]
@@ -45,9 +80,7 @@ export function resolveAgentChatHeldRunQueueDelivery(input: {
   // (sending, held for Retry, a delivery nobody can confirm) holds the order.
   const head = input.queuedPrompts.find((prompt) => prompt.queueDelivery?.state !== "sent")
   if (!head || ("queueEditing" in head && head.queueEditing) || (head.queueDelivery?.state ?? "queued") !== "queued") return null
-  if (isCodevalancheAgentDefaultRunChoice(head.modelChoice)) return null
-  if (!head.body.trim() || head.attachments.length > 0 || isCodevalancheComposerSessionCommand(head.body)) return null
-  if (!input.runningModelId || head.modelId !== input.runningModelId) return null
+  if (!liveTurnTakes(head, input)) return null
   const key = `${runId}\u0000${head.id}`
   return input.attempted.has(key) ? null : Object.freeze({ key, promptId: head.id, runId })
 }
@@ -74,6 +107,7 @@ export function resolveAgentChatFailedRunHeldMessages(input: {
   readonly runId: string | null | undefined
   readonly followUpBehavior: "steer" | "queue"
   readonly steerSupported: boolean
+  readonly filesGoLive?: boolean
   readonly runningModelId: string | null | undefined
   readonly queuedPrompts: readonly StudioChatRunPromptDraft[]
   readonly attempted: ReadonlySet<string>
@@ -83,10 +117,7 @@ export function resolveAgentChatFailedRunHeldMessages(input: {
   const head = input.queuedPrompts.find((prompt) => prompt.queueDelivery?.state !== "sent")
   const delivery = head?.queueDelivery
   if (!head || ("queueEditing" in head && head.queueEditing) || delivery?.state !== "paused" || delivery.pauseReason !== "previous_failed") return null
-  const steerable = input.followUpBehavior === "steer" && input.steerSupported
-    && !isCodevalancheAgentDefaultRunChoice(head.modelChoice)
-    && Boolean(head.body.trim()) && head.attachments.length === 0 && !isCodevalancheComposerSessionCommand(head.body)
-    && Boolean(input.runningModelId) && head.modelId === input.runningModelId
+  const steerable = input.followUpBehavior === "steer" && liveTurnTakes(head, input)
   const result: AgentChatFailedRunHeldMessages = steerable
     ? Object.freeze({ kind: "steer", key: `${runId}\u0000${head.id}`, promptId: head.id, runId })
     : Object.freeze({ kind: "resume", key: `${runId}\u0000resume` })

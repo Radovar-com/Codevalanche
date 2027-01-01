@@ -594,6 +594,8 @@
   "count>=4096",
   "intent.len()>200",
   "message.len()>262_144",
+  "rows.len()<=12",
+  "s.len()<=96",
   "utf16_len(s)<=256"
  ],
  "desktop/native/rust/codevalanche-agent-control/src/stop.rs": [

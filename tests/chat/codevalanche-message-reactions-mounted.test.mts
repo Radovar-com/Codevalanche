@@ -140,7 +140,8 @@ for (const [direction, width] of [["ltr", 720], ["rtl", 720], ["ltr", 320]] as c
     return { emoji: edge(slot.querySelector("[data-reaction]")!), actions: edge(actions), inside: slot.scrollWidth <= slot.clientWidth + 1 && frame.right <= innerWidth,
       height: Math.round(frame.height), shown: getComputedStyle(actions).opacity }
   }))
-  // The rows fade when the emoji arrive: read them settled.
+  // The rows fade and the emoji grow into place when they arrive: read them settled.
+  await page.waitForFunction(() => [...document.querySelectorAll("[data-reaction]")].every(chip => chip.getAnimations().every(({ playState }) => playState === "finished")))
   await page.waitForFunction(() => ["user-row", "answer-row"].map(id => getComputedStyle(document.querySelector(`[data-testid='${id}'] [data-testid='studio-chat-message-actions']`)!).opacity).join() === "1,0")
   const idle = await read()
   for (const row of idle) {

@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "I-delete",
   "studio.midRun.seeWhatFollowed": "Tingnan ang sumunod",
   "studio.midRun.moreActions": "Higit pang aksyon para sa mensaheng ito",
+  "studio.midRun.sendNow": "Ipadala ngayon",
+  "studio.midRun.takeBack": "Kanselahin at i-edit ang mensahe",
   "studio.composer.placeholderWhileRunning": "Sumulat anumang oras. Babasahin ito ng agent sa susunod na hakbang.",
   "studio.composer.placeholderWhileQueued": "Sumulat ng mensaheng susunod na patatakbuhin.",
   "studio.composer.followUpAlternateQueueHint": "Iku-queue na lang ito ng {shortcut}.",

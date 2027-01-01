@@ -667,6 +667,7 @@ fn codex_late_native_steer_ack_is_indeterminate_then_available_for_reconciliatio
             text: "fixture follow-up".into(),
             expected_turn_id: "fixture-turn".into(),
             client_message_id: Some("intent-fixture".into()),
+            attachments: vec![],
         })
         .unwrap();
     assert_eq!(

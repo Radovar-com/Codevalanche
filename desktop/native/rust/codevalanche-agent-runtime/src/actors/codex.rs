@@ -913,6 +913,7 @@ fn drive_turn(
                         text,
                         expected_turn_id,
                         client_message_id,
+                        ..
                     } => {
                         if turn.is_empty()
                             || expected_turn_id != turn
@@ -926,9 +927,7 @@ fn drive_turn(
                         }
                         // `canDispatch` then `send`: a source that no longer takes new prompts refuses the steer.
                         let Ok(_sending) = resources.model.hold_prompt() else {
-                            let _ = message
-                                .reply
-                                .try_send(ControlReply::Refused("run_not_live".into()));
+                            let _ = message.reply.try_send(ControlReply::Refused("run_not_live".into()));
                             continue;
                         };
                         failure_phase = FailurePhase::SendRequest;

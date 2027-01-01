@@ -2,6 +2,7 @@
 //! This layer neither recomputes it nor treats a refusal as delivery.
 use super::steer_contract as contract;
 use crate::{
+    actors::UnreadAction,
     http::{
         response::AgentResponse,
         runs::{action_reply::{receipt, writers, Field, Flag, Steer, Writer}, shape},
@@ -54,6 +55,13 @@ receipt! {
 }
 
 receipt! {
+    Moved<'a> {
+        ok: Flag<true> => "ok",
+        run_id: &'a str => "runId",
+    }
+}
+
+receipt! {
     Refused<'a> {
         ok: Flag<false> => "ok",
         run_id: &'a str => "runId",
@@ -69,6 +77,7 @@ receipt! {
 type Reply = Writer<Steer>;
 writers! { Steer {
     Declined: Plain,
+    Moved: Plain,
     Accepted: Projected,
     Refused: Projected,
 } }
@@ -108,6 +117,7 @@ pub(super) fn respond(
     now: &str,
     body: &Value,
     deliver: impl FnOnce(&Value) -> AgentResult<Value>,
+    unread: impl FnOnce(&str, UnreadAction) -> Result<(), String>,
 ) -> AgentResult<AgentResponse> {
     let message = text(&body["message"]);
     if js_trim(message).is_empty() {
@@ -117,16 +127,32 @@ pub(super) fn respond(
     if !regex::Regex::new(contract::NATIVE_ID).is_ok_and(|intent| intent.is_match(identity)) {
         return Ok(declined(400, id, contract::ID_REQUIRED));
     }
-    // Never deliver the words alone if the request also carries files.
-    if body["attachmentIds"].as_array().is_some_and(|ids| !ids.is_empty())
-        || body["materials"].as_array().is_some_and(|items| !items.is_empty())
-    {
+    let action = match text(&body["action"]) {
+        contract::SEND_NOW => Some(UnreadAction::SendNow),
+        contract::TAKE_BACK => Some(UnreadAction::TakeBack),
+        _ => None,
+    };
+    if let Some(action) = action {
+        return Ok(match unread(identity, action) {
+            Ok(()) => Reply::send(200, Moved { ok: Flag::<true>, run_id: id }),
+            Err(error) => declined(409, id, &error),
+        });
+    }
+    // Files ride as `materials`; never deliver the words alone if they came another way.
+    if body["attachmentIds"].as_array().is_some_and(|ids| !ids.is_empty()) {
         return Ok(declined(409, id, "steer_attachments_unsupported"));
+    }
+    let materials = body.get("materials").filter(|items| items.as_array().is_none_or(|items| !items.is_empty()));
+    if materials.is_some_and(|items| !codevalanche_agent_control::steer::valid_materials(items)) {
+        return Ok(declined(400, id, contract::UNSUPPORTED));
     }
     if body["mode"] == contract::MODE {
         return Ok(declined(409, id, "steer_now_unsupported"));
     }
-    let input = json!({"action":body["action"],"message":message,"messageId":identity});
+    let mut input = json!({"action":body["action"],"message":message,"messageId":identity});
+    if let Some(materials) = materials {
+        input["materials"] = materials.clone();
+    }
     let outcome = deliver(&input)?;
     let receipt = &outcome["receipt"];
     let message_id = format!("{}{id}:{identity}", contract::PREFIX);

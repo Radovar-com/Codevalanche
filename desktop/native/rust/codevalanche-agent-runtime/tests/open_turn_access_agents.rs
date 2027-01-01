@@ -615,6 +615,7 @@ fn a_command_is_refused_when_the_disk_changed_since_the_last_wake() {
                 text: "one more thing".into(),
                 expected_turn_id: "turn-1".into(),
                 client_message_id: Some("intent".into()),
+                attachments: vec![],
             })
             .unwrap();
         resume.send(()).unwrap();

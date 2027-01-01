@@ -219,7 +219,8 @@ test('the native stdio server lists, dispatches, refuses, explains and cancels o
        const child = rpc(built, [], {...transport, [flag]:'1', CODEVALANCHE_TASK_SUGGESTIONS_ENABLED:'1'})
        try {
          child.send(message(1, 'tools/list'))
-         assert.deepEqual((await child.answer(1)).result.tools, catalog[kind])
+         // The reaction alone is offered without Claude Code's search step.
+         assert.deepEqual((await child.answer(1)).result.tools, catalog[kind].map(row => row.name === 'codevalanche_react' ? {...row, _meta:{'anthropic/alwaysLoad':true}} : row))
          child.send(message(2, 'tools/call', {name:tool, arguments:args}))
          const expected = {kind, tool, arguments:args, callId:'2', callNonce:'<nonce>'}
          assert.deepEqual((await child.answer(2)).result.structuredContent, expected)

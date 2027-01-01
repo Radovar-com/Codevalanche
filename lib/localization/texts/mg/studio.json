@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Fafao",
   "studio.midRun.seeWhatFollowed": "Jereo izay nanaraka",
   "studio.midRun.moreActions": "Hetsika hafa amin'ity hafatra ity",
+  "studio.midRun.sendNow": "Alefaso izao",
+  "studio.midRun.takeBack": "Foano ary ovay ny hafatra",
   "studio.composer.placeholderWhileRunning": "Manorata na oviana na oviana. Vakin'ny agent amin'ny dingana manaraka izany.",
   "studio.composer.placeholderWhileQueued": "Soraty ny hafatra halefa manaraka.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} raha hametraka azy ao amin'ny filaharana.",

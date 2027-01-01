@@ -153,8 +153,11 @@ function file(localId: string, overrides: Partial<StudioChatPendingAttachment> =
   }
 }
 
-test("no live harness takes files: the engine's steer route refuses them, so the message keeps them in the queue", () => {
-  for (const harnessId of ["claude-code", "codex", "pi", "deepseek-harness"]) {
+test("Claude Code takes a message's files while it works; elsewhere the message keeps them in the queue", () => {
+  assert.deepEqual(selectAgentChatSteerMaterials("claude-code", [file("a"), file("b")]),
+    [{ type: "attachment", batchId: "batch-1", id: "att-a" }, { type: "attachment", batchId: "batch-1", id: "att-b" }])
+  assert.equal(selectAgentChatSteerMaterials("claude-code", [file("a", { status: "uploading", id: null } as never)]), null, "one still uploading waits with its words")
+  for (const harnessId of ["codex", "pi", "deepseek-harness"]) {
     assert.equal(canSteerWithAttachments(harnessId), false, harnessId)
     assert.deepEqual(selectAgentChatSteerMaterials(harnessId, []), [], "no files: an empty list, still steerable")
     assert.equal(selectAgentChatSteerMaterials(harnessId, [file("a")]), null, harnessId)

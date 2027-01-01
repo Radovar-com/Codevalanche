@@ -317,7 +317,7 @@ impl Cache {
         epoch: u64,
         payload: Option<(Arc<Value>, Option<String>)>,
         ticket: u64,
-        accounts: &str,
+        accounts: &Accounts,
     ) -> u64 {
         let current = epoch == service.generation.load(Ordering::Acquire)
             && key == evidence::generation(ctx)
@@ -344,17 +344,18 @@ impl Cache {
                 })
             });
             if let Some((payload, selection)) = kept {
+                let binary_paths = service.inventory_cache.binary_paths(ctx);
                 let entry = Entry {
                     key: key.clone(),
                     epoch,
                     ordinal,
                     stored: ctx.now_ms,
+                    authority: programs(ctx, &binary_paths, &read_with(ctx, accounts, &payload)),
                     payload,
                     snapshot: false,
                     selection,
                     admits: true,
-                    authority: programs(ctx, &service.inventory_cache.binary_paths(ctx), accounts),
-                    binary_paths: service.inventory_cache.binary_paths(ctx),
+                    binary_paths,
                 };
                 if entry.selection.is_none() {
                     persist(ctx, &entry);
@@ -390,10 +391,34 @@ fn context_paths(ctx: &Context) -> Vec<PathBuf> {
     paths
 }
 fn authority(ctx: &Context, binary_paths: &[PathBuf]) -> String {
-    programs(ctx, binary_paths, &accounts(ctx))
+    programs(ctx, binary_paths, &accounts(ctx).digest())
+}
+struct Accounts {
+    sign_ins: String,
+    /// What the last check of each Claude sign-in said, the person's own home first.
+    checks: Vec<&'static str>,
+}
+impl Accounts {
+    fn digest(&self) -> String {
+        format!("{}:{}", self.sign_ins, self.checks.join(","))
+    }
+}
+/// The accounts a finished list speaks for: those it began with, except that the reading itself
+/// checks the person's Claude sign-in. After Claude Code renews its login file (29 Dec 2026) the list
+/// began unverified and verified it, so the next message took it for another account's and waited
+/// 5.7 s for a second reading. Only a list that found that sign-in ready speaks for the check.
+fn read_with(ctx: &Context, before: &Accounts, payload: &Value) -> String {
+    let after = accounts(ctx);
+    let checked_here = before.sign_ins == after.sign_ins
+        && before.checks.first() == Some(&"unverified") && after.checks.first() == Some(&"verified")
+        && before.checks[1..] == after.checks[1..]
+        && payload["connections"].as_array().is_some_and(|rows| {
+            rows.iter().any(|row| row["driverId"] == "anthropic-cli" && row["status"]["kind"] == "runnable")
+        });
+    if checked_here { after.digest() } else { before.digest() }
 }
 /// The accounts a list is read with. Taken before the reading: one that changes under it is read again.
-fn accounts(ctx: &Context) -> String {
+fn accounts(ctx: &Context) -> Accounts {
     // A sign-in check renewed after a request began is still the check of the same sign-in.
     const RENEWED_MEANWHILE_MS: i64 = 10 * 60 * 1000;
     use crate::accounts::{
@@ -402,6 +427,7 @@ fn accounts(ctx: &Context) -> String {
     };
     use sha2::{Digest, Sha256};
     let mut hash = Sha256::new();
+    let mut checks = Vec::new();
     if let Some(executable) = accounts::process::owned_executable(ctx, Provider::Claude) {
         hash.update(executable.identity());
     }
@@ -438,7 +464,7 @@ fn accounts(ctx: &Context) -> String {
                 .unwrap_or_default(),
             );
             if provider == Provider::Claude {
-                hash.update(accounts::claude::detect_within(ctx, &home, RENEWED_MEANWHILE_MS).state);
+                checks.push(accounts::claude::detect_within(ctx, &home, RENEWED_MEANWHILE_MS).state);
             } else {
                 hash.update(if accounts::codex::run_refused(ctx, &home) {
                     "refused"
@@ -456,7 +482,7 @@ fn accounts(ctx: &Context) -> String {
             );
         }
     }
-    format!("{:x}", hash.finalize())
+    Accounts { sign_ins: format!("{:x}", hash.finalize()), checks }
 }
 fn programs(ctx: &Context, binary_paths: &[PathBuf], accounts: &str) -> String {
     use crate::accounts::claude::fingerprint;
@@ -671,3 +697,7 @@ pub(super) fn coding_plan_cache_test(
     }.into_value();
     (held, shown)
 }
+
+#[cfg(all(test, feature = "connections"))]
+#[path = "cache_sign_in_tests.rs"]
+mod sign_in_tests;

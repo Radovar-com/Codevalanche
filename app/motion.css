@@ -34,6 +34,10 @@
   from { opacity: 0.65; translate: 0 2px; }
   to { opacity: 1; translate: 0 0; }
 }
+@keyframes cv-reaction-in {
+  from { opacity: 0; scale: 0.5; }
+  to { opacity: 1; scale: 1; }
+}
 @keyframes cv-dialog-in {
   from { opacity: 0; scale: 0.985; }
   to { opacity: 1; scale: 1; }
@@ -179,6 +183,8 @@
   font-variant-numeric: tabular-nums;
   animation: cv-value-in var(--motion-state) var(--ease-control);
 }
+/* An emoji lands under its message once, with a small overshoot. */
+.cv-reaction { animation: cv-reaction-in var(--motion-enter) var(--ease-spring); }
 /* Compact existing labels retain their original digit metrics. */
 .cv-value-proportional { font-variant-numeric: normal; }
 /* Link and span actions use the same timing as the shared button primitive. */
@@ -205,7 +211,7 @@
   [data-slot="button"]:active:not(:disabled):not([aria-disabled="true"]) { scale: 1; }
   .cv-switch:active:not(:disabled) [data-slot="switch-thumb"] { scale: 1; }
   [data-studio-viewport] button:has(> svg):not([role]):active:not(:disabled):not([aria-disabled="true"]) { scale: 1; }
-  .cv-surface, .cv-surface-enter, .cv-value, .cv-tree-children,
+  .cv-surface, .cv-surface-enter, .cv-value, .cv-reaction, .cv-tree-children,
   .cv-response-body > :is(p, pre, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, hr, details, section, .cv-response-block) { animation: none !important; }
   .cv-progress-fill, .cv-permission-loading { animation: none !important; }
   .cv-surface { transition: none; }

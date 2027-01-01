@@ -564,15 +564,15 @@
       },
       "materials": {
         "type": "array",
-        "items": {
-          "not": {}
-        }
+        "items": {}
       },
       "action": {
         "type": "string",
         "enum": [
           "deliver",
-          "reconcile"
+          "reconcile",
+          "send_now",
+          "take_back"
         ]
       }
     },

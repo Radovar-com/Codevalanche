@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Διαγραφή",
   "studio.midRun.seeWhatFollowed": "Δείτε τι ακολούθησε",
   "studio.midRun.moreActions": "Περισσότερες ενέργειες για αυτό το μήνυμα",
+  "studio.midRun.sendNow": "Αποστολή τώρα",
+  "studio.midRun.takeBack": "Ακύρωση και επεξεργασία μηνύματος",
   "studio.composer.placeholderWhileRunning": "Γράψτε όποτε θέλετε. Ο πράκτορας το διαβάζει στο επόμενο βήμα.",
   "studio.composer.placeholderWhileQueued": "Γράψτε ένα μήνυμα που θα εκτελεστεί μετά.",
   "studio.composer.followUpAlternateQueueHint": "Με {shortcut} μπαίνει αντί γι' αυτό στην ουρά.",

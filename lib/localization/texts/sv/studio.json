@@ -3243,6 +3243,8 @@
   "studio.midRun.delete": "Radera",
   "studio.midRun.seeWhatFollowed": "Se vad som hände sedan",
   "studio.midRun.moreActions": "Fler åtgärder för meddelandet",
+  "studio.midRun.sendNow": "Skicka nu",
+  "studio.midRun.takeBack": "Avbryt och redigera meddelandet",
   "studio.composer.placeholderWhileRunning": "Skriv när som helst. Agenten läser det vid nästa steg.",
   "studio.composer.placeholderWhileQueued": "Skriv ett meddelande att köra härnäst.",
   "studio.composer.followUpAlternateQueueHint": "{shortcut} köar det i stället.",

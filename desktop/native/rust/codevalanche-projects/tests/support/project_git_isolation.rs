@@ -8,6 +8,9 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
+#[path = "http_remote.rs"]
+mod http_remote;
+
 fn init(root: &Path) {
     std::fs::create_dir(root).unwrap();
     git::run(root, &["init", "--initial-branch=main"]).unwrap();
@@ -119,6 +122,7 @@ fn stage_ignores_another_draft_owner_but_rechecks_the_same_index_in_order() {
 
 #[test]
 fn slow_fetch_keeps_its_own_project_ordered_and_other_drafts_available() {
+    http_remote::git_reaches_http_remotes();
     let (_dir, ctx) = setup();
     let root = ctx.home_dir.join("ProjectA");
     let b_root = ctx.home_dir.join("ProjectB");

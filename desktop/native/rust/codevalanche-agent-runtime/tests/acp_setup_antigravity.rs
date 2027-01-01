@@ -152,6 +152,9 @@ mod own_install {
         std::fs::write(standard.join(program()), b"x").unwrap();
         assert_eq!(user_antigravity::locate_command(&env(&on_path)), Some(standard.join(program())));
         std::fs::write(on_path.join(program()), b"x").unwrap();
+        // Outside Windows PATH holds only what may be run.
+        #[cfg(unix)]
+        std::fs::set_permissions(on_path.join(program()), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
         assert_eq!(user_antigravity::locate_command(&env(&on_path)), Some(on_path.join(program())), "PATH first, like the shell");
         std::fs::remove_file(on_path.join(program())).unwrap();
         std::fs::create_dir(on_path.join(program())).unwrap();

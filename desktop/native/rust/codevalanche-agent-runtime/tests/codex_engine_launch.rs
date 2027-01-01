@@ -37,7 +37,8 @@ const LEASE: &str = "synthetic-lease-token-0006";
 const PORT: u16 = 11_793;
 const IDENTITY_KEY: &str = "synthetic-identity-key-for-the-codex-engine-01";
 const TAG: &str = "deepseek-r1:14b";
-const PIN: &str = "a6820f2e507da17ca63f7d27b0ab1dae8481895f99f8f3192924c6c0fddd2213";
+/// The pin of the platform the test is built for.
+const PIN: &str = codevalanche_ai_connections::qualification::packs::windows_packs::CODEX_SHA256;
 
 struct NoCustody;
 impl SecretCustody for NoCustody {

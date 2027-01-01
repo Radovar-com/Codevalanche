@@ -633,7 +633,7 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                     let given_back = controls.withdrawal.take();
                     if !given_back.is_empty() && take_back(&given_back, &flow, &mut collector, &mut emitted, &resources)? {
                         turn_already_over = true;
-                        unread::close_answered_turn(stopping || parked, &mut process, &mut live_input_open);
+                        unread::close_answered_turn(stopping || parked, &mut collector, &mut process, &mut live_input_open);
                     }
                     for message_id in &given_back { controls.withdrawal.answer(message_id, ControlReply::Accepted); }
                     let asking_back = !parked && controls.withdrawal.waits(Instant::now());

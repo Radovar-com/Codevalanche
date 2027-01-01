@@ -64,6 +64,19 @@ export function applyStudioUiStateRowChanges(key: string, saved: string | null, 
   return saved === null && rows.size === 0 ? null : writeRows(changes.shape, [...rows], saved)
 }
 
+/**
+ * Every row of a cache nobody noted the changes of, in its order, and then those only the document holds:
+ * nobody can tell which of the two is newer, and a row that comes back is less than one that is gone. A row
+ * both hold has the saved value. Without rows in the document the cache stays; a cache without any gives way.
+ */
+export function joinStudioUiStateRows(key: string, saved: string, cached: string): string {
+  const old = readRows(key, saved)
+  const own = readRows(key, cached)
+  if (!old || old.shape === "whole") return cached
+  if (!own || own.shape !== old.shape) return saved
+  return writeRows(own.shape, [...new Map([...own.rows, ...old.rows])], saved)
+}
+
 /** What was kept of these changes by an earlier start; anything else is nothing. */
 export function readStudioUiStateRowChanges(value: unknown): StudioUiStateRowChanges | null {
   const kept = value as Partial<StudioUiStateRowChanges> | null

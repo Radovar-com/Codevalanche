@@ -157,6 +157,9 @@ export async function createCodevalancheStudioHub(request: CodevalancheStudioNew
   }
 }
 
+/** How long a new project waits for its kind to be saved. */
+const KIND_SAVE_WAIT_MS = 3_000
+
 async function completeHub(request: CodevalancheStudioNewHubRequest, ports: CodevalancheStudioNewHubPorts,
   signal: AbortSignal, checkpoint: (resume: CodevalancheStudioNewHubResume) => void) {
   signal.throwIfAborted()
@@ -181,7 +184,10 @@ async function completeHub(request: CodevalancheStudioNewHubRequest, ports: Code
   // The dialog can disappear just as the process is killed. Finish the kind
   // write now, before returning the new project with only a WebView cache.
   if (request.setup && writeCodevalancheStudioProjectSetup(workspaceId, request.setup)) {
-    await flushStudioDurableRendererPreferences()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // A save that takes longer is noted beside the cache: the project does not wait for it.
+    await Promise.race([flushStudioDurableRendererPreferences(), new Promise((resolve) => { timer = setTimeout(resolve, KIND_SAVE_WAIT_MS) })])
+    clearTimeout(timer)
     signal.throwIfAborted()
   }
   const leaveDraft = (conversationId: string) => {

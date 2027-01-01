@@ -51,7 +51,8 @@ function computer(t: test.TestContext) {
     }
     return reply
   }) as typeof fetch
-  t.after(() => { uninstall(); Object.assign(globalThis, original) })
+  // A save still on its way would hold the next test back.
+  t.after(async () => { uninstall(); await flushStudioDurableWritesBeforeQuit(); Object.assign(globalThis, original) })
   return {
     storage, saved,
     refuse: (status: number | null) => { answer = () => new Response("{}", { status: status ?? 200 }) },
@@ -153,13 +154,13 @@ test("a disk that caught a change on its way still takes the later ones from the
   assert.deepEqual(kinds(pc.storage.getItem(KINDS)), { first: "code", second: "video" })
 })
 
-test("a change made before the page listens is sent, and the first start of this version trusts the cache", async (t) => {
+test("a change made before the page listens is sent, and the first start of this version joins the cache with the document", async (t) => {
   const pc = computer(t)
   pc.storage.setItem("codevalanche-studio:ui-state-owner:v1", JSON.stringify([subject.tenantId, subject.userId]))
   pc.storage.setItem(PINS, '["only-here"]')
   pc.saved[PINS] = '["older"]'
   pc.boot(() => writeCodevalancheStudioProjectSetup("early", { kind: "document", tools: [] }))
-  assert.equal(pc.storage.getItem(PINS), '["only-here"]')
+  assert.equal(pc.storage.getItem(PINS), '["only-here","older"]')
   await flushStudioDurableWritesBeforeQuit()
   assert.deepEqual(kinds(pc.saved[KINDS]), { early: "document" })
 })
@@ -172,7 +173,7 @@ for (const status of [null, 500]) test(`what only the cache holds at the first s
   pc.refuse(status)
   pc.boot()
   await flushStudioDurableWritesBeforeQuit()
-  assert.equal(pc.saved[PINS], status ? '["older"]' : '["only-here"]')
+  assert.equal(pc.saved[PINS], status ? '["older"]' : '["only-here","older"]')
   await pc.kill(pc.onDisk())
   pc.boot()
   assert.ok(readCodevalancheStudioProjectPins()["only-here"])
@@ -193,6 +194,127 @@ for (const readable of [true, false]) for (const status of [null, 500]) {
     assert.ok(readCodevalancheStudioProjectPins()["only-here"])
   })
 }
+
+for (const owner of [true, false]) for (const readable of [true, false]) {
+  test(`an update after the app was killed keeps what the document saved last (${owner ? "owner" : "no owner"}, ${readable ? "read" : "unread"})`, async (t) => {
+    const pc = computer(t)
+    if (owner) pc.storage.setItem("codevalanche-studio:ui-state-owner:v1", JSON.stringify([subject.tenantId, subject.userId]))
+    pc.storage.setItem(PINS, '["first"]')
+    pc.storage.setItem(KINDS, '{"first":{"kind":"code","tools":[]}}')
+    pc.saved[PINS] = '["first","second"]'
+    pc.saved[KINDS] = '{"first":{"kind":"video","tools":[]},"second":{"kind":"game","tools":[]}}'
+    pc.boot(undefined, readable)
+    await flushStudioDurableWritesBeforeQuit()
+    await pc.kill(pc.onDisk())
+    pc.boot()
+    await flushStudioDurableWritesBeforeQuit()
+    assert.deepEqual(readCodevalancheStudioProjectPins(), { first: true, second: true })
+    assert.equal(pc.saved[PINS], '["first","second"]')
+    assert.deepEqual(kinds(pc.saved[KINDS]), { first: "video", second: "game" })
+  })
+}
+
+for (const noted of [true, false]) test(`saved rows the cache has no room for are not replaced by what it shows (${noted ? "noted" : "first start"})`, async (t) => {
+  const pc = computer(t)
+  if (noted) {
+    pc.boot()
+    pc.refuse(500)
+    pin("first")
+    await flushStudioDurableWritesBeforeQuit()
+    await pc.kill(pc.onDisk())
+    pc.refuse(null)
+  } else pc.storage.setItem(PINS, '["first"]')
+  pc.saved[PINS] = '["first","second"]'
+  const { setItem } = pc.storage
+  pc.storage.setItem = (key, value) => {
+    if (key === PINS) throw new Error("QuotaExceededError")
+    setItem(key, value)
+  }
+  pc.boot()
+  await flushStudioDurableWritesBeforeQuit()
+  assert.equal(pc.saved[PINS], '["first","second"]')
+  pc.storage.setItem = setItem
+  await pc.kill(pc.onDisk())
+  pc.boot()
+  assert.deepEqual(readCodevalancheStudioProjectPins(), { first: true, second: true })
+})
+
+test("a cached list cut short gives way to the saved one, and a list the document never had is sent", async (t) => {
+  const pc = computer(t)
+  pc.storage.setItem(PINS, '["first"')
+  pc.storage.setItem(KINDS, '{"first":{"kind":"code","tools":[]}}')
+  pc.saved[PINS] = '["first","second"]'
+  pc.boot()
+  await flushStudioDurableWritesBeforeQuit()
+  assert.equal(pc.storage.getItem(PINS), '["first","second"]')
+  assert.equal(pc.saved[PINS], '["first","second"]')
+  assert.deepEqual(kinds(pc.saved[KINDS]), { first: "code" })
+})
+
+test("a change whose note found no room in the storage is still there at the next start", async (t) => {
+  const pc = computer(t)
+  pc.boot()
+  pin("first")
+  await flushStudioDurableWritesBeforeQuit()
+  const { setItem } = pc.storage
+  pc.storage.setItem = (key, value) => {
+    if (key.includes("unsent-changes")) throw new Error("QuotaExceededError")
+    setItem(key, value)
+  }
+  pc.refuse(500)
+  pin("second")
+  await flushStudioDurableWritesBeforeQuit()
+  pc.storage.setItem = setItem
+  await pc.kill(pc.onDisk())
+  pc.refuse(null)
+  pc.boot()
+  assert.deepEqual(readCodevalancheStudioProjectPins(), { first: true, second: true })
+})
+
+test("a change an earlier start could not save is sent at the next one, without another change", async (t) => {
+  const pc = computer(t)
+  pc.boot()
+  writeCodevalancheStudioProjectPins({ first: true, gone: true })
+  await flushStudioDurableWritesBeforeQuit()
+  pc.refuse(500)
+  writeCodevalancheStudioProjectPins({ first: true })
+  await flushStudioDurableWritesBeforeQuit()
+  await pc.kill(pc.onDisk())
+  pc.refuse(null)
+  pc.boot()
+  await flushStudioDurableWritesBeforeQuit()
+  assert.equal(pc.saved[PINS], '["first"]')
+  // It is saved now: what another computer pins later is not taken out by the old note.
+  await pc.kill(pc.onDisk())
+  pc.saved[PINS] = '["first","gone"]'
+  pc.boot()
+  assert.deepEqual(readCodevalancheStudioProjectPins(), { first: true, gone: true })
+})
+
+test("a new project does not wait for a save that does not answer", async (t) => {
+  const pc = computer(t)
+  pc.boot()
+  const answered = globalThis.fetch
+  let answer = () => {}
+  const late = new Promise<void>((resolve) => { answer = resolve })
+  globalThis.fetch = async (...request) => { await late; return answered(...request) }
+  t.mock.timers.enable({ apis: ["setTimeout"] })
+  const made = createCodevalancheStudioHub({
+    name: "Film", goal: "", icon: null, context: { kind: "none" }, coordinator: false,
+    setup: { kind: "video", tools: ["video"] },
+  }, {
+    subject, openCoordinator: async () => assert.fail("no coordinator"),
+    fetch: async () => Response.json({ workspace: { id: "film", name: "Film" } }),
+  })
+  for (let turn = 0; turn < 50; turn++) await new Promise((resolve) => setImmediate(resolve))
+  t.mock.timers.tick(3_000)
+  assert.equal((await made).workspaceId, "film")
+  t.mock.timers.reset()
+  assert.equal(pc.saved[KINDS], undefined)
+  answer()
+  await flushStudioDurableWritesBeforeQuit()
+  assert.deepEqual(kinds(pc.saved[KINDS]), { film: "video" })
+})
 
 const pin = (id: string) => writeCodevalancheStudioProjectPins({ ...readCodevalancheStudioProjectPins(), [id]: true })
 

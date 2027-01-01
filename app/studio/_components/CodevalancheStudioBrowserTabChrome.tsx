@@ -1,6 +1,6 @@
 "use client"
 import { InlineAlertSurface } from "@/components/ui/dialog"
-import { EmptyState, ErrorState } from "@/components/ui/screen-states"
+import { BusyIndicator, EmptyState, ErrorState } from "@/components/ui/screen-states"
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { AppWindow, Download, Earth as Globe2, History, Plus, ShieldQuestion, Trash2, X } from "@/components/ui/icons"
@@ -10,7 +10,6 @@ import { Banner } from "@/components/ui/banner"
 import { pageTabFaceClassName } from "@/components/ui/chip-styles"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
 import { StatusPill } from "@/components/ui/status"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization.ts"
@@ -48,7 +47,7 @@ function browserTabIconUrl(tab: CodevalancheUserBrowserTab): string | null {
 function BrowserTabIcon({ tab }: { tab: CodevalancheUserBrowserTab }) {
   const url = browserTabIconUrl(tab)
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null)
-  if (tab.loading) return <Spinner size="sm" className="text-[var(--cv-fg-muted)] motion-reduce:animate-none" aria-hidden />
+  if (tab.loading) return <span className="contents text-[var(--cv-fg-muted)] motion-reduce:[&_svg]:animate-none"><BusyIndicator decorative size="sm" /></span>
   if (isCodevalancheStudioBrowserFigmaTab(tab)) return <CodevalancheFigmaLogo className="h-3.5 w-2.5" />
   if (url && url !== brokenUrl) {
     return <img alt="" src={url} draggable={false} onError={() => setBrokenUrl(url)} className="size-[var(--cv-icon)] object-contain" />

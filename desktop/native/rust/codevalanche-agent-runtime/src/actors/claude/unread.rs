@@ -26,9 +26,11 @@ pub(super) fn handle(
 
 /// The turn's answer was in and it only waited for the message that is now
 /// back: no other frame comes to end it, so Claude is told that nothing follows.
-/// A Stop ends the turn itself.
-pub(super) fn close_answered_turn(ending: bool, process: &mut AgentProcess, live_input_open: &mut bool) {
+/// The answer is whole: a clean exit completes the turn, as after a message whose
+/// reading was never confirmed. A Stop ends the turn itself.
+pub(super) fn close_answered_turn(ending: bool, collector: &mut Collector, process: &mut AgentProcess, live_input_open: &mut bool) {
     if !ending {
+        collector.note_input_drained_after_missing_replay();
         *live_input_open = false;
         let _ = process.close_stdin();
     }

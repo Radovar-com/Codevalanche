@@ -5,7 +5,7 @@
 mod support;
 
 use codevalanche_agent_runtime::{
-    actors::{self, ActorEventSink, ControlCommand, ControlReply, UnreadAction},
+    actors::{self, ActorEventSink, ActorOutcome, ControlCommand, ControlReply, UnreadAction},
     ports::*,
     AgentResult,
 };
@@ -297,6 +297,9 @@ fn a_message_taken_back_as_the_answer_ends_leaves_no_turn_open() {
     assert_eq!(unread(&run, UnreadAction::TakeBack, "one"), ControlReply::Accepted);
     let result = run.actor.completion.recv_timeout(Duration::from_secs(10));
     assert!(result.is_ok(), "the turn ended by itself");
+    let outcome = run.sink.0 .1.lock().unwrap().last().unwrap().outcome.clone();
+    if let ActorOutcome::Failed(reason) = &outcome { panic!("a whole answer ended as failed: {reason}"); }
+    assert!(outcome == ActorOutcome::Completed);
 }
 
 /// 29 Dec 2026: Claude ended before it read the message, which was neither given back nor shown as read.

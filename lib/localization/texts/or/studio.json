@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "AI ଆପ୍ (Claude/Codex) ପୁଣି ଚେଷ୍ଟା କରୁଛି: {detail}",
   "studio.run.harnessError": "AI ଆପ୍ (Claude/Codex) ଏକ ତ୍ରୁଟି ରିପୋର୍ଟ କଲା: {detail}",
   "studio.run.retryStopping": "ରନ୍ ଅଟକାଯାଉଛି",
-  "studio.run.stoppedBeforeCompletion": "ସମାପ୍ତି ପୂର୍ବରୁ ଅଟକିଲା। ସନ୍ଦେଶ ବକ୍ସ ପରବର୍ତ୍ତୀ ପ୍ରମ୍ପ୍ଟ ପାଇଁ ପ୍ରସ୍ତୁତ।",
+  "studio.run.stoppedBeforeCompletion": "ସମାପ୍ତି ପୂର୍ବରୁ ଅଟକିଲା।",
   "studio.run.lastMessageNotSynced": "ଆପଣଙ୍କ ଶେଷ ସନ୍ଦେଶ ଏପର୍ଯ୍ୟନ୍ତ ସର୍ଭର ସହ ସିଙ୍କ୍ ହୋଇନାହିଁ। Codevalanche ଏକ କପି ରଖେ ଓ ଆପଣ ଏହି ଚାଟ୍ ପୁଣି ଖୋଲିଲେ ପୁଣି ଚେଷ୍ଟା କରେ।",
   "studio.runStatus.failureNoAnswer": "ମଡେଲ୍ କୌଣସି ଉତ୍ତର ନଲେଖି ସମାପ୍ତ କଲା, ତେଣୁ ଟାସ୍କ ସମ୍ପୂର୍ଣ୍ଣ ହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex ଫୋଲ୍ଡର ସତ୍ୟାପନ କରିପାରିଲା ନାହିଁ। କିଛି କ୍ଷଣ ଅପେକ୍ଷା କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",

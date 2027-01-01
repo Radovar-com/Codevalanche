@@ -2720,7 +2720,7 @@
   "studio.run.harnessRetrying": "Aplikasi AI (Claude/Codex) mencoba lagi: {detail}",
   "studio.run.harnessError": "Aplikasi AI (Claude/Codex) melaporkan kesalahan: {detail}",
   "studio.run.retryStopping": "menghentikan proses",
-  "studio.run.stoppedBeforeCompletion": "Dihentikan sebelum selesai. Kotak pesan siap untuk prompt berikutnya.",
+  "studio.run.stoppedBeforeCompletion": "Dihentikan sebelum selesai.",
   "studio.run.lastMessageNotSynced": "Pesan terakhir Anda belum tersinkron ke server. Codevalanche menyimpan salinannya dan mencoba lagi saat Anda membuka ulang obrolan ini.",
   "studio.runStatus.failureNoAnswer": "Model selesai tanpa menulis jawaban, jadi tugas tidak selesai. Coba lagi.",
   "studio.runStatus.failureCodexHome": "Codevalanche tidak dapat memeriksa folder Codex. Tunggu sebentar lalu coba lagi.",

@@ -2720,7 +2720,7 @@
   "studio.run.harnessRetrying": "แอป AI (Claude/Codex) กำลังลองใหม่: {detail}",
   "studio.run.harnessError": "แอป AI (Claude/Codex) รายงานข้อผิดพลาด: {detail}",
   "studio.run.retryStopping": "กำลังหยุดการรัน",
-  "studio.run.stoppedBeforeCompletion": "หยุดก่อนเสร็จสิ้น ช่องข้อความพร้อมสำหรับคำสั่งถัดไป",
+  "studio.run.stoppedBeforeCompletion": "หยุดก่อนเสร็จสิ้น",
   "studio.run.lastMessageNotSynced": "ข้อความล่าสุดของคุณยังไม่ได้ซิงค์กับเซิร์ฟเวอร์ Codevalanche เก็บสำเนาไว้และจะลองใหม่เมื่อคุณเปิดแชทนี้อีกครั้ง",
   "studio.runStatus.failureNoAnswer": "โมเดลทำเสร็จโดยไม่ได้เขียนคำตอบ งานจึงไม่เสร็จ ลองอีกครั้ง",
   "studio.runStatus.failureCodexHome": "Codevalanche ยืนยันโฟลเดอร์ Codex ไม่สำเร็จ รอสักครู่แล้วลองอีกครั้ง",

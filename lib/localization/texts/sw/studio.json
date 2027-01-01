@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "Programu ya AI (Claude/Codex) inajaribu tena: {detail}",
   "studio.run.harnessError": "Programu ya AI (Claude/Codex) iliripoti hitilafu: {detail}",
   "studio.run.retryStopping": "inasimamisha utekelezaji",
-  "studio.run.stoppedBeforeCompletion": "Imesimamishwa kabla ya kukamilika. Kisanduku cha ujumbe kiko tayari kwa ombi linalofuata.",
+  "studio.run.stoppedBeforeCompletion": "Imesimamishwa kabla ya kukamilika.",
   "studio.run.lastMessageNotSynced": "Ujumbe wako wa mwisho bado haujasawazishwa na seva. Codevalanche inatunza nakala na kujaribu tena unapofungua tena gumzo hili.",
   "studio.runStatus.failureNoAnswer": "Modeli ilimaliza bila kuandika jibu, kwa hivyo jukumu halikukamilika. Jaribu tena.",
   "studio.runStatus.failureCodexHome": "Codevalanche imeshindwa kuthibitisha folda ya Codex. Subiri kidogo kisha ujaribu tena.",

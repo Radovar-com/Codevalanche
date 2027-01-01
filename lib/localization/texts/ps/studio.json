@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "AI اېپ (Claude/Codex) بیا هڅه کوي: {detail}",
   "studio.run.harnessError": "AI اېپ (Claude/Codex) تېروتنه راپور کړه: {detail}",
   "studio.run.retryStopping": "اجرا درول کېږي",
-  "studio.run.stoppedBeforeCompletion": "له بشپړېدو مخکې ودرېده. د پیغام بکس د راتلونکي پرامپټ لپاره چمتو دی.",
+  "studio.run.stoppedBeforeCompletion": "له بشپړېدو مخکې ودرېده.",
   "studio.run.lastMessageNotSynced": "ستاسو وروستی پیغام تر اوسه له سرور سره نه دی همغږی شوی. Codevalanche یې کاپي ساتي او کله چې دا چټ بیا پرانیزئ بیا هڅه کوي.",
   "studio.runStatus.failureNoAnswer": "ماډل د ځواب له لیکلو پرته پای ته ورسېد، نو دنده بشپړه نه شوه. بیا هڅه وکړئ.",
   "studio.runStatus.failureCodexHome": "Codevalanche د Codex فولډر تصدیق نه کړای شو. یوه شېبه انتظار وکړئ او بیا هڅه وکړئ.",

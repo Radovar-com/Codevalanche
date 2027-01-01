@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "AI යෙදුම (Claude/Codex) නැවත උත්සාහ කරයි: {detail}",
   "studio.run.harnessError": "AI යෙදුම (Claude/Codex) දෝෂයක් වාර්තා කළේය: {detail}",
   "studio.run.retryStopping": "ධාවනය නවත්වමින්",
-  "studio.run.stoppedBeforeCompletion": "අවසන් වීමට පෙර නැවතිණි. පණිවිඩ කොටුව ඊළඟ ඉල්ලීමට සූදානම්.",
+  "studio.run.stoppedBeforeCompletion": "අවසන් වීමට පෙර නැවතිණි.",
   "studio.run.lastMessageNotSynced": "ඔබේ අවසන් පණිවිඩය තවම සේවාදායකයට සමමුහුර්ත වී නැත. Codevalanche පිටපතක් තබාගෙන ඔබ මෙම චැට් නැවත විවෘත කරන විට නැවත උත්සාහ කරයි.",
   "studio.runStatus.failureNoAnswer": "ආකෘතිය පිළිතුරක් නොලියා අවසන් කළ බැවින් කාර්යය සම්පූර්ණ වූයේ නැත. නැවත උත්සාහ කරන්න.",
   "studio.runStatus.failureCodexHome": "Codex ෆෝල්ඩරය සත්‍යාපනය කිරීමට Codevalanche හට නොහැකි විය. මොහොතක් රැඳී සිට නැවත උත්සාහ කරන්න.",

@@ -266,6 +266,12 @@ pub(crate) fn unanswered_failure(state: &Value) -> std::borrow::Cow<'static, str
     if reason.starts_with("claude_cli_") && failed_tool_messages(state, reason).any(claude_usage_limit_line) {
         return USAGE_LIMIT_SENTENCE.into();
     }
+    // A provider that refused (credit, key, too many requests, a bad request).
+    let unconfirmed = state["failedDetail"]["subscriptionStatus"] == "unconfirmed";
+    let refusal = failed_tool_messages(state, reason).last().unwrap_or_default();
+    if let Some(told) = super::provider_refusal::sentence(reason, refusal, unconfirmed) {
+        return told.into();
+    }
     // Check of 1.1.57: the engine's other refusals (a round it could not
     // grant, a model it could not hold) carry only a code, so they said "no
     // answer". Each `local_*` refusal is the local engine's, and says so.
@@ -287,7 +293,7 @@ pub(crate) fn unanswered_failure(state: &Value) -> std::borrow::Cow<'static, str
     // that gave none is said to have given none.
     if super::agent_failure::is_reported(reason) {
         return match agents_words(state, reason) {
-            Some(message) => format!("The run failed: {message}").into(),
+            Some(message) => format!("The run failed: {}", super::provider_refusal::without_account(message)).into(),
             None => AGENT_GAVE_NO_REASON_SENTENCE.into(),
         };
     }
@@ -360,7 +366,7 @@ pub(crate) const STEP_LIMIT_SENTENCE: &str =
 // Stable transcript copy, localized by studio.runStatus.failureConnectionLost.
 const CONNECTION_LOST_SENTENCE: &str = "The connection dropped and the reply stopped. After reconnecting, check what the agent did before sending the request again.";
 /// `studio.runStatus.failureProviderUnavailable`, the same English bytes.
-const PROVIDER_UNAVAILABLE_SENTENCE: &str = "The AI provider could not be reached right now. Try again in a moment, or choose another model.";
+pub(crate) const PROVIDER_UNAVAILABLE_SENTENCE: &str = "The AI provider could not be reached right now. Try again in a moment, or choose another model.";
 pub(crate) const LOCAL_ENGINE_NOT_STARTED_SENTENCE: &str =
     "The local model's engine could not start, so the run stopped before it began. Try again; if it keeps happening, restart Codevalanche.";
 pub(crate) const LOCAL_ENGINE_REFUSED_SENTENCE: &str =

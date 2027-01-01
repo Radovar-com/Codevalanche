@@ -2720,7 +2720,7 @@
   "studio.run.harnessRetrying": "Ứng dụng AI (Claude/Codex) đang thử lại: {detail}",
   "studio.run.harnessError": "Ứng dụng AI (Claude/Codex) báo lỗi: {detail}",
   "studio.run.retryStopping": "đang dừng lần chạy",
-  "studio.run.stoppedBeforeCompletion": "Đã dừng trước khi hoàn tất. Ô soạn tin sẵn sàng cho lời nhắc tiếp theo.",
+  "studio.run.stoppedBeforeCompletion": "Đã dừng trước khi hoàn tất.",
   "studio.run.lastMessageNotSynced": "Tin nhắn cuối cùng của bạn chưa được đồng bộ lên máy chủ. Codevalanche giữ một bản sao và thử lại khi bạn mở lại cuộc trò chuyện này.",
   "studio.runStatus.failureNoAnswer": "Mô hình đã kết thúc mà không viết câu trả lời nên tác vụ chưa hoàn tất. Hãy thử lại.",
   "studio.runStatus.failureCodexHome": "Codevalanche không thể kiểm tra thư mục Codex. Hãy đợi một lát rồi thử lại.",

@@ -2793,7 +2793,7 @@
   "studio.run.harnessRetrying": "L’app di IA (Claude/Codex) sta riprovando: {detail}",
   "studio.run.harnessError": "L’app di IA (Claude/Codex) ha segnalato un errore: {detail}",
   "studio.run.retryStopping": "arresto dell’esecuzione",
-  "studio.run.stoppedBeforeCompletion": "Interrotto prima del completamento. La casella del messaggio è pronta per il prossimo prompt.",
+  "studio.run.stoppedBeforeCompletion": "Interrotto prima del completamento.",
   "studio.run.lastMessageNotSynced": "Il tuo ultimo messaggio non è ancora stato sincronizzato con il server. Codevalanche ne conserva una copia e riprova quando riapri questa conversazione.",
   "studio.runStatus.failureNoAnswer": "Il modello ha terminato senza scrivere una risposta, quindi l’attività non è stata completata. Riprova.",
   "studio.runStatus.failureCodexHome": "Codevalanche non ha potuto verificare la cartella di Codex. Attendi un momento e riprova.",

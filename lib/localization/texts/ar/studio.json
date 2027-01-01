@@ -2965,7 +2965,7 @@
   "studio.run.harnessRetrying": "تطبيق الذكاء الاصطناعي (Claude/Codex) يعيد المحاولة: {detail}",
   "studio.run.harnessError": "أبلغ تطبيق الذكاء الاصطناعي (Claude/Codex) عن خطأ: {detail}",
   "studio.run.retryStopping": "جارٍ إيقاف التشغيل",
-  "studio.run.stoppedBeforeCompletion": "تم الإيقاف قبل الاكتمال. مربع الرسالة جاهز للرسالة التالية.",
+  "studio.run.stoppedBeforeCompletion": "تم الإيقاف قبل الاكتمال.",
   "studio.run.lastMessageNotSynced": "لم تتم مزامنة آخر رسالة لك مع الخادم بعد. يحتفظ Codevalanche بنسخة منها ويعيد المحاولة عند إعادة فتح هذه المحادثة.",
   "studio.runStatus.failureNoAnswer": "انتهى النموذج دون أن يكتب إجابة، لذلك لم تكتمل المهمة. حاول مرة أخرى.",
   "studio.runStatus.failureCodexHome": "تعذّر على Codevalanche التحقق من مجلد Codex. انتظر قليلًا ثم أعد المحاولة.",

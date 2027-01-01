@@ -155,6 +155,7 @@ pub mod codex_elicitation;
 pub mod abandoned_settlement;
 pub mod queue_foreign_settlement;
 pub mod queue_tick_ports;
+mod provider_refusal;
 mod transcript;
 
 mod cli_activity;

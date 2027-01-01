@@ -83,6 +83,9 @@ export type CodevalancheRunStatusAnnouncement = {
   urgency: "polite" | "assertive"
 }
 
+/** A code with no sentence of its own ("claude_cli_error_result") is never read out: the conversation gives the reason. */
+const MACHINE_CODE = /^[a-z][a-z0-9]*(?:[_.:][a-z0-9]+)+$/u
+
 function approvalMessage(approval: CodevalancheAgentStudioPendingApproval): string {
   const scope = formatCodevalancheApprovalScopeLabel(approval.scope, approval)
   const command = approval.commandPreview?.trim()
@@ -152,7 +155,7 @@ export function buildCodevalancheRunStatusAnnouncement(input: {
     const failedReason = projection?.failedReason?.trim()
     const sentenceKey = readCodevalancheAgentFailureSentenceKey(failedReason)
     const reason = describeCodevalancheStudioRunFailureDetail(failedReason, projection?.failedDetail)
-      ?? (sentenceKey ? studioT(sentenceKey) : failedReason)
+      ?? (sentenceKey ? studioT(sentenceKey) : failedReason && MACHINE_CODE.test(failedReason) ? null : failedReason)
     return {
       key: `failed:${runId}`,
       message: reason

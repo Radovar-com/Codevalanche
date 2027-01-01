@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "Appiin AI (Claude/Codex) ammas yaalaa jira: {detail}",
   "studio.run.harnessError": "Appiin AI (Claude/Codex) dogoggora gabaaseera: {detail}",
   "studio.run.retryStopping": "raawwii dhaabaa jira",
-  "studio.run.stoppedBeforeCompletion": "Utuu hin xumuramin dhaabbate. Saanduqni ergaa piroomptii itti aanuuf qophiidha.",
+  "studio.run.stoppedBeforeCompletion": "Utuu hin xumuramin dhaabbate.",
   "studio.run.lastMessageNotSynced": "Ergaan kee dhumaa ammatti sarvaraatti hin walsimsiifamne. Codevalanche kooppii eega, yommuu chaatii kana irra deebi'ii banttu ammas yaala.",
   "studio.runStatus.failureNoAnswer": "Moodelli deebii utuu hin barreessin xumure, kanaaf hojiin hin xumuramne. Ammas yaali.",
   "studio.runStatus.failureCodexHome": "Codevalanche fooldarii Codex mirkaneessuu hin dandeenye. Xiqqoo eegiitii ammas yaali.",

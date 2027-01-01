@@ -1400,7 +1400,7 @@
     "webRemote.confirmInBrowser": "יש לבדוק שהדפדפן שלך מציג את אותו קוד, ואז לאשר אותו שם.",
     "webRemote.codeInvalid": "הקוד הזה שגוי או שתוקפו פג. יש ליצור קוד חדש במחשב שלך.",
     "webRemote.stop": "עצירה",
-    "webRemote.stopRequested": "נשלחה בקשת עצירה. בהמתנה לאישור מהמחשב.",
+    "webRemote.stopRequested": "נשלחה בקשת עצירה. בהמתנה לאישור מהמחשב שהעצירה בוצעה.",
     "webRemote.runUnknown": "מצב המשימה לא אושר.",
     "webRemote.partFailed": "לא ניתן היה להציג את החלק הזה. שאר החלון עדיין פועל.",
     "webRemote.tryAgain": "ניסיון נוסף"
@@ -1770,7 +1770,7 @@
     "webRemote.confirmInBrowser": "Lelee na ihe nchọgharị gị na-egosi otu koodu ahụ, wee kwado ya ebe ahụ.",
     "webRemote.codeInvalid": "Koodu ahụ ezighi ezi ma ọ bụ agwụla oge ya. Mepụta koodu ọhụrụ na PC gị.",
     "webRemote.stop": "Kwụsị",
-    "webRemote.stopRequested": "Arịọrọ nkwụsị. Na-eche ka PC kwado.",
+    "webRemote.stopRequested": "Arịọrọ nkwụsị. Na-eche ka PC gosi na ọ kwụsịla.",
     "webRemote.runUnknown": "Akwadobeghị ọnọdụ ọrụ ahụ.",
     "webRemote.partFailed": "Enwelighị ike igosi akụkụ a. Akụkụ windo ndị ọzọ ka na-arụ ọrụ.",
     "webRemote.tryAgain": "Nwaa ọzọ"

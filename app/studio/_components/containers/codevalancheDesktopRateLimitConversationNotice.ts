@@ -1,6 +1,8 @@
 import { formatCodevalancheRunStatusCopy } from "../../../../lib/localization/codevalancheRunStatusCopy.ts"
 /**
- * Parsed quota events, retained in the conversation rather than only a toast.
+ * A reached limit, retained in the conversation rather than only a toast. A
+ * limit that is merely close stops nothing, so it never becomes a message: the
+ * dismissible card above the composer says it.
  * Reached notices describe the historical stop, not a claim about current
  * headroom. Their canonical English lines are localized when the reader opens
  * the transcript; reset instants are formatted in that reader's presentation.
@@ -15,54 +17,19 @@ import { getCodevalancheDesktopAiProviderDefinition } from "../../../../lib/desk
 import { codevalancheProviderDisplayLabel } from "../../../../lib/ui/codevalancheProviderDisplayLabel.ts"
 import { classifyCodevalancheModelSelection } from "../../../../lib/ai/codevalancheProviderContracts.ts"
 import {
-  classifyCodevalancheDesktopRateLimitFreshness,
-  describeCodevalancheDesktopRateLimitReset,
-  formatCodevalancheDesktopRateLimitWindow,
   resolveCodevalancheDesktopRateLimitWindowName,
-  type CodevalancheDesktopRateLimitStatus,
 } from "../../../../lib/desktop/limits/index.ts"
-
-/**
- * How a limit reading may be presented, in descending order of what we are
- * entitled to claim:
- *
- *   "current"   - datable, and the evidence says it describes now.
- *   "stale"     - datable, and the evidence says it no longer describes now.
- *   "undatable" - a status exists but nothing dates it. Age unknown.
- *   "absent"    - no status and no reset moment. There is no reading at all.
- *
- * "stale" and "undatable" are deliberately distinct. Collapsing them into one
- * "not current" bucket would tell a user that a reading expired when in fact
- * we never knew when it was taken — a different, and differently actionable,
- * situation.
- */
-type CodevalancheDesktopRateLimitReadingState = "current" | "stale" | "undatable" | "absent"
-
-type CodevalancheDesktopRateLimitReadingPresentation = {
-  state: CodevalancheDesktopRateLimitReadingState
-  /** Names the window, e.g. "weekly limit". Never invented when unreported. */
-  windowLabel: string
-  /** The age disclosure. Empty ONLY when state is "current". */
-  ageText: string
-  /** An actionable reset phrase, or empty when the provider reported none. */
-  resetText: string
-}
-
-export type CodevalancheDesktopRateLimitConversationNoticeKind = "reached" | "approaching"
 
 export type CodevalancheDesktopRateLimitConversationNoticeInput = {
   /** Catalog driver id, e.g. "anthropic-cli". */
   providerId: string | null
   /** Qualified model id, used only to recover the provider when providerId fails. */
   modelId: string | null
-  kind: CodevalancheDesktopRateLimitConversationNoticeKind
-  status: CodevalancheDesktopRateLimitStatus | null
   /** ISO instant from the quota checkpoint, or null. */
   resetAtIso: string | null
   /** Unix seconds, when the caller already has the parsed form. */
   resetsAtUnixSeconds: number | null
   rateLimitType: string | null
-  observedAtMs: number | null
   nowMs: number
   /**
    * The run is parked on a `paused_quota` checkpoint, which the background
@@ -74,82 +41,18 @@ export type CodevalancheDesktopRateLimitConversationNoticeInput = {
 }
 
 export type CodevalancheDesktopRateLimitConversationNotice = {
-  kind: CodevalancheDesktopRateLimitConversationNoticeKind
   providerLabel: string
   /** The transcript body a user reads. */
   body: string
   /** Badge copy on the transcript entry. */
   statusLabel: string
-  readingState: CodevalancheDesktopRateLimitReadingState
   errorInfo?: ApplicationErrorInfo
 }
 
 /**
- * THE FRESHNESS GATE.
- *
- * Every user-facing rate-limit string in this module is built from the result
- * of this function, so there is exactly one place where "may I present this
- * reading as a fact about now?" is answered. Callers cannot reach the copy
- * builders with an unclassified reading.
- *
- * Fail-closed: an unclassifiable reading resolves to "undatable", never to
- * "current". Silence about a limit is a missing notification; a stale limit
- * presented as current is a wrong one, and the user pays for it either by
- * waiting for a reset that already happened or by trusting headroom they no
- * longer have.
- */
-function presentCodevalancheDesktopRateLimitReading(input: {
-  status: CodevalancheDesktopRateLimitStatus | null
-  resetsAtUnixSeconds: number | null
-  observedAtMs: number | null
-  rateLimitType: string | null
-  nowMs: number
-}): CodevalancheDesktopRateLimitReadingPresentation {
-  const window = formatCodevalancheDesktopRateLimitWindow(input.rateLimitType)
-  const windowLabel = window === "unknown" ? "usage limit" : `${window} limit`
-  const reset = describeCodevalancheDesktopRateLimitReset({
-    resetsAtUnixSeconds: input.resetsAtUnixSeconds,
-    nowMs: input.nowMs,
-  })
-  const resetText = reset.kind === "unknown" ? "" : reset.text
-
-  if (input.status === null && input.resetsAtUnixSeconds === null) {
-    return { state: "absent", windowLabel, ageText: "", resetText: "" }
-  }
-
-  const freshness = classifyCodevalancheDesktopRateLimitFreshness({
-    resetsAtUnixSeconds: input.resetsAtUnixSeconds,
-    observedAtMs: input.observedAtMs,
-    nowMs: input.nowMs,
-  })
-
-  // The one line that stops a stale number being shown as current. Deleting it
-  // lets "expired" and "unknown" readings fall through to the "current" return
-  // below and be stated as present-tense fact.
-  if (freshness !== "current") {
-    return freshness === "expired"
-      ? {
-          state: "stale",
-          windowLabel,
-          ageText: "This reading is no longer current",
-          resetText,
-        }
-      : {
-          state: "undatable",
-          windowLabel,
-          ageText: "Codevalanche cannot tell how old this reading is",
-          resetText,
-        }
-  }
-
-  return { state: "current", windowLabel, ageText: "", resetText }
-}
-
-/**
  * Resolves the human name for a provider. Prefers the catalog row for the
- * driver id; falls back to classifying the qualified model id, which is how
- * the approaching path knows its provider. Returns null rather than leaking
- * an internal id into transcript copy.
+ * driver id; falls back to classifying the qualified model id. Returns null
+ * rather than leaking an internal id into transcript copy.
  */
 export function resolveCodevalancheDesktopRateLimitProviderLabel(input: {
   providerId: string | null
@@ -210,46 +113,21 @@ export function buildCodevalancheDesktopRateLimitConversationNotice(
     resetAtIso: input.resetAtIso,
     resetsAtUnixSeconds: input.resetsAtUnixSeconds,
   })
-  const reading = presentCodevalancheDesktopRateLimitReading({
-    status: input.status,
-    resetsAtUnixSeconds,
-    observedAtMs: input.observedAtMs,
-    rateLimitType: input.rateLimitType,
-    nowMs: input.nowMs,
-  })
-
-  if (input.kind === "reached") {
-    const name = resolveCodevalancheDesktopRateLimitWindowName({ windowName: input.rateLimitType })
-    const limit = formatCodevalancheRunStatusCopy(name === "weekly" ? "studio.conversationAdvisory.weekly"
-      : name === "five_hour" ? "studio.conversationAdvisory.session" : "studio.conversationAdvisory.limit")
-    const resetAhead = resetsAtUnixSeconds !== null && resetsAtUnixSeconds * 1000 > input.nowMs
-      && Number.isFinite(new Date(resetsAtUnixSeconds * 1000).getTime())
-    const reset = resetAhead
-      ? formatCodevalancheRunStatusCopy("studio.conversationAdvisory.reset", { time: new Date(resetsAtUnixSeconds * 1000).toISOString() })
-      : formatCodevalancheRunStatusCopy(resetsAtUnixSeconds !== null && resetsAtUnixSeconds * 1000 <= input.nowMs ? "studio.conversationAdvisory.resetPassed" : "studio.conversationAdvisory.resetUnknown")
-    return {
-      kind: input.kind, providerLabel, readingState: reading.state, errorInfo: RATE_LIMIT_EXCEEDED_ERROR_INFO,
-      body: [formatCodevalancheRunStatusCopy("studio.conversationAdvisory.stopped", { provider: providerLabel, limit }), reset,
-        formatCodevalancheRunStatusCopy(resetAhead && input.resumesAutomatically === true
-          ? "studio.conversationAdvisory.resumesAutomatically"
-          : "studio.conversationAdvisory.wait")].join("\n"),
-      statusLabel: readCodevalancheLimitErrorTranslator().t("studio.limits.reachedLabel"),
-    }
-  }
-
-  // Stored in English, one sentence a line, so the transcript can read each in the reader's language.
   const name = resolveCodevalancheDesktopRateLimitWindowName({ windowName: input.rateLimitType })
-  const sentences = [formatCodevalancheRunStatusCopy(name === "weekly" ? "studio.conversationAdvisory.closeToWeekly"
-    : name === "five_hour" ? "studio.conversationAdvisory.closeToFiveHour" : "studio.conversationAdvisory.closeToLimit", { provider: providerLabel })]
-  if (reading.ageText) sentences.push(`${reading.ageText}.`)
-  if (resetsAtUnixSeconds !== null && reading.resetText) {
-    sentences.push(formatCodevalancheRunStatusCopy(resetsAtUnixSeconds * 1000 > input.nowMs
-      ? "studio.conversationAdvisory.reset" : "studio.conversationAdvisory.resetPassed", { time: new Date(resetsAtUnixSeconds * 1000).toISOString() }))
-  }
-  sentences.push(formatCodevalancheRunStatusCopy("studio.conversationAdvisory.keepWorking"))
+  const limit = formatCodevalancheRunStatusCopy(name === "weekly" ? "studio.conversationAdvisory.weekly"
+    : name === "five_hour" ? "studio.conversationAdvisory.session" : "studio.conversationAdvisory.limit")
+  const resetAhead = resetsAtUnixSeconds !== null && resetsAtUnixSeconds * 1000 > input.nowMs
+    && Number.isFinite(new Date(resetsAtUnixSeconds * 1000).getTime())
+  const reset = resetAhead
+    ? formatCodevalancheRunStatusCopy("studio.conversationAdvisory.reset", { time: new Date(resetsAtUnixSeconds * 1000).toISOString() })
+    : formatCodevalancheRunStatusCopy(resetsAtUnixSeconds !== null && resetsAtUnixSeconds * 1000 <= input.nowMs ? "studio.conversationAdvisory.resetPassed" : "studio.conversationAdvisory.resetUnknown")
   return {
-    kind: input.kind, providerLabel, body: sentences.join("\n"), readingState: reading.state,
-    statusLabel: readCodevalancheLimitErrorTranslator().t("studio.limits.approachingLabel"),
+    providerLabel, errorInfo: RATE_LIMIT_EXCEEDED_ERROR_INFO,
+    body: [formatCodevalancheRunStatusCopy("studio.conversationAdvisory.stopped", { provider: providerLabel, limit }), reset,
+      formatCodevalancheRunStatusCopy(resetAhead && input.resumesAutomatically === true
+        ? "studio.conversationAdvisory.resumesAutomatically"
+        : "studio.conversationAdvisory.wait")].join("\n"),
+    statusLabel: readCodevalancheLimitErrorTranslator().t("studio.limits.reachedLabel"),
   }
 }
 
@@ -279,14 +157,12 @@ export function buildCodevalancheDesktopRateLimitConversationEntry(input: {
     // identity `run:<runId>:<role>` in addition to its own id, and dedupes
     // server-persisted turns against it. A notice tagged with the run it rode
     // along with would therefore share an identity with that run's own
-    // assistant turn, and one would suppress the other: on the approaching
-    // path, where the run SUCCEEDS, the notice and the model's actual answer
-    // both claim `run:<runId>:assistant`.
+    // assistant turn, and one would suppress the other.
     //
     // A notice is an annotation about the conversation, not a turn of the run,
     // so it carries only its own stable id and can never collide.
     runId: null,
-    status: input.notice.kind === "reached" ? "error" : "done",
+    status: "error",
     statusLabel: input.notice.statusLabel,
   }
 }
@@ -294,7 +170,6 @@ export function buildCodevalancheDesktopRateLimitConversationEntry(input: {
 /** Stable, collision-free id so a re-render never duplicates the notice. */
 export function buildCodevalancheDesktopRateLimitConversationEntryId(input: {
   draftId: string
-  kind: CodevalancheDesktopRateLimitConversationNoticeKind
 }): string {
-  return `desktop-rate-limit-${input.kind}-${input.draftId}`
+  return `desktop-rate-limit-reached-${input.draftId}`
 }

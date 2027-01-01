@@ -374,9 +374,9 @@ impl super::NativeRuntime {
         let payload = if ends
             && self.services.artifacts.undo_blocked_by_overlap(id)
             && payload.is_object()
-            // An answer in words changed nothing, so it has nothing to say about Undo.
-            && !(kind == "run.finished"
-                && self.store.read_run(id).is_ok_and(|events| super::text_only::only_answered(&events)))
+            // A turn that only answered or looked changed nothing, so it has nothing to say about Undo.
+            && !self.store.read_run(id).is_ok_and(|events| super::text_only::changed_nothing(&events)
+                || kind == "run.finished" && super::text_only::only_answered(&events))
         {
             marked = payload.clone();
             marked["undoBlockedByOverlap"] = Value::Bool(true);

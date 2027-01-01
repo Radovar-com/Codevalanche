@@ -522,6 +522,7 @@ const CODEVALANCHE_RUN_SIGN_IN_FAILURE_KEYS = [
   "studio.runStatus.failureSignInRequired",
   "studio.runStatus.failureClaudeSignIn",
   "studio.runStatus.failureCodexSignIn",
+  "studio.runStatus.failureKeyRejected",
 ] as const satisfies readonly CodevalancheRunFailureClassKey[]
 
 export function isCodevalancheRunSignInFailureBody(

@@ -32,6 +32,7 @@ import {
 } from "@/lib/desktop/codevalancheRemotePcs"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization"
 import { localizeCodevalancheRunStatusBody } from "@/lib/localization/codevalancheRunStatusCopy"
+import { isCodevalancheCloseToLimitMessage } from "./containers/codevalancheStudioConversationProjection"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheTranslator } from "@/lib/localization/codevalancheLocaleMessages"
 import { startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
@@ -248,7 +249,9 @@ export async function refreshCodevalancheStudioRemotePcCatalog(pcId: string): Pr
   if (!client) return false
   const answer = await client.readConversations(pcId)
   storeCodevalancheStudioRemotePcCatalog(pcId, answer.ok
-    ? { status: "ready", workspaces: answer.workspaces, conversations: answer.conversations }
+    ? { status: "ready", workspaces: answer.workspaces, conversations: answer.conversations.map(conversation => ({
+      ...conversation, messages: conversation.messages.filter(message => !isCodevalancheCloseToLimitMessage(message)),
+    })) }
     : { status: "unavailable" })
   if (answer.ok) void resumeCodevalancheStudioRemoteRuns({ client, refreshCatalog: refreshCodevalancheStudioRemotePcCatalog }, pcId)
   return answer.ok

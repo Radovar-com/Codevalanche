@@ -2220,7 +2220,7 @@
   "settings.remotePcs.working": "בעבודה ב-{name}…",
   "settings.remotePcs.pendingSend": "לא בטוח שזה הגיע אל {name}.",
   "settings.remotePcs.unconfirmedSend": "השליחה לא אושרה ב-{name}. יש לבדוק לפני ניסיון נוסף.",
-  "settings.remotePcs.unconfirmedStop": "העצירה לא אושרה ב-{name}. יש לבדוק לפני ניסיון נוסף.",
+  "settings.remotePcs.unconfirmedStop": "אין אישור שהעצירה בוצעה ב-{name}. יש לבדוק לפני ניסיון נוסף.",
   "settings.remotePcs.unconfirmedCommands": "פקודות שלא אושרו ב-{name}. יש לבדוק לפני ניסיון נוסף.",
   "settings.remotePcs.commandsUnavailable": "לא ניתן היה לבדוק את הפקודות ב-{name}.",
   "settings.remotePcs.resend": "שליחה מחדש",

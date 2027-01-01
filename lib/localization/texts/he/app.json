@@ -285,7 +285,7 @@
   "webRemote.confirmInBrowser": "יש לבדוק שהדפדפן שלך מציג את אותו קוד, ואז לאשר אותו שם.",
   "webRemote.codeInvalid": "הקוד הזה שגוי או שתוקפו פג. יש ליצור קוד חדש במחשב שלך.",
   "webRemote.stop": "עצירה",
-  "webRemote.stopRequested": "נשלחה בקשת עצירה. בהמתנה לאישור מהמחשב.",
+  "webRemote.stopRequested": "נשלחה בקשת עצירה. בהמתנה לאישור מהמחשב שהעצירה בוצעה.",
   "webRemote.runUnknown": "מצב המשימה לא אושר.",
   "webRemote.partFailed": "לא ניתן היה להציג את החלק הזה. שאר החלון עדיין פועל.",
   "webRemote.tryAgain": "ניסיון נוסף",

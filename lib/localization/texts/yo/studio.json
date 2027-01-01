@@ -2720,7 +2720,7 @@
   "studio.run.harnessRetrying": "Áàpù AI (Claude/Codex) ń tún gbìyànjú: {detail}",
   "studio.run.harnessError": "Áàpù AI (Claude/Codex) ròyìn àṣìṣe kan: {detail}",
   "studio.run.retryStopping": "ń dá ìṣiṣẹ́ dúró",
-  "studio.run.stoppedBeforeCompletion": "Ó dúró kí ó tó parí. Àpótí ìfiránṣẹ́ ti ṣetán fún ìbéèrè tó kàn.",
+  "studio.run.stoppedBeforeCompletion": "Ó dúró kí ó tó parí.",
   "studio.run.lastMessageNotSynced": "Ìfiránṣẹ́ rẹ ìkẹyìn kò tíì ṣe ìṣọ̀kan sí sáfà. Codevalanche pa ẹ̀dà kan mọ́, yóò sì tún gbìyànjú nígbà tí o bá tún ìfọ̀rọ̀wérọ̀ yìí ṣí.",
   "studio.runStatus.failureNoAnswer": "Àwòṣe parí láìkọ ìdáhùn, nítorí náà iṣẹ́-ṣíṣe kò parí. Tún gbìyànjú.",
   "studio.runStatus.failureCodexHome": "Kò ṣeé ṣe fún Codevalanche láti jẹ́rìí fódà Codex. Dúró díẹ̀ kí o sì tún gbìyànjú.",

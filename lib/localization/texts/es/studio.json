@@ -2793,7 +2793,7 @@
   "studio.run.harnessRetrying": "La aplicación de IA (Claude/Codex) está reintentando: {detail}",
   "studio.run.harnessError": "La aplicación de IA (Claude/Codex) informó de un error: {detail}",
   "studio.run.retryStopping": "deteniendo la ejecución",
-  "studio.run.stoppedBeforeCompletion": "Detenido antes de terminar. El cuadro de mensaje está listo para el siguiente mensaje.",
+  "studio.run.stoppedBeforeCompletion": "Detenido antes de terminar.",
   "studio.run.lastMessageNotSynced": "Tu último mensaje aún no se ha sincronizado con el servidor. Codevalanche guarda una copia y vuelve a intentarlo cuando vuelvas a abrir esta conversación.",
   "studio.runStatus.failureNoAnswer": "El modelo terminó sin escribir una respuesta, así que la tarea no se completó. Inténtalo de nuevo.",
   "studio.runStatus.failureCodexHome": "Codevalanche no pudo verificar la carpeta de Codex. Espera un momento y vuelve a intentarlo.",

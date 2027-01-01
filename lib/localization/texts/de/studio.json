@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "Die KI-App (Claude/Codex) versucht es erneut: {detail}",
   "studio.run.harnessError": "Die KI-App (Claude/Codex) hat einen Fehler gemeldet: {detail}",
   "studio.run.retryStopping": "der Lauf wird gestoppt",
-  "studio.run.stoppedBeforeCompletion": "Vor dem Abschluss gestoppt. Das Eingabefeld ist bereit für die nächste Nachricht.",
+  "studio.run.stoppedBeforeCompletion": "Vor dem Abschluss gestoppt.",
   "studio.run.lastMessageNotSynced": "Deine letzte Nachricht wurde noch nicht mit dem Server synchronisiert. Codevalanche behält eine Kopie und versucht es erneut, wenn du diese Unterhaltung wieder öffnest.",
   "studio.runStatus.failureNoAnswer": "Das Modell hat ohne Antwort aufgehört, daher wurde die Aufgabe nicht abgeschlossen. Versuche es erneut.",
   "studio.runStatus.failureCodexHome": "Codevalanche konnte den Codex-Ordner nicht prüfen. Warte kurz und versuche es erneut.",

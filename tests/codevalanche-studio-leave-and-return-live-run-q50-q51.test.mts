@@ -38,7 +38,8 @@ import { createCodevalancheTranslator } from "../lib/localization/codevalancheLo
 import { refreshCodevalancheLocalization } from "../lib/localization/codevalancheLocalizationRuntime.ts"
 import { createDefaultCodevalancheDesktopSettings } from "../lib/desktop/codevalancheDesktopSettings.ts"
 
-const STOP_TOAST = "Stopped before completion. Composer is ready for the next prompt."
+// Said, not drawn: the stopped turn already shows it, and a toast covered the composer.
+const STOP_TOAST = "announcement: Stopped before completion."
 
 test("T3: real protocol refusals use the canonical Claude model sentence in all eighteen banner languages", async () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window")
@@ -106,7 +107,10 @@ test("a context-change abort is a detach, not a stop; the person's Stop still is
   assert.equal(isAgentChatDesktopRunDetachAbort({ error: stop, abortReason: "user_cancelled" }), false)
   const decision = buildAgentChatDesktopProtocolFailureDecision({ error: stop, isAbortError: true, abortReason: "user_cancelled" })
   assert.equal(decision.kind, "abort")
-  assert.equal(decision.kind === "abort" && decision.toast.message, STOP_TOAST)
+  assert.deepEqual(decision.kind === "abort" && decision.toast, { kind: "success", message: "Stopped before completion.", presentation: "announcement" })
+  // An abort nobody pressed Stop for is not confirmed by anything on screen: it is still shown.
+  const other = buildAgentChatDesktopProtocolFailureDecision({ error: new DOMException("Aborted", "AbortError"), isAbortError: true })
+  assert.deepEqual(other.kind === "abort" && other.toast, { kind: "success", message: "Stopped before completion." })
   // The server-confirmed cancellation path (projection `cancelled`) is unchanged.
   const cancelled = buildAgentChatDesktopProtocolFailureDecision({ error: new DOMException("Stopped before completion.", "AbortError"), isAbortError: true })
   assert.equal(cancelled.kind, "abort")
@@ -150,7 +154,7 @@ function lifecycleHarness(options: {
     dispatchChatActionForConversation: () => {},
     clearSubmittedComposerDraft() {}, clearSubmittedLocalChatAttachments() {},
     setError: (message: string | null) => { if (message) record.errors.push(message) },
-    setStudioFeedbackToast: (toast: { message: string }) => { record.toasts.push(toast.message) },
+    setStudioFeedbackToast: (toast: { message: string; presentation?: string }) => { record.toasts.push(`${toast.presentation ?? "toast"}: ${toast.message}`) },
     setDesktopAgentProjection() {}, onProjectionRestored() {}, refreshDesktopAgentRunHistory() {},
     abortAgentRunIfContextStale: () => false, throwIfAgentRunContextStale() {},
     isAgentRunContextCurrent: () => true,

@@ -2720,7 +2720,7 @@
   "studio.run.harnessRetrying": "កម្មវិធី AI (Claude/Codex) កំពុងព្យាយាមម្ដងទៀត៖ {detail}",
   "studio.run.harnessError": "កម្មវិធី AI (Claude/Codex) បានរាយការណ៍កំហុស៖ {detail}",
   "studio.run.retryStopping": "កំពុងបញ្ឈប់ការដំណើរការ",
-  "studio.run.stoppedBeforeCompletion": "បានឈប់ មុនពេលបញ្ចប់។ ប្រអប់សាររួចរាល់សម្រាប់សារបន្ទាប់។",
+  "studio.run.stoppedBeforeCompletion": "បានឈប់ មុនពេលបញ្ចប់។",
   "studio.run.lastMessageNotSynced": "សារចុងក្រោយរបស់អ្នកមិនទាន់បានធ្វើសមកាលកម្មទៅម៉ាស៊ីនមេនៅឡើយទេ។ Codevalanche រក្សាទុកច្បាប់ចម្លង ហើយព្យាយាមម្ដងទៀតនៅពេលអ្នកបើកការជជែកនេះឡើងវិញ។",
   "studio.runStatus.failureNoAnswer": "ម៉ូដែលបានបញ្ចប់ដោយមិនបានសរសេរចម្លើយ ដូច្នេះកិច្ចការមិនបានបញ្ចប់ទេ។ សូមព្យាយាមម្ដងទៀត។",
   "studio.runStatus.failureCodexHome": "Codevalanche ផ្ទៀងផ្ទាត់ថត Codex មិនបានទេ។ សូមរង់ចាំបន្តិច រួចព្យាយាមម្ដងទៀត។",

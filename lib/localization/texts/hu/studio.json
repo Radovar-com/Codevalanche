@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "Az AI-alkalmazás (Claude/Codex) újrapróbálkozik: {detail}",
   "studio.run.harnessError": "Az AI-alkalmazás (Claude/Codex) hibát jelzett: {detail}",
   "studio.run.retryStopping": "a futás leállítása",
-  "studio.run.stoppedBeforeCompletion": "Befejezés előtt leállítva. Az üzenetmező készen áll a következő kérésre.",
+  "studio.run.stoppedBeforeCompletion": "Befejezés előtt leállítva.",
   "studio.run.lastMessageNotSynced": "A legutóbbi üzenete még nem szinkronizálódott a kiszolgálóval. A Codevalanche megőriz egy másolatot, és a csevegés újbóli megnyitásakor újrapróbálja.",
   "studio.runStatus.failureNoAnswer": "A modell válasz írása nélkül végzett, ezért a feladat nem fejeződött be. Próbálja újra.",
   "studio.runStatus.failureCodexHome": "A Codevalanche nem tudta ellenőrizni a Codex mappáját. Várjon egy kicsit, és próbálja újra.",

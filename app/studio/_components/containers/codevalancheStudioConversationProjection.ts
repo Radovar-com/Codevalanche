@@ -133,7 +133,7 @@ export function projectCodevalancheStudioConversationTurns(input: {
 
   const serverEntries = dedupeServerEntriesByStableId(input.serverEntries), takenTogether = readWaitingTakenTogether(serverEntries)
   for (const entry of serverEntries) {
-    if (isCodevalancheStudioInternalConversationTurnBody(entry) || takenTogether.has(entry)) continue
+    if (isCodevalancheStudioInternalConversationTurnBody(entry) || isCodevalancheCloseToLimitMessage(entry) || takenTogether.has(entry)) continue
     const role = readServerEntryRole(entry.kind)
     if (!role) continue
     const identities = buildServerEntryIdentities(entry, role)
@@ -230,6 +230,7 @@ export function projectCodevalancheStudioConversationTurns(input: {
   }
 
   for (const entry of localById.values()) {
+    if (isCodevalancheCloseToLimitMessage(entry)) continue
     const matchingServerIndex = buildLocalEntryIdentities(entry)
       .map((identity) => serverIndexByIdentity.get(identity))
       .find((index): index is number => index !== undefined)
@@ -402,6 +403,16 @@ export function readCodevalancheStudioSteeredMessageRunId(id: string | null | un
   const match = /^desktop-run-steer:([^:\s]+):[^:\s]+$/u.exec(value)
   if (!match || match[1] === "resend") return null
   return match[1]!
+}
+
+/**
+ * Up to 1.1.93 a limit that was only close was saved as an assistant message.
+ * It stopped nothing, so conversations that kept one no longer show it. A
+ * reached limit once saved under the same id still shows.
+ */
+export function isCodevalancheCloseToLimitMessage(entry: { id?: string | null; body: string }): boolean {
+  return /^(?:message:)?desktop-rate-limit-approaching-/u.test(entry.id?.trim() ?? "")
+    && /^[^\n]* is close to its [^\n]*limit\b/u.test(entry.body.trimStart())
 }
 
 function isCodevalancheStudioInternalConversationTurnBody(

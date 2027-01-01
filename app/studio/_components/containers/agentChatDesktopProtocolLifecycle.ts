@@ -21,7 +21,7 @@ export type AgentChatDesktopProtocolEntryIds = AgentChatLifecycleEntryIds
 export type AgentChatDesktopProtocolFailureDecision =
   | {
       kind: "abort"
-      toast: { kind: "success"; message: string }
+      toast: { kind: "success"; message: string; presentation?: "announcement" }
     }
   | {
       /**
@@ -188,7 +188,7 @@ export function buildAgentChatDesktopProtocolSuccessDecision(input: {
  * container (`key={selectedWorkspace.id}`); its unmount aborts the live
  * stream with `CODEVALANCHE_STUDIO_CONTEXT_CHANGED_ABORT_MESSAGE`
  * (`useStudioRunController.ts`), and this decision read that abort as a stop:
- * the toast "Stopped before completion. Composer is ready for the next prompt."
+ * the notice "Stopped before completion."
  * while the run went on and finished normally.
  *
  * A stop the person asked for aborts the stream with `"user_cancelled"`, AFTER
@@ -252,6 +252,8 @@ export function buildAgentChatDesktopProtocolFailureDecision(input: {
       toast: {
         kind: "success",
         message: studioT("studio.run.stoppedBeforeCompletion"),
+        // The stopped turn already says it on screen: a toast only covered the composer. Any other abort is still shown.
+        ...(input.abortReason === "user_cancelled" ? { presentation: "announcement" as const } : {}),
       },
     }
   }
@@ -329,6 +331,13 @@ export function formatAgentChatDesktopProtocolFailure(
     return studioT("studio.runFailure.promptRestored", { detail: studioT("studio.runStatus.failureServiceUnreachable") })
   }
   return studioT("studio.runFailure.promptRestored", { detail: humanizeHarnessFailure(raw) })
+}
+
+/** What the failed turn already says itself (`runtime/provider_refusal.rs`): the banner stays for what it does not say. */
+const TOLD_BY_THE_TURN = ["studio.runStatus.runDidNotSucceed", "studio.runStatus.failureProviderUnavailable", "studio.runStatus.failureKeyRejected", "studio.runStatus.failureOpenAiKeyRejected",
+  "studio.runStatus.failureNoCredit", "studio.runStatus.failureClaudeSignIn", "studio.runStatus.failureCodexSignIn"] as const
+export function agentChatFailureBanner(message: string) {
+  return TOLD_BY_THE_TURN.some(key => message === studioT(key)) ? null : message
 }
 
 /** What WebView2, Firefox, Safari and Node's fetch say when the request never got an answer. */

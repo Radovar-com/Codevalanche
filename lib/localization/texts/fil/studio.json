@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "Sumusubok ulit ang AI app (Claude/Codex): {detail}",
   "studio.run.harnessError": "Nag-ulat ng error ang AI app (Claude/Codex): {detail}",
   "studio.run.retryStopping": "inihihinto ang run",
-  "studio.run.stoppedBeforeCompletion": "Huminto bago matapos. Handa na ang kahon ng mensahe para sa susunod na prompt.",
+  "studio.run.stoppedBeforeCompletion": "Huminto bago matapos.",
   "studio.run.lastMessageNotSynced": "Hindi pa na-sync sa server ang huli mong mensahe. Nagtatago ang Codevalanche ng kopya at susubok ulit kapag binuksan mo ulit ang chat na ito.",
   "studio.runStatus.failureNoAnswer": "Natapos ang model nang walang isinulat na sagot, kaya hindi nakumpleto ang task. Subukan ulit.",
   "studio.runStatus.failureCodexHome": "Hindi na-verify ng Codevalanche ang folder ng Codex. Maghintay sandali at subukan ulit.",

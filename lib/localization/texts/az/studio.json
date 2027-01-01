@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "Süni intellekt tətbiqi (Claude/Codex) yenidən cəhd edir: {detail}",
   "studio.run.harnessError": "Süni intellekt tətbiqi (Claude/Codex) xəta bildirdi: {detail}",
   "studio.run.retryStopping": "icra dayandırılır",
-  "studio.run.stoppedBeforeCompletion": "Tamamlanmadan dayandırıldı. Mesaj qutusu növbəti sorğu üçün hazırdır.",
+  "studio.run.stoppedBeforeCompletion": "Tamamlanmadan dayandırıldı.",
   "studio.run.lastMessageNotSynced": "Son mesajınız hələ serverlə sinxronlaşmayıb. Codevalanche nüsxəsini saxlayır və bu çatı yenidən açdıqda yenidən cəhd edir.",
   "studio.runStatus.failureNoAnswer": "Model cavab yazmadan bitirdi, ona görə tapşırıq tamamlanmadı. Yenidən cəhd edin.",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex qovluğunu doğrulaya bilmədi. Bir az gözləyin və yenidən cəhd edin.",

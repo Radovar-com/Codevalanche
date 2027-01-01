@@ -293,7 +293,7 @@ pub fn refusal_sentence(error: Option<&Value>, turn: &Value) -> Option<String> {
     });
     sentence
 }
-fn refusal_words(message: &str, status: Option<u64>) -> Option<String> {
+pub(crate) fn refusal_words(message: &str, status: Option<u64>) -> Option<String> {
     let mut status = status;
     let mut text = js_trim(message).to_owned();
     if let Some(rest) = text.strip_prefix("unexpected status ") {

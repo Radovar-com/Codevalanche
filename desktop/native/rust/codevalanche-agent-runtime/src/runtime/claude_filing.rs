@@ -55,7 +55,7 @@ impl NativeRuntime {
         }
         let detail = (filed.subscription_unconfirmed && filed.code == "claude_cli_not_signed_in")
             .then(|| json!({"code": filed.code, "detail": {"subscriptionStatus": "unconfirmed"}}));
-        completion.failure = Some(filed.code);
+        completion.failure = Some(super::provider_refusal::key_code(route, &filed.code, &filed.message).map_or(filed.code, str::to_owned));
         Ok((Some(filed.message), detail))
     }
 }

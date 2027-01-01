@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "AI ऐप (Claude/Codex) दोबारा कोशिश कर रहा है: {detail}",
   "studio.run.harnessError": "AI ऐप (Claude/Codex) ने त्रुटि बताई: {detail}",
   "studio.run.retryStopping": "रन रोका जा रहा है",
-  "studio.run.stoppedBeforeCompletion": "पूरा होने से पहले रोक दिया गया। संदेश बॉक्स अगले प्रॉम्प्ट के लिए तैयार है।",
+  "studio.run.stoppedBeforeCompletion": "पूरा होने से पहले रोक दिया गया।",
   "studio.run.lastMessageNotSynced": "आपका आख़िरी संदेश अभी सर्वर के साथ सिंक नहीं हुआ है। Codevalanche उसकी एक कॉपी रखता है और यह चैट दोबारा खोलने पर फिर से कोशिश करता है।",
   "studio.runStatus.failureNoAnswer": "मॉडल ने कोई जवाब लिखे बिना काम खत्म कर दिया, इसलिए कार्य पूरा नहीं हुआ। फिर से कोशिश करें।",
   "studio.runStatus.failureCodexHome": "Codevalanche, Codex फ़ोल्डर की पुष्टि नहीं कर सका। थोड़ा रुकें और फिर से कोशिश करें।",

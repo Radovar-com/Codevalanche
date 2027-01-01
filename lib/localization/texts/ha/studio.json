@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "Manhajar AI (Claude/Codex) tana sake gwadawa: {detail}",
   "studio.run.harnessError": "Manhajar AI (Claude/Codex) ta ba da rahoton kuskure: {detail}",
   "studio.run.retryStopping": "ana tsayar da gudanarwar",
-  "studio.run.stoppedBeforeCompletion": "An tsayar kafin kammalawa. Akwatin saƙo ya shirya ga umarni na gaba.",
+  "studio.run.stoppedBeforeCompletion": "An tsayar kafin kammalawa.",
   "studio.run.lastMessageNotSynced": "Saƙonka na ƙarshe bai daidaita da sabar ba tukuna. Codevalanche yana riƙe kwafi kuma yana sake gwadawa idan ka sake buɗe wannan hirar.",
   "studio.runStatus.failureNoAnswer": "Samfurin ya gama ba tare da rubuta amsa ba, don haka aikin bai kammala ba. Sake gwadawa.",
   "studio.runStatus.failureCodexHome": "Codevalanche ya kasa tantance jakar Codex. Jira ɗan lokaci ka sake gwadawa.",

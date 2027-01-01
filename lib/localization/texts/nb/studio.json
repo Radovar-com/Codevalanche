@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "KI-appen (Claude/Codex) prøver på nytt: {detail}",
   "studio.run.harnessError": "KI-appen (Claude/Codex) rapporterte en feil: {detail}",
   "studio.run.retryStopping": "stopper kjøringen",
-  "studio.run.stoppedBeforeCompletion": "Stoppet før den var ferdig. Meldingsfeltet er klart for neste ledetekst.",
+  "studio.run.stoppedBeforeCompletion": "Stoppet før den var ferdig.",
   "studio.run.lastMessageNotSynced": "Den siste meldingen din er ikke synkronisert til serveren ennå. Codevalanche beholder en kopi og prøver på nytt når du åpner denne chatten igjen.",
   "studio.runStatus.failureNoAnswer": "Modellen ble ferdig uten å skrive et svar, så oppgaven ble ikke fullført. Prøv på nytt.",
   "studio.runStatus.failureCodexHome": "Codevalanche kunne ikke bekrefte Codex-mappen. Vent litt og prøv på nytt.",

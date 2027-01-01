@@ -109,13 +109,13 @@ fn summary(turn: &TurnRecord) -> Option<Value> {
     Some(summary)
 }
 
-/// Whether this project's run did nothing but answer in words. The turn that
+/// Whether this project's run did nothing but answer in words or look at files. The turn that
 /// holds the folder has no overlap note either then; doubt counts as work.
 pub fn spoke_only(journal: &crate::RuntimeStore, manifest: &Value, id: &str) -> bool {
-    use crate::runtime::text_only::{has_worked, only_answered};
+    use crate::runtime::text_only::{changed_nothing, has_worked, only_answered};
     let (Ok(ended), Ok(events)) = (journal.run_ended(id), journal.read_run(id)) else { return false };
     events.first().is_some_and(|event| event["payload"]["workspace"]["id"] == manifest["id"])
-        && if ended { only_answered(&events) } else { !has_worked(&events) }
+        && (changed_nothing(&events) || if ended { only_answered(&events) } else { !has_worked(&events) })
 }
 
 /// When the agent of `turn` was last heard: its last output saved before anything the app wrote
@@ -138,9 +138,10 @@ pub fn overlap_conversation(
     id: &str,
     live_overlap: bool,
 ) -> ProjectsResult<Option<String>> {
-    // While the turn runs, the note waits until it did more than answer in words.
+    // While the turn runs, the note waits until it did more than answer in words or look at files.
     let overlap = if live_overlap && !journal.run_ended(id).map_err(unavailable)? {
-        crate::runtime::text_only::has_worked(&journal.read_run(id).map_err(unavailable)?)
+        let events = journal.read_run(id).map_err(unavailable)?;
+        crate::runtime::text_only::has_worked(&events) && !crate::runtime::text_only::changed_nothing(&events)
     } else {
         journal.recorded_undo_hint(id, &manifest["id"], "undoBlockedByOverlap").map_err(unavailable)?
     };

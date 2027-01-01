@@ -4,6 +4,9 @@
 #[path = "support/actors.rs"]
 mod support;
 include!("support/initialize.rs");
+/// A release build waits the real limit for each silent start, and here there are two at most.
+const TWO_SILENT_STARTS: Duration = Duration::from_secs(
+    if cfg!(debug_assertions) { 0 } else { 2 * codevalanche_agent_process::STILL_STARTING.as_secs() } + HOSTED_MACHINE_WAIT.as_secs());
 fn start(dir: &Path, silent: usize) -> (RunningActor, Arc<Sink>) { start_failing(dir, silent, Fails::Silent) }
 fn start_failing(dir: &Path, silent: usize, fails: Fails) -> (RunningActor, Arc<Sink>) {
     std::env::set_var("CODEVALANCHE_TEST_CODEX_STARTUP_MS", "800");
@@ -14,7 +17,7 @@ fn start_failing(dir: &Path, silent: usize, fails: Fails) -> (RunningActor, Arc<
 fn a_silent_initialize_starts_the_cli_again_once_and_the_turn_runs() {
     let temp = support::temporary();
     let (actor, sink) = start(temp.path(), 1);
-    let done = actor.completion.recv_timeout(HOSTED_MACHINE_WAIT).expect("actor ends");
+    let done = actor.completion.recv_timeout(TWO_SILENT_STARTS).expect("actor ends");
     assert_eq!(done.failure, None, "the second CLI answers, so the run succeeds");
     assert_eq!(lines(&temp.path().join("spawns.log")).len(), 2, "one restart, no more");
     let methods = lines(&temp.path().join("methods.log"));
@@ -29,7 +32,7 @@ fn a_silent_initialize_starts_the_cli_again_once_and_the_turn_runs() {
 fn a_cli_silent_twice_fails_as_a_startup_timeout_after_one_restart() {
     let temp = support::temporary();
     let (actor, _sink) = start(temp.path(), 2);
-    let done = actor.completion.recv_timeout(HOSTED_MACHINE_WAIT).expect("actor ends");
+    let done = actor.completion.recv_timeout(TWO_SILENT_STARTS).expect("actor ends");
     assert_eq!(done.failure.as_deref(), Some("codex_startup_timeout"));
     assert!(done.closure_confirmed, "both silent CLIs are closed");
     assert_eq!(lines(&temp.path().join("spawns.log")).len(), 2);

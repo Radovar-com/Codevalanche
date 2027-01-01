@@ -5,8 +5,8 @@
 <h1 align="center">Codevalanche</h1>
 
 <p align="center">
-  <b>The open source desktop app for AI coding agents, in the cloud or on your own computer.</b><br>
-  Run Claude Code, Codex, Gemini CLI and local models side by side, see what they change, and undo it.<br>
+  <b>Run several AI coding agents in one window, and see every change they make.</b><br>
+  A free, open source desktop app for Claude Code, Codex, Gemini CLI and local models.<br>
   Play a game while they work. Then cut the launch video.
 </p>
 
@@ -27,6 +27,11 @@
   <a href="https://github.com/Radovar-com/Codevalanche/discussions"><b>Discussions</b></a> ·
   <a href="https://codevalanche.com"><b>Website</b></a> ·
   <a href="https://x.com/Codevalanche"><b>X</b></a>
+</p>
+
+<p align="center">
+  <a href="#download"><img src="docs/media/readme/demo.webp" alt="One request becomes three agents working in parallel. Their tests pass, the change is shown line by line, then a click on a button in the page and the words Make this one orange turn it orange" width="100%"></a><br>
+  <sub>Real agents in the real app, running on a local model (Gemma 4 26B). Filmed on a 1.1.90 build; the waiting is cut or sped up.</sub>
 </p>
 
 ---
@@ -93,6 +98,8 @@ MP4 export, recording a window and turning speech into captions work on Windows 
 - **Check your download** against [`SHA256SUMS.txt`](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.93/SHA256SUMS.txt). See also [all releases](https://github.com/Radovar-com/Codevalanche/releases) and the [release history](https://codevalanche.com/changelog).
 
 You do not need a Codevalanche account: choose **Continue as guest**. There is no macOS version yet.
+
+⭐ If Codevalanche is useful to you, a star on GitHub helps other people find it.
 
 ## Run agents on local models
 
@@ -262,7 +269,6 @@ Bug reports, fixes, translations and documentation are all welcome. Start with [
 
 - 🌱 New here? Pick a [good first issue](https://github.com/Radovar-com/Codevalanche/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Native speakers can help a lot by checking the app's text in their language ([translation issues](https://github.com/Radovar-com/Codevalanche/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation)).
 - 💬 Questions, ideas or something you built with it: [Discussions](https://github.com/Radovar-com/Codevalanche/discussions).
-- ⭐ If Codevalanche is useful to you, a star on GitHub helps other people find it.
 - 💛 Thank you to [Srimaha02](https://github.com/Srimaha02), who started the Tamil translation, [willowform-studio](https://github.com/willowform-studio), who corrected the Korean one, and [mohmad-dev](https://github.com/mohmad-dev), who corrected the Arabic one.
 
 🔒 Found a security problem? Please report it privately to **security@radovar.com** or through GitHub's [private vulnerability reporting](https://github.com/Radovar-com/Codevalanche/security/advisories/new), never in a public issue. See [SECURITY.md](SECURITY.md).

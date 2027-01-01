@@ -152,6 +152,7 @@ pub(super) fn current_metrics(
     })
 }
 
+#[cfg(test)]
 pub(super) fn payload(
     index: &Index,
     legacy: &crate::store_archive::LegacyReader,
@@ -186,6 +187,7 @@ pub(super) struct Parts {
     shadows: Arc<crate::projection_legacy_strings::ShadowStrings>,
 }
 
+#[cfg(test)]
 pub(super) fn parts(index: &Index, legacy: &crate::store_archive::LegacyReader) -> AgentResult<Parts> {
     collect_parts(index, legacy, false)
 }
@@ -261,6 +263,7 @@ impl Parts {
     }
     /// Off the store lock: the payload, and each newly encoded run compressed
     /// for the next snapshot.
+    #[cfg(test)]
     fn assemble(self) -> AgentResult<(Value, Vec<(String, CachedPart)>)> {
         if self.details.iter().any(Option::is_some) { return Err(unknown()) }
         let mut fresh = self.packed;

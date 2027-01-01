@@ -134,7 +134,6 @@ struct Dialog {
 }
 
 pub struct Client {
-    context: Context,
     frame_limit: usize,
     request_timeout: Duration,
     prompt_timeout: Option<Duration>,
@@ -169,7 +168,6 @@ impl Client {
             return Err(error("pi_invalid_context", false));
         }
         Ok(Self {
-            context,
             frame_limit: FRAME_LIMIT,
             request_timeout: REQUEST_TIMEOUT,
             prompt_timeout: None,

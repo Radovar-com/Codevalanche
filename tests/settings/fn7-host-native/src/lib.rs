@@ -22,12 +22,15 @@ pub mod window {
 #[cfg(test)]
 mod tests {
     use super::fn7_host;
-    use codevalanche_desktop_domain_api::{Context, DispatchError, Domain, Request};
+    use codevalanche_desktop_domain_api::{Context, DispatchError, Domain, Request, Router};
     use std::{
         collections::{BTreeMap, HashMap},
         path::PathBuf,
     };
 
+    fn build(environment: &HashMap<&str, &str>) -> Result<Router, &'static str> {
+        Ok(fn7_host::build_with_collaborators(environment, Default::default())?.router)
+    }
     fn profile() -> tempfile::TempDir {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../test-results/fn7/host");
         std::fs::create_dir_all(&root).unwrap();
@@ -61,11 +64,11 @@ mod tests {
     #[test]
     fn disabled_host_does_not_resolve_an_implicit_real_profile() {
         assert!(matches!(
-            fn7_host::build(&HashMap::new()),
+            build(&HashMap::new()),
             Err("fn7_disabled")
         ));
         assert!(matches!(
-            fn7_host::build(&HashMap::from([("CODEVALANCHE_DESKTOP_FN7_NATIVE", "1")])),
+            build(&HashMap::from([("CODEVALANCHE_DESKTOP_FN7_NATIVE", "1")])),
             Err("fn7_profile_required")
         ));
     }
@@ -79,7 +82,7 @@ mod tests {
             "relative-settings.json",
         );
         assert!(matches!(
-            fn7_host::build(&env),
+            build(&env),
             Err("fn7_settings_path_invalid")
         ));
         env.remove("CODEVALANCHE_DESKTOP_SETTINGS_PATH");
@@ -88,12 +91,12 @@ mod tests {
             "http://127.0.0.1/feed.json",
         );
         assert!(matches!(
-            fn7_host::build(&env),
+            build(&env),
             Err("fn7_update_feed_invalid")
         ));
         assert_eq!(std::fs::read_dir(p.path()).unwrap().count(), 0);
         assert!(matches!(
-            fn7_host::build(&environment("relative-profile")),
+            build(&environment("relative-profile")),
             Err("fn7_profile_invalid")
         ));
     }
@@ -101,7 +104,7 @@ mod tests {
     fn flags_persist_in_only_the_explicit_profile_and_share_native_remote_state() {
         let p = profile();
         std::fs::write(p.path().join("remote-kill-switch.json"), r#"{"schema":"codevalanche.remote-kill-switch@1","computerUseDisabled":false,"issuedAtMs":null,"features":{"phoneCompanion":{"disabled":true,"issuedAtMs":null}}}"#).unwrap();
-        let router = fn7_host::build(&environment(p.path().to_str().unwrap())).unwrap();
+        let router = build(&environment(p.path().to_str().unwrap())).unwrap();
         let reply = router
             .dispatch(
                 &request(
@@ -166,7 +169,7 @@ mod tests {
     #[test]
     fn running_release_status_and_idle_use_the_native_service_without_node() {
         let p = profile();
-        let router = fn7_host::build(&environment(p.path().to_str().unwrap())).unwrap();
+        let router = build(&environment(p.path().to_str().unwrap())).unwrap();
         let status = router
             .dispatch(
                 &request("GET", "/api/codevalanche-desktop/update/status", ""),
@@ -259,7 +262,7 @@ mod tests {
         let mut conflict = env;
         conflict.insert("CODEVALANCHE_DESKTOP_CURRENT_VERSION", "9.0.0");
         assert!(matches!(
-            fn7_host::build(&conflict),
+            build(&conflict),
             Err("fn7_update_owner_configuration_conflict")
         ));
     }
@@ -352,7 +355,7 @@ mod tests {
             Err("legacy_owner_still_running")
         ));
         assert_eq!(std::fs::read_dir(p.path()).unwrap().count(), 0);
-        assert!(fn7_host::build(&environment(p.path().to_str().unwrap())).is_ok());
+        assert!(build(&environment(p.path().to_str().unwrap())).is_ok());
     }
     fn cleanup_ports() -> fn7_host::Collaborators {
         use std::sync::Arc;
@@ -589,7 +592,7 @@ mod tests {
             "CODEVALANCHE_DESKTOP_UPDATE_MANIFEST_PATH",
             manifest.to_str().unwrap(),
         );
-        let router = fn7_host::build(&env).unwrap();
+        let router = build(&env).unwrap();
         let reply = router
             .dispatch(
                 &request("GET", "/api/codevalanche-desktop/update/status", ""),
@@ -633,7 +636,7 @@ mod tests {
         );
         env.insert("CODEVALANCHE_DESKTOP_UPDATE_COHORT", "staged");
         assert!(matches!(
-            fn7_host::build(&env),
+            build(&env),
             Err("fn7_update_authorization_invalid")
         ));
         assert_eq!(std::fs::read_dir(p.path()).unwrap().count(), 0);
@@ -768,7 +771,7 @@ mod tests {
             Err("legacy_automation_writer_active")
         ));
         assert!(!p.path().join("automation-delivery").exists());
-        assert!(fn7_host::build(&environment(p.path().to_str().unwrap())).is_ok());
+        assert!(build(&environment(p.path().to_str().unwrap())).is_ok());
     }
     #[cfg(windows)]
     #[test]

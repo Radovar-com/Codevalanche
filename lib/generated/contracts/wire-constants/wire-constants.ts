@@ -160,9 +160,6 @@ export const PR_BODY_UTF16 = 20000
 /** Owner: `desktop/native/rust/codevalanche-workspace-github/src/boundary.rs:PR_TITLE_UTF16` (usize). Family: workspace-routes.route-table. */
 export const PR_TITLE_UTF16 = 256
 
-/** Owner: `desktop/native/rust/process-supervisor/src/main.rs:PROCESS_START_SCHEMA` (&str). Family: process-supervisor.process-start-probe. */
-export const PROCESS_START_SCHEMA = "codevalanche.process-start@1"
-
 /** Owner: `desktop/native/rust/codevalanche-projects/src/http.rs:FILE_WRITE_REFUSAL_CODES` ([&str; 3]). Family: desktop-api.other-routes. */
 export const PROJECT_FILE_WRITE_REFUSAL_CODES = ["workspace_file_exists", "unsafe_workspace_path", "protected_workspace_path"] as const
 

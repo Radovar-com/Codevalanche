@@ -7,6 +7,7 @@ pub mod json;
 mod normalize;
 mod preference;
 mod readiness;
+mod retired_run_limits;
 mod store;
 const SETTINGS_SCHEMA_VERSION: &str = "1.0.0";
 /// The `loadError` code of a settings file that is not whole JSON (damaged, or read while half-written).

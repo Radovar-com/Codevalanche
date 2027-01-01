@@ -148,7 +148,6 @@ export const WIRE_CONSTANTS = Object.freeze([
       { file: `${TAURI_COMMANDS}/power_wire_constants.generated.rs`, includedBy: `${TAURI_COMMANDS}/power.rs`, name: "POWER_REQUEST_SCOPE", type: "&str" },
     ],
   },
-  { family: "process-supervisor.process-start-probe", owner: "desktop/native/rust/process-supervisor/src/main.rs:PROCESS_START_SCHEMA", ts: "PROCESS_START_SCHEMA" },
   {
     family: "cli-update.host-request-envelope", owner: `${CLI_UPDATE}/main.rs:REQUEST_SCHEMA`,
     rust: [{ file: `${TAURI_AUTHORITIES}/cli_update_wire_constants.generated.rs`, includedBy: `${TAURI_AUTHORITIES}/cli_update.rs`, name: "REQUEST_SCHEMA", type: "&str", visibility: "pub" }],

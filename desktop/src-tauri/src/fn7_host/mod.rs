@@ -114,10 +114,6 @@ impl FeatureFlagSignals for FeatureSignals {
     }
 }
 
-pub fn build(environment: &HashMap<&str, &str>) -> Result<Router, &'static str> {
-    Ok(build_with_collaborators(environment, Collaborators::default())?.router)
-}
-
 pub fn build_with_collaborators(
     environment: &HashMap<&str, &str>,
     mut ports: Collaborators,

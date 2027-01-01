@@ -345,8 +345,6 @@
   "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/run_os_receipts.rs|unwrap|bf5bc01871f85a3b1a74": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/service.rs|unwrap|271c0b87a94baa34f3b9": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/service.rs|unwrap|efcda8a39e7c596b7e1b": 1,
-  "desktop/native/rust/codevalanche-agent-runtime/src/journal_compaction/archive.rs|unwrap|2c8007085871b22083c0": 1,
-  "desktop/native/rust/codevalanche-agent-runtime/src/journal_compaction/archive.rs|unwrap|c15cc04e0d7726b8149e": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/journal_compaction/compact.rs|unwrap|571c3a88063570a50efc": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/journal_compaction/compact.rs|unwrap|c0da9448553c7bbfcc10": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/journal_compaction/cost.rs|unwrap|0918eebad2eaa7041a8b": 1,

@@ -130,18 +130,6 @@ impl MissionsStore {
         })
     }
 
-    /// An event for the Coordinator told once under `key`, with its mark. `false`: it was told.
-    pub(crate) fn push_told(&self, workspace_id: &str, key: &str, kind: &str, body: &str, event: crate::model::EventKind) -> MissionsResult<bool> {
-        let (ws, key, kind, body) = (workspace_id.to_owned(), key.to_owned(), kind.to_owned(), body.to_owned());
-        self.transaction(move |conn, now| {
-            let first = tell_once_in(conn, &ws, &key, now)?;
-            if first {
-                super::insert_event_row(conn, &ws, crate::model::COORDINATOR, &kind, &body, Some(event), now)?;
-            }
-            Ok(first)
-        })
-    }
-
     /// Keeps what was told ([`set_told_in`]) with the note that tells it, when there is one.
     pub(crate) fn push_told_values(&self, workspace_id: &str, marks: Vec<(String, String)>, kind: &str, note: Option<String>, event: crate::model::EventKind) -> MissionsResult<()> {
         let (ws, kind) = (workspace_id.to_owned(), kind.to_owned());

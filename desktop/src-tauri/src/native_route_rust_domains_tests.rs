@@ -3,6 +3,7 @@
 //! the release kernel host): byte for byte, or a relay where Node decides
 //! with a primitive this row does not port.
 use super::*;
+use std::path::Path;
 use std::fs;
 
 const VECTORS: &str = include_str!("../../../tests/fixtures/fn-final/rust-domain-vectors.json");

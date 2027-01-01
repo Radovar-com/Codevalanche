@@ -393,8 +393,7 @@ export function buildCodevalancheDesktopSettingsNavigation(
       section: "general",
       icon: MessageSquare,
       keywords: "composer follow-up followup behavior queue queued messages steer steering interaction "
-        + "automatically continue non-critical questions wait before continuing countdown "
-        + "run limit limits per run step steps token tokens budget stop stopped warning off",
+        + "automatically continue non-critical questions wait before continuing countdown",
     },
     {
       id: "keep-awake",

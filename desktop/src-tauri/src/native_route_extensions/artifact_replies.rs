@@ -1,16 +1,19 @@
 //! JSON emitted here is also the source of the workspace artifact readers.
 //! Page catalog entries are owned and validated by the separate pages reader.
 use serde::{ser::SerializeMap, Serialize, Serializer};
-use serde_json::{json, Value};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 
 pub(crate) trait Field: Serialize {
+    #[cfg(test)]
     fn shape() -> Value;
     fn present(&self) -> bool { true }
 }
 
 macro_rules! scalar {
     ($($ty:ty => $name:literal),+) => {$(
-        impl Field for $ty { fn shape() -> Value { json!($name) } }
+        impl Field for $ty { #[cfg(test)] fn shape() -> Value { json!($name) } }
     )+};
 }
 scalar!(String => "string", bool => "boolean", u64 => "unsigned", i64 => "integer");
@@ -22,21 +25,26 @@ impl<const B: bool> Serialize for Flag<B> {
     }
 }
 impl<const B: bool> Field for Flag<B> {
+    #[cfg(test)]
     fn shape() -> Value { json!(if B { "true" } else { "false" }) }
 }
 type Yes = Flag<true>;
 type No = Flag<false>;
 
 impl<T: Field> Field for Option<T> {
+    #[cfg(test)]
     fn shape() -> Value { json!(["nullable", T::shape()]) }
 }
 impl Field for Vec<ArtifactRow> {
+    #[cfg(test)]
     fn shape() -> Value { json!(["array", ArtifactRow::shape()]) }
 }
 impl Field for Vec<FileRevision> {
+    #[cfg(test)]
     fn shape() -> Value { json!(["array", FileRevision::shape()]) }
 }
 impl Field for Vec<Value> {
+    #[cfg(test)]
     fn shape() -> Value { json!(["array", "opaque"]) }
 }
 
@@ -44,6 +52,7 @@ impl Field for Vec<Value> {
 #[serde(transparent)]
 pub(crate) struct Omit<T>(pub Option<T>);
 impl<T: Field> Field for Omit<T> {
+    #[cfg(test)]
     fn shape() -> Value { json!(["optional", T::shape()]) }
     fn present(&self) -> bool { self.0.is_some() }
 }
@@ -65,6 +74,7 @@ impl<T: Field + serde::de::DeserializeOwned> Echo<T> {
     }
 }
 impl<T: Field> Field for Echo<T> {
+    #[cfg(test)]
     fn shape() -> Value { T::shape() }
 }
 
@@ -94,9 +104,11 @@ macro_rules! models {
                 }
             }
             impl Field for $name {
+                #[cfg(test)]
                 fn shape() -> Value { json!(stringify!($name)) }
             }
         )+
+        #[cfg(test)]
         pub(crate) fn projection() -> Value {
             let mut types = serde_json::Map::new();
             $(

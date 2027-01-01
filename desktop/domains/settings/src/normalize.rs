@@ -1,6 +1,6 @@
 use crate::document_patch::parse_document;
 use crate::json::{JsonMap as Map, JsonValue as Value, Text};
-use crate::{SETTINGS_SCHEMA_VERSION, lossless_json as json};
+use crate::{SETTINGS_SCHEMA_VERSION, lossless_json as json, retired_run_limits};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use unicode_normalization::UnicodeNormalization;
@@ -90,7 +90,8 @@ pub(crate) fn local(s: &str) -> bool {
 pub(crate) fn subscription(s: &str) -> bool {
     driver(s).is_some_and(|d| d.is_subscription())
 }
-pub(crate) fn external_agent(s: &str) -> bool {
+#[cfg(test)]
+fn external_agent(s: &str) -> bool {
     driver(s).is_some_and(|d| d.is_external_agent())
 }
 pub(crate) fn secret_required(s: &str) -> bool {
@@ -147,7 +148,7 @@ pub(crate) fn normalize_block(key: &str, r: &Value) -> Value {
         }
         "profile" => normalize_profile(r),
         "composer" => {
-            json!({"nextMessageSuggestion":r["nextMessageSuggestion"].as_bool(),"conversationTitleInstructions":title_instructions(&r["conversationTitleInstructions"]),"followUpBehavior":pick(&r["followUpBehavior"],&["steer","queue"],"steer"),"autoContinueNonCriticalQuestions":r["autoContinueNonCriticalQuestions"]==true,"autoContinueWaitMinutes":r["autoContinueWaitMinutes"].as_f64().map(|n|n.round().clamp(1.,1440.) as i64).unwrap_or(5),"runMaxSteps":run_limit(&r["runMaxSteps"],10000),"runMaxTokens":run_limit(&r["runMaxTokens"],200000000)})
+            json!({"nextMessageSuggestion":r["nextMessageSuggestion"].as_bool(),"conversationTitleInstructions":title_instructions(&r["conversationTitleInstructions"]),"followUpBehavior":pick(&r["followUpBehavior"],&["steer","queue"],"steer"),"autoContinueNonCriticalQuestions":r["autoContinueNonCriticalQuestions"]==true,"autoContinueWaitMinutes":r["autoContinueWaitMinutes"].as_f64().map(|n|n.round().clamp(1.,1440.) as i64).unwrap_or(5),"runMaxSteps":retired_run_limits::read(&r["runMaxSteps"],10000),"runMaxTokens":retired_run_limits::read(&r["runMaxTokens"],200000000)})
         }
         "terminal" => {
             json!({"integratedShell":pick(&r["integratedShell"],&["auto","powershell","cmd","git-bash","zsh","bash"],"auto"),"cursorStyle":pick(&r["cursorStyle"],&["block","bar","underline"],"block"),"cursorBlink":boolean(&r["cursorBlink"],true),"copyOnSelect":r["copyOnSelect"]==true,"scrollbackLines":if [1000,5000,10000,50000].contains(&r["scrollbackLines"].as_i64().unwrap_or(0)){r["scrollbackLines"].clone()}else{json!(10000)}})
@@ -221,15 +222,6 @@ pub(crate) fn absolute(s: &str) -> bool {
             && s.as_bytes()[0].is_ascii_alphabetic()
             && s.as_bytes()[1] == b':'
             && matches!(s.as_bytes()[2], b'/' | b'\\'))
-}
-fn run_limit(v: &Value, retired: i64) -> Value {
-    let Some(n) = v.as_f64() else {
-        return Value::Null;
-    };
-    if n <= 0. || n.fract() != 0. || n > 9007199254740991. || n == retired as f64 {
-        return Value::Null;
-    }
-    json!(n.floor() as i64)
 }
 fn quick_shortcut(s: &str) -> String {
     let mut mods = [false; 3];
@@ -1285,6 +1277,7 @@ pub(crate) fn merge_settings_with_aliases(
         };
         m.insert((*block).into(), normalize_block(block, value));
     }
+    retired_run_limits::keep(&mut m, imported, &c);
     if let Some(v) = i
         .get("voice")
         .filter(|v| !v.is_null())

@@ -171,6 +171,7 @@ fn discovery_key_at(
     ))
 }
 
+#[cfg(test)]
 pub fn codex_models(ctx: &Context) -> Result<Vec<Value>, String> {
     let force = false;
     let home = Provider::Codex.home(ctx).ok_or("source_auth_absent")?;

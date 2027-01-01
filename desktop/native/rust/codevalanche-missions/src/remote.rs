@@ -38,10 +38,6 @@ pub(crate) fn noninteractive(cmd: &mut Command) {
     codevalanche_platform::launch::prepare_background_group(cmd);
 }
 
-fn run(root: &Path, program: &str, args: &[&str], limit: Duration) -> Result<Vec<u8>, String> {
-    run_command(command(root, program, args), limit)
-}
-
 fn run_command(mut cmd: Command, limit: Duration) -> Result<Vec<u8>, String> {
     let mut child = cmd.spawn().map_err(|e| e.to_string())?;
     let stdout = crate::merge::drain(

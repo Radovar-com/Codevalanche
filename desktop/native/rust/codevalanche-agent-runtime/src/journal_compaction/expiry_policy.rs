@@ -32,10 +32,10 @@ pub(super) mod metrics {
     }
 }
 
+#[cfg(test)]
 pub(super) fn visit(root: &Path, pass: &Value, record: impl FnMut(&Value, &str) -> CResult<()>) -> CResult<()> {
     let (path, index, _) = source_index(root, pass)?;
     archive::visit_verified(&path, &index, record)?;
-    #[cfg(test)]
     COMPLETE_VISITS.with(|n| n.set(n.get() + 1));
     Ok(())
 }

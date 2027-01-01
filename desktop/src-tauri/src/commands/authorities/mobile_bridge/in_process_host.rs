@@ -51,6 +51,7 @@ impl BridgeHost {
     }
 
     /// The child's PID; the in-process host has none of its own.
+    #[cfg(test)]
     pub(super) fn pid(&self) -> Option<u32> {
         match self {
             Self::Process(host) => host.pid(),

@@ -63,6 +63,19 @@ struct Receipt {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     branch: Option<String>,
 }
+/// A locked receipt. On Linux a program started meanwhile holds a copy of every
+/// open file until its `exec`, so closing ours alone can leave the lock held.
+struct Locked(File);
+impl std::ops::Deref for Locked {
+    type Target = File;
+    fn deref(&self) -> &File { &self.0 }
+}
+impl std::ops::DerefMut for Locked {
+    fn deref_mut(&mut self) -> &mut File { &mut self.0 }
+}
+impl Drop for Locked {
+    fn drop(&mut self) { let _ = self.0.unlock(); }
+}
 fn save(file: &mut File, receipt: &Receipt) -> std::io::Result<()> {
     let bytes = serde_json::to_vec(receipt).map_err(std::io::Error::other)?;
     file.seek(SeekFrom::Start(0))?;
@@ -105,9 +118,10 @@ pub(super) fn created(
     // Recover only the durable tombstone left after a successful Git removal.
     // A failed/active/unknown receipt is never overwritten.
     if location.exists() {
-        let mut prior = open_existing_for_write(&location)?;
+        let prior = open_existing_for_write(&location)?;
         prior.try_lock().map_err(std::io::Error::other)?;
-        let mut r: Receipt = serde_json::from_reader(&mut prior).map_err(std::io::Error::other)?;
+        let mut prior = Locked(prior);
+        let mut r: Receipt = serde_json::from_reader(&mut *prior).map_err(std::io::Error::other)?;
         if receipt.branch.is_none() && r.path == path && r.repository == repository
             && r.conversation == conversation && matches!(r.phase.as_str(), "new" | "started" | "awaiting_setup" | "ready" | "failed" | "setup_interrupted") {
             return Ok(());
@@ -117,24 +131,26 @@ pub(super) fn created(
         }
         retire_receipt(&location, &mut prior, &mut r)?;
     }
-    let mut file = create_new_handle(&location)?;
+    let file = create_new_handle(&location)?;
     file.lock()?;
+    let mut file = Locked(file);
     save(&mut file, &receipt)
 }
 struct RemovalReceipt {
-    file: File,
+    file: Locked,
     receipt: Receipt,
     location: PathBuf,
 }
 fn removal_receipt(path: &Path, only_new: bool) -> std::io::Result<Option<RemovalReceipt>> {
     let location = receipt_path(path).ok_or_else(|| std::io::Error::other("invalid copy path"))?;
-    let mut file = match open_existing_for_write(&location) {
+    let file = match open_existing_for_write(&location) {
         Ok(f) => f,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound && !only_new => return Ok(None),
         Err(e) => return Err(e),
     };
     file.try_lock().map_err(std::io::Error::other)?;
-    let receipt: Receipt = serde_json::from_reader(&mut file).map_err(std::io::Error::other)?;
+    let mut file = Locked(file);
+    let receipt: Receipt = serde_json::from_reader(&mut *file).map_err(std::io::Error::other)?;
     if receipt.path != path
         || !matches!(
             receipt.phase.as_str(),
@@ -455,7 +471,7 @@ fn prepare(
     let Some(location) = receipt_path(path) else {
         return Ok(vec![]);
     };
-    let mut file = match open_existing_for_write(&location) {
+    let file = match open_existing_for_write(&location) {
         Ok(f) => f,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
         Err(_) => return Err(failure("missions_setup_failed", message(env, 9))),
@@ -468,7 +484,8 @@ fn prepare(
             failure("missions_setup_failed", message(env, 9))
         }
     })?;
-    let mut r: Receipt = serde_json::from_reader(&mut file)
+    let mut file = Locked(file);
+    let mut r: Receipt = serde_json::from_reader(&mut *file)
         .map_err(|_| failure("missions_setup_unknown", message(env, 4)))?;
     if r.version != 1
         || r.path != path

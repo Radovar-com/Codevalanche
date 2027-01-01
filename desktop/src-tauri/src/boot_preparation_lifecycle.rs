@@ -170,6 +170,7 @@ impl Drop for BootPreparationLifecycle {
     }
 }
 impl BootPreparationAttempt {
+    #[cfg(test)]
     pub fn scope(&self) -> &BootPreparationScope {
         &self.scope
     }

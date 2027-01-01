@@ -2176,7 +2176,9 @@ echo asked>>"%CV_TEST_ASKED%"
         let marker = asked.clone();
         let tag = entry.tag.clone();
         let next = receipt_script("next-after-stop", 'a', 8192);
+        let (running, finished) = std::sync::mpsc::channel::<()>();
         let start = std::thread::spawn(move || {
+            let _running = running;
             let _env = configured_environment::enter(Arc::new(std::collections::BTreeMap::from([
                 ("CODEVALANCHE_MANAGED_ENGINE_RUNTIME_SETTINGS_PATH".into(), settings.to_string_lossy().into_owned()),
                 ("CODEVALANCHE_RUST_ENGINE_HOST_EXECUTABLE".into(), "engine-host".into()),
@@ -2187,10 +2189,17 @@ echo asked>>"%CV_TEST_ASKED%"
             ])));
             starting.start(&entry, &store, &engine)
         });
+        // Back off while looking for the child marker. An early return or
+        // panic drops the sender and wakes the test immediately.
         let until = Instant::now() + Duration::from_secs(30);
+        let mut backoff = Duration::from_millis(1);
         while !asked.exists() {
-            assert!(Instant::now() < until && !start.is_finished(), "the device query never started");
-            std::thread::sleep(Duration::from_millis(5));
+            let left = until.saturating_duration_since(Instant::now());
+            assert!(
+                !left.is_zero() && matches!(finished.recv_timeout(backoff.min(left)), Err(std::sync::mpsc::RecvTimeoutError::Timeout)),
+                "the device query never started"
+            );
+            backoff = (backoff * 2).min(Duration::from_millis(50));
         }
         let stopped = Instant::now();
         supervisor.stop_model(&tag).unwrap();

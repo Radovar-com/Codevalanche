@@ -31,8 +31,10 @@ pub mod host_load;
 pub mod logging;
 mod main_thread_watchdog;
 mod packaged_dirs;
+mod shell_environment;
 mod production_seams;
 use packaged_dirs::{packaged_native_dir, packaged_runtime_dir};
+use shell_environment::{electron_platform_name, home_dir};
 pub mod menu;
 pub mod native_composition;
 pub mod native_defaults;
@@ -530,8 +532,7 @@ pub fn run() {
             // same bounded ending as everything else instead: the children die,
             // the failure is logged, and the process exits once. A shell that
             // cannot create a webview cannot create a second one to apologise
-            // with, so the operating system's own message says it
-            // (`window::fatal_message`).
+            // with: the system's own message says it (`window::fatal_message`).
             if let Err(error) = window::builder_platform::once_the_last_browser_has_gone(
                 || StudioWindow::create_first_frame(app.handle(), handoff.clone(), &bridge, &window_user_data),
                 |delay| {
@@ -931,16 +932,6 @@ fn update_exit_controller(
             app.exit(0);
         }
     })
-}
-
-/// The user's home directory — the one root outside the profile a safe reset may
-/// consider, matching `allowedExternalRoots: [app.getPath('home')]`.
-fn home_dir() -> Option<std::path::PathBuf> {
-    ["USERPROFILE", "HOME"]
-        .into_iter()
-        .filter_map(std::env::var_os)
-        .map(std::path::PathBuf::from)
-        .find(|candidate| candidate.is_absolute() && candidate.is_dir())
 }
 
 /// The runtime half of the Studio capability: `main-studio-runtime`, bound to
@@ -1499,12 +1490,6 @@ fn attach_runtime(
         crate::shell_log!(Error, "studio_window_missing_at_bind");
         fatal.trigger_detached("studio_window_failed");
     }
-}
-
-/// The `process.platform` value Electron would report for this build, so the
-/// `boot.main.start` line carries the same vocabulary on both shells.
-fn electron_platform_name() -> &'static str {
-    codevalanche_platform::node_platform()
 }
 
 #[cfg(test)]

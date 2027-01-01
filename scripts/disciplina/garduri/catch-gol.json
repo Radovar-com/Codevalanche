@@ -80,6 +80,8 @@
   "app/studio/_components/containers/AgentChatContainer.tsx|8ef6a1bb5f4d9a6c8df5": 1,
   "app/studio/_components/containers/agentChatAlternateModelContinuation.ts|258a86eff1d18f1917ce": 1,
   "app/studio/_components/containers/agentChatContainerHelpers.ts|db79a997c0ca5d871b4c": 1,
+  "app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts|606042b36d997ca7e658": 1,
+  "app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts|e4bb0fac5bab90debbff": 1,
   "app/studio/_components/containers/agentChatRunBoundarySignal.ts|68b6580d0e4322ca12f3": 1,
   "app/studio/_components/containers/codevalancheDesktopAgentRunStorage.ts|423fb0f4e85040c3d202": 1,
   "app/studio/_components/containers/codevalancheDesktopAgentRunStorage.ts|ee11c545ec819dc4b629": 1,

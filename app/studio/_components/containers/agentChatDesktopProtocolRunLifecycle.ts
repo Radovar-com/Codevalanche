@@ -915,7 +915,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
  * belongs to. Best-effort and self-contained: a notice that cannot name its
  * provider is not written at all, and nothing here may affect run outcome.
  *
- * TOTAL BY CONSTRUCTION — the whole body is inside a catch that only logs.
+ * TOTAL BY CONSTRUCTION — the whole body is inside a catch that swallows.
  *
  * This is not defensive decoration. The "reached" caller runs inside the
  * lifecycle's own try block, on the branch that has just decided the run
@@ -973,11 +973,9 @@ function appendDesktopAgentRateLimitConversationNotice(
     // reducer and the store both dedupe by entry id, so the stable id means a
     // repeat cannot stack duplicates. #86: and sent to the server NOW, label and all, not at the next reload.
     input.checkpointLocalChatEntries(entries, { persist: true })
-  } catch (error) {
-    // Goes no further. See the contract above: a failure to ANNOUNCE a limit
-    // must never be upgraded into a failure OF the run that hit it.
-    // eslint-disable-next-line no-console -- the raw cause stays in the log; the run goes on
-    console.warn("Codevalanche limit notice was not written", error)
+  } catch {
+    // Deliberately swallowed. See the contract above: a failure to ANNOUNCE a
+    // limit must never be upgraded into a failure OF the run that hit it.
   }
 }
 
@@ -1021,9 +1019,7 @@ async function notifyDesktopAgentApproachingRateLimit(
       resetsAtUnixSeconds: signal.resetsAtUnixSeconds,
       rateLimitType: signal.rateLimitType,
     })
-  } catch (error) {
+  } catch {
     // Best-effort UX signal; must never affect the run it rides along with.
-    // eslint-disable-next-line no-console -- the raw cause stays in the log; the run goes on
-    console.warn("Codevalanche limit reading was not announced", error)
   }
 }

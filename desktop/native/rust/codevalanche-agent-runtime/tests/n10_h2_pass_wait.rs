@@ -35,6 +35,22 @@ fn keep_doing(signals: &mut Vec<Sender<()>>, pass: Instant, mut act: impl FnMut(
     })
 }
 
+/// Where the pass was during a wait: the step it was in, and those that came meanwhile.
+fn during(steps: &[(String, u128)], at: Duration, waited: Duration) -> String {
+    let (from, to) = (at.as_millis(), (at + waited).as_millis());
+    let first = steps.iter().rposition(|(_, ms)| *ms <= from).unwrap_or(0);
+    let seen: Vec<String> = steps[first..].iter().take_while(|(_, ms)| *ms <= to).map(|(step, ms)| format!("{step} at {ms} ms")).collect();
+    format!("from {from} ms of the pass: {}", seen.join(", "))
+}
+
+#[test]
+fn a_wait_names_the_steps_it_fell_in() {
+    let steps = [("walk".to_owned(), 0), ("copy".to_owned(), 100), ("swap".to_owned(), 300), ("clean".to_owned(), 900)];
+    let told = |at, waited| during(&steps, Duration::from_millis(at), Duration::from_millis(waited));
+    assert_eq!(told(150, 400), "from 150 ms of the pass: copy at 100 ms, swap at 300 ms");
+    assert_eq!(told(950, 600), "from 950 ms of the pass: clean at 900 ms");
+}
+
 #[test]
 fn n10_h2_09_nobody_waits_for_a_large_pass() {
     for all_held in [false, true] {
@@ -114,8 +130,9 @@ fn n10_h2_09_nobody_waits_for_a_large_pass() {
                 assert!(result.backup_removed && result.caught_up_events > 0);
             }
             sent += waits[0].1 .0;
-            for (name, (_, slowest, _)) in waits {
-                assert!(slowest < LONGEST_WAIT, "all_held={all_held}, {pass}: {name} waited {slowest:?}");
+            let steps = steps.lock().unwrap();
+            for (name, (_, slowest, at)) in waits {
+                assert!(slowest < LONGEST_WAIT, "all_held={all_held}, {pass}: {name} waited {slowest:?} {}", during(&steps, at, slowest));
             }
         }
         // Nothing sent during the passes is lost, now or after opening again.

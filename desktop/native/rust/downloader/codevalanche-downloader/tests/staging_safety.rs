@@ -13,15 +13,18 @@ struct Fixture(PathBuf);
 
 impl Fixture {
     fn new() -> Self {
+        /// Two tests that start in the same tick of the clock must not share, and remove, one folder.
+        static FIXTURES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
         let root = std::env::temp_dir().join(format!(
-            "codevalanche-staging-safety-{}-{nonce}",
-            std::process::id()
+            "codevalanche-staging-safety-{}-{nonce}-{}",
+            std::process::id(),
+            FIXTURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
-        fs::create_dir_all(&root).expect("create fixture");
+        fs::create_dir(&root).expect("create fixture");
         Self(root)
     }
 }

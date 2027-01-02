@@ -4,7 +4,11 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Two tests that start in the same tick of the clock must not share, and remove, one folder.
+static FIXTURES: AtomicUsize = AtomicUsize::new(0);
 
 fn fixture() -> PathBuf {
     let nonce = SystemTime::now()
@@ -12,10 +16,11 @@ fn fixture() -> PathBuf {
         .expect("clock")
         .as_nanos();
     let root = std::env::temp_dir().join(format!(
-        "codevalanche-safe-reset-host-{}-{nonce}",
-        std::process::id()
+        "codevalanche-safe-reset-host-{}-{nonce}-{}",
+        std::process::id(),
+        FIXTURES.fetch_add(1, Ordering::Relaxed)
     ));
-    fs::create_dir_all(&root).expect("fixture");
+    fs::create_dir(&root).expect("fixture");
     root
 }
 

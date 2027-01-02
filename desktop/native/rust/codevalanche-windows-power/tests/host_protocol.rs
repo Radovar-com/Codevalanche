@@ -26,15 +26,18 @@ fn a_non_unicode_state_path_does_not_panic() {
 
 #[expect(clippy::expect_used, reason = "Test fixtures and protocol assertions deliberately fail on an unexpected result")]
 fn fixture() -> PathBuf {
+    /// Two tests that start in the same tick of the clock must not share, and remove, one folder.
+    static FIXTURES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let nonce = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("clock")
         .as_nanos();
     let root = std::env::temp_dir().join(format!(
-        "codevalanche-windows-power-host-{}-{nonce}",
-        std::process::id()
+        "codevalanche-windows-power-host-{}-{nonce}-{}",
+        std::process::id(),
+        FIXTURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
-    fs::create_dir_all(&root).expect("fixture");
+    fs::create_dir(&root).expect("fixture");
     root
 }
 

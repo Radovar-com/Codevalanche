@@ -8872,7 +8872,6 @@
  ],
  "desktop/src-tauri/src/commands/authorities/update_fn3_turn_limit.rs": [
   "marks.until.len()>TOO_LARGE_MAX_MARKS",
-  "marks.untold.len()>=NO_UNDO_KEPT",
   "metadata.len()>TOO_LARGE_FILE_MAX_BYTES",
   "roots.iter().take(TOO_LARGE_MAX_MARKS)",
   "runs.len()>=NO_UNDO_KEPT",

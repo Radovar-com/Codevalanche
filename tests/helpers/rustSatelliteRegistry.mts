@@ -90,7 +90,8 @@ export const RUST_SATELLITES: readonly RustSatellite[] = [
       { name: "invalid copy path", kind: "list", corrupt: (real) => ({ ...real, copies: [null] }) },
       { name: "refusal declared successful", kind: "error", corrupt: (real) => ({ ...real, ok: true }) },
     ],
-    buildTimeoutMs: 20 * 60_000,
+    // The longest limit here also bounds the build of the whole workspace (rust-fleet-gate), which took 674 to 1200 s in CI.
+    buildTimeoutMs: 30 * 60_000,
   },
   {
     id: "desktop-domain-libraries",

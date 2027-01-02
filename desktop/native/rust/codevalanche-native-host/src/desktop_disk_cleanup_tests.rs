@@ -4,11 +4,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
+        /// Two tests that start in the same tick of the clock must not share one folder.
+        static FIXTURES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path = std::env::temp_dir().join(format!("cv-p16-{}-{nonce}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("cv-p16-{}-{nonce}-{}", std::process::id(), FIXTURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
         fs::create_dir(&path).unwrap();
         Self(path)
     }

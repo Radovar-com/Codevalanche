@@ -175,15 +175,18 @@ mod tests {
     use super::*;
 
     fn profile() -> std::path::PathBuf {
+        /// Two tests that start in the same tick of the clock must not share, and remove, one folder.
+        static FIXTURES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let id = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
         let root = std::env::temp_dir().join(format!(
-            "astra124-feature-flags-{}-{id}",
-            std::process::id()
+            "astra124-feature-flags-{}-{id}-{}",
+            std::process::id(),
+            FIXTURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
-        fs::create_dir_all(&root).unwrap();
+        fs::create_dir(&root).unwrap();
         root
     }
 

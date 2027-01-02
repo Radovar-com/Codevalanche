@@ -71,15 +71,14 @@ fn deleting_plugin_entry_needs_confirmed_absence_after_windows_denial() {
     let entry = dir.join("data");
     fs::write(&entry, b"held").unwrap();
     assert_eq!(writer_entry_error(&entry, PermissionDenied.into()).kind(), PermissionDenied);
-    let path = entry.clone();
-    let remover = std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(20));
-        fs::remove_file(path).unwrap();
-    });
-    let kind = writer_entry_error(&entry, PermissionDenied.into()).kind();
-    remover.join().unwrap();
+    // The entry goes away during the second pause, however slow the machine is.
+    let mut pauses = 0;
+    let kind = writer_entry_error_after(&entry, PermissionDenied.into(), || {
+        pauses += 1;
+        if pauses == 2 { fs::remove_file(&entry).unwrap(); }
+    }).kind();
     fs::remove_dir_all(root).unwrap();
-    assert_eq!(kind, NotFound);
+    assert_eq!((kind, pauses), (NotFound, 2));
 }
 
 #[test]

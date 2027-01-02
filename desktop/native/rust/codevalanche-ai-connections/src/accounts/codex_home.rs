@@ -496,6 +496,11 @@ pub(super) fn check_entries(entries: fs::ReadDir, pending: &mut Vec<PathBuf>, mo
 // unless a fresh no-follow lookup actually reports the path gone.
 #[cfg(windows)]
 fn writer_entry_error(path: &Path, error: std::io::Error) -> std::io::Error {
+    writer_entry_error_after(path, error, || std::thread::sleep(std::time::Duration::from_millis(20)))
+}
+
+#[cfg(windows)]
+fn writer_entry_error_after(path: &Path, error: std::io::Error, mut pause: impl FnMut()) -> std::io::Error {
     use std::io::ErrorKind::{InvalidData, NotFound, PermissionDenied};
     if !matches!(error.kind(), InvalidData | PermissionDenied) {
         return error;
@@ -511,7 +516,7 @@ fn writer_entry_error(path: &Path, error: std::io::Error) -> std::io::Error {
         match fs::symlink_metadata(path) {
             Err(missing) if missing.kind() == NotFound => return missing,
             Ok(meta) if settling && pass < 4 && meta.is_file() && !meta.is_symlink() => {
-                std::thread::sleep(std::time::Duration::from_millis(20));
+                pause();
             }
             _ => break,
         }

@@ -975,3 +975,10 @@ function AgentRunCommandDetail({ step, command, searchQuery = null }: { step: Co
     </div>
   )
 }
+
+/** A successful manual command has no assistant message to carry its divider. */
+export function AgentRunManualCompaction({ runId }: { runId: string }) {
+  const view = useCodevalancheAgentRunSteps(runId)
+  const observeRef = useAgentRunStepsNearViewportLoad(runId, true, view)
+  return <div ref={observeRef}><AgentRunCompactionMarkers snapshot={view.snapshot} /></div>
+}

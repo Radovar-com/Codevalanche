@@ -1,5 +1,6 @@
 "use client"
 
+import { AgentRunManualCompaction } from "../CodevalancheAgentRunSteps"
 import { SuggestedTasks, useSuggestedTaskChat } from "../CodevalancheSuggestedTasks"
 import { SuggestedPromptContext } from "../SuggestedPromptContext"
 import { memo, useInsertionEffect, useRef, useState } from "react"
@@ -186,6 +187,8 @@ export function CodevalancheStudioTranscriptTurnRows({
   }
   const taskChat = useSuggestedTaskChat()
   const firstPrompt = includeFirstPrompt && taskChat ? turns.findIndex(turn => turn.role === "user") : -1
+  let answeredRuns: Set<string> | undefined
+  const compactions = new Set<string>()
   const suggestions = new Map<string, number>()
   if (suggestedRun !== undefined) {
     turns.forEach((turn, index) => {
@@ -198,6 +201,8 @@ export function CodevalancheStudioTranscriptTurnRows({
   const beforeLatestTurn = markCodevalancheTranscriptTurnsBeforeLatestTurn(turns)
   for (let index = 0; index < turns.length; index++) {
     const turn = turns[index]!
+    // A queued command can leave a local empty answer that would draw its steps again.
+    if (turn.role === "assistant" && !turn.serverEntry && turn.runId && compactions.has(turn.runId) && !turn.body.trim()) continue
     const entryId = turn.serverEntry?.id
     if (!newLineShown && newAnchor !== null && turn.id === newAnchor) {
       newLineShown = true
@@ -268,6 +273,15 @@ export function CodevalancheStudioTranscriptTurnRows({
     rows.push(index === firstPrompt
       ? <SuggestedPromptContext.Provider key={keys[index]} value>{row}</SuggestedPromptContext.Provider>
       : row)
+    if (turn.role === "user" && turn.body.trim() === "/compact" && rowDesktopRun
+      && (rowDesktopRun.nativeRunStatus ?? rowDesktopRun.status) === "finished") {
+      // A reply already draws its own steps, including any automatic compactions.
+      answeredRuns ??= new Set(turns.flatMap(item => item.role === "assistant" && item.runId && item.body.trim() ? [item.runId] : []))
+      if (!answeredRuns.has(runId) && !compactions.has(runId)) {
+        compactions.add(runId)
+        rows.push(<AgentRunManualCompaction key={"compact:" + runId} runId={runId} />)
+      }
+    }
     if (turn.runId && suggestions.get(turn.runId) === index) {
       rows.push(<SuggestedTasks key={"suggestion:" + turn.runId} runId={turn.runId} historical={turn.runId !== suggestedRun} />)
     }

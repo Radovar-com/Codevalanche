@@ -24,6 +24,10 @@ fn next_question(event: &Value) -> bool {
         && pickup["messageId"].as_str().is_some_and(|id| !id.is_empty())
 }
 
+pub(super) fn is_semantic(frame: &Value) -> bool {
+    frame["schema"] == "codevalanche.harness_semantic_event.v1"
+}
+
 pub(super) fn project(events: &[Value], tool_call_id: &str) -> Option<FinalAnswer> {
     if tool_call_id.is_empty() || events.iter().any(|event| event["kind"] == "run.cancel_requested") {
         return None;
@@ -49,7 +53,7 @@ pub(super) fn project(events: &[Value], tool_call_id: &str) -> Option<FinalAnswe
             continuation = Default::default();
             continue;
         };
-        let semantic = frame["schema"] == "codevalanche.harness_semantic_event.v1";
+        let semantic = is_semantic(&frame);
         let raw = if semantic { &frame["raw"] } else { &frame };
         let (source, body) = if semantic && frame["harnessId"] == "codex"
             && raw["type"] == "item/completed" && raw["item"]["type"] == "agentMessage"

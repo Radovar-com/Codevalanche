@@ -234,9 +234,9 @@ fn n10_f3_22_project_memory_is_isolated() {
     }
 
     let profile = &m.f.ctx.projects.profile_dir;
-    let prompt_a = crate::native_composition::missions::coordinator_memory(profile, &m.root(&a), &a);
+    let prompt_a = crate::native_composition::missions::coordinator_memory_owned(profile, &m.root(&a), &a, None);
     assert!(prompt_a.block.contains("SECRET-A index"), "A's own prompt has A's memory: {}", prompt_a.block);
-    let prompt_b = crate::native_composition::missions::coordinator_memory(profile, &m.root(&b), &b);
+    let prompt_b = crate::native_composition::missions::coordinator_memory_owned(profile, &m.root(&b), &b, None);
     assert!(prompt_b.exists, "B has its memory");
     assert!(!prompt_b.block.contains("SECRET-A") && !prompt_b.label.contains(&a), "{prompt_b:?}");
     assert!(!m.ports.memory_text(&project_b, "rules.md").unwrap().unwrap().contains("SECRET-A"));

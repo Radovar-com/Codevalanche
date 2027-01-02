@@ -33,6 +33,27 @@ test("in-place retry requires the latest failed turn and proof the agent never s
   }
 })
 
+test("a run whose agent never started can be retried, and only on the engine's own word", () => {
+  const cut = availableSentEdits(scope,[one,firstAnswer,two,{...secondAnswer,status:"blocked" as const}]).get(two.id)!
+  const call = {toolCallId:"external_second",capabilityId:"external_agent.run",providerId:"external-agent",status:"failed",
+    error:{code:"agent_start_timed_out"},stdout:[],stderr:[]}
+  const entry = (content: object) => ({kind:"diagnostic",toolCallId:"external_second",content:JSON.stringify(content)})
+  const claude = entry({format:"codevalanche.actor_spawn_failure.v1",actor:"claude",reason:"contained helper still starting at the limit"})
+  const codex = (change = {}) => entry({format:"codevalanche.codex_actor_failure.v1",phase:"spawn",role:"primary",code:"agent_start_timed_out",...change})
+  const state = {runId:"second",status:"failed",finishedAt:"2026-12-29T15:50:13Z",workspace:{id:"ws",conversationId:"source"},
+    toolCalls:[call],evidence:[claude],planProposals:[],externalDiffDecisions:[],degradedEvents:[],pendingApprovalIds:[],
+    cancelRequested:false,recovery:null,pendingUserQuestion:null}
+  assert.equal(failedBeforeAgentWork(cut,state),true)
+  assert.equal(failedBeforeAgentWork(cut,{...state,evidence:[codex()]}),true)
+  for (const change of [{evidence:[]}, {evidence:[claude,{kind:"stream_json",content:"{}"}]}, {evidence:[{...claude,toolCallId:"other"}]},
+    {evidence:[{...claude,content:"{"}]}, {toolCalls:[]}, {toolCalls:[{...call,stdout:["words"]}]}, {status:"cancelled"},
+    {evidence:[entry({format:"codevalanche.actor_spawn_failure.v1",reason:"contained process closure unconfirmed"})]},
+    {evidence:[codex({phase:"turn"})]}, {evidence:[codex({role:"cleanup"})]}, {evidence:[codex({code:""})]},
+    {evidence:[entry({format:"codevalanche.actor_spawn_failure.v1",actor:"other",reason:"failed"})]}, {evidence:[codex({code:"process_closure_unconfirmed"})]}]) {
+    assert.equal(failedBeforeAgentWork(cut,{...state,...change}),false,JSON.stringify(change))
+  }
+})
+
 test("first sent message has no anchor, even if its question was repeated", () => {
   assert.equal(acceptSentEditBranch(target(one.id), branch), "new")
   assert.equal(acceptSentEditBranch(target(two.id), branch), null)

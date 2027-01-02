@@ -41,6 +41,7 @@
   "ArrowDown": [
     "app/studio/_components/CodevalancheStudioArtifactTable.tsx",
     "app/studio/_components/CodevalancheStudioChatTranscriptView.tsx",
+    "app/studio/_components/CodevalancheStudioNavigationRail.tsx",
     "app/studio/_components/CodevalancheStudioPageEditor.tsx"
   ],
   "ArrowLeft": [
@@ -77,6 +78,7 @@
     "app/studio/_components/CodevalancheStudioArtifactTable.tsx",
     "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx",
     "app/studio/_components/CodevalancheStudioMissingWorkspace.tsx",
+    "app/studio/_components/CodevalancheStudioNavigationRail.tsx",
     "app/studio/_components/CodevalancheStudioNewProjectPicture.tsx",
     "app/studio/_components/CodevalancheStudioPageAskBar.tsx",
     "app/studio/_components/CodevalancheStudioPageEditor.tsx",
@@ -1271,6 +1273,7 @@
     "app/studio/_components/CodevalancheStudioCoordinatorEventRow.tsx",
     "app/studio/_components/CodevalancheStudioMergeCard.tsx",
     "app/studio/_components/CodevalancheStudioMissionClose.tsx",
+    "app/studio/_components/CodevalancheStudioNavigationRail.tsx",
     "app/studio/_components/CodevalancheStudioPageBoard.tsx",
     "app/studio/_components/CodevalancheStudioPageComments.tsx",
     "app/studio/_components/CodevalancheStudioPageEditor.tsx",
@@ -1298,6 +1301,7 @@
     "app/studio/_components/CodevalancheStudioCodeWorkspace.tsx"
   ],
   "ScreenShare": [
+    "app/studio/_components/CodevalancheStudioBrowserPanelModel.tsx",
     "app/studio/_components/CodevalancheStudioChatTimeline.tsx",
     "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx"
   ],

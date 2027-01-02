@@ -216,6 +216,7 @@ pub(super) fn verify_member_index(path:&Path,index:&Value)->CResult<()> {
 }
 
 /// One member's records for indexed, random-access history reads.
+#[cfg(test)]
 pub(crate) fn read_member(path: &Path, member: &Value) -> CResult<Vec<(u64, String, bool, String)>> {
     let offset = member["offset"].as_u64().ok_or("codevalanche_agent_journal_archive_truncated")?;
     let size = member["bytes"].as_u64().ok_or("codevalanche_agent_journal_archive_truncated")?;

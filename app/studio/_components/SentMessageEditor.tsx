@@ -34,21 +34,26 @@ export function useSentMessageEdit(id: string | null, body: string, files: Codev
   const [editing, setEditing] = useState<string | null>(null)
   const button = useRef<HTMLButtonElement>(null)
   const check = !!(cut?.previous || cut?.retryCandidate)
-  const inspect = key && check && wanted !== key ? () => setWanted(key) : undefined
+  // Only the last message can be one the agent never got: that one is checked at once, to offer Retry.
+  const asked = cut?.retryCandidate ? key : wanted
+  const inspect = key && check && asked !== key ? () => setWanted(key) : undefined
   useEffect(() => {
-    if (!key || wanted !== key || verified?.key === key || !check || !cut || !services) return
+    if (!key || asked !== key || verified?.key === key || !check || !cut || !services) return
     const controller = new AbortController()
     void services.available(cut, controller.signal).then(mode => {
       if (!controller.signal.aborted && mode) setVerified({key, mode})
     }).catch(() => { if (!controller.signal.aborted) setWanted(null) })
     return () => controller.abort()
-  }, [key, wanted, verified, services, cut, check])
+  }, [key, asked, verified, services, cut, check])
   const attachments = cut && sentEditFiles(files, cut.scope.workspaceId)
   const mode = !check ? "branch" : verified?.key === key ? verified.mode : null
   const allowed = !!(key && services && cut && attachments && mode)
   const open = !!(key && editing === key)
   return {
     inspect,
+    // Words that look like a key go through Edit, which warns first.
+    retry: allowed && !open && mode === "retry" && !hasComposerSecret(body)
+      ? <RetrySentMessage key={key} send={() => services.send(cut, body, attachments, [], mode)} /> : null,
     action: allowed && !open ? <Button ref={button} variant="ghost" size="icon-xs" type="button" className="text-[var(--cv-fg-muted)]"
       aria-label={t("studio.remaining.edit")} title={t("studio.remaining.edit")} onClick={() => setEditing(key)}>
       <Pencil aria-hidden className="size-[var(--cv-space-3)]" />
@@ -56,6 +61,32 @@ export function useSentMessageEdit(id: string | null, body: string, files: Codev
     editor: allowed && open ? <SentMessageEditor key={key} initial={body} cut={cut} services={services} files={attachments} mode={mode}
       cancel={() => { setEditing(null); requestAnimationFrame(() => button.current?.focus()) }} /> : null,
   }
+}
+
+/** Sends the same message again, once: a second press finds it on its way. */
+function RetrySentMessage({ send }: { send: () => Promise<boolean> }) {
+  const [state, setState] = useState<"idle" | "sent" | "failed">("idle")
+  const sending = useRef(false)
+  async function retry() {
+    if (sending.current) return
+    sending.current = true
+    setState("sent")
+    function failed() {
+      sending.current = false
+      setState("failed")
+    }
+    try {
+      if (!await send()) failed()
+    } catch {
+      failed()
+    }
+  }
+  return <div className="mt-[var(--cv-space-2)] flex flex-wrap items-center justify-end gap-[var(--cv-space-2)]">
+    {state === "failed" ? <p role="alert" className="text-platform-caption text-[var(--cv-fg-muted)]">{t("studio.failure.actionFailed")}</p> : null}
+    <Button type="button" variant="outline" size="sm" data-testid="sent-message-retry" disabled={state === "sent"} onClick={() => void retry()}>
+      {t("studio.core.retry")}
+    </Button>
+  </div>
 }
 
 function SentMessageEditor({ initial, cut, services, files, cancel, mode }: {

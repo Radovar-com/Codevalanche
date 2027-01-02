@@ -796,7 +796,14 @@ test("owner 12 Oct 2026: two conversations of one project each keep their own Br
     await page.waitForFunction(() => globalThis.__task4BrowserHarness.addressValue()?.includes("a-one"), undefined, { polling: 50 })
     await ask("http://127.0.0.1:4101/a-two", null, "link")
     await page.waitForFunction(() => globalThis.__task4BrowserHarness.stripTabIds().length === 2, undefined, { polling: 50 })
+    // The person's own order (29 Dec 2026): the pages stay the ones they are, and the order comes back with the conversation below.
+    const opened = await strip()
+    const pageCalls = () => page.evaluate(() => globalThis.__task4BrowserHarness.calls().filter((call) => ["createTab", "navigateTab", "closeTab"].includes(call.method)).length)
+    const callsBeforeMove = await pageCalls()
+    await page.locator(`button[data-native-tab-id="${opened[1]}"]${NOT_TAB_CLOSE}`).press("Alt+ArrowLeft")
     const aTabs = await strip()
+    assert.deepEqual(aTabs, [...opened].reverse())
+    assert.equal(await pageCalls(), callsBeforeMove, "moving a tab loads nothing again")
     await page.locator(`button[data-native-tab-id="${aTabs[0]}"]${NOT_TAB_CLOSE}`).click()
     await page.waitForFunction((tabId) => globalThis.__task4BrowserHarness.activeTabId() === tabId, aTabs[0], { polling: 50 })
 

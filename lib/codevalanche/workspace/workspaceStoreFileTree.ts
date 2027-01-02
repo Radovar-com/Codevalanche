@@ -1,120 +1,11 @@
-import { lstatSync, mkdirSync, realpathSync } from "node:fs"
+import { lstatSync, realpathSync } from "node:fs"
 import fs from "node:fs/promises"
 import path from "node:path"
 
-import { assertCodevalancheWorkspaceRootIdentity } from "./workspaceRootIdentity.ts"
-import { isCodevalancheWorkspaceWritablePath, normalizeCodevalancheWorkspaceRelativePath } from "./workspacePathPolicyShared.ts"
-
-export function resolveWorkspaceFilePath(workspaceRoot: string, relativePath: string) {
-  const normalizedPath = normalizeWorkspaceRelativePath(relativePath)
-  const absoluteWorkspaceRoot = path.resolve(workspaceRoot)
-  const rootIdentity = assertCodevalancheWorkspaceRootIdentity(absoluteWorkspaceRoot)
-  const resolvedPath = path.resolve(absoluteWorkspaceRoot, normalizedPath)
-  const relativeToRoot = path.relative(absoluteWorkspaceRoot, resolvedPath)
-
-  if (escapesResolvedRoot(relativeToRoot)) {
-    throw new Error(`Workspace path escapes root: ${relativePath}`)
-  }
-
-  const existingAncestor = assertWorkspacePathDoesNotTraverseLink({
-    absoluteWorkspaceRoot,
-    relativePath,
-    resolvedPath,
-  })
-
-  if (process.platform === "win32" && typeof realpathSync.native === "function") {
-    const realAncestor = realpathSync.native(/*turbopackIgnore: true*/ existingAncestor)
-    const canonicalTarget = path.resolve(realAncestor, path.relative(existingAncestor, resolvedPath))
-    const canonicalRelative = path.relative(rootIdentity.realPath, canonicalTarget)
-    if (escapesResolvedRoot(canonicalRelative)) throw new Error(`Workspace symlink escapes root: ${relativePath}`)
-    if (canonicalRelative.replace(/\\/g, "/").toLowerCase() !== normalizedPath.replace(/\\/g, "/").toLowerCase()) {
-      throw new Error(`Unsafe Windows short-name alias; use the full path: ${canonicalRelative.replace(/\\/g, "/")}`)
-    }
-    return resolvedPath
-  }
-  const realWorkspaceRoot = rootIdentity.realPath
-  let current = resolvedPath
-  while (true) {
-    try {
-      const realCurrent = realpathSync(/*turbopackIgnore: true*/ current)
-      const realRel = path.relative(realWorkspaceRoot, realCurrent)
-      if (escapesResolvedRoot(realRel)) {
-        throw new Error(`Workspace symlink escapes root: ${relativePath}`)
-      }
-      break
-    } catch (error: unknown) {
-      if (!isNodeErrorCode(error, "ENOENT")) throw error
-      // A root can disappear after its identity was memoized for this read.
-      // Preserve its ENOENT instead of testing an ancestor outside the root.
-      if (current === absoluteWorkspaceRoot) throw error
-      const parent = path.dirname(current)
-      if (parent === current) {
-        throw new Error(`Workspace path has no existing contained ancestor: ${relativePath}`)
-      }
-      current = parent
-    }
-  }
-
-  return resolvedPath
-}
-
 /**
- * Re-runs containment immediately before a workspace write and fails closed if
- * the path no longer resolves to the physical target validated earlier.
- *
- * The mutation kernel resolves every target path up front, but then runs
- * conformance, acquires a commit lease and writes the mutation journal before
- * it touches project files. Anything able to create entries inside the
- * workspace during that window (the agent terminal, an extracted archive, a
- * preview process) can swap an intermediate directory for a junction or symlink
- * and redirect the write outside the root: the check-then-use window. Resolving
- * again at the last instant shrinks that window to the write primitive itself.
- *
- * When the caller is about to create a file, the parent directory is
- * materialized between two resolutions on purpose. The first resolution proves
- * no link sits on the path before any side effect; the second runs once every
- * ancestor exists, so realpath validates the directory chain the write will
- * actually use instead of stopping at the deepest existing ancestor.
- */
-export async function prepareContainedWorkspaceWritePath(input: {
-  workspaceRoot: string
-  relativePath: string
-  expectedFilePath: string
-  createParentDirectory: boolean
-}): Promise<string> {
-  assertWorkspaceWritePathStillContained(input)
-
-  if (input.createParentDirectory) {
-    await fs.mkdir(/*turbopackIgnore: true*/ path.dirname(input.expectedFilePath), { recursive: true })
-    assertWorkspaceWritePathStillContained(input)
-  }
-
-  return input.expectedFilePath
-}
-
-function assertWorkspaceWritePathStillContained(input: {
-  workspaceRoot: string
-  relativePath: string
-  expectedFilePath: string
-}) {
-  const reresolvedPath = resolveWorkspaceFilePath(input.workspaceRoot, input.relativePath)
-  if (path.resolve(reresolvedPath) !== path.resolve(input.expectedFilePath)) {
-    throw new Error(
-      `Workspace path changed between containment check and write: ${input.relativePath}`,
-    )
-  }
-}
-
-/**
- * The re-check door for writers whose target is NOT derived from a
- * (workspaceRoot, relativePath) pair.
- *
- * `prepareContainedWorkspaceWritePath` above closes the check-then-use window by
- * re-running the caller's own resolution. Most writers cannot use it: they hold
- * an already-resolved root (an orchestration journal root, a telemetry root, an
- * app-data store root, a `.creator` sidecar path) and have no relative path left
- * to re-resolve. Those writers used to resolve once and write later, which is
- * the same check-then-use window in a different shape — on Windows a junction
+ * The re-check door for a writer that holds an already-resolved root (an
+ * app-data store root) and has no relative path left to re-resolve. Resolving
+ * once and writing later leaves a check-then-use window: on Windows a junction
  * can be swapped onto any ancestor between the two moments.
  *
  * This door re-derives PHYSICAL truth from the filesystem at the last instant
@@ -145,20 +36,6 @@ export async function prepareContainedWriteUnderRoot(input: {
     // and refused by the strict pass below.
     assertContainedWriteTargetUnderRoot({ ...input, allowMissingAncestors: true })
     await fs.mkdir(/*turbopackIgnore: true*/ path.dirname(path.resolve(input.filePath)), { recursive: true })
-  }
-  return assertContainedWriteTargetUnderRoot(input)
-}
-
-/** Synchronous counterpart for lease/driver code that is intentionally sync. */
-export function prepareContainedWriteUnderRootSync(input: {
-  containmentRoot: string
-  filePath: string
-  refusalLabel: string
-  createParentDirectory: boolean
-}): string {
-  if (input.createParentDirectory) {
-    assertContainedWriteTargetUnderRoot({ ...input, allowMissingAncestors: true })
-    mkdirSync(/*turbopackIgnore: true*/ path.dirname(path.resolve(/*turbopackIgnore: true*/ input.filePath)), { recursive: true })
   }
   return assertContainedWriteTargetUnderRoot(input)
 }
@@ -232,14 +109,7 @@ function assertContainedWriteTargetUnderRoot(input: {
  *
  * `realpathSync` resolves the WHOLE ancestor chain, so requiring the resolved
  * path to equal the path itself proves that no junction or symlink sits
- * anywhere between the volume root and this directory. That is what makes this
- * usable by the callers that need it: the orchestration journals hold an
- * already-resolved root across the lifetime of a store object and cannot
- * re-derive it from a workspace root, so they have no relative path to hand to
- * `resolveWorkspaceFilePath`. The semantics are deliberately identical to the
- * root check the product already ships in
- * `captureCodevalancheWorkspaceRootIdentity`, so this introduces no new class of
- * refusal — a layout that trips this one already trips that one.
+ * anywhere between the volume root and this directory.
  *
  * Every failure mode REFUSES. On Windows realpath can fail for reasons that
  * have nothing to do with the caller (EPERM against a locked handle, UNKNOWN on
@@ -275,47 +145,10 @@ function normalizeComparableDirectory(value: string) {
   return process.platform === "win32" ? normalized.toLowerCase() : normalized
 }
 
-function assertWorkspacePathDoesNotTraverseLink(input: {
-  absoluteWorkspaceRoot: string
-  relativePath: string
-  resolvedPath: string
-}) {
-  const relativeSegments = path.relative(input.absoluteWorkspaceRoot, input.resolvedPath)
-    .split(path.sep)
-    .filter(Boolean)
-  let current = input.absoluteWorkspaceRoot
-  let existingAncestor = current
-
-  for (const segment of relativeSegments) {
-    current = path.join(current, segment)
-    try {
-      if (lstatSync(/*turbopackIgnore: true*/ current).isSymbolicLink()) {
-        throw new Error(`Workspace symlink or junction traversal is not allowed: ${input.relativePath}`)
-      }
-      existingAncestor = current
-    } catch (error: unknown) {
-      if (isNodeErrorCode(error, "ENOENT")) return existingAncestor
-      throw error
-    }
-  }
-  return existingAncestor
-}
-
 function escapesResolvedRoot(relativePath: string) {
   return relativePath === ".."
     || relativePath.startsWith(`..${path.sep}`)
     || path.isAbsolute(relativePath)
-}
-
-function normalizeWorkspaceRelativePath(value: string) {
-  if (!value.trim()) {
-    throw new Error("Workspace path must not be empty")
-  }
-  const normalized = normalizeCodevalancheWorkspaceRelativePath(value)
-  if (!isCodevalancheWorkspaceWritablePath(normalized)) {
-    throw new Error(`Unsafe workspace path: ${value}`)
-  }
-  return normalized.split("/").filter(Boolean).join(path.sep)
 }
 
 function isNodeErrorCode(error: unknown, code: string): boolean {

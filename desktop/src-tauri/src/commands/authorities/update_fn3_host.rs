@@ -800,18 +800,19 @@ impl DesktopHandoff {
             },
         ))?;
         let _workspace = NativeWorkspaceGate::shared().admission_for(&self.next.inner.root, &self.next.inner.scope.workspace_id)?;
-        if self.previous.inner.wake && !self.next.inner.wake && self.previous.inner.turnless.load(Ordering::Acquire) {
-            // The writer was kept alive by a wake, which took no turn: the
-            // owner's prompt that adopts it begins its own, so it keeps Undo.
-            // The writer is now this prompt's, not a run beside it.
+        if !self.next.inner.wake && (self.previous.inner.wake || before_first_write)
+            && self.previous.inner.turnless.load(Ordering::Acquire)
+        {
+            // The first copies can finish while the CLI stays alive. A fresh
+            // prompt gets the usual checks before its first write, even if its
+            // predecessor had no snapshot. The adopted writer belongs to this
+            // prompt, not to another run beside it.
             super::turn_limit::TurnlessWriters::shared()
                 .leave(std::sync::Arc::as_ptr(&self.previous.inner) as usize);
             self.begin_adopted_turn()?;
         } else if self.previous.inner.turnless.load(Ordering::Acquire) {
-            // The adopted writer runs without a turn (`turn_limit.rs`): there
-            // is no snapshot to hand over, so this prompt runs without undo
-            // too, as Node's failed handoff leaves it (`unavailable("handoff")`).
-            // Its custody chain above is complete all the same.
+            // A wake needs no copy. For an already running prompt with no
+            // previous snapshot, a new one would be too late.
             self.next.inner.turnless.store(true, Ordering::Release);
             super::turn_limit::trace_unavailable(&self.next.inner.binding.run_id, "handoff");
             self.next.write_without_turn();

@@ -159,7 +159,8 @@ fn sweep_removes_only_staging_residue() {
     let fs = read_write_fs(&sandbox);
     fs.stage_write("keep.txt", b"keep").and_then(|staged| staged.commit()).expect("seed");
     // Simulate residue left by a killed process.
-    let orphan = sandbox.root.join(format!("{PARTIAL_PREFIX}999-0-0.tmp"));
+    // Windows reads 999 as 996, which may be a running process; no process has this number.
+    let orphan = sandbox.root.join(format!("{PARTIAL_PREFIX}4294967292-0-0.tmp"));
     std::fs::write(&orphan, b"half").expect("orphan");
 
     assert_eq!(fs.sweep_root().expect("sweep"), 1);
@@ -170,7 +171,7 @@ fn sweep_removes_only_staging_residue() {
     );
     // A caller cannot address the reserved name through the public API.
     let refusal = fs
-        .resolve(&format!("{PARTIAL_PREFIX}999-0-0.tmp"), Access::Write)
+        .resolve(&format!("{PARTIAL_PREFIX}4294967292-0-0.tmp"), Access::Write)
         .expect_err("reserved staging name");
     assert_eq!(refusal.code(), "path.illegal_character");
 }

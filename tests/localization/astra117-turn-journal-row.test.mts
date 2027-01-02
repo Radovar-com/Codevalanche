@@ -162,6 +162,7 @@ for (const summary of [null, { status: "unavailable", counts: { created: 0, modi
 for (const [reason, said] of [
   ["copy_late", /nu a putut fi copiat la timp/u],
   ["copy_none", /nu există o copie/u],
+  ["copy_pending", /prima copie a folderului nu este încă gata/u],
   ["lost", /nu a putut termina înregistrarea/u],
 ] as const) {
   test("a turn that changed files and has no Undo says why: " + reason, async t => {
@@ -176,6 +177,14 @@ for (const [reason, said] of [
     assert.equal(await page.getByRole("button", { name: "Legacy undo" }).count(), 0)
   })
 }
+
+test("while the first copy still goes on, later turns do not say it again and offer no Undo", async t => {
+  const page = await mount(t, null, false, { locale: "ro", summary: null, undoUnavailable: "copy_waiting", commandsWithoutUndo: true })
+  await page.waitForFunction(() => (globalThis as any).__journalReadsCompleted === 1)
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+  assert.equal(await page.getByRole("status").count(), 0)
+  assert.equal(await page.getByRole("button", { name: "Legacy undo" }).count(), 0)
+})
 
 for (const [body, said] of [
   [{ ok: false, error: "-", agentWorking: true }, "Un agent lucrează acum în acest proiect. Poți încerca din nou după ce termină."],

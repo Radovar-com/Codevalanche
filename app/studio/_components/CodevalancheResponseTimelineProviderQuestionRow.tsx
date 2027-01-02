@@ -176,7 +176,7 @@ export function ProviderQuestionRow(input: {
                       },
                     }))
                   }}
-                  className="h-8 rounded-full border-[var(--cv-border)] bg-[var(--cv-bg)] px-3 text-platform-caption text-[var(--cv-fg)] placeholder:text-[var(--cv-fg-secondary)]"
+                  className="h-8 rounded-[var(--cv-radius-control)] border-[var(--cv-border)] bg-[var(--cv-bg)] px-3 text-platform-caption text-[var(--cv-fg)] placeholder:text-[var(--cv-fg-secondary)]"
                 />
               ) : null}
             </div>

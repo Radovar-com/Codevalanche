@@ -189,6 +189,81 @@ fn only_a_few_folders_keep_unused_copies() {
     assert_eq!((blobs(&oldest).len(), blobs(&newest).len()), (0, 1));
 }
 
+/// 29 Dec 2026: a Linux clock was put back by two seconds, and whole copies were made again.
+#[test]
+fn a_clock_put_back_does_not_throw_the_copies_away() {
+    let f = Fixture::new(6);
+    assert_eq!(prepared(&f.store()), UndoPreparation::Whole);
+    let made_at = |at: i64| fs::write(f.store().mark(), format!("{at}{WHOLE}")).unwrap();
+    made_at(clock_ms() + 60_000);
+    assert_eq!(prepared(&f.store()), UndoPreparation::NotNeeded);
+    assert_eq!(discard_unused_preparations(&f.profile()).unwrap(), 0);
+    assert_eq!(stored(|| { f.store().begin("run", 1).unwrap(); }), 0);
+    // A mark from a clock that was days ahead says nothing.
+    let g = Fixture::new(2);
+    prepared(&g.store());
+    fs::write(g.store().mark(), format!("{}{WHOLE}", clock_ms() + 2 * UNUSED_FOR)).unwrap();
+    assert_eq!(g.store().copies_ahead(), None);
+    assert_eq!(discard_unused_preparations(&g.profile()).unwrap(), 1);
+}
+
+/// Half of the copies: the turn copies the rest, and undoes to what each file held when it
+/// began, also for one changed after its copy was made.
+#[test]
+fn copies_begun_are_no_undo_and_the_turn_checks_each_file_again() {
+    let f = Fixture::new(30);
+    let left = std::sync::atomic::AtomicUsize::new(15);
+    let some = || left.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1)).is_ok();
+    assert_eq!(f.store().prepare(&some, &|| {}).unwrap(), UndoPreparation::Paused);
+    assert_eq!(f.store().copies_ahead(), Some(false));
+    assert!(f.store().list().unwrap().is_empty(), "copies are not a saved turn");
+    assert!(f.store().undo("run", 1).is_err());
+    for n in 0..30 {
+        let file = f.root.join(format!("src/f{n}.txt"));
+        let time = fs::metadata(&file).unwrap().modified().unwrap();
+        fs::write(&file, format!("CONTENT {n}")).unwrap();
+        fs::File::options().write(true).open(&file).unwrap().set_modified(time).unwrap();
+    }
+    f.store().begin("run", 1).unwrap();
+    for n in 0..30 { fs::write(f.root.join(format!("src/f{n}.txt")), "by the turn").unwrap(); }
+    f.store().finish("run", 2).unwrap();
+    f.store().undo("run", 3).unwrap();
+    for n in 0..30 {
+        assert_eq!(fs::read_to_string(f.root.join(format!("src/f{n}.txt"))).unwrap(), format!("CONTENT {n}"));
+    }
+}
+
+#[test]
+fn an_agents_checkout_keeps_fewer_copies_than_the_project() {
+    let f = Fixture::new(1);
+    assert_eq!(f.store().most_ahead(), TurnStore::limits().max_blob_store_bytes);
+    fs::write(f.root.join(".git"), "gitdir: elsewhere").unwrap();
+    assert_eq!(f.store().most_ahead(), MOST_BYTES_OF_A_CHECKOUT);
+}
+
+#[test]
+fn the_copies_of_a_removed_project_go_and_those_of_a_kept_turn_stay() {
+    let (removed, other, kept) = (Fixture::new(4), Fixture::new(4), Fixture::new(4));
+    for f in [&removed, &other] { prepared(&f.store()); }
+    kept.turn_is_undone("run");
+    let state = removed.store();
+    let root = fs::canonicalize(&removed.root).unwrap();
+    // The project's folder is gone by then.
+    fs::remove_dir_all(&removed.root).unwrap_or_default();
+    discard_copies_of(&root, &removed.profile()).unwrap();
+    assert!(blobs(&state).is_empty() && !state.mark().exists());
+    discard_copies_of(&root, &other.profile()).unwrap();
+    assert_eq!(blobs(&other.store()).len(), 4, "another project's copies stay");
+    let before = blobs(&kept.store()).len();
+    discard_copies_of(&fs::canonicalize(&kept.root).unwrap(), &kept.profile()).unwrap();
+    assert_eq!(blobs(&kept.store()).len(), before);
+    // While they are being made, only the one who makes them may delete them.
+    let store = other.store();
+    let _making = Preparing::of(&store.state).unwrap();
+    assert!(!other.store().discard_copies_ahead());
+    assert_eq!(blobs(&store).len(), 4);
+}
+
 /// Neither the size nor the time of a file says that its copy is still good.
 #[test]
 fn a_file_rewritten_with_the_same_size_and_time_is_copied_again() {

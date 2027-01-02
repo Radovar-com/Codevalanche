@@ -387,13 +387,6 @@ pub(super) fn apply_coordinator_access(project: &Project, input: &mut Value) {
     }
 }
 
-/// Adds `line` to `dir/file` (the coordinator's project memory) through
-/// the one memory service (K11.1, `codevalanche_missions::memory`): one
-/// write at a time, an unreadable file never replaced, rotation at 200 KiB.
-fn append_memory_line(dir: &Path, file: &str, line: &str) -> MissionsResult<()> {
-    codevalanche_missions::memory::append_line_in(dir, file, line, now_ms()).map(|_| ())
-}
-
 // ---------------------------------------------------------------- the ports
 
 /// n10 D1.5: the environment of a check command, as an agent's: the app's
@@ -1255,12 +1248,6 @@ pub(crate) struct CoordinatorMemory {
     pub exists: bool,
     /// Where it is, as the coordinator is told.
     pub label: String,
-}
-
-/// n10 F3 (d): read from where the project's memory lives (`memory::base_for`),
-/// and said with that folder when it is not the repository's own.
-pub(crate) fn coordinator_memory(app_data: &Path, workspace_root: &Path, workspace_id: &str) -> CoordinatorMemory {
-    coordinator_memory_owned(app_data, workspace_root, workspace_id, None)
 }
 
 /// 1.1.73.4: the project whose memory a shared folder's `docs/project-memory`

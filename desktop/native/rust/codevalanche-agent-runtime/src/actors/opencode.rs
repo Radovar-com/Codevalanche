@@ -587,7 +587,7 @@ pub fn spawn(resources: ActorResources, config: OpenCodeRun, capacity: usize) ->
             let overlay = config.reactions.as_ref().and_then(|tool| crate::dedicated::reactions::opencode(&admitted.environment, tool.server()));
             let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: overlay.as_ref(), helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
                 .map_err(|e| fail(e.code))?;
-            let process = cli.start(&resources, "opencode", &mut closure).map_err(|_| fail("opencode_process_failed"))?;
+            let process = cli.start(&resources, "opencode", &mut closure).map_err(|e| fail(start::failure(&e, "opencode_process_failed")))?;
             let (tx, rx) = http::reply_channel();
             let mut live = Live {
                 run: &config,

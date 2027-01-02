@@ -769,6 +769,9 @@
   "name.len()>e.len()",
   "self.max_wait_sec.map(Duration::from_secs).unwrap_or(MAX_WAIT)"
  ],
+ "desktop/native/rust/codevalanche-agent-process/src/helper_start.rs": [
+  "index<unknown.len()"
+ ],
  "desktop/native/rust/codevalanche-agent-process/src/known_text.rs": [
   "k.chars().count()",
   "k.chars().count()>=PROTOCOL_SUBSTRING_MIN"
@@ -783,6 +786,7 @@
   "count>data_limit",
   "held<=HELD_OUTPUT_BYTES-OUTPUT_CHUNK",
   "held>HELD_OUTPUT_BYTES-OUTPUT_CHUNK",
+  "helper_start::helper_connection(&listener,&token,STILL_STARTING,||supervised.is_finished())",
   "let count=u32::from_le_bytes(header[1..].try_into().map_err(io::Error::other)?)as usize",
   "observed_exit.compare_exchange(i64::MIN,i64::from(code),Ordering::AcqRel,Ordering::Acquire,)",
   "read_frame_limited(&mut receive.as_ref(),OUTPUT_CHUNK)",
@@ -2670,7 +2674,6 @@
  "desktop/native/rust/codevalanche-agent-runtime/src/store_snapshot_codec.rs": [
   "*n<=super::MAX_BYTES",
   "decode_with_limit(payload,MAX_RAW_BYTES)",
-  "encode_with_limit(payload,metrics,MAX_RAW_BYTES)",
   "payload[\"compressedBytes\"].as_u64().filter(|n|*n<=super::MAX_BYTES)",
   "payload[\"data\"].as_str().filter(|s|s.len()as u64<=super::MAX_BYTES)",
   "s.len()as u64<=super::MAX_BYTES"
@@ -2797,9 +2800,15 @@
   "values.len()>500"
  ],
  "desktop/native/rust/codevalanche-agent-runtime/src/workspace/turns.rs": [
+  "name.len()<=codevalanche_fs_journal::paths::MAX_PATH_BYTES",
   "run_id.len()<=64",
   "turn.changes.len()>1",
   "turn.kept.iter().take(KEPT_SHOWN)"
+ ],
+ "desktop/native/rust/codevalanche-agent-runtime/src/workspace/turns/copies.rs": [
+  "free>=LEAST_FREE",
+  "start(&ctx.root(m)?,&ctx.profile_dir,owner,QUIET_WITHIN,room_on_disk)",
+  "start(root,profile,owner,LATE_WITHIN,room_on_disk)"
  ],
  "desktop/native/rust/codevalanche-agent-runtime/src/workspace/turns/proof.rs": [
   "details.len()>=128",
@@ -7757,20 +7766,18 @@
   "..FsLimits::DEFAULT",
   "bytes.len()>self.limits.max_journal_record_bytes"
  ],
- "desktop/native/rust/kernel/codevalanche-fs-journal/src/turn_capture.rs": [
-  "self.keep_unfinished(prepare::MOST_BYTES)"
- ],
  "desktop/native/rust/kernel/codevalanche-fs-journal/src/turn_contents.rs": [
   "paths.len()>self.bounded.max_transaction_ops"
  ],
  "desktop/native/rust/kernel/codevalanche-fs-journal/src/turn_prepare.rs": [
-  "(0..UNUSED_FOR).contains(&clock_ms().saturating_sub(at))",
+  "*at-now<UNUSED_FOR",
   "at_place<MOST_UNUSED",
+  "bytes<=MOST_UNUSED_BYTES",
+  "clock_ms().saturating_sub(at).saturating_abs()<UNUSED_FOR",
   "now-at<UNUSED_FOR",
-  "self.fits_within(MOST_BYTES,on_thread)",
   "self.write_mark(WHOLE)",
   "text.strip_suffix(WHOLE)",
-  "turn_tree::files_to_prepare(&self.filesystem,&self.blobs,&self.limits,stop,MOST_FILES,MOST_BYTES)"
+  "turn_tree::files_to_prepare(&self.filesystem,&self.blobs,&self.limits,stop,MOST_FILES,most)"
  ],
  "desktop/native/rust/kernel/codevalanche-fs-journal/src/turn_selection.rs": [
   "indices.len()>snapshot.record.changes.len()"
@@ -8137,12 +8144,10 @@
   "Failure::new(EXIT_INTERNAL,\"capability_watcher_poisoned\")",
   "Failure::new(EXIT_INTERNAL,stable_name)",
   "Failure::new(EXIT_JOB,\"job_kill_on_close_failed\")",
-  "Failure::new(EXIT_PARENT,\"process_identity_overflow\")",
   "Failure::new(EXIT_PROTOCOL,\"invalid_parent_pid\")",
   "Failure::new(EXIT_PROTOCOL,\"invalid_parent_pid\")",
   "Failure::new(EXIT_PROTOCOL,stable_name)",
   "Failure::new(EXIT_USAGE,\"invalid_arguments\")",
-  "Failure::new(EXIT_USAGE,\"invalid_identity_probe_arguments\")",
   "Failure::new(EXIT_WAIT,\"target_exit_unavailable\")",
   "RESUME_PREFIX_V3.len()..frame.len()-1",
   "attributes.update(PROC_THREAD_ATTRIBUTE_HANDLE_LIST,handle_list.as_ptr().cast::<c_void>(),std::mem::size_of_val(&handle_list),)",
@@ -8227,7 +8232,6 @@
   "fail(EXIT_PARENT,\"invalid_parent\")",
   "fail(EXIT_PARENT,\"invalid_parent\")",
   "fail(EXIT_PARENT,\"parent_ended_before_create\")",
-  "fail(EXIT_PARENT,\"process_identity_unavailable\")",
   "fail(EXIT_PARENT_ENDED,\"parent_ended_before_control_connect\")",
   "fail(EXIT_PARENT_ENDED,\"parent_ended_before_control_connect\")",
   "fail(EXIT_PARENT_ENDED,\"parent_lifetime_ended\")",
@@ -8251,7 +8255,6 @@
   "fail(EXIT_RESUME,\"target_resume_failed\")",
   "fail(EXIT_USAGE,\"invalid_arguments\")",
   "fail(EXIT_USAGE,\"invalid_arguments\")",
-  "fail(EXIT_USAGE,\"invalid_identity_probe_arguments\")",
   "fail(EXIT_USAGE,\"invalid_target_identity_arguments\")",
   "frame.len()>MAXIMUM_V3_CONTROL_FRAME_BYTES",
   "index<bytes.len()-padding",
@@ -8869,6 +8872,7 @@
  ],
  "desktop/src-tauri/src/commands/authorities/update_fn3_turn_limit.rs": [
   "marks.until.len()>TOO_LARGE_MAX_MARKS",
+  "marks.untold.len()>=NO_UNDO_KEPT",
   "metadata.len()>TOO_LARGE_FILE_MAX_BYTES",
   "roots.iter().take(TOO_LARGE_MAX_MARKS)",
   "runs.len()>=NO_UNDO_KEPT",
@@ -9273,6 +9277,7 @@
   "bounded_string(object,\"workspaceId\",MAX_WORKSPACE_ID,WORKSPACE_ID_INVALID,)",
   "cutouts.len()>MAX_CUTOUTS",
   "data.len()-data.trim_end_matches('=').len()<=2",
+  "data.len()<=MAX_FAVICON_BASE64",
   "data.len()<=SCREENSHOT_MAX_BASE64",
   "error.len()<=160",
   "integer_in(object,\"amount\",1,MAX_SCROLL_AMOUNT,RESULT_INVALID)",
@@ -9432,6 +9437,7 @@
   "service.watch(PLACEMENT_WATCHER,PLACEMENT_LEASE)"
  ],
  "desktop/src-tauri/src/lib.rs": [
+  "shown.wait(window::fatal_message::ANSWERED_WITHIN,window::reopen_after_close::is_requested)",
   "window::teardown::StudioLoadWatchdog::watching(handoff.load_flag(),window::teardown::STUDIO_LOAD_DEADLINE,{let fatal=fatal.clone();move||fatal.trigger(\"studio_load_timeout\")},)",
   "window::teardown::shutdown_within(window::teardown::SESSION_END_DEADLINE,move||stop_everything(&handle),)",
   "window::teardown::shutdown_within(window::teardown::SESSION_END_DEADLINE,move||stop_everything(&teardown_app),)"
@@ -10350,7 +10356,9 @@
   "std::slice::from_raw_parts(bits as*const u8,MASK_SIZE*MASK_SIZE*4)"
  ],
  "desktop/src-tauri/src/window/builder_platform.rs": [
-  "tauri::LogicalPosition::new(TRAFFIC_LIGHT_INSET_X,inset_y)"
+  "tauri::LogicalPosition::new(TRAFFIC_LIGHT_INSET_X,inset_y)",
+  "wait(ASKED_AGAIN_AFTER)",
+  "waited>=THE_LAST_BROWSER_CLOSES_WITHIN"
  ],
  "desktop/src-tauri/src/window/chrome_colors.rs": [
   "luminance>=SYMBOL_CONTRAST_THRESHOLD"
@@ -10411,6 +10419,10 @@
  "desktop/src-tauri/src/window/user_browser_windows/capture.rs": [
   "bytes.len()>MAX_CAPTURE_BYTES",
   "super::super::user_browser_screenshot::bound_screenshot_png(capture,super::super::user_browser_screenshot::SCREENSHOT_MAX_EDGE,super::super::user_browser_screenshot::SCREENSHOT_MAX_BYTES,)"
+ ],
+ "desktop/src-tauri/src/window/user_browser_windows/favicon.rs": [
+  "bytes.len()<=USER_BROWSER_MAX_FAVICON_BYTES",
+  "png.len()<=USER_BROWSER_MAX_FAVICON_BYTES"
  ],
  "desktop/src-tauri/src/window/user_browser_windows/focus_handoff.rs": [
   "now.saturating_sub(previous)<FOCUS_HANDOFF_MIN_INTERVAL_MS"

@@ -153,6 +153,15 @@ fn a_turn_without_a_snapshot_records_why_its_changes_cannot_be_undone() {
         fn read_diff(&self, a: &AgentContext, b: &RunScope, c: &str) -> AgentResult<Value> { NoSnapshot.read_diff(a, b, c) }
         fn read_mutation_evidence(&self, a: &AgentContext, b: &RunScope, c: &str, d: &Value) -> AgentResult<MutationEvidence> { NoSnapshot.read_mutation_evidence(a, b, c, d) }
     }
+    struct GoingOn(bool, Arc<std::sync::atomic::AtomicBool>);
+    impl NativeRunArtifacts for GoingOn {
+        fn undo_copies_going_on(&self, _: &str) -> Option<bool> { Some(self.0) }
+        fn undo_copies_told(&self, _: &str) { self.1.store(true, std::sync::atomic::Ordering::SeqCst); }
+        fn observe_retained_write_safety(&self, a: &AgentContext, b: &RunScope, c: &str) -> AgentResult<Option<Value>> { NoSnapshot.observe_retained_write_safety(a, b, c) }
+        fn close_write_safety(&self, a: &AgentContext, b: &RunScope, c: &str) -> AgentResult<Value> { NoSnapshot.close_write_safety(a, b, c) }
+        fn read_diff(&self, a: &AgentContext, b: &RunScope, c: &str) -> AgentResult<Value> { NoSnapshot.read_diff(a, b, c) }
+        fn read_mutation_evidence(&self, a: &AgentContext, b: &RunScope, c: &str, d: &Value) -> AgentResult<MutationEvidence> { NoSnapshot.read_mutation_evidence(a, b, c, d) }
+    }
     let tool = |name: &str, input: Value| Some(json!({"type":"tool_use","id":"t1","name":name,"input":input}));
     for (wrote, told) in [
         (None, false),
@@ -162,7 +171,9 @@ fn a_turn_without_a_snapshot_records_why_its_changes_cannot_be_undone() {
         (tool("Write", json!({"file_path":"a.txt","content":"a"})), true),
         (tool("Edit", json!({"file_path":"a.txt","old_string":"a","new_string":"b"})), true),
     ] {
-        for (artifacts, hint) in [(Arc::new(NoSnapshot) as Arc<dyn NativeRunArtifacts>, "undoCopyLate"), (Arc::new(NotBegun), "undoCopyNone")] {
+        let marked = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        for (artifacts, hint) in [(Arc::new(NoSnapshot) as Arc<dyn NativeRunArtifacts>, "undoCopyLate"), (Arc::new(NotBegun), "undoCopyNone"),
+            (Arc::new(GoingOn(true, marked.clone())), "undoCopyPending"), (Arc::new(GoingOn(false, Arc::default())), "undoCopyWaiting")] {
             let (_temp, mut rt, ctx, run, _) = execution_fixture(Arc::new(HeldActor { wrote: wrote.clone() }), false);
             Arc::get_mut(&mut rt).unwrap().services.artifacts = artifacts;
             rt.execute(&ctx, &run).unwrap();
@@ -170,13 +181,15 @@ fn a_turn_without_a_snapshot_records_why_its_changes_cannot_be_undone() {
             let events = rt.store.read_run(&run).unwrap();
             let terminal = events.iter().rfind(|event| event["kind"].as_str().unwrap().starts_with("run.fin")).unwrap();
             let summary = rt.store.run_summary_scopes().unwrap().into_iter().find(|row| row["runId"] == run).unwrap();
-            for name in ["undoCopyLate", "undoCopyNone"] {
+            for name in ["undoCopyLate", "undoCopyNone", "undoCopyPending", "undoCopyWaiting"] {
                 let expected = (told && name == hint).then_some(&Value::Bool(true));
                 assert_eq!(terminal["payload"].get(name), expected, "{wrote:?}");
                 assert_eq!(summary.get(name), expected, "{wrote:?}");
             }
             assert_eq!(codevalanche_agent_runtime::kernel::validate_log(&events)["ok"], true);
         }
+        // A turn that changed nothing said nothing: the next one tells it.
+        assert_eq!(marked.load(std::sync::atomic::Ordering::SeqCst), told, "{wrote:?}");
     }
 }
 

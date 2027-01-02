@@ -362,12 +362,12 @@ fn start_session(
     })
     .map_err(|e| e.code)?;
     let open = if cli.kept { Session::spawn_with_helper_runner_retaining_children } else { Session::spawn_with_helper_runner };
-    let session = open(cli.launch, true, cli.runner, resources.setup_gate())
-    .map_err(|e| {
+    let session = open(cli.launch, true, cli.runner, resources.setup_gate()).map_err(|e| {
         *closure = e.code != codevalanche_codex_adapter::PROCESS_CLOSURE_UNCONFIRMED;
         failure_diagnostic(resources, FailurePhase::Spawn, false, &e.code);
         e.code
     })?;
+    cli.started.store(true, std::sync::atomic::Ordering::Release);
     *closure = false;
     Ok(session)
 }
@@ -387,14 +387,14 @@ fn respawn_step(failure: &str) -> Option<&'static str> {
         _ => None,
     }
 }
-/// Startup stages answer within 15 s. Debug builds (the tests) may shorten
+/// Only the first contact can take as long as a busy helper. Tests may shorten
 /// it with `CODEVALANCHE_TEST_CODEX_STARTUP_MS`; a release build cannot.
-fn startup_deadline() -> Duration {
+fn startup_deadline(first_contact: bool) -> Duration {
     #[cfg(debug_assertions)]
     if let Some(ms) = std::env::var("CODEVALANCHE_TEST_CODEX_STARTUP_MS").ok().and_then(|v| v.parse().ok()) {
         return Duration::from_millis(ms);
     }
-    Duration::from_secs(15)
+    if first_contact { codevalanche_agent_process::STILL_STARTING } else { Duration::from_secs(15) }
 }
 /// `initialize` and `initialized`, with the startup deadline. Everything else
 /// the CLI writes meanwhile stays queued for the turn.
@@ -408,7 +408,7 @@ fn initialize_handshake(
         return Ok(Handshake::Stopped);
     }
     let id = session.send_request("initialize", config.initialize.clone()).map_err(|e| e.code)?;
-    let deadline = Instant::now() + startup_deadline();
+    let deadline = Instant::now() + startup_deadline(true);
     loop {
         if inbox.stop_requested() || inbox.retire_requested() {
             return Ok(Handshake::Stopped);
@@ -423,7 +423,7 @@ fn initialize_handshake(
                 return Err("codex_cli_initialize_contract_invalid".into());
             }
             session.notify("initialized").map_err(|e| e.code)?;
-            return codex_delete_guard::verify(config, session, startup_deadline()).map(|()| Handshake::Ready);
+            return codex_delete_guard::verify(config, session, startup_deadline(false)).map(|()| Handshake::Ready);
         }
         if Instant::now() >= deadline {
             return Ok(Handshake::TimedOut);
@@ -700,7 +700,7 @@ fn drive_turn(
                     if *method == "turn/start" || *method == "thread/compact/start" {
                         None
                     } else {
-                        Some(Instant::now() + startup_deadline())
+                        Some(Instant::now() + startup_deadline(false))
                     },
                 ));
             }

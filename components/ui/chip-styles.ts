@@ -11,3 +11,17 @@ export function chipFaceClassName(selected: boolean) {
       : "ui-hover-card border-[var(--cv-border-subtle)] text-[var(--cv-fg-secondary)]",
   )
 }
+
+/**
+ * A page tab, as in a web browser: no outline, tabs share the row and narrow
+ * together before the row scrolls. The page in use stands on its own surface;
+ * a hairline (`cv-page-tab`, ui-library.css) parts two resting neighbours.
+ */
+export function pageTabFaceClassName(selected: boolean) {
+  return cn(
+    "cv-page-tab group relative flex h-[var(--cv-control-md)] w-52 min-w-28 shrink items-center rounded-[var(--cv-radius-control)] text-platform-caption",
+    selected
+      ? "bg-[var(--cv-surface-hover)] font-medium text-[var(--cv-fg)]"
+      : "ui-hover-surface text-[var(--cv-fg-secondary)]",
+  )
+}

@@ -208,7 +208,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const { list, handwritten } = collect(trackedSources(root))
   const saved = JSON.parse(readFileSync(resolve(root, target), "utf8")), changes = compare(saved, list)
   const removed = new Set((process.argv.find(value => value.startsWith("--removed=")) ?? "").slice(10).split(","))
-  const lost = broken(changes, handwritten).filter(({ name }) => !removed.has(name))
+  const lost = broken(changes, handwritten).filter(({ name }) => !removed.has(name) && !removed.has(name.split("=")[0]))
   for (const { name, reader } of lost) console.error("Rust no longer writes " + name + ", still read in " + reader)
   if (process.argv.includes("--write")) {
     if (!lost.length) writeFileSync(resolve(root, target), JSON.stringify(list, null, 1) + "\n")

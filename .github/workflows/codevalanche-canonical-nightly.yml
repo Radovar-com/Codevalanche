@@ -14,7 +14,8 @@ name: Codevalanche full regression (nightly)
 # 02:30 UTC is 05:30 in Helsinki during summer time (EEST, UTC+3) and 04:30 during winter
 # time (EET, UTC+2). Scheduled runs always use the default branch, main.
 #
-# No product build, installer, signing, publish or provider.
+# No installer, signing, publish or provider. The web application is built once, for the tests
+# that read what the build writes.
 
 on:
   schedule:
@@ -34,6 +35,27 @@ env:
   CI: "true"
 
 jobs:
+  # tests/upgrades/next-traces reads the file lists a build of the web application writes. The
+  # regression already takes most of its six hours, so the build and that test run here, on a
+  # machine of their own. In the regression the same test still fails for want of a build.
+  web-application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24.24.0
+          cache: npm
+      - run: npm ci --ignore-scripts --engine-strict
+      - run: npm run build
+      - run: node --experimental-strip-types --test tests/upgrades/next-traces.test.mts
+
   full-regression:
     name: full-regression
     runs-on: windows-latest
@@ -145,7 +167,12 @@ jobs:
         timeout-minutes: 20
         shell: pwsh
         run: |
-          foreach ($manifest in "desktop/src-tauri/Cargo.toml", "scripts/astra126/full-chat/custody-probe/Cargo.toml") {
+          # The same list the suite reads: every tracked lockfile its policy does not leave out.
+          $policy = Get-Content -Raw scripts/release/third-party-notices/third-party-notices-policy.json | ConvertFrom-Json
+          $lockfiles = @(git ls-files -- "*Cargo.lock" | Where-Object { $_ -notin $policy.excludedCargoLockfiles.path })
+          if ($lockfiles.Count -eq 0) { throw "no tracked Cargo.lock was found" }
+          foreach ($lockfile in $lockfiles) {
+            $manifest = $lockfile -replace "Cargo\.lock$", "Cargo.toml"
             cargo fetch --locked --manifest-path $manifest
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

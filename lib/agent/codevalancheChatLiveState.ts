@@ -672,7 +672,8 @@ export function buildDesktopProtocolRunningStatusLabelFromAgentEvent(
 
   if (event.kind === "tool.started") {
     if (capabilityId === "planner.propose") return "Planning run..."
-    if (capabilityId === "external_agent.run") return "Running desktop agent..."
+    // Written before the agent's process starts, which can take long on a busy PC. Its first words say that it runs.
+    if (capabilityId === "external_agent.run") return "Starting desktop agent..."
     if (capabilityId === "terminal.exec") return "Verifying changes..."
     return "Running tool..."
   }

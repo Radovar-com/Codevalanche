@@ -6,8 +6,9 @@
 //! uint32 AdapterRAM overflow), `GlobalMemoryStatusEx`, and optional
 //! `llama-server --list-devices` Vulkan index matching.
 
-use std::path::Path;
+use std::{path::Path, sync::atomic::{AtomicBool, Ordering}, time::Duration};
 
+use codevalanche_process_supervisor::bounded_probe::ProbeError;
 use serde_json::{json, Value};
 
 const GIB: u64 = 1024 * 1024 * 1024;
@@ -383,41 +384,135 @@ pub fn select_primary_vulkan_device(output: &str, hw: &HardwareProfile) -> Optio
     select_device(&parse_llama_list_devices(output), hw).cloned()
 }
 
+/// What the engine said when asked which cards it can use. "It did not answer
+/// in time" is not "there is no card": a busy computer gives the first.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum DeviceAnswer {
+    Listed(String),
+    /// The engine ended without a usable list, or could not be asked.
+    Unusable(String),
+    /// Every question ran out of time.
+    Late,
+    Cancelled,
+}
+
+/// The time for the first question, and for the second one after a late answer.
+const DEVICE_LIST_LIMITS: [Duration; 2] = [Duration::from_secs(10), Duration::from_secs(20)];
+
+#[cfg(test)]
+thread_local! {
+    static TEST_LIMITS: std::cell::Cell<Option<[Duration; 2]>> = const { std::cell::Cell::new(None) };
+}
+/// Test seam: how long this thread waits for each device list.
+#[cfg(all(test, windows))]
+pub(crate) fn wait_for_device_lists(limits: [Duration; 2]) {
+    TEST_LIMITS.with(|slot| slot.set(Some(limits)));
+}
+fn device_list_limits() -> [Duration; 2] {
+    #[cfg(test)]
+    if let Some(limits) = TEST_LIMITS.with(std::cell::Cell::get) {
+        return limits;
+    }
+    DEVICE_LIST_LIMITS
+}
+
 /// Enumerate once per real launch. A path is not a GPU identity: the same
 /// executable can see a different environment, driver or external adapter
-/// on the next launch. Never retain a failed enumeration.
-fn probe_device_output(llama_exe: &Path) -> Option<String> {
+/// on the next launch. Never retain a failed enumeration, nor an earlier good
+/// one: Windows keeps listing a card that was unplugged.
+fn probe_device_output(llama_exe: &Path, limit: Duration, cancelled: &AtomicBool) -> DeviceAnswer {
     let mut cmd = std::process::Command::new(llama_exe);
     crate::runtime::configured_environment::apply(&mut cmd);
     cmd.arg("--list-devices");
-    let out = codevalanche_process_supervisor::bounded_exchange::run_with_input(
+    match codevalanche_process_supervisor::bounded_exchange::run_with_input(
         &mut cmd,
         &[],
-        std::time::Duration::from_secs(10),
+        limit,
         256 * 1024,
-        &std::sync::atomic::AtomicBool::new(false),
-    ).ok()?;
-    if !out.success {
-        return None;
+        cancelled,
+    ) {
+        Ok(out) if out.success => DeviceAnswer::Listed(format!(
+            "{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        )),
+        Ok(out) => DeviceAnswer::Unusable(format!("it ended with code {:?}", out.status_code)),
+        Err(ProbeError::TimedOut) => DeviceAnswer::Late,
+        Err(ProbeError::Cancelled) => DeviceAnswer::Cancelled,
+        Err(error) => DeviceAnswer::Unusable(format!("it could not be asked ({error:?})")),
     }
-    let mut combined = String::from_utf8_lossy(&out.stdout).into_owned();
-    combined.push('\n');
-    combined.push_str(&String::from_utf8_lossy(&out.stderr));
-    Some(combined)
+}
+
+/// Ask, and ask once more only after a late answer and only where a card may
+/// exist: a computer whose system reports none starts no later than before.
+/// Every answer that is not a list leaves a line for the log.
+fn device_answer(
+    hw: &HardwareProfile,
+    limits: [Duration; 2],
+    cancelled: &AtomicBool,
+    mut ask: impl FnMut(Duration) -> DeviceAnswer,
+) -> (DeviceAnswer, Vec<String>) {
+    // Off Windows the system list is always empty, which says nothing.
+    let may_have_card = hw.primary_gpu_index.is_some() || !cfg!(windows);
+    let mut notes = Vec::new();
+    for (index, limit) in limits.into_iter().enumerate() {
+        // Stop may coincide with the first timeout. A cancelled start
+        // must not hold the next model up with another device query.
+        if cancelled.load(Ordering::Acquire) {
+            return (DeviceAnswer::Cancelled, notes);
+        }
+        match ask(limit) {
+            DeviceAnswer::Late => {
+                notes.push(format!("the engine did not list its graphics cards within {limit:?}"));
+                if index + 1 == limits.len() || !may_have_card {
+                    break;
+                }
+            }
+            DeviceAnswer::Unusable(reason) => {
+                notes.push(format!("the engine did not list its graphics cards: {reason}"));
+                return (DeviceAnswer::Unusable(reason), notes);
+            }
+            listed => return (listed, notes),
+        }
+    }
+    (DeviceAnswer::Late, notes)
 }
 
 pub fn probe_vulkan_device(llama_exe: &Path, hw: &HardwareProfile) -> Option<VulkanDevice> {
-    select_primary_vulkan_device(&probe_device_output(llama_exe)?, hw)
+    match probe_device_output(llama_exe, device_list_limits()[0], &AtomicBool::new(false)) {
+        DeviceAnswer::Listed(output) => select_primary_vulkan_device(&output, hw),
+        _ => None,
+    }
 }
 
-/// Bind this launch's profile to the selected device. The bool grants live
-/// counters and learned settings only for a one-to-one name match.
-pub(crate) fn bind_runtime_device(
-    llama_exe: &Path,
-    hw: &mut HardwareProfile,
-) -> (Option<VulkanDevice>, bool) {
-    let output = probe_device_output(llama_exe).unwrap_or_default();
-    bind_devices(&parse_llama_list_devices(&output), hw)
+/// The device of one launch and what may be concluded from it.
+#[derive(Debug)]
+pub(crate) struct DeviceBinding {
+    pub(crate) device: Option<VulkanDevice>,
+    /// Live counters and learned settings only for a one-to-one name match.
+    pub(crate) unique: bool,
+    /// The engine sees less or other memory than the system reported, so the
+    /// load budget has to be checked again. Never set by a late answer: that
+    /// one measured nothing, and must not refuse a model.
+    pub(crate) recheck_budget: bool,
+    pub(crate) notes: Vec<String>,
+}
+
+/// Bind this launch's profile to the selected device.
+pub(crate) fn bind_runtime_device(llama_exe: &Path, hw: &mut HardwareProfile, cancelled: &AtomicBool) -> DeviceBinding {
+    let answer = device_answer(hw, device_list_limits(), cancelled, |limit| probe_device_output(llama_exe, limit, cancelled));
+    bind_answer(answer, hw)
+}
+
+fn bind_answer((answer, notes): (DeviceAnswer, Vec<String>), hw: &mut HardwareProfile) -> DeviceBinding {
+    let before = hw.max_vram_bytes();
+    let output = match &answer {
+        DeviceAnswer::Listed(output) => output.as_str(),
+        _ => "",
+    };
+    let (device, unique) = bind_devices(&parse_llama_list_devices(output), hw);
+    let recheck_budget = answer != DeviceAnswer::Late && hw.max_vram_bytes() != before;
+    DeviceBinding { device, unique, recheck_budget, notes }
 }
 
 fn bind_devices(
@@ -577,247 +672,5 @@ fn probe_gpus() -> (Vec<GpuAdapter>, Option<&'static str>) {
 pub(crate) mod windows_gpu;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn empty_profile() -> HardwareProfile {
-        HardwareProfile {
-            total_ram_bytes: None,
-            available_ram_bytes: None,
-            logical_cpu_count: 1,
-            physical_cpu_count: 1,
-            gpus: Vec::new(),
-            primary_gpu_index: None,
-            gpu_probe_status: "observed",
-            gpu_vram_source: None,
-        }
-    }
-
-    fn profile_with(adapters: &[(&str, u64, bool)]) -> HardwareProfile {
-        let gpus: Vec<_> = adapters.iter().map(|&(name, gib, integrated)| GpuAdapter {
-            name: name.into(),
-            driver_version: None,
-            vram_bytes: gib * GIB,
-            integrated,
-        }).collect();
-        HardwareProfile {
-            total_ram_bytes: Some(32 * GIB),
-            primary_gpu_index: select_primary_gpu_index(&gpus),
-            gpus,
-            ..empty_profile()
-        }
-    }
-
-    #[test]
-    fn physical_cores_respect_asymmetric_smt_process_affinity_and_job_limits() {
-        let non_smt = [1, 2, 4, 8, 16, 32, 64, 128];
-        assert_eq!(cores_within_affinity(8, 255, non_smt.into_iter()), Some(8));
-        // Two cores with SMT and two single-threaded cores.
-        let mixed = [0b000011, 0b001100, 0b010000, 0b100000];
-        assert_eq!(cores_within_affinity(6, 63, mixed.into_iter()), Some(4));
-        assert_eq!(cores_within_affinity(3, 0b010011, mixed.into_iter()), Some(2));
-        assert_eq!(cores_within_affinity(2, 63, mixed.into_iter()), Some(2));
-        assert_eq!(cores_within_affinity(6, 0, mixed.into_iter()), None);
-    }
-
-    #[test]
-    fn free_video_memory_is_what_the_card_reports_or_unknown_never_a_guess() {
-        assert_eq!(free_vram_bytes(16 * GIB, Some(15 * GIB)), Some(GIB));
-        assert_eq!(free_vram_bytes(16 * GIB, Some(16 * GIB)), Some(0));
-        assert_eq!(free_vram_bytes(16 * GIB, None), None);
-        assert_eq!(free_vram_bytes(16 * GIB, Some(17 * GIB)), None);
-        // No system has this card, so nobody can measure what is free on it.
-        let hw = profile_with(&[("Synthetic card that is not installed", 16, false)]);
-        assert_eq!(hw.max_vram_bytes(), Some(16 * GIB));
-        for report in [hw.browse_fingerprint_json(), hw.status_hardware_json(Vec::new())] {
-            assert_eq!(report["availableVramBytes"], Value::Null);
-        }
-    }
-
-    /// On a Windows computer with one discrete card this prints the live
-    /// reading and how long it took. Elsewhere there is nothing to measure.
-    #[test]
-    fn the_free_video_memory_of_this_computer_stays_within_its_card() {
-        let hw = probe_system();
-        let started = std::time::Instant::now();
-        let free = hw.available_vram_bytes();
-        println!("total={:?} free={free:?} read in {:?}", hw.max_vram_bytes(), started.elapsed());
-        if let Some(free) = free {
-            assert!(hw.max_vram_bytes().is_some_and(|total| free <= total));
-        }
-    }
-
-    #[test]
-    fn legacy_classification_matches_whole_model_numbers() {
-        for name in ["Radeon RX 570", "AMD RX 580X", "GTX 1080 Ti", "GTX 980"] {
-            assert!(is_legacy_gpu_architecture(name), "{name}");
-        }
-        for name in ["RX 5700 XT", "RX 5800", "GTX 1660", "RTX 4090"] {
-            assert!(!is_legacy_gpu_architecture(name), "{name}");
-        }
-    }
-
-    #[test]
-    fn shared_memory_is_counted_once_even_when_the_runtime_reports_a_large_heap() {
-        for name in ["AMD Radeon(TM) Graphics", "AMD Radeon 780M Graphics", "Intel(R) Arc(TM) Graphics"] {
-            assert!(is_likely_integrated_gpu(name, 16 * GIB), "{name}");
-        }
-        assert!(!is_likely_integrated_gpu("Intel(R) Arc(TM) A770 Graphics", 16 * GIB));
-        let mut hw = profile_with(&[("Discrete", 16, false), ("Shared", 24, true)]);
-        let devices = parse_llama_list_devices("Vulkan1: Shared (24576 MiB, 22528 MiB free)");
-        let (device, _) = bind_devices(&devices, &mut hw);
-        assert_eq!(device.unwrap().id, "Vulkan1");
-        assert!(hw.primary_gpu().unwrap().integrated);
-        assert_eq!(hw.max_vram_bytes(), None);
-        assert_eq!(hw.browse_fingerprint_json()["maxVramBytes"], Value::Null);
-        let ram_only = profile_with(&[]);
-        for mode in ["strict", "balanced", "relaxed", "custom", "off"] {
-            assert_eq!(guardrail_budget_bytes(mode, Some(7 * GIB), &hw),
-                guardrail_budget_bytes(mode, Some(7 * GIB), &ram_only), "{mode}");
-        }
-    }
-
-    #[test]
-    fn launch_rebinds_to_visible_secondary_and_caps_its_budget() {
-        let mut hw = profile_with(&[("Primary", 24, false), ("Secondary", 12, false)]);
-        let devices = parse_llama_list_devices(
-            "Vulkan0: AMD Radeon(TM) Graphics (32768 MiB, 30720 MiB free)\n\
-             Vulkan2: SECONDARY (8192 MiB, 7168 MiB free)",
-        );
-        assert!(enforce_load_guardrail("strict", None, 10 * GIB, &hw).is_ok());
-        let (device, unique) = bind_devices(&devices, &mut hw);
-        assert!(unique);
-        assert_eq!(device.unwrap().id, "Vulkan2");
-        assert_eq!(hw.primary_gpu().unwrap().name, "Secondary");
-        assert_eq!(hw.max_vram_bytes(), Some(8 * GIB));
-        assert_eq!(hw.gpu_profile_label(), "entry-8g");
-        assert!(enforce_load_guardrail("strict", None, 10 * GIB, &hw).is_err());
-        assert!(enforce_load_guardrail("off", None, 10 * GIB, &hw).is_ok());
-        assert!(enforce_load_guardrail("custom", Some(10 * GIB), 10 * GIB, &hw).is_ok());
-    }
-
-    #[test]
-    fn missing_malformed_or_partial_device_names_never_borrow_the_primary_budget() {
-        for output in [
-            "",
-            "Vulkan info: RX 570 (8192 MiB, 4096 MiB free)",
-            "Vulkan0: RX 570 (8192 bytes)",
-            "Vulkan0: RX 570 (18446744073709551615 MiB)",
-            "Vulkan0: RX 5700 XT (8192 MiB, 4096 MiB free)",
-        ] {
-            let mut hw = profile_with(&[("RX 570", 8, false)]);
-            let (device, unique) = bind_devices(&parse_llama_list_devices(output), &mut hw);
-            assert_eq!(device.is_some(), output.contains("5700 XT"), "{output}");
-            assert!(!unique);
-            assert!(hw.primary_gpu().is_none());
-            assert_eq!(hw.max_vram_bytes(), None);
-        }
-    }
-
-    #[test]
-    fn duplicate_names_have_only_a_static_budget_never_adapter_specific_learning() {
-        let mut hw = profile_with(&[("Twin", 8, false), ("Twin", 16, false)]);
-        let devices = parse_llama_list_devices("Vulkan0: Twin (16384 MiB, 12288 MiB free)");
-        assert!(!bind_devices(&devices, &mut hw).1);
-        assert_eq!(hw.max_vram_bytes(), Some(8 * GIB));
-        let mut hw = profile_with(&[("Twin", 16, false)]);
-        let devices = parse_llama_list_devices(
-            "Vulkan0: Twin (16384 MiB, 2048 MiB free)\n\
-             Vulkan1: Twin (16384 MiB, 6144 MiB free)",
-        );
-        let (device, unique) = bind_devices(&devices, &mut hw);
-        assert!(!unique);
-        assert_eq!(device.unwrap().id, "Vulkan1");
-        assert_eq!(hw.max_vram_bytes(), Some(16 * GIB));
-    }
-
-    #[test]
-    fn probe_vulkan_device_through_the_common_launcher_finds_nothing_for_a_missing_or_silent_program() {
-        let missing = std::env::temp_dir().join("codevalanche-no-such-llama-for-probe.exe");
-        assert!(probe_vulkan_device(&missing, &empty_profile()).is_none());
-        #[cfg(windows)]
-        {
-            // A real console program that prints no device list: it must run to
-            // completion through the launcher and yield no device.
-            let shell = std::path::PathBuf::from(std::env::var("ComSpec").unwrap_or_else(|_| "cmd.exe".into()));
-            assert!(probe_vulkan_device(&shell, &empty_profile()).is_none());
-        }
-    }
-
-    #[test]
-    fn select_primary_vulkan_device_prefers_discrete_7800_xt_over_48gb_shared_igpu() {
-        let hw = HardwareProfile {
-            total_ram_bytes: Some(64 * GIB),
-            available_ram_bytes: Some(32 * GIB),
-            logical_cpu_count: 16,
-            physical_cpu_count: 8,
-            gpus: vec![
-                GpuAdapter {
-                    name: "AMD Radeon(TM) Graphics".into(),
-                    driver_version: Some("32.0.21045".into()),
-                    vram_bytes: 2 * GIB,
-                    integrated: true,
-                },
-                GpuAdapter {
-                    name: "AMD Radeon RX 7800 XT".into(),
-                    driver_version: Some("32.0.32029".into()),
-                    vram_bytes: 16 * GIB,
-                    integrated: false,
-                },
-            ],
-            primary_gpu_index: Some(1),
-            gpu_probe_status: "observed",
-            gpu_vram_source: Some("driver_registry"),
-        };
-        let list_output = "\
-Available devices:
-  Vulkan0: AMD Radeon RX 7800 XT (16368 MiB, 15408 MiB free)
-  Vulkan1: AMD Radeon(TM) Graphics (48798 MiB, 46358 MiB free)
-";
-        let picked = select_primary_vulkan_device(list_output, &hw).expect("picks Vulkan0");
-        assert_eq!(picked.id, "Vulkan0");
-        assert_eq!(picked.name, "AMD Radeon RX 7800 XT");
-        assert_eq!(picked.total_mib, 16368);
-    }
-
-    #[test]
-    fn load_guardrails_enforce_strict_balanced_relaxed_custom_and_off() {
-        let hw = HardwareProfile {
-            total_ram_bytes: Some(64 * GIB),
-            available_ram_bytes: Some(32 * GIB),
-            logical_cpu_count: 16,
-            physical_cpu_count: 8,
-            gpus: vec![GpuAdapter {
-                name: "AMD Radeon RX 7800 XT".into(),
-                driver_version: None,
-                vram_bytes: 16 * GIB,
-                integrated: false,
-            }],
-            primary_gpu_index: Some(0),
-            gpu_probe_status: "observed",
-            gpu_vram_source: Some("driver_registry"),
-        };
-        // 31 GiB Qwen4: refused in strict (exceeds 15 GiB VRAM budget), allowed in balanced & relaxed!
-        assert!(enforce_load_guardrail("strict", None, 31 * GIB, &hw).is_err());
-        assert!(enforce_load_guardrail("balanced", None, 31 * GIB, &hw).is_ok());
-        assert!(enforce_load_guardrail("relaxed", None, 31 * GIB, &hw).is_ok());
-        // 80 GiB monster: refused even in relaxed (16 + 54.4 = 70.4 GiB), allowed only in off!
-        assert!(enforce_load_guardrail("relaxed", None, 80 * GIB, &hw).is_err());
-        assert!(enforce_load_guardrail("off", None, 80 * GIB, &hw).is_ok());
-        // Custom 20 GiB limit refuses 31 GiB, allows 18 GiB.
-        assert!(enforce_load_guardrail("custom", Some(20 * GIB), 31 * GIB, &hw).is_err());
-        assert!(enforce_load_guardrail("custom", Some(20 * GIB), 18 * GIB, &hw).is_ok());
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn windows_live_probe_returns_consistent_counts_without_machine_specific_minima() {
-        let hw = probe_system();
-        assert!(hw.total_ram_bytes.is_some_and(|b| b > 0), "real RAM detected: {hw:?}");
-        assert!((1..=hw.logical_cpu_count).contains(&hw.physical_cpu_count));
-        if let Some(gpu) = hw.primary_gpu() {
-            assert_eq!(hw.gpu_probe_status, "observed");
-            assert!(gpu.vram_bytes > 0, "VRAM detected for {}", gpu.name);
-        }
-    }
-}
+#[path = "hardware_tests.rs"]
+mod tests;

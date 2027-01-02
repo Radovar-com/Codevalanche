@@ -54,6 +54,21 @@ export function availableSentEdits(scope: SentEditScope, entries: readonly Edite
 
 const empty = (value: unknown) => Array.isArray(value) && value.length === 0
 
+/** The engine wrote, as the run's only evidence, that the agent's process did not start: it got
+ * no message. A helper that could not be shown gone proves nothing. */
+function agentNeverStarted(state: Record<string, unknown>, tool: Record<string, unknown>) {
+  return Array.isArray(state.evidence) && state.evidence.length > 0 && state.evidence.every(entry => {
+    if (!isRecord(entry) || entry.kind !== "diagnostic" || entry.toolCallId !== tool.toolCallId || typeof entry.content !== "string") return false
+    let start: unknown
+    try { start = JSON.parse(entry.content) } catch { return false }
+    return isRecord(start) && (start.format === "codevalanche.actor_spawn_failure.v1"
+      ? start.actor === "claude" && typeof start.reason === "string" && !!start.reason.trim()
+        && start.reason !== "contained process closure unconfirmed"
+      : start.format === "codevalanche.codex_actor_failure.v1" && start.phase === "spawn" && start.role === "primary"
+        && typeof start.code === "string" && !!start.code.trim() && start.code !== "process_closure_unconfirmed")
+  })
+}
+
 /** A red row or a missing answer does not imply the agent never ran. */
 export function failedBeforeAgentWork(cut: SentEditCut, state: unknown) {
   const id = cut.retryCandidate
@@ -61,14 +76,15 @@ export function failedBeforeAgentWork(cut: SentEditCut, state: unknown) {
     || !isRecord(state.workspace) || state.workspace.id !== cut.scope.workspaceId
     || state.workspace.conversationId !== cut.scope.conversationId
     || state.recovery !== null || state.pendingUserQuestion !== null || state.cancelRequested !== false
-    || ![state.evidence, state.planProposals, state.externalDiffDecisions, state.degradedEvents, state.pendingApprovalIds].every(empty)
+    || ![state.planProposals, state.externalDiffDecisions, state.degradedEvents, state.pendingApprovalIds].every(empty)
     || !Array.isArray(state.toolCalls)) return false
-  if (!state.toolCalls.length) return true
+  if (!state.toolCalls.length) return empty(state.evidence)
   const [tool] = state.toolCalls
   return state.toolCalls.length === 1 && isRecord(tool) && tool.toolCallId === "external_" + id
     && tool.capabilityId === "external_agent.run" && tool.providerId === "external-agent" && tool.status === "failed"
-    && isRecord(tool.error) && tool.error.code === "run_failed_before_tool_start"
-    && tool.startedAt == null && tool.output == null && tool.exitCode == null && empty(tool.stdout) && empty(tool.stderr)
+    && isRecord(tool.error) && (agentNeverStarted(state, tool)
+      || empty(state.evidence) && tool.error.code === "run_failed_before_tool_start" && tool.startedAt == null)
+    && tool.output == null && tool.exitCode == null && empty(tool.stdout) && empty(tool.stderr)
 }
 
 export function sentEditFiles(files: readonly CodevalancheStudioChatMessageAttachment[], workspaceId: string) {

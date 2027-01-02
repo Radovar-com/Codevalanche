@@ -62,6 +62,11 @@ function installation(t: test.TestContext) {
   return { memory, storage, sent, organizersSent, fill: (free: number) => { quota = used() + free } }
 }
 
+/** The page of the next start begins to listen. */
+async function installAgain(t: test.TestContext) {
+  t.after(installStudioDurableRendererPreferencesMirror())
+}
+
 test("pinning a project after an account switch keeps the pins the account already had", async (t) => {
   const { storage, sent } = installation(t)
   seedStaticStudioRendererPreferences(saved(guest, { [PINS]: '["guest-project"]' }, null), guest, storage)
@@ -130,15 +135,53 @@ test("same Guest, document left behind: the first start of this version keeps wh
   const before = shown()
   const behind = saved(guest, { [PINS]: '["old"]', [CHATS]: '{"old":["chat"]}' }, organizer("old"))
   seedStaticStudioRendererPreferences(behind, guest, storage, true)
-  assert.deepEqual(shown(), before)
+  // Nobody can tell whether the document is behind or the cache is: no row of either is lost.
+  const both = ['["now-1","now-2","old"]', ...before.slice(1)]
+  assert.deepEqual(shown(), both)
+  // Too long for the document: this copy is the only one, and stays as it is.
+  assert.deepEqual(Object.keys(JSON.parse(storage.getItem(CHATS)!)), ["project"])
   writeCodevalancheStudioProjectPins({ ...readCodevalancheStudioProjectPins(), "now-3": true })
   await flushStudioDurableWritesBeforeQuit()
-  assert.deepEqual(sent.map((patch) => patch[PINS]), ['["now-1","now-2","now-3"]'])
+  assert.deepEqual(sent.map((patch) => patch[PINS]), ['["now-1","now-2","old","now-3"]'])
   // The owner is known from here on: a second identity gets none of it, and Guest gets it back.
   seedStaticStudioRendererPreferences(saved(account, {}, null), account, storage, false)
   assert.deepEqual(shown(), [undefined, undefined, undefined])
-  seedStaticStudioRendererPreferences(behind, guest, storage, false)
-  assert.deepEqual(shown(), ['["now-1","now-2","now-3"]', ...before.slice(1)])
+  const since = saved(guest, { ...behind.rendererPreferences, [PINS]: sent[0]![PINS]! }, organizer("old"))
+  seedStaticStudioRendererPreferences(since, guest, storage, false)
+  assert.deepEqual(shown(), ['["now-1","now-2","old","now-3"]', ...both.slice(1)])
+})
+
+test("an account whose copy was set aside before its changes were noted gets that copy and what its document has", async (t) => {
+  const { storage, sent } = installation(t)
+  storage.setItem("codevalanche-studio:ui-state-owner:v1", JSON.stringify([guest.tenantId, guest.userId]))
+  storage.setItem(PINS, '["here"]')
+  // Somebody else signs in first after the update: Guest's rows are set aside without a note.
+  seedStaticStudioRendererPreferences(saved(account, {}, null), account, storage, false)
+  seedStaticStudioRendererPreferences(saved(guest, { [PINS]: '["saved"]' }, null), guest, storage, false)
+  assert.equal(storage.getItem(PINS), '["here","saved"]')
+  writeCodevalancheStudioProjectPins({ ...readCodevalancheStudioProjectPins(), next: true })
+  await flushStudioDurableWritesBeforeQuit()
+  assert.deepEqual(sent.map((patch) => patch[PINS]), ['["here","saved","next"]'])
+})
+
+test("a copy set aside with a change that was never saved puts only that change over the document", async (t) => {
+  const { storage, sent } = installation(t)
+  const answer = globalThis.fetch
+  seedStaticStudioRendererPreferences(saved(guest, { [PINS]: '["first"]' }, null), guest, storage, true)
+  await installAgain(t)
+  globalThis.fetch = async () => new Response("{}", { status: 500 })
+  writeCodevalancheStudioProjectPins({ ...readCodevalancheStudioProjectPins(), here: true })
+  await flushStudioDurableWritesBeforeQuit()
+  seedStaticStudioRendererPreferences(saved(account, {}, null), account, storage, false)
+  globalThis.fetch = answer
+  await flushStudioDurableWritesBeforeQuit()
+  sent.length = 0
+  // Meanwhile the document went on.
+  seedStaticStudioRendererPreferences(saved(guest, { [PINS]: '["first","later"]' }, null), guest, storage, false)
+  assert.equal(storage.getItem(PINS), '["first","later","here"]')
+  await installAgain(t)
+  await flushStudioDurableWritesBeforeQuit()
+  assert.deepEqual(sent.map((patch) => patch[PINS]), ['["first","later","here"]'])
 })
 
 test("same Guest, document unreadable: the first start of this version keeps the rows and saves changes", async (t) => {

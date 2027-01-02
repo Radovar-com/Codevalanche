@@ -706,13 +706,6 @@
       ]
     },
     {
-      "family": "process-supervisor.process-start-probe",
-      "owner": "desktop/native/rust/process-supervisor/src/main.rs:PROCESS_START_SCHEMA",
-      "ownerType": "&str",
-      "value": "codevalanche.process-start@1",
-      "ts": "PROCESS_START_SCHEMA"
-    },
-    {
       "family": "cli-update.host-request-envelope",
       "owner": "desktop/native/rust/codevalanche-cli-update/src/main.rs:REQUEST_SCHEMA",
       "ownerType": "&str",
@@ -938,6 +931,6 @@
     "desktop/src-tauri/src/commands/authorities/update_wire_constants.generated.rs": "9d3239b5c6739954169f6d33aaef9a44815069c38274c5e80d9b5390b4062670",
     "desktop/src-tauri/src/commands/power_wire_constants.generated.rs": "4a3ba812aa6c85b9ab496dab8de7800be91543707dd8257664ab699c1ad0701e",
     "desktop/src-tauri/src/commands/update_wire_constants.generated.rs": "aa22a8ece917e472f204efbc77e828307be85e0c7e39b22380fc20d5ef9c7e1c",
-    "lib/generated/contracts/wire-constants/wire-constants.ts": "a95762d58d623fe84b996977ba140777975ed1259b1326355800d420bb423121"
+    "lib/generated/contracts/wire-constants/wire-constants.ts": "b4ac7931328d472ebda16613daf922c544735c7c8e6eac51a8ab74f2b6bd9290"
   }
 }

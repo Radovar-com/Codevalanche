@@ -72,6 +72,7 @@ export async function buildWebRemote({ entry = path.join(here, 'browserEntry.tsx
   const desktopOnly = {
     CodevalancheArcadeGate: new URL('../lib/browser-remote/BrowserRemoteArcadeGate.tsx', import.meta.url),
     CodevalancheArcadeMessage: new URL('../lib/browser-remote/BrowserRemoteArcadeMessage.tsx', import.meta.url),
+    'codevalancheStudioSectionCode.ts': new URL('../lib/browser-remote/browserRemoteSectionCode.ts', import.meta.url),
   }
   const withoutGames = Object.entries(desktopOnly).map(([name, file]) => new webpack.NormalModuleReplacementPlugin(new RegExp(`/${name}$`), fileURLToPath(file)))
   const compiler = webpack({

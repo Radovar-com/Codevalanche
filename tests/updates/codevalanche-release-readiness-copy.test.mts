@@ -123,23 +123,6 @@ test("no ARIA role is translated", () => {
   assert.deepEqual(hits, [], `${hits.length} place(s):\n  ${hits.join("\n  ")}`)
 })
 
-test("Settings › About counts a release's updates in each language's own plural", () => {
-  const cases: Array<[string, number, string]> = [
-    ["en", 1, "1 update"],
-    ["en", 3, "3 updates"],
-    ["ro", 1, "1 actualizare"],
-    ["ro", 3, "3 actualizări"],
-    ["ro", 20, "20 de actualizări"],
-    ["ru", 5, "5 обновлений"],
-    ["ru", 2, "2 обновления"],
-    ["tr", 3, "3 güncelleme"],
-    ["es", 1, "1 actualización"],
-  ]
-  for (const [locale, count, expected] of cases) {
-    assert.equal(createCodevalancheTranslator(locale as never).t("settings.about.updateCount", { count }), expected, `${locale}/${count}`)
-  }
-})
-
 test("the profile card counts days in each language's own plural", () => {
   const cases: Array<[string, number, string]> = [
     ["en", 1, "1 day"],

@@ -25,7 +25,7 @@ function VercelServiceRow({ state, busy, onOpen, onRetry, mismatch }: {
   onRetry?: () => void
 }) {
   useCodevalancheLocalization()
-  const status = busy || !state ? t("settings.plugins.loading")
+  const status = busy || !state ? t("common.loading")
     : mismatch ? null
     : state.authenticated && state.link ? t("settings.vercel.connectedProject", { scope: state.link.scope, project: state.link.project })
     : state.authenticated ? t("settings.vercel.connected")
@@ -154,7 +154,7 @@ function VercelSettings({workspaceId,fetchImpl=fetchVercel,reconnect}:Props) {
       <DialogTitle>{t("settings.vercel.serviceName")} · <bdi>{reconnect.target}</bdi></DialogTitle>
       <DialogDescription>{vercelReconnectCopy(resolution.resolvedLocale)}</DialogDescription>
     </DialogHeader>
-    {busy || (!state && !error) ? <p role="status">{t("settings.plugins.loading")}</p>
+    {busy || (!state && !error) ? <p role="status">{t("common.loading")}</p>
       : problem || !state?.installed ? <InlineError>{t(error || "settings.vercel.errorTitle")}</InlineError>
       : !state.encryptionAvailable ? <InlineError>{t("settings.vercel.storage")}</InlineError>
       : verified ? <p role="status">{t("settings.vercel.connected")}</p> : tokenForm}
@@ -177,7 +177,7 @@ function VercelSettings({workspaceId,fetchImpl=fetchVercel,reconnect}:Props) {
         <div className="flex flex-wrap gap-2">{valid && workspaceId && !busy ? <Button onClick={()=>void act({action:"link",workspaceId,scope,project,create})}>{t("settings.vercel.save")}</Button> : null}{!busy ? <Button variant="outline" onClick={()=>void act({action:"disconnect"})}>{t("settings.vercel.disconnect")}</Button> : null}</div>
       </> : !busy && !mismatch ? tokenForm : null}
       {problem ? <InlineError>{t(error || "settings.vercel.errorTitle")}</InlineError> : null}
-      {busy ? <p role="status">{t("settings.plugins.loading")}</p> : null}
+      {busy ? <p role="status">{t("common.loading")}</p> : null}
       <Button variant="outline" onClick={close}>{t("settings.vercel.cancel")}</Button>
     </DialogContent></Dialog>
   </>

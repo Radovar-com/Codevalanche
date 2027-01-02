@@ -23,7 +23,7 @@ use codevalanche_native_host::{desktop_boot_timeline, terminal_shells};
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, HashMap},
-    path::{Component, Path, PathBuf},
+    path::PathBuf,
     sync::Arc,
 };
 
@@ -243,16 +243,6 @@ fn information_boot_read_route() {
         let frame = desktop_boot_timeline::handle(&json!({"operation":"summarize","events":events}));
         assert_eq!(reply.body, node_json(&frame).unwrap().as_bytes());
     }
-}
-
-/// `path` when Node's `path.join` would keep it unchanged: absolute, no
-/// `.`/`..` segment and no repeated or trailing separator.
-fn normalized(path: &Path) -> Option<PathBuf> {
-    let rebuilt: PathBuf = path.components().collect();
-    let clean = path.is_absolute()
-        && path.components().all(|part| !matches!(part, Component::CurDir | Component::ParentDir))
-        && rebuilt.as_os_str() == path.as_os_str();
-    clean.then_some(rebuilt)
 }
 
 /// `normalizeDates`: each event's `utcUnits` becomes `utc`, as

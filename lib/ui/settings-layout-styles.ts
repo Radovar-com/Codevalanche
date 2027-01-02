@@ -34,4 +34,4 @@ export const SETTINGS_CARD_CLASS =
 export const SETTINGS_ROW_LABEL_CLASS =
   "text-platform-caption font-semibold text-[var(--codevalanche-neutral-900)]"
 
-export const SETTINGS_ROW_DESCRIPTION_CLASS = "mt-1 max-w-md text-platform-caption text-[var(--ui-text-muted)]"
+export const SETTINGS_ROW_DESCRIPTION_CLASS = "mt-1 max-w-xl text-pretty text-platform-caption text-[var(--ui-text-muted)]"

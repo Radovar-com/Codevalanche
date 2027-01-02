@@ -564,7 +564,7 @@ pub fn spawn(resources: ActorResources, config: PiRun, capacity: usize) -> Runni
             let args = config.reactions.as_ref().and_then(crate::pi::reactions::extension_args).unwrap_or_default();
             let cli = start::prepare(&resources, &inbox, start::CliStart { args: &args, overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
                 .map_err(|e| fail(e.code))?;
-            let process = cli.start(&resources, "pi", &mut closure).map_err(|_| fail("pi_process_failed"))?;
+            let process = cli.start(&resources, "pi", &mut closure).map_err(|e| fail(start::failure(&e, "pi_process_failed")))?;
             let client = Client::new(Context { run_id: config.run_id.clone(), connection_id: admitted.connection_id.clone() }, true)
                 .and_then(|c| c.with_limits(config.request_timeout, None, crate::pi::client::FRAME_LIMIT))?;
             let mut live = Live {

@@ -68,13 +68,3 @@
   color: var(--muted);
 }
 .cv-browser-record .cvcut-record small[role=alert] { color: var(--cv-danger) }
-.cv-browser-record-dismiss {
-  display: block;
-  margin: 0 12px 8px auto;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--cv-radius-control);
-  color: var(--ink);
-  cursor: pointer;
-}
-.cv-browser-record-dismiss:hover { background: var(--cv-surface-hover) }

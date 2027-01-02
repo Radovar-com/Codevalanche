@@ -87,6 +87,8 @@ pub const TABLE: &[(&str, FailureClass)] = {
         ("agent_input_schema_unknown", Safe),
         ("agent_io_error", Transient),
         ("agent_response_invalid", Safe),
+        ("agent_helper_stopped", Transient),
+        ("agent_start_timed_out", Transient),
         ("agent_stream_projection_invalid", Safe),
         ("agent_stream_state_invalid", Safe),
         ("agent_usage_limit_reached", Limit),

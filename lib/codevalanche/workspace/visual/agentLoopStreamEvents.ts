@@ -1,5 +1,4 @@
 import type { CodevalancheWorkspaceAgentLoopRun } from "../workspaceSchemas.ts"
-import type { CodevalancheWorkspaceAiBudgetReport } from "../workspaceAiBudget.ts"
 import type { CodevalancheRuntimeTruthMode } from "../../../agent/codevalancheAgentRuntimeTruth.ts"
 import type { CodevalancheSubscriptionQuotaCheckpointProjection } from "../../../ai/subscriptionQuota.ts"
 import type { CodevalancheStudioAgentLoopPermissionRequiredRequest } from "../studioAgentLoopPermission.ts"
@@ -46,7 +45,6 @@ export type CodevalancheAgentLoopStreamEvent =
         message: string
         status?: number
         code?: string
-        budgetReport?: CodevalancheWorkspaceAiBudgetReport
         permissionRequired?: CodevalancheStudioAgentLoopPermissionRequiredRequest
       }
     }

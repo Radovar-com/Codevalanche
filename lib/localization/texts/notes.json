@@ -8,9 +8,6 @@
   "browserRemote.pcSettingUnavailable": {
     "note": "Error shown when a PC setting cannot be changed from the browser; no PC change is saved."
   },
-  "settings.supabase.title": {
-    "note": "Connected Supabase service UI: title"
-  },
   "settings.supabase.benefit": {
     "note": "Connected Supabase service UI: benefit"
   },
@@ -43,9 +40,6 @@
   },
   "settings.supabase.results": {
     "note": "Connected Supabase service UI: results"
-  },
-  "settings.supabase.confirm": {
-    "note": "Confirm an exact SQL change in the named Supabase project."
   },
   "settings.supabase.error": {
     "note": "Connected Supabase service UI: error"
@@ -89,9 +83,6 @@
   "settings.vercel.cancel": {
     "note": "Vercel connected service: cancel."
   },
-  "settings.vercel.continue": {
-    "note": "Vercel connected service: continue."
-  },
   "settings.vercel.choose": {
     "note": "Vercel connected service: choose."
   },
@@ -107,17 +98,11 @@
   "settings.vercel.save": {
     "note": "Vercel connected service: save."
   },
-  "settings.vercel.checkLogin": {
-    "note": "Vercel connected service: checkLogin."
-  },
   "settings.vercel.scopeTitle": {
     "note": "Vercel connected service: scopeTitle."
   },
   "settings.vercel.scopeBody": {
     "note": "Vercel connected service: scopeBody."
-  },
-  "settings.vercel.changeTitle": {
-    "note": "Vercel connected service: changeTitle."
   },
   "settings.vercel.changeBody": {
     "note": "Vercel connected service: changeBody."
@@ -500,15 +485,6 @@
   "settings.appearance.screenReader.everything": {
     "note": "Short option: status, answers and each step are read"
   },
-  "settings.appearance.uiGallery.label": {
-    "note": "Row that opens Vitrina, the gallery of shared UI pieces"
-  },
-  "settings.appearance.uiGallery.description": {
-    "note": "Explains that Vitrina shows every shared interface piece with its motion, for review before use"
-  },
-  "settings.appearance.uiGallery.open": {
-    "note": "Short button label that opens the Vitrina gallery page"
-  },
   "settings.navigation.group.app": {
     "note": "Settings sidebar group heading: core app preferences (General, Appearance, Shortcuts, Usage)."
   },
@@ -710,12 +686,6 @@
   "settings.favorites.remove": {
     "note": "Remove a favorite model."
   },
-  "settings.favorites.reorder": {
-    "note": "Favorite model reorder handle."
-  },
-  "settings.favorites.reorderHint": {
-    "note": "Accessible drag and keyboard reorder instructions."
-  },
   "settings.favorites.removed": {
     "note": "Confirmed favorite removal."
   },
@@ -842,50 +812,17 @@
   "settings.about.backToAbout": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Back to About"
   },
-  "settings.about.current": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: · Current"
-  },
   "settings.about.gotIt": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Got it"
-  },
-  "settings.about.installerLaunchFailed": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Installer launch failed"
-  },
-  "settings.about.installerLaunchRefused": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Installer launch refused"
-  },
-  "settings.about.loadingReleaseHistory": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Loading release history…"
   },
   "settings.about.noDetailedNotesWereAuthoredForThisRelease": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: No detailed notes were authored for this release."
   },
-  "settings.about.noInstallerLaunchHasBeenAuditedYet": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: No installer launch has been audited yet."
-  },
-  "settings.about.noReleaseNotesAreAvailableYet": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: No release notes are available yet."
-  },
-  "settings.about.noUpdateLaunchAuditIsAvailableForThis": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: No update launch audit is available for this profile."
-  },
   "settings.about.revisitTheSameNotesCodevalancheShowsAfterAn": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Revisit the same notes Codevalanche shows after an update."
   },
-  "settings.about.theUpdateAuditChainFailedVerificationCodevalancheWill": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: The update history could not be checked, so Codevalanche is not showing it."
-  },
   "settings.about.title": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx, app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: About"
-  },
-  "settings.about.updateActivity": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Update activity"
-  },
-  "settings.about.updateCount": {
-    "note": "Settings › About › release history row: how many changes a release's notes list, e.g. '3 updates'."
-  },
-  "settings.about.verifiedInstallerLaunchAuthorized": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Verified installer launch authorized"
   },
   "settings.about.version": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Version"
@@ -1289,9 +1226,6 @@
   "settings.localModels.busy": {
     "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopLocalAiRowRuntimeControls.ts: Busy"
   },
-  "settings.localModels.canceled": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiModelRow.tsx: Canceled"
-  },
   "settings.localModels.couldNotImportThatModelFile": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Could not import that model file."
   },
@@ -1304,20 +1238,11 @@
   "settings.localModels.couldNotRemoveTheImportedModel": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Could not remove the imported model."
   },
-  "settings.localModels.defaultForNewConversations": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Default model for new conversations"
-  },
-  "settings.localModels.defaultForNewConversationsDescription": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: New conversations, and the commit messages and pull request text Codevalanche writes, start on the model chosen here. Conversations you already have keep their model."
-  },
   "settings.localModels.defaultModelNotInstalled": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: {model} is the default for new conversations, but it is no longer installed on this PC. Choose an installed model below, or download it again."
   },
   "settings.localModels.useForNewConversations": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Use for new conversations"
-  },
-  "settings.localModels.usedForNewConversations": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Used for new conversations"
   },
   "settings.localModels.confirmUseForNewConversationsTitle": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Use {model} for new conversations?"
@@ -1331,17 +1256,11 @@
   "settings.localModels.disconnected": {
     "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopLocalAiRowRuntimeControls.ts: Disconnected"
   },
-  "settings.localModels.dismiss": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiModelRow.tsx: Dismiss"
-  },
   "settings.localModels.fixIt": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Fix it"
   },
   "settings.localModels.importAModel": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Import a model"
-  },
-  "settings.localModels.installing": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiModelRow.tsx: Installing..."
   },
   "settings.localModels.labelForTheImportedModel": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Label for the imported model"
@@ -1349,23 +1268,11 @@
   "settings.localModels.labelOptional": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Label (optional)"
   },
-  "settings.localModels.modelFilesThisVersionOfCodevalancheNoLonger": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Model files this version of Codevalanche no longer offers. Nothing routes to them, and removing them frees the space."
-  },
-  "settings.localModels.nothingInstalledYet": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Nothing installed yet"
-  },
   "settings.localModels.pathToAGgufModelFile": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Path to a .gguf model file"
   },
-  "settings.localModels.paused": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiModelRow.tsx: Paused"
-  },
   "settings.localModels.preparingLocalAi": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiModelRow.tsx: Preparing local AI…"
-  },
-  "settings.localModels.recommendedForThisPc": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Recommended for this PC"
   },
   "settings.localModels.registerAGgufModelFileThatIsAlready": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Register a .gguf model file that is already on this PC. It appears next to your installed models."
@@ -1378,9 +1285,6 @@
   },
   "settings.localModels.theCodevalancheLocalEngineIsNotRunning": {
     "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopLocalAiRowRuntimeControls.ts: The Codevalanche local engine is not running."
-  },
-  "settings.localModels.thinkingModel": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Thinking model"
   },
   "settings.localModels.thisModelIsAnsweringARequestRightNow": {
     "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopLocalAiRowRuntimeControls.ts: This model is answering a request right now."
@@ -1406,15 +1310,6 @@
   "settings.localModels.unloadThisModelBeforeChangingItsFiles": {
     "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopLocalAiRowRuntimeControls.ts: Unload this model before changing its files."
   },
-  "settings.localModels.update": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiModelRow.tsx: Update ·"
-  },
-  "settings.localModels.updateStartsAfterTheModelFinishesItsCurrent": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiModelRow.tsx: Update starts after the model finishes its current answer."
-  },
-  "settings.localModels.updating": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiModelRow.tsx: Updating..."
-  },
   "settings.localModels.waitForTheDownloadToFinish": {
     "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopLocalAiRowRuntimeControls.ts: Wait for the download to finish."
   },
@@ -1423,9 +1318,6 @@
   },
   "settings.navigation.addOsCredentialSecretRef": {
     "note": "Settings UI copy used in app/studio/_components/codevalancheDesktopSettingsPanelModel.ts: Add OS credential secret ref"
-  },
-  "settings.navigation.aiAccount": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: AI & Account"
   },
   "settings.navigation.appArchive": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: App Archive"
@@ -1450,9 +1342,6 @@
   },
   "settings.navigation.claudeCodeCliDefault": {
     "note": "Settings UI copy used in app/studio/_components/codevalancheDesktopSettingsPanelModel.ts: Claude Code CLI default"
-  },
-  "settings.navigation.codevalancheCouldNotLoadReleaseHistory": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Codevalanche could not load release history."
   },
   "settings.navigation.couldNotReadProfileActivity": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Could not read Profile activity."
@@ -1483,9 +1372,6 @@
   },
   "settings.navigation.excluded": {
     "note": "Settings UI copy used in app/studio/_components/codevalancheDesktopSettingsPanelModel.ts: Excluded"
-  },
-  "settings.navigation.howCodevalancheBehavesWhileLongTasksRunOn": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: How Codevalanche behaves while long tasks run on this PC"
   },
   "settings.navigation.diffsGitAndIntegratedTerminal": {
     "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopSettingsNavigation.ts: Diffs, Git and the integrated terminal"
@@ -1526,9 +1412,6 @@
   "settings.navigation.prepareARedactedFeedbackReportToCopyOr": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Prepare a redacted feedback report to copy or save locally"
   },
-  "settings.navigation.prepareFeedbackToCopyOrSaveLocally": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Prepare feedback to copy or save locally"
-  },
   "settings.navigation.preventIdleSleepWhileTasksRunAndRead": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Prevent idle sleep while tasks run, and read the lid-close policy"
   },
@@ -1562,9 +1445,6 @@
   "settings.navigation.statusUnknown": {
     "note": "Settings UI copy used in app/studio/_components/codevalancheDesktopSettingsPanelModel.ts: Status unknown"
   },
-  "settings.navigation.system": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: System"
-  },
   "settings.navigation.themeAndVisualPreferences": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Theme and visual preferences"
   },
@@ -1580,14 +1460,8 @@
   "settings.navigation.versionAndCompleteReleaseHistory": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Version and complete release history"
   },
-  "settings.navigation.whatIsSetUpCheckedLiveEveryTime": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: What is set up, checked live every time you open it"
-  },
   "settings.navigation.whatIsSetUpOnThisMachineRe": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: What is set up on this machine, re-checked live every time you open it"
-  },
-  "settings.navigation.workspace": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Workspace"
   },
   "settings.navigation.workspaceDefaultsAndAccount": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Workspace defaults and account"
@@ -1700,56 +1574,11 @@
   "settings.providers.ageUnknown": {
     "note": "Settings UI copy used in app/studio/settings/_components/anthropicUsageCardModel.ts: age unknown"
   },
-  "settings.providers.apiKeyReady": {
-    "note": "Settings UI copy used in app/studio/settings/_components/aiProviderConnectionPresentation.ts: API key · ready"
-  },
   "settings.providers.apiKeys": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: API keys"
   },
   "settings.providers.apiKeysAreStoredOnlyInTheDesktop": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: API keys are stored only in the desktop app."
-  },
-  "settings.providers.checkingStatus": {
-    "note": "Settings UI copy used in app/studio/settings/_components/aiProviderConnectionPresentation.ts: Checking status…"
-  },
-  "settings.providers.claude": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AnthropicUnifiedCard.tsx: · Claude"
-  },
-  "settings.providers.catalogNotCheckedYet": {
-    "note": "Settings UI copy used in app/studio/settings/_components/SettingsProviderCatalogState.tsx: Models not checked yet"
-  },
-  "settings.providers.catalogChecking": {
-    "note": "Settings UI copy used in app/studio/settings/_components/SettingsProviderCatalogState.tsx: Checking for models"
-  },
-  "settings.providers.catalogReady": {
-    "note": "Settings UI copy used in app/studio/settings/_components/SettingsProviderCatalogState.tsx: Models ready"
-  },
-  "settings.providers.catalogLastKnown": {
-    "note": "Settings UI copy used in app/studio/settings/_components/SettingsProviderCatalogState.tsx: Last known model list"
-  },
-  "settings.providers.catalogUnavailable": {
-    "note": "Settings UI copy used in app/studio/settings/_components/SettingsProviderCatalogState.tsx: No model list"
-  },
-  "settings.providers.catalogNoRunnableModels": {
-    "note": "Settings UI copy used in app/studio/settings/_components/SettingsProviderCatalogState.tsx: Connected, but no model can run"
-  },
-  "settings.providers.catalogReason": {
-    "note": "Settings UI copy used in app/studio/settings/_components/SettingsProviderCatalogState.tsx: Reason: {reason}"
-  },
-  "settings.providers.catalogGeneration": {
-    "note": "Settings UI copy used in app/studio/settings/_components/SettingsProviderCatalogState.tsx: Catalog {generation}"
-  },
-  "settings.providers.claudeAccountActionFailed": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AnthropicUnifiedCard.tsx: Claude account action failed."
-  },
-  "settings.providers.claudeCodeNotFound": {
-    "note": "Settings UI copy used in app/studio/settings/_components/aiProviderConnectionPresentation.ts: Claude Code not found"
-  },
-  "settings.providers.claudeLogoutFailed": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AnthropicUnifiedCard.tsx: Claude logout failed."
-  },
-  "settings.providers.codexAccountActionFailed": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodexConnectionRow.tsx: Codex account action failed."
   },
   "settings.providers.configured": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: configured"
@@ -1757,14 +1586,8 @@
   "settings.providers.connected": {
     "note": "Settings UI copy used in app/studio/settings/_components/ProviderSubscriptionShared.tsx: Connected"
   },
-  "settings.providers.couldNotVerifyClaudeCodeStatus": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AnthropicUnifiedCard.tsx: Could not verify Claude Code status."
-  },
   "settings.providers.deviceCode": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodexConnectionRow.tsx: Device code"
-  },
-  "settings.providers.dragAnyProviderToReorderItOrFocus": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AiProviderFamiliesSection.tsx: Drag any provider to reorder it, or focus its grip and use Alt with the Up or Down arrow."
   },
   "settings.providers.encryptedOnThisDevice": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: encrypted on this device"
@@ -1790,9 +1613,6 @@
   "settings.providers.offReadOnly": {
     "note": "Settings UI copy used in app/studio/settings/_components/UnsupportedSavedProviders.tsx: Off · Read-only"
   },
-  "settings.providers.opensTheOfficialZAiSite": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AiProviderApiKeyConnectionRow.tsx: Opens the official Z.ai site."
-  },
   "settings.providers.pasteANewKeyToReplace": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: Paste a new key to replace"
   },
@@ -1811,17 +1631,11 @@
   "settings.providers.savingOrRemovingAKeyReloadsCodevalancheS": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: Saving or removing a key reloads Codevalanche's AI runtime and interrupts any active AI request."
   },
-  "settings.providers.sessionRejected": {
-    "note": "Settings UI copy used in app/studio/settings/_components/aiProviderConnectionPresentation.ts: Session rejected"
-  },
   "settings.providers.statusUnavailable": {
     "note": "Settings UI copy used in app/studio/settings/_components/aiProviderConnectionPresentation.ts: Status unavailable"
   },
   "settings.providers.subscription": {
     "note": "Settings UI copy used in app/studio/settings/_components/ProviderSubscriptionShared.tsx: Subscription"
-  },
-  "settings.providers.subscriptionReady": {
-    "note": "Settings UI copy used in app/studio/settings/_components/aiProviderConnectionPresentation.ts: Subscription · ready"
   },
   "settings.providers.theKeyWasRemovedSecurelyButProviderSettings": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: The key was removed securely, but provider settings could not be synchronized. Retry the provider setup before running a model."
@@ -1841,9 +1655,6 @@
   "settings.navigation.loadingSection": {
     "note": "Announced while a Settings section loads; section is the section's name in the menu."
   },
-  "settings.providers.title": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AiProviderFamiliesSection.tsx, app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: AI Providers"
-  },
   "settings.providers.pcApps": {
     "note": "AI-urile tale list row: the AI command-line apps installed on this PC."
   },
@@ -1852,12 +1663,6 @@
   },
   "settings.providers.usageWindow": {
     "note": "Settings UI copy used in app/studio/settings/_components/anthropicUsageCardModel.ts: usage window"
-  },
-  "settings.providers.verificationRequired": {
-    "note": "Settings UI copy used in app/studio/settings/_components/aiProviderConnectionPresentation.ts: Verification required"
-  },
-  "settings.providers.viewOfficialZcodeSetupInstructions": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AiProviderApiKeyConnectionRow.tsx: View official ZCode setup instructions"
   },
   "settings.providers.yourOsSecureStorageIsnTAvailableSo": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: Your OS secure storage isn't available, so Codevalanche refuses to save keys rather than store them unprotected."
@@ -2111,9 +1916,6 @@
   "settings.surface.never": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsSections.tsx: Never"
   },
-  "settings.surface.noSelectedHarnessExposesAVerifiedSafeResume": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsComposerSection.tsx: No selected harness exposes a verified safe resume adapter yet, so nothing can be continued for you and no countdown is scheduled. Codevalanche will not answer a question on your behalf."
-  },
   "settings.surface.onlyWhenUnfocused": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsSections.tsx: Only when unfocused"
   },
@@ -2180,15 +1982,6 @@
   "settings.voice.useThisEngine": {
     "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopSettingsVoiceSectionModel.ts: Use this engine"
   },
-  "settings.about.auditSequence": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: · Audit #{sequence}"
-  },
-  "settings.about.updateAuditRetainedFrom": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Older entries were removed by retention; the verified trail starts at audit #{sequence}."
-  },
-  "settings.about.updateAuditOlderEntriesNotShown": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Showing the latest {shown}; {omitted} older entries are not shown."
-  },
   "settings.appearance.chooseRowColor": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx: Choose {row} color"
   },
@@ -2234,9 +2027,6 @@
   "settings.dialog.codexIsEnabledInCodevalanche": {
     "note": "Settings UI copy used in app/studio/_components/CodevalancheStudioSettingsDialog.tsx: Codex is enabled in Codevalanche."
   },
-  "settings.dialog.codexSignedOutAndDisabledInCodevalancheSettings": {
-    "note": "Settings UI copy used in app/studio/_components/CodevalancheStudioSettingsDialog.tsx: Codex signed out and disabled in Codevalanche Settings."
-  },
   "settings.dialog.codexDeviceInstructions": {
     "note": "Temporary Codex sign-in instructions with the official device address and one-time code."
   },
@@ -2264,9 +2054,6 @@
   "settings.import.noDetectedAppsHadAnythingToImport": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopImportSection.tsx: No detected apps had anything to import."
   },
-  "settings.localModels.anotherProgramIsUsingLocalAiSPort": {
-    "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts: Another program is using Local AI's port on this PC. Close other Codevalanche windows or development servers, then try again."
-  },
   "settings.localModels.baseAboutMissingbytesGbMoreNeeded": {
     "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts: {base} About {missingBytes} GB more needed."
   },
@@ -2278,12 +2065,6 @@
   },
   "settings.localModels.downloadInterruptedNoConnectionItResumesWhenYou": {
     "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts: Download interrupted — no connection. It resumes when you retry."
-  },
-  "settings.localModels.localAiCouldnTStartOnThisPc": {
-    "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopLocalAiSectionHelpers.ts: Local AI couldn't start on this PC. Restart Codevalanche; if this keeps happening, reinstall it. Your models and downloads are untouched."
-  },
-  "settings.localModels.moreOptionsForModel": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiModelRow.tsx: More options for {model}"
   },
   "settings.localModels.reclaimedSizebytesOfDiskSpace": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Reclaimed {sizeBytes} of disk space."
@@ -2321,20 +2102,11 @@
   "settings.providers.approachingLimit": {
     "note": "Settings UI copy used in app/studio/settings/_components/anthropicUsageCardModel.ts: Approaching limit"
   },
-  "settings.providers.claudeSignInIsStillPendingTheProvider": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AnthropicUnifiedCard.tsx: Claude sign-in is still pending. The provider remains disabled until authentication is verified."
-  },
   "settings.providers.claudeSignOutStatusCouldNotBeVerified": {
     "note": "Settings UI copy used in app/studio/settings/_components/AnthropicUnifiedCard.tsx: Claude sign-out status could not be verified."
   },
-  "settings.providers.couldNotOpenTheOfficialProviderSiteError": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheProviderOfficialAction.tsx: Could not open the official provider site ({error})."
-  },
   "settings.providers.couldNotSaveTheKeyTryAgain": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: Could not save the key. Try again."
-  },
-  "settings.providers.dragToReorderFamily": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AiProviderFamiliesSection.tsx: Drag to reorder {family}"
   },
   "settings.providers.keySaveWasBlockedTheRequestDidNot": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: Key save was blocked: the request did not come from the Codevalanche window."
@@ -2342,14 +2114,8 @@
   "settings.providers.rateLimited": {
     "note": "Settings UI copy used in app/studio/settings/_components/anthropicUsageCardModel.ts: Rate limited"
   },
-  "settings.providers.reasonClaudeExecutionIsDisabledInCodevalancheSettings": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AnthropicUnifiedCard.tsx: {reason} Claude execution is disabled in Codevalanche Settings."
-  },
   "settings.providers.removeTheEncryptedProviderKeyFromThisDevice": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: Remove the encrypted {provider} key from this device?"
-  },
-  "settings.providers.reorderFamily": {
-    "note": "Settings UI copy used in app/studio/settings/_components/AiProviderFamiliesSection.tsx: Reorder {family}"
   },
   "settings.providers.theEncryptedProviderKeyWillBeRemovedAnd": {
     "note": "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: The encrypted {provider} key will be removed and Codevalanche will reload its AI runtime. A separate key supplied by the launch environment or env file is not removed here."
@@ -2402,15 +2168,6 @@
   "settings.terminal.integratedshellNotInstalled": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsTerminalSection.tsx: {integratedShell} (not installed)"
   },
-  "settings.voice.codevalancheSSpeechEngineServiceAnsweredStatus": {
-    "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopSettingsVoiceSectionModel.ts: Codevalanche's speech-engine service answered {status}."
-  },
-  "settings.voice.codevalancheSSpeechEngineServiceIsNotAvailable": {
-    "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopSettingsVoiceSectionModel.ts: Codevalanche's speech-engine service is not available in this build, so engines cannot be installed from here."
-  },
-  "settings.voice.couldNotReachCodevalancheSSpeechEngineService": {
-    "note": "Settings UI copy used in app/studio/settings/_components/codevalancheDesktopSettingsVoiceSectionModel.ts: Could not reach Codevalanche's speech-engine service on this machine."
-  },
   "settings.voice.downloadingTheSpeechEngineKeepCodevalancheOpenUntil": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx: Downloading the speech engine. Keep Codevalanche open until it finishes."
   },
@@ -2458,9 +2215,6 @@
   },
   "settings.connections.error.lanPairingEnvelopeInvalid": {
     "note": "Connections Settings explanation: Codevalanche could not make a safe pairing code. Restart Codevalanche; if it keeps happening, contact support."
-  },
-  "settings.connections.error.couldNotOpenPairing": {
-    "note": "Connections Settings explanation: Could not open pairing: {error}"
   },
   "settings.connections.error.remoteRelayUnavailable": {
     "note": "Connections Settings explanation: The service that connects your phone did not answer. Check your internet connection, then try again."
@@ -2557,15 +2311,6 @@
   },
   "settings.providers.lastTurnTokens": {
     "note": "Fresh tokens used by the last provider turn, plus optional cache details."
-  },
-  "settings.about.rollout.canary": {
-    "note": "About update audit label for a canary rollout."
-  },
-  "settings.about.rollout.staged": {
-    "note": "About update audit label for a staged rollout."
-  },
-  "settings.about.rollout.general": {
-    "note": "About update audit label for a general rollout."
   },
   "settings.connections.never": {
     "note": "A connected device has never been seen."
@@ -3119,9 +2864,6 @@
   "settings.providers.reorderAnnouncement": {
     "note": "Settings copy: {provider} moved to position {position} of {total}."
   },
-  "settings.providers.claudeActionFailed": {
-    "note": "Settings copy: Claude {action} failed."
-  },
   "settings.providers.pasteProviderApiKey": {
     "note": "Settings copy: Paste your {provider} API key"
   },
@@ -3440,9 +3182,6 @@
   "settings.connections.pairedDeviceCount": {
     "note": "Count of paired companion devices."
   },
-  "settings.localModels.modelCount": {
-    "note": "Count of local models in a producer group."
-  },
   "settings.voice.installedAt": {
     "note": "Surrounding copy for a localized speech-engine installation date."
   },
@@ -3644,14 +3383,8 @@
   "settings.voice.sizeUnknown": {
     "note": "Settings copy: Size unknown"
   },
-  "settings.localModels.installedCount": {
-    "note": "Settings copy: plural count"
-  },
   "settings.localModels.modelsDiskUse": {
     "note": "Settings copy: Models use {size}"
-  },
-  "settings.localModels.effectiveContextTitle": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiInstalledModelRow.tsx: Context this PC loads, and the model's maximum"
   },
   "settings.localModels.previousStorageBody": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Models from an earlier version are still on this disk. Nothing here is used or deleted automatically."
@@ -3710,9 +3443,6 @@
   "settings.restore.reason.protectedCommsuitePath": {
     "note": "Settings copy: Protected communication-suite path"
   },
-  "settings.restore.reason.technical": {
-    "note": "Settings copy: Reason: {reason}"
-  },
   "settings.cli.failure.rolledBack": {
     "note": "Why a CLI install or update failed: the install step failed and the CLI was left exactly as it was. Tells the person to close whatever is using the CLI and retry."
   },
@@ -3746,9 +3476,6 @@
   "settings.voice.checksumUnavailable": {
     "note": "Settings copy: This engine has no verified checksum yet, so Codevalanche will not download it. Run {command}."
   },
-  "settings.voice.engineTechnicalFailure": {
-    "note": "Settings copy: The speech engine reported: {error}"
-  },
   "settings.localModels.technicalFailure": {
     "note": "Settings copy: Local AI reported: {error}"
   },
@@ -3761,14 +3488,8 @@
   "settings.localModels.onlyGgufFiles": {
     "note": "Settings copy: Only .gguf model files can be imported."
   },
-  "settings.localModels.runtimeNotResponding": {
-    "note": "Settings copy: Local AI is not responding. Your models and downloads are untouched."
-  },
   "settings.localModels.downloadFailed": {
     "note": "Fallback error label for a failed Local AI model download."
-  },
-  "settings.localModels.timeLeft": {
-    "note": "Remaining Local AI model download time shown beside progress: {eta} left."
   },
   "settings.localModels.pausing": {
     "note": "In-progress label while a Local AI model download is being paused."
@@ -3911,14 +3632,8 @@
   "settings.voice.naturalStopPreview": {
     "note": "Settings > Voice button: Stop preview"
   },
-  "settings.voice.naturalStatusFailed": {
-    "note": "Settings > Voice error: Could not check natural voices on this computer."
-  },
   "settings.voice.naturalDownloadFailed": {
     "note": "Settings > Voice error: Natural voice download failed. Retry to continue."
-  },
-  "settings.voice.naturalPreviewFailed": {
-    "note": "Settings > Voice error: Could not play the natural voice preview."
   },
   "settings.voice.naturalProgress": {
     "note": "Settings > Voice download progress: Downloading {percent}% ({downloaded} of {total} MB)"
@@ -3973,9 +3688,6 @@
   },
   "settings.voice.providersThatTranscribe": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx and its model (Settings > Voice, 2026-09-23): Which AI providers can transcribe audio"
-  },
-  "settings.voice.showList": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx and its model (Settings > Voice, 2026-09-23): Show list"
   },
   "settings.navigation.secureSettingsStorageUnavailable": {
     "note": "Explains that Settings could not open the desktop secure-settings storage."
@@ -4064,14 +3776,8 @@
   "settings.feedback.categories.somethingElse.description": {
     "note": "Guidance shown beneath the somethingElse feedback category in Settings."
   },
-  "settings.localModels.pane.myModels": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: My Models"
-  },
   "settings.localModels.pane.discover": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Discover"
-  },
-  "settings.localModels.pane.runtime": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx: Runtime"
   },
   "settings.localModels.discover.searchPlaceholder": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx: Search Hugging Face and staff picks"
@@ -4229,26 +3935,8 @@
   "settings.localModels.discover.visionAdapterUpstream": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx: Downloaded with the model so it can read images."
   },
-  "settings.localModels.library.added": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiInstalledModelRow.tsx: Added {time}"
-  },
   "settings.localModels.library.loaded": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiInstalledModelRow.tsx: Loaded"
-  },
-  "settings.localModels.library.rowMenu": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiInstalledModelRow.tsx: Model options"
-  },
-  "settings.localModels.library.revealInExplorer": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiInstalledModelRow.tsx: Reveal in File Explorer"
-  },
-  "settings.localModels.library.copyApiIdentifier": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiInstalledModelRow.tsx: Copy API identifier"
-  },
-  "settings.localModels.library.deleteModel": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiInstalledModelRow.tsx: Delete model"
-  },
-  "settings.localModels.library.deleteDescription": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiInstalledModelRow.tsx: The model's files are removed from this PC. You can download it again from Discover at any time."
   },
   "settings.localModels.runtime.loadedInstancesHeading": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiRuntimePane.tsx: Loaded instances"
@@ -4751,9 +4439,6 @@
   "settings.plugins.browseDirectory": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection.tsx: Browse directory"
   },
-  "settings.plugins.add": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection.tsx: Add"
-  },
   "settings.plugins.importFromHarnesses": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection.tsx: Import from Claude Code and Codex"
   },
@@ -5159,24 +4844,6 @@
   "settings.companion.scoresClear": {
     "note": "Settings > Companion copy used in app/studio/settings/_components/CodevalancheDesktopSettingsCompanionSection.tsx and app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Clear the play record"
   },
-  "settings.about.updateChecks": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Update checks"
-  },
-  "settings.about.updateCheckFoundANewerBuild": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Update check found a newer build"
-  },
-  "settings.about.updateCheckFoundNoNewerBuild": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Update check found no newer build"
-  },
-  "settings.about.updateCheckFailed": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: Update check failed"
-  },
-  "settings.about.noUpdateCheckHasBeenRecordedYet": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: No update check has been recorded for this profile yet."
-  },
-  "settings.about.theUpdateCheckChainFailedVerification": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx: The update check chain failed verification."
-  },
   "settings.plugins.installHint.signInNotInApp": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection.tsx: Codevalanche can't sign you in to this service yet, so an agent may not be able to use it after you install it."
   },
@@ -5363,9 +5030,6 @@
   "settings.plugins.proof.outside": {
     "note": "Plugins & MCP · Outside this project"
   },
-  "settings.plugins.notWorking": {
-    "note": "Badge next to a plugin server that did not start in the latest run."
-  },
   "settings.plugins.connector.status.needsSignIn": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection.tsx: Needs you to sign in again"
   },
@@ -5497,15 +5161,6 @@
   },
   "settings.providers.claudeCodeNotInstalled": {
     "note": "Anthropic card line when Claude Code is not installed (app/studio/settings/_components/AnthropicUnifiedCard.tsx): Claude Code isn't installed on this computer. It's Anthropic's app that runs your Claude subscription here."
-  },
-  "settings.providers.installingClaudeCode": {
-    "note": "Anthropic card install button while Claude Code installs (app/studio/settings/_components/AnthropicUnifiedCard.tsx): Installing Claude Code…"
-  },
-  "settings.providers.claudeCodeInstalledSignIn": {
-    "note": "Anthropic card notice after Claude Code installed (app/studio/settings/_components/AnthropicUnifiedCard.tsx): Claude Code is installed. Press Sign in to connect your Claude account."
-  },
-  "settings.providers.claudeActionFailedPlain": {
-    "note": "Anthropic card error when a Claude action failed with only a code (app/studio/settings/_components/AnthropicUnifiedCard.tsx): That didn't work. Try again, or check that Claude Code is installed."
   },
   "settings.setup.check.skipped": {
     "note": "Setup Guide (Settings) and the walk's Models slide: headline of a check whose step the person skipped."
@@ -5777,12 +5432,6 @@
   "settings.localModels.issue.generic": {
     "note": "Local Models: plain sentence shown when Local AI reported a problem Codevalanche cannot put in words; Local AI's own text is under Details."
   },
-  "settings.localModels.issue.blocked": {
-    "note": "Local Models row: plain sentence when a model is incompatible with this computer; Local AI's own reason is under Details."
-  },
-  "settings.localModels.issue.unavailable": {
-    "note": "Local Models row: plain sentence when a model's download is unavailable; Local AI's own reason is under Details."
-  },
   "settings.localModels.issue.runtime": {
     "note": "Local Models: plain sentence when the local engine reported an error; its own text is under Details."
   },
@@ -5791,9 +5440,6 @@
   },
   "settings.providers.signInWithChatGpt": {
     "note": "Codex row in AI Providers (app/studio/settings/_components/CodexConnectionRow.tsx): the sign-in button; Codex signs in with the person's ChatGPT account. Same words as the setup guide's ChatGPT row. ChatGPT is a product name."
-  },
-  "settings.localModels.downloadsTitle": {
-    "note": "Local Models › My Models (app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx): heading above models whose download is running, paused or failed, wherever it was started (the setup guide included)."
   },
   "settings.setup.check.localAi.cannotStartHere": {
     "note": "Setup Guide (Settings) and the walk's Models slide: headline when the free local model would not start on this computer, so it is not offered."
@@ -5837,20 +5483,8 @@
   "settings.restore.projectProtectionUnavailable": {
     "note": "Reset cannot verify durable project protection; no data was deleted."
   },
-  "settings.providers.notAvailableYet": {
-    "note": "AI providers ▸ family card: status of a connection Codevalanche cannot offer yet (e.g. the Muse subscription)."
-  },
-  "settings.providers.meta.museSubscription": {
-    "note": "AI providers ▸ Meta card: the name of the Muse subscription row that cannot be used from Codevalanche."
-  },
-  "settings.providers.meta.museSubscriptionDescription": {
-    "note": "AI providers ▸ Meta card: why the Muse subscription row has no sign-in button."
-  },
   "settings.providers.apiKeyMethod": {
     "note": "AI providers ▸ subscription card: badge naming a connection that uses an API key."
-  },
-  "settings.about.dateUnavailable": {
-    "note": "About ▸ Release history: shown in place of a release date the history does not carry."
   },
   "settings.about.thirdPartyNotices": {
     "note": "About: row and page title for the licences of the third-party software Codevalanche includes."
@@ -5879,23 +5513,11 @@
   "settings.about.openInBrowser": {
     "note": "About ▸ Privacy Policy / Terms of Service rows: link that opens the page in the system browser."
   },
-  "settings.localModels.rowWorking": {
-    "note": "Local models ▸ model row: progress text while an action runs and no percentage is known yet."
-  },
   "settings.localModels.imported": {
     "note": "Local models ▸ Import: confirmation after a model file was imported."
   },
   "settings.restore.restoreCount": {
     "note": "Restore defaults card: primary button when more than one preference will be restored."
-  },
-  "settings.providers.claudeSwitch.signOutUnverified": {
-    "note": "AI providers ▸ Claude card: switching accounts stopped because the old account's sign-out could not be confirmed."
-  },
-  "settings.providers.claudeSwitch.startSignInFailed": {
-    "note": "AI providers ▸ Claude card: switching accounts could not open sign-in for the new account."
-  },
-  "settings.providers.claudeSwitch.pending": {
-    "note": "AI providers ▸ Claude card: the account switch has not finished yet."
   },
   "settings.localModels.engineInstallFailed": {
     "note": "Local models ▸ engine: the local AI engine install did not finish and gave no reason."
@@ -5947,9 +5569,6 @@
   },
   "settings.cli.remediation.errorNoDetail": {
     "note": "CLI row: the CLI could not be checked and gave no error detail."
-  },
-  "settings.providers.claudeStillSignedIn": {
-    "note": "AI providers ▸ Claude card: the reason shown when Claude Code still reports a signed-in session after a disconnect."
   },
   "settings.dialog.operationFailedPlain": {
     "note": "Settings dialog: the plain sentence above the folded technical message when a settings operation failed."
@@ -6617,9 +6236,6 @@
   "settings.limits.title": {
     "note": "Settings › Limits: page title and navigation label."
   },
-  "settings.limits.navDescription": {
-    "note": "Settings › Limits: navigation description."
-  },
   "settings.limits.lead": {
     "note": "Settings › Limits: lead under the title."
   },
@@ -6728,14 +6344,8 @@
   "settings.restore.kind.other": {
     "note": "Settings › Reset: an item that is neither a file nor a folder."
   },
-  "settings.voice.provider.unverified": {
-    "note": "Settings › Voice: a provider whose voice support was never checked."
-  },
   "settings.voice.provider.unknownLabel": {
     "note": "Settings › Voice: name for a provider with no definition."
-  },
-  "settings.limits.otherWindow": {
-    "note": "Settings › Limits: a window the provider named some other way."
   },
   "settings.limits.resets": {
     "note": "Settings › Limits: when the window resets, e.g. 'Resets today at 14:30'."
@@ -6815,9 +6425,6 @@
   "settings.localModels.library.bestForPc": {
     "note": "Settings › Local Models: eyebrow of the recommended model card."
   },
-  "settings.localModels.library.bestWhyRam": {
-    "note": "Settings › Local Models: why the recommended installed model fits."
-  },
   "settings.localModels.library.bestWhyDownload": {
     "note": "Settings › Local Models: why the recommended model to download fits."
   },
@@ -6838,9 +6445,6 @@
   },
   "settings.localModels.library.yourModels": {
     "note": "Settings › Local Models: title of the installed models list."
-  },
-  "settings.localModels.library.storageUsed": {
-    "note": "Settings › Local Models: disk used by models, beside the list title."
   },
   "settings.localModels.library.noModelsYet": {
     "note": "Settings › Local Models: the list has no models yet."
@@ -8299,18 +7903,6 @@
   },
   "archive.removedProjects.failed": {
     "note": "Delete project (#94): removed projects in the App Archive."
-  },
-  "archive.unlistedProjects.title": {
-    "note": "#153 (c): projects the sidebar skips, in the App Archive."
-  },
-  "archive.unlistedProjects.folderMissing": {
-    "note": "#153 (c): projects the sidebar skips, in the App Archive."
-  },
-  "archive.unlistedProjects.unreadable": {
-    "note": "#153 (c): projects the sidebar skips, in the App Archive."
-  },
-  "archive.unlistedProjects.since": {
-    "note": "#153 (c): projects the sidebar skips, in the App Archive."
   },
   "archive.list.unarchiveFailed": {
     "note": "App Archive: one or more selected conversations could not be unarchived; they stay in the archive."

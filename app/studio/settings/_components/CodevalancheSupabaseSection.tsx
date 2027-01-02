@@ -186,7 +186,7 @@ export function CodevalancheSupabaseSection({ workspaceId, reconnect }: {
         <p className="break-words font-medium"><bdi>{reconnect.target}</bdi></p>
         {matches ? <p>{t(binding.allowChanges ? "settings.supabase.changeHint" : "settings.supabase.readOnly")}</p> : null}
         {error || (snapshot && !matches) ? <InlineError>{t("settings.supabase.error")}</InlineError>
-          : !snapshot ? <p role="status">{t("settings.plugins.loading")}</p>
+          : !snapshot ? <p role="status">{t("common.loading")}</p>
           : !snapshot.available ? <InlineError>{t("settings.supabase.unavailable")}</InlineError>
           : busy ? <p role="status">{t("settings.plugins.connector.waiting")}</p>
           : connected ? <p role="status">{t("settings.plugins.connector.status.connected")}</p> : null}
@@ -211,9 +211,13 @@ export function CodevalancheSupabaseSection({ workspaceId, reconnect }: {
               {t(snapshot && !snapshot.available ? "settings.supabase.unavailable" : "settings.supabase.benefit")}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-4">
+            {!busy && snapshot?.available && !connected && snapshot.state !== "needs_sign_in" ? (
+              <span role="status" className="text-platform-caption text-[var(--cv-fg-secondary)]">{t("settings.navigation.notConnected")}</span>
+            ) : null}
             {pending ? (
               <Button
+                size="sm"
                 variant="outline"
                 onClick={() => signIn.current?.abort()}
               >
@@ -222,6 +226,7 @@ export function CodevalancheSupabaseSection({ workspaceId, reconnect }: {
             ) : null}
             {!busy && snapshot?.available ? (
               <Button
+                size="sm"
                 data-testid={connected ? "supabase-disconnect" : "supabase-connect"}
                 variant="outline"
                 onClick={() =>
@@ -244,6 +249,7 @@ export function CodevalancheSupabaseSection({ workspaceId, reconnect }: {
             ) : null}
             {!busy && snapshot?.available && snapshot.state === "needs_sign_in" ? (
               <Button
+                size="sm"
                 data-testid="supabase-disconnect"
                 variant="outline"
                 onClick={() =>

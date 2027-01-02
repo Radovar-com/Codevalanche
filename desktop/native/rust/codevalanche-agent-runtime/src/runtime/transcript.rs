@@ -58,9 +58,14 @@ impl NativeRuntime {
                 Some(RunStatus::CancelRequested) => "Stop was requested before the run produced an answer.",
                 _ => "",
             });
+        // H44: the turn's own Undo group is recorded before its transcript row,
+        // so a card the user can see is never one the Undo route knows nothing
+        // about. Total: a failure here never costs the user their transcript.
+        let _ = crate::workspace::undo_record::record_native_turn(&ctx.projects, &scope.workspace_id, state, &self.clock.now());
         let unanswered;
         let answer = if answer.is_empty() {
-            unanswered = unanswered_failure(state);
+            let Some(reason) = missing_answer(state) else { return Ok(()) };
+            unanswered = reason;
             unanswered.as_ref()
         } else if let Some(told) = answer_with_failure(state, answer) {
             unanswered = told.into();
@@ -68,10 +73,6 @@ impl NativeRuntime {
         } else {
             answer
         };
-        // H44: the turn's own Undo group is recorded before its transcript row,
-        // so a card the user can see is never one the Undo route knows nothing
-        // about. Total: a failure here never costs the user their transcript.
-        let _ = crate::workspace::undo_record::record_native_turn(&ctx.projects, &scope.workspace_id, state, &self.clock.now());
         let mut metadata = json!({"modelId":state["engine"]["selectedModelId"],"status":state["status"]});
         if only_if_missing {
             metadata["recoveredReplyOnlyIfMissing"] = json!(true);
@@ -198,6 +199,30 @@ fn kept_tool(state: &Value) -> Option<(usize, &Value)> {
         .filter(|(_, tool)| tool["output"]["diffArtifact"]["unavailable"] == true)
 }
 
+/// A manual Codex /compact has its own divider and no text reply. An
+/// automatic compaction during a normal turn never answers that turn.
+fn missing_answer(state: &Value) -> Option<std::borrow::Cow<'static, str>> {
+    let Some([tool]) = state["toolCalls"].as_array().map(Vec::as_slice) else {
+        return Some(unanswered_failure(state));
+    };
+    if RunStatus::read(state) == Some(RunStatus::Finished)
+        && tool["status"] == "resolved" && tool["capabilityId"] == "external_agent.run"
+        && tool["providerId"] == "external-agent" && tool["toolCallId"].is_string()
+        && text(&tool["input"]["displayPrompt"]).trim() == "/compact"
+        && state["evidence"].as_array().is_some_and(|items| items.iter().any(|entry| {
+            entry["kind"] == "stream_json" && entry["toolCallId"] == tool["toolCallId"]
+                && serde_json::from_str::<Value>(text(&entry["content"])).is_ok_and(|event| {
+                    super::native_final_answer::is_semantic(&event)
+                        && event["harnessId"] == "codex" && event["eventType"] == "item/completed"
+                        && event["raw"]["item"]["type"] == "contextCompaction"
+                })
+        }))
+    {
+        return None;
+    }
+    Some(unanswered_failure(state))
+}
+
 /// The sentence a run that ended without an answer leaves in the transcript.
 /// A provider that refused with 429 is named, so the user knows to wait or
 /// change model; the Studio shows it in the reader's language
@@ -248,6 +273,8 @@ pub(crate) fn unanswered_failure(state: &Value) -> std::borrow::Cow<'static, str
         }
         // 1.1.67 real-app proof: another agent's turn held the folder.
         "lock_busy" => return FOLDER_BUSY_SENTENCE.into(),
+        "agent_helper_stopped" => return AGENT_HELPER_STOPPED_SENTENCE.into(),
+        "agent_start_timed_out" => return AGENT_START_TIMED_OUT_SENTENCE.into(),
         // V19: the worker's copy or branch changed between its send and its start.
         "agent_work_place_changed" => return WORK_PLACE_CHANGED_SENTENCE.into(),
         // Automatic refuses a linked settings file: the person can put the real one back.
@@ -375,6 +402,9 @@ pub(crate) const MODEL_NOT_OFFERED_SENTENCE: &str =
     "This model is not available for this conversation right now, so the run did not start. Pick it again in the model menu, or choose another model.";
 pub(crate) const FOLDER_BUSY_SENTENCE: &str =
     "Another agent is working in this folder right now, so this run did not start. Try again when it finishes.";
+pub(crate) const AGENT_HELPER_STOPPED_SENTENCE: &str = "The helper stopped while starting the agent. Try again.";
+/// `studio.runStatus.failureAgentStartTimedOut`, the same English bytes.
+pub(crate) const AGENT_START_TIMED_OUT_SENTENCE: &str = "The PC is very busy, so the agent did not start in time. Try again.";
 /// Kept word for word as `failureWorkPlaceChanged` in the app's own copy.
 const WORK_PLACE_CHANGED_SENTENCE: &str =
     "This agent's working copy or its branch changed just before it started, so it did not start and nothing was changed. Your message was kept. Send it again to start on the current branch.";
@@ -393,6 +423,38 @@ mod unanswered_failure_tests {
     use super::*;
 
     #[test]
+    fn only_completed_codex_compact_has_no_missing_answer() {
+        let completed = codevalanche_codex_adapter::project_semantic(
+            "codex",
+            &json!({"type":"item/completed","item":{"type":"contextCompaction","id":"item1"}}),
+        );
+        let compact = json!({
+            "status":"finished",
+            "toolCalls":[{"status":"resolved","capabilityId":"external_agent.run","providerId":"external-agent",
+                "toolCallId":"turn","input":{"displayPrompt":"/compact"}}],
+            "evidence":[{"kind":"stream_json","toolCallId":"turn","content":completed.to_string()}]
+        });
+        assert_eq!(missing_answer(&compact), None);
+        // Automatic compaction inside a regular turn does not answer the person's question.
+        let mut ordinary = compact.clone();
+        ordinary["toolCalls"][0]["input"]["displayPrompt"] = json!("Explain the code");
+        assert_eq!(missing_answer(&ordinary).as_deref(), Some(UNANSWERED_SENTENCE));
+        let mut failed = compact.clone();
+        failed["status"] = json!("failed");
+        failed["failedReason"] = json!("codex_cli_rate_limited");
+        assert_eq!(missing_answer(&failed).as_deref(), Some(PROVIDER_RATE_LIMITED_SENTENCE));
+        let mut unrelated = compact.clone();
+        unrelated["evidence"][0]["toolCallId"] = json!("other");
+        assert_eq!(missing_answer(&unrelated).as_deref(), Some(UNANSWERED_SENTENCE));
+        let mut unresolved = compact.clone();
+        unresolved["toolCalls"][0]["status"] = json!("failed");
+        assert_eq!(missing_answer(&unresolved).as_deref(), Some(UNANSWERED_SENTENCE));
+        let mut started = compact;
+        started["evidence"][0]["content"] = json!(completed.to_string().replace("item/completed", "item/started"));
+        assert_eq!(missing_answer(&started).as_deref(), Some(UNANSWERED_SENTENCE));
+    }
+
+    #[test]
     fn an_agents_error_shows_its_own_words_or_says_it_gave_none() {
         let failed = |code: &str, message: &str| json!({"status":"failed","failedReason":code,"toolCalls":[{"status":"failed","error":{"code":code,"message":message}}]});
         // No capital letter and no full stop: still the agent's reason.
@@ -405,6 +467,8 @@ mod unanswered_failure_tests {
         );
         assert_eq!(unanswered_failure(&failed("acp_turn_declined", "")), CONTENT_DECLINED_SENTENCE);
         assert_eq!(unanswered_failure(&failed("acp_turn_step_cap", "")), STEP_LIMIT_SENTENCE);
+        assert_eq!(unanswered_failure(&failed("agent_helper_stopped", "")), AGENT_HELPER_STOPPED_SENTENCE);
+        assert_eq!(unanswered_failure(&failed("agent_start_timed_out", "")), AGENT_START_TIMED_OUT_SENTENCE);
         // Codevalanche's own codes keep the old rule.
         assert_eq!(unanswered_failure(&failed("acp_process_failed", "raw line")), UNANSWERED_SENTENCE);
     }

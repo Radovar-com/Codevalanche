@@ -261,7 +261,7 @@ impl PhysicalActor {
 /// contained helper (it joins the supervising runner) before it reports a
 /// failed spawn, so no session process of that turn can be alive.
 fn never_spawned(done: &ActorCompletion) -> bool {
-    matches!(done.failure.as_deref(), Some("claude_spawn_failed"))
+    matches!(done.failure.as_deref(), Some("claude_spawn_failed" | "agent_start_timed_out" | "agent_helper_stopped"))
 }
 /// Pure selection helper for `evict_excess_retained_idle_actors`: returns bound
 /// handles for the oldest live idle retained actors exceeding `max_idle`.
@@ -920,6 +920,7 @@ mod never_spawned_tests {
         // 1.1.32: the next turn or a Repeat after claude_spawn_failed no longer
         // stops at claude_cli_released_session_process_alive.
         assert!(never_spawned(&done(Some("claude_spawn_failed"))));
+        assert!(never_spawned(&done(Some("agent_start_timed_out"))));
     }
 
     #[test]

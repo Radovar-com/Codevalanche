@@ -239,6 +239,8 @@ const KNOWN_FAILURE_SENTENCE_KEYS: ReadonlyMap<string, CodevalancheAgentFailureC
   // Connections: the external agents (ACP, Muse, OpenCode, Pi) refuse with their own codes and no
   // words beside them, so each one reads as the sentence of its class instead of the bare code.
   ...externalAgentRefusalCodes(),
+  ["agent_helper_stopped", "studio.runStatus.failureAgentHelperStopped"],
+  ["agent_start_timed_out", "studio.runStatus.failureAgentStartTimedOut"],
   ["codex_delete_guard_busy", "studio.runStatus.failureCodexGuardBusy"],
   ["native_codex_home_unavailable", "studio.runStatus.failureCodexHome"],
   ["workspace_execution_context_refused", "studio.runStatus.failureWorkspacePreparation"],
@@ -358,6 +360,8 @@ export const CODEVALANCHE_AGENT_FAILURE_CLASS_SENTENCES = {
   "studio.runStatus.failureCompactArguments": "The compact command does not accept additional arguments.",
   // Lot E — E4 (F16): a turn that ended without an answer, for either harness.
   "studio.runStatus.failureNoAnswer": "The model finished without writing an answer, so the task did not complete. Try again.",
+  "studio.runStatus.failureAgentHelperStopped": "The helper stopped while starting the agent. Try again.",
+  "studio.runStatus.failureAgentStartTimedOut": "The PC is very busy, so the agent did not start in time. Try again.",
   "studio.runStatus.failureCodexGuardBusy": "The PC is very busy, so the deletion guard for Full access did not start in time, not even on a second try. Nothing was run. Wait a moment, then send the message again.",
   "studio.runStatus.failureCodexHome": "Codevalanche could not verify the Codex folder. Wait a moment and try again.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche couldn't get this task's folder ready.",

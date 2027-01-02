@@ -1,6 +1,8 @@
 use super::*;
 
 fn retained_root() -> std::path::PathBuf {
+    /// Two tests that start in the same tick of the clock must not share one folder.
+    static FIXTURES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let base = std::env::var_os("FN3_TEST_ROOT")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
@@ -8,7 +10,7 @@ fn retained_root() -> std::path::PathBuf {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let root = base.join(format!("n10-i4-shell-{}-{stamp}", std::process::id()));
+    let root = base.join(format!("n10-i4-shell-{}-{stamp}-{}", std::process::id(), FIXTURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     std::fs::create_dir_all(root.join("docs/project-memory")).unwrap();
     root
 }

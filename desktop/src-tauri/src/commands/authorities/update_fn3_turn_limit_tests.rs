@@ -102,21 +102,14 @@ fn the_first_copies_go_on_and_the_person_is_told_once() {
     let (root, store) = (base.path().join("large"), base.path().join(TOO_LARGE_FILE));
     std::fs::create_dir_all(&root).unwrap();
     let start = SystemTime::now();
-    assert_eq!(roots.late_reason("held", &root, &store, || panic!("not late")), FOLDER_HELD);
+    assert_eq!(roots.late_reason(&root, &store, || panic!("not late")), FOLDER_HELD);
     begin_unless_too_large(&roots, &root, start, Some(&store), limit_exceeded).unwrap();
-    // The first message only asked a question: its answer said nothing, so the next one does.
-    assert_eq!(roots.late_reason("question", &root, &store, || true), COPIES_BEGUN);
-    assert_eq!(roots.late_reason("change", &root, &store, || true), COPIES_BEGUN);
-    roots.told("change");
-    assert_eq!(roots.late_reason("next", &root, &store, || true), COPIES_GOING_ON);
+    assert_eq!(roots.late_reason(&root, &store, || true), COPIES_BEGUN);
+    assert_eq!(roots.late_reason(&root, &store, || panic!("asked again")), COPIES_GOING_ON);
     // The app starts again: the person was told.
     let restarted = TooLargeRoots::default();
     restarted.remember(&store, start);
-    assert_eq!(restarted.late_reason("restarted", &root, &store, || true), COPIES_GOING_ON);
-    // The copies are gone, with the project or after a day without use: they begin again, told again.
-    assert_eq!(restarted.late_reason("gone", &root, &store, || false), COPIES_BEGUN);
-    assert_eq!(restarted.late_reason("again", &root, &store, || true), COPIES_BEGUN);
-    restarted.told("again");
+    assert_eq!(restarted.late_reason(&root, &store, || panic!("asked again")), COPIES_GOING_ON);
     // The copies are made and the snapshot fits: the next message has its Undo.
     let resolved = std::fs::canonicalize(&root).unwrap();
     restarted.copies_settled(&resolved, &store, true, |folder| folder == root);
@@ -139,23 +132,18 @@ fn copies_that_do_not_help_are_not_promised_again() {
     for root in [&slow, &none] {
         begin_unless_too_large(&roots, root, start, Some(&store), limit_exceeded).unwrap();
     }
-    assert_eq!(roots.late_reason("none", &none, &store, || false), FOLDER_TOO_LARGE);
-    assert_eq!(roots.late_reason("first", &slow, &store, || true), COPIES_BEGUN);
+    assert_eq!(roots.late_reason(&none, &store, || false), FOLDER_TOO_LARGE);
+    assert_eq!(roots.late_reason(&slow, &store, || true), COPIES_BEGUN);
     // The disk is short and the copies are gone: said each time, never left without a word.
     roots.copies_settled(&slow, &store, false, |_| panic!("measured on a short disk"));
-    // That turn ends only now: the copies it speaks of are gone.
-    roots.told("first");
-    assert_eq!(roots.late_reason("short", &slow, &store, || false), FOLDER_TOO_LARGE);
-    assert_eq!(roots.late_reason("second", &slow, &store, || true), COPIES_BEGUN);
-    roots.told("second");
+    assert_eq!(roots.late_reason(&slow, &store, || false), FOLDER_TOO_LARGE);
+    assert_eq!(roots.late_reason(&slow, &store, || true), COPIES_BEGUN);
     roots.copies_settled(&slow, &store, true, |_| false);
     assert!(roots.skips(&slow));
-    assert_eq!(roots.late_reason("vain", &slow, &store, || panic!("asked again")), FOLDER_TOO_LARGE);
-    // Asked to prepare again, as at each opening of the project: it is not measured again.
-    roots.copies_settled(&slow, &store, true, |_| panic!("measured again"));
+    assert_eq!(roots.late_reason(&slow, &store, || panic!("asked again")), FOLDER_TOO_LARGE);
     let restarted = TooLargeRoots::default();
     restarted.remember(&store, start);
-    assert_eq!(restarted.late_reason("vain-too", &slow, &store, || panic!("asked again")), FOLDER_TOO_LARGE);
+    assert_eq!(restarted.late_reason(&slow, &store, || panic!("asked again")), FOLDER_TOO_LARGE);
 }
 
 #[test]

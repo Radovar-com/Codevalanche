@@ -168,9 +168,6 @@ impl NativeRunArtifacts for NativeTurnArtifacts {
             _ => None,
         }
     }
-    fn undo_copies_told(&self, run_id: &str) {
-        crate::commands::authorities::update::fn3::first_copies_told(run_id);
-    }
     fn undo_snapshot_not_begun(&self, run_id: &str) -> bool {
         crate::commands::authorities::update::fn3::turn_snapshot_missing(run_id) == Some("not_begun")
     }

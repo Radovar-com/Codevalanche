@@ -57,12 +57,9 @@ const TOO_LARGE_MAX_MARKS: usize = 256;
 #[derive(Default)]
 struct Marks {
     until: HashMap<PathBuf, SystemTime>,
-    /// Marked folders whose first copies went on: `true` once the person was told that they
-    /// do, `false` once they were made and the snapshot still did not fit.
+    /// Marked folders whose first copies went on: `true` while they do, `false` once they
+    /// were made and the snapshot still did not fit.
     copies: HashMap<PathBuf, bool>,
-    /// Runs that would be the first to tell it, with their folder and profile file. One that
-    /// changed nothing says nothing, and leaves it to the next.
-    untold: std::collections::VecDeque<(String, PathBuf, PathBuf)>,
     /// Profile files already merged into `until`, so each is read once.
     loaded: HashSet<PathBuf>,
 }
@@ -126,69 +123,34 @@ impl TooLargeRoots {
         drop(marks);
         self.persist(store);
     }
-    /// Why `run_id` in `root` has no snapshot. `begun`: whether the copies of a snapshot that ran
-    /// out of time are kept; asked until they were made in vain. Copies that were told and are
-    /// gone (the project was removed, or stayed unused) begin again, and are told again.
-    pub(super) fn late_reason(&self, run_id: &str, root: &Path, store: &Path, begun: impl FnOnce() -> bool) -> &'static str {
+    /// Why a run in `root` has no snapshot. `begun`: whether the copies of a snapshot that ran
+    /// out of time were kept; asked until they are, or were made in vain.
+    pub(super) fn late_reason(&self, root: &Path, store: &Path, begun: impl FnOnce() -> bool) -> &'static str {
         let (marked, copies) = {
             let marks = self.marks();
             (marked_by(&marks, root), marks.copies.get(root).copied())
         };
         match (marked, copies) {
             (None, _) => FOLDER_HELD,
-            (Some(mark), told) if mark == root && told != Some(false) => match (begun(), told.is_some()) {
-                (true, true) => COPIES_GOING_ON,
-                (false, false) => FOLDER_TOO_LARGE,
-                (_, told) => {
-                    let mut marks = self.marks();
-                    if told {
-                        marks.copies.remove(root);
-                    }
-                    if marks.untold.len() >= NO_UNDO_KEPT {
-                        marks.untold.pop_front();
-                    }
-                    marks.untold.push_back((run_id.to_owned(), root.to_owned(), store.to_owned()));
-                    drop(marks);
-                    if told {
-                        self.persist(store);
-                    }
-                    COPIES_BEGUN
-                }
-            },
+            (Some(_), Some(true)) => COPIES_GOING_ON,
+            (Some(mark), None) if mark == root && begun() => {
+                self.marks().copies.insert(root.to_owned(), true);
+                self.persist(store);
+                COPIES_BEGUN
+            }
             _ => FOLDER_TOO_LARGE,
         }
-    }
-    /// The last event of `run_id` told the person that the copies go on.
-    pub(super) fn told(&self, run_id: &str) {
-        let mut marks = self.marks();
-        let Some(at) = marks.untold.iter().position(|(run, ..)| run == run_id) else { return };
-        let Some((_, root, store)) = marks.untold.remove(at) else { return };
-        if !marks.until.contains_key(&root) {
-            return;
-        }
-        marks.copies.entry(root).or_insert(true);
-        drop(marks);
-        self.persist(&store);
     }
     /// The first copies of `root` are made, or cannot be: a marked folder is measured now.
     /// Without `room` they were deleted, and may begin again when a snapshot leaves some.
     pub(super) fn copies_settled(&self, root: &Path, store: &Path, room: bool, fits: impl FnOnce(&Path) -> bool) {
         self.remember(store, SystemTime::now());
-        // The same folder may be written another way there. Asked without the lock: a folder on
-        // a drive that does not answer must not hold the turns of the others.
-        let folders: Vec<PathBuf> = self.marks().until.keys().cloned().collect();
-        let same = |mark: &PathBuf| mark.as_path() == root || std::fs::canonicalize(mark).is_ok_and(|mark| mark == root);
-        let Some(mark) = folders.into_iter().find(same) else { return };
-        let made_in_vain = {
-            let mut marks = self.marks();
-            marks.untold.retain(|(_, folder, _)| *folder != mark);
-            marks.copies.get(&mark) == Some(&false)
-        };
+        // The same folder may be written another way there.
+        let same = |mark: &&PathBuf| mark.as_path() == root || std::fs::canonicalize(mark).is_ok_and(|mark| mark == root);
+        let Some(mark) = self.marks().until.keys().find(same).cloned() else { return };
         if !room {
             self.marks().copies.remove(&mark);
             self.persist(store);
-        } else if made_in_vain {
-            // Measured already: once a day is enough (`recheck_when_due`).
         } else if fits(&mark) {
             self.unmark(&[&mark], store);
         } else {

@@ -399,9 +399,6 @@ impl super::NativeRuntime {
             payload
         };
         let committed = self.store.append(id, kind, payload, now)?;
-        if ends && payload["undoCopyPending"] == true {
-            self.services.artifacts.undo_copies_told(id);
-        }
         let mut cursors = self
             .operation_cache
             .lock()

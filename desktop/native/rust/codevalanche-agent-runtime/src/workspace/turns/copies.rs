@@ -87,7 +87,7 @@ fn resolved(root: &Path) -> PathBuf {
     std::fs::canonicalize(root).unwrap_or_else(|_| root.to_owned())
 }
 /// A disk that does not say how much is free stops nothing.
-pub fn room_on_disk(profile: &Path) -> bool {
+fn room_on_disk(profile: &Path) -> bool {
     codevalanche_projects::onboarding::available_bytes(profile).map_or(true, |free| free >= LEAST_FREE)
 }
 

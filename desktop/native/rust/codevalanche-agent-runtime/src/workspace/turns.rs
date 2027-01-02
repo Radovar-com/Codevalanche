@@ -231,7 +231,7 @@ fn run_conversation(journal: &crate::RuntimeStore, ctx: &ProjectsContext, manife
 }
 
 mod copies;
-pub use copies::{copy_ahead, forget_copies, prepare, room_on_disk};
+pub use copies::{copy_ahead, forget_copies, prepare};
 
 pub fn handle(
     ctx: &ProjectsContext,

@@ -1676,10 +1676,9 @@ fn a_file_written_without_a_snapshot_says_why_it_cannot_be_undone() {
     };
     let (reason, conversation) = message(None, "e2e-write", "write_tool");
     assert_eq!(reason, "copy_late");
-    // The next message goes to the same agent process. It asks for a snapshot of its own, and
-    // the folder is still too large.
+    // The next message goes to the same agent process, which has no snapshot to hand over.
     let (reason, _) = message(Some(&conversation), "e2e-write-next", "write_tool");
-    assert_eq!(reason, "copy_late");
+    assert_eq!(reason, "copy_none");
     let (reason, _) = message(None, "e2e-words", "answer");
     assert_eq!(reason, Value::Null, "an answer in words changed nothing");
 }

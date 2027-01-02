@@ -597,7 +597,12 @@ fn codex_message_sent_while_a_stopped_app_server_is_ending_is_refused_whole() {
         }
         taken.borrow().is_some()
     }),"the Stop never ended");
-    assert!(last.get()>Duration::from_secs(5),"no message was tried while the app-server was being ended: {last:?}");
+    if cfg!(debug_assertions) {
+        assert!(last.get()>Duration::from_secs(5),"no message was tried while the app-server was being ended: {last:?}");
+    } else {
+        // A release build has no late end (`end_cli_after`): there the tries reach the end of the wait for the name.
+        assert!(last.get()>Duration::from_secs(4),"no message was tried while the Stop waited for the turn's name: {last:?}");
+    }
     assert!(!f.rt.execution_status(&ctx,&stopped).unwrap().running,"a message was taken beside the stopping turn");
     std::fs::write(f._root.path().join("answer-turn"),"").unwrap();
     let (next_ctx,next)=taken.into_inner().unwrap();

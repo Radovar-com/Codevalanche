@@ -207,6 +207,19 @@ fn quote(p: &Path) -> String {
     p.display().to_string().replace('\'', "''")
 }
 
+/// How long the preparation may take before a case begins: a hosted machine can take minutes to
+/// start a few PowerShells. No case measures anything during it.
+pub const PREPARATION: Duration = Duration::from_secs(300);
+
+/// `Say 'line'` for the scripts below: adds a line to the file the test is reading meanwhile.
+/// `Add-Content` gives up when the file is open elsewhere, and its line is then never there.
+fn say(file: &Path) -> String {
+    format!(
+        "function Say($line) {{ for(;;) {{ try {{ [IO.File]::AppendAllText('{}', $line + \"`r`n\"); return }} catch [IO.IOException] {{ Start-Sleep -Milliseconds 5 }} }} }}\r\n",
+        quote(file)
+    )
+}
+
 /// How the fake CLI ends its turn: `End` answers (the turn ends normally
 /// while its long command keeps running), `Open` keeps the turn open.
 #[derive(Clone, Copy, PartialEq)]
@@ -262,24 +275,24 @@ impl Scenario {
         );
         let ps = |file: &Path| format!("'-NoProfile','-ExecutionPolicy','Bypass','-File','\"{}\"'", quote(file));
         std::fs::write(&grandchild, format!(
-            "Add-Content -LiteralPath '{p}' \"grandchild $PID\"\r\nStart-Sleep -Seconds 600\r\n",
-            p = quote(&pids))).unwrap();
+            "{say}Say \"grandchild $PID\"\r\nStart-Sleep -Seconds 600\r\n",
+            say = say(&pids))).unwrap();
         if let Some(marker) = spawning {
             std::fs::write(&child, format!(
-                "Add-Content -LiteralPath '{p}' \"child $PID\"\r\n$w = Join-Path $env:SystemRoot 'System32\\waitfor.exe'\r\nfor($i=0; $i -lt 400; $i++){{ $g = Start-Process -PassThru -WindowStyle Hidden -FilePath $w -ArgumentList '/T','600',('{m}' + $i); Add-Content -LiteralPath '{p}' ('gc ' + $g.Id); Start-Sleep -Milliseconds 20 }}\r\nStart-Sleep -Seconds 600\r\n",
-                p = quote(&pids), m = marker)).unwrap();
+                "{say}Say \"child $PID\"\r\n$w = Join-Path $env:SystemRoot 'System32\\waitfor.exe'\r\nfor($i=0; $i -lt 400; $i++){{ $g = Start-Process -PassThru -WindowStyle Hidden -FilePath $w -ArgumentList '/T','600',('{m}' + $i); Say ('gc ' + $g.Id); Start-Sleep -Milliseconds 20 }}\r\nStart-Sleep -Seconds 600\r\n",
+                say = say(&pids), m = marker)).unwrap();
         } else {
             std::fs::write(&child, format!(
-                "Add-Content -LiteralPath '{p}' \"child $PID\"\r\nStart-Process -WindowStyle Hidden -FilePath powershell.exe -ArgumentList {g} | Out-Null\r\nStart-Sleep -Seconds 600\r\n",
-                p = quote(&pids), g = ps(&grandchild))).unwrap();
+                "{say}Say \"child $PID\"\r\nStart-Process -WindowStyle Hidden -FilePath powershell.exe -ArgumentList {g} | Out-Null\r\nStart-Sleep -Seconds 600\r\n",
+                say = say(&pids), g = ps(&grandchild))).unwrap();
         }
         std::fs::write(&older, format!(
-            "Add-Content -LiteralPath '{p}' \"older $PID\"\r\nStart-Sleep -Seconds 600\r\n",
-            p = quote(&pids))).unwrap();
+            "{say}Say \"older $PID\"\r\nStart-Sleep -Seconds 600\r\n",
+            say = say(&pids))).unwrap();
         let session = "11111111-1111-4111-8111-111111111111";
         let answer = if mode == Mode::End {
             format!(
-                "  $deadline=(Get-Date).AddSeconds(60); while(-not ((Get-Content -LiteralPath '{p}' -ErrorAction SilentlyContinue) -match '^grandchild ') -and (Get-Date) -lt $deadline){{ Start-Sleep -Milliseconds 50 }}\r\n  $out.WriteLine('{{\"type\":\"assistant\",\"message\":{{\"id\":\"m1\",\"model\":\"fixture-model\",\"content\":[{{\"type\":\"text\",\"text\":\"started\"}}]}}}}'); $out.WriteLine('{{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"started\",\"session_id\":\"{session}\",\"usage\":{{\"input_tokens\":1,\"output_tokens\":2}}}}'); $out.Flush()\r\n",
+                "  $deadline=(Get-Date).AddSeconds(300); while(-not ((Get-Content -LiteralPath '{p}' -ErrorAction SilentlyContinue) -match '^grandchild ') -and (Get-Date) -lt $deadline){{ Start-Sleep -Milliseconds 50 }}\r\n  $out.WriteLine('{{\"type\":\"assistant\",\"message\":{{\"id\":\"m1\",\"model\":\"fixture-model\",\"content\":[{{\"type\":\"text\",\"text\":\"started\"}}]}}}}'); $out.WriteLine('{{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"started\",\"session_id\":\"{session}\",\"usage\":{{\"input_tokens\":1,\"output_tokens\":2}}}}'); $out.Flush()\r\n",
                 p = quote(&pids))
         } else if mode == Mode::InterruptedResult {
             r#"  $out.WriteLine('{"type":"assistant","session_id":"11111111-1111-4111-8111-111111111111","message":{"id":"m","model":"fixture-model","content":[{"type":"text","text":"in progress"}]}}')
@@ -292,13 +305,13 @@ impl Scenario {
                 "[Environment]::Exit(1)"
             };
             format!(
-                "  $deadline=(Get-Date).AddSeconds(60); while(-not ((Get-Content -LiteralPath '{p}' -ErrorAction SilentlyContinue) -match '^grandchild ') -and (Get-Date) -lt $deadline){{ Start-Sleep -Milliseconds 50 }}\r\n  {then}\r\n",
+                "  $deadline=(Get-Date).AddSeconds(300); while(-not ((Get-Content -LiteralPath '{p}' -ErrorAction SilentlyContinue) -match '^grandchild ') -and (Get-Date) -lt $deadline){{ Start-Sleep -Milliseconds 50 }}\r\n  {then}\r\n",
                 p = quote(&pids))
         } else {
             String::new()
         };
         let early = if before_turn {
-            format!("Start-Process -NoNewWindow -FilePath powershell.exe -ArgumentList {o} | Out-Null\r\n$deadline=(Get-Date).AddSeconds(60); while(-not ((Get-Content -LiteralPath '{p}' -ErrorAction SilentlyContinue) -match '^older ') -and (Get-Date) -lt $deadline){{ Start-Sleep -Milliseconds 50 }}\r\n", o = ps(&older), p = quote(&pids))
+            format!("Start-Process -NoNewWindow -FilePath powershell.exe -ArgumentList {o} | Out-Null\r\n$deadline=(Get-Date).AddSeconds(300); while(-not ((Get-Content -LiteralPath '{p}' -ErrorAction SilentlyContinue) -match '^older ') -and (Get-Date) -lt $deadline){{ Start-Sleep -Milliseconds 50 }}\r\n", o = ps(&older), p = quote(&pids))
         } else {
             String::new()
         };
@@ -312,8 +325,8 @@ impl Scenario {
             ""
         };
         std::fs::write(&cli, format!(
-            "$out=[Console]::Out\r\nAdd-Content -LiteralPath '{p}' \"cli $PID\"\r\n{early}while(($line=[Console]::In.ReadLine()) -ne $null){{\r\n try {{ $f = $line | ConvertFrom-Json }} catch {{ continue }}\r\n if($f.type -eq 'control_request'){{ $out.WriteLine('{{\"type\":\"control_response\",\"response\":{{\"subtype\":\"success\",\"request_id\":\"' + $f.request_id + '\",\"response\":{{}}}}}}'); $out.Flush(); {interrupted}\r\n continue }}\r\n if($f.type -eq 'user'){{\r\n  $out.WriteLine('{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"{session}\",\"model\":\"fixture-model\"}}'); $out.Flush()\r\n  Start-Sleep -Milliseconds 300\r\n  Start-Process -NoNewWindow -FilePath powershell.exe -ArgumentList {c} | Out-Null\r\n{answer} }}\r\n}}\r\nStart-Sleep -Seconds 600\r\n",
-            p = quote(&pids), c = ps(&child))).unwrap();
+            "$out=[Console]::Out\r\n{say}Say \"cli $PID\"\r\n{early}while(($line=[Console]::In.ReadLine()) -ne $null){{\r\n try {{ $f = $line | ConvertFrom-Json }} catch {{ continue }}\r\n if($f.type -eq 'control_request'){{ $out.WriteLine('{{\"type\":\"control_response\",\"response\":{{\"subtype\":\"success\",\"request_id\":\"' + $f.request_id + '\",\"response\":{{}}}}}}'); $out.Flush(); {interrupted}\r\n continue }}\r\n if($f.type -eq 'user'){{\r\n  $out.WriteLine('{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"{session}\",\"model\":\"fixture-model\"}}'); $out.Flush()\r\n  Start-Sleep -Milliseconds 300\r\n  Start-Process -NoNewWindow -FilePath powershell.exe -ArgumentList {c} | Out-Null\r\n{answer} }}\r\n}}\r\nStart-Sleep -Seconds 600\r\n",
+            say = say(&pids), c = ps(&child))).unwrap();
 
         let helper_pid = Arc::new(AtomicU32::new(0));
         let actor = Turn { helper: helper(), script: cli, cwd: dir.path().into(), helper_pid: helper_pid.clone() };
@@ -331,7 +344,7 @@ impl Scenario {
                 .lines()
                 .filter_map(|l| l.split_once(' ').and_then(|(a, b)| Some((a.trim().to_owned(), b.trim().parse().ok()?))))
                 .collect();
-            if labels.iter().all(|l| found.iter().any(|(f, _)| f == l)) || began.elapsed() > Duration::from_secs(60) {
+            if labels.iter().all(|l| found.iter().any(|(f, _)| f == l)) || began.elapsed() > PREPARATION {
                 let mut made = self.made.lock().unwrap();
                 for (label, pid) in &found {
                     if !made.iter().any(|h| h.pid == *pid) {
@@ -349,15 +362,32 @@ impl Scenario {
                 drop(made);
                 assert!(
                     ready,
-                    "preparation: not every process started within 60 s (seen {found:?}; run {}, running {}, helper pid {})",
+                    "preparation: not every process started within {PREPARATION:?} (seen {found:?}; run {}, running {}, helper pid {})\n{}",
                     self.status(),
                     self.running(),
-                    self.helper_pid.load(Ordering::SeqCst)
+                    self.helper_pid.load(Ordering::SeqCst),
+                    self.started_so_far()
                 );
                 return found;
             }
             std::thread::sleep(Duration::from_millis(20));
         }
+    }
+
+    /// For a preparation that failed: the last events of the run, the pid file as it is, and every process that runs one of
+    /// this scenario's scripts or was started by the helper, with its age and what it waits for.
+    fn started_so_far(&self) -> String {
+        let file = std::fs::read(&self.pids).map(|b| String::from_utf8_lossy(&b).into_owned());
+        let query = format!(
+            "$now=Get-Date; Get-CimInstance Win32_Process | Where-Object {{ $_.ProcessId -eq {h} -or $_.ParentProcessId -eq {h} -or ($_.CommandLine -like '*{d}*' -and $_.ProcessId -ne $PID) }} | ForEach-Object {{ $t=(Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).Threads | Group-Object WaitReason | ForEach-Object {{ $_.Name + '=' + $_.Count }}; '{{0}} parent {{1}} {{2}} {{3:n1}} s, cpu {{4:n1}} s, {{5}}' -f $_.ProcessId,$_.ParentProcessId,$_.Name,($now-$_.CreationDate).TotalSeconds,(($_.KernelModeTime+$_.UserModeTime)/1e7),($t -join ' ') }}",
+            h = self.helper_pid.load(Ordering::SeqCst),
+            d = self.dir.path().file_name().unwrap().to_string_lossy()
+        );
+        let listed = std::process::Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", &query]).output();
+        let events = self.runtime.store.read_run(&self.run).map(|events| {
+            events.iter().rev().take(3).map(|e| format!("{e:?}").chars().take(600).collect::<String>()).collect::<Vec<_>>()
+        });
+        format!("last events, newest first: {events:#?}\npid file: {file:?}\nprocesses:\n{}", listed.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_else(|e| e.to_string()))
     }
 
     /// The processes this scenario made, `label (pid)`, that are alive.
@@ -391,7 +421,7 @@ impl Scenario {
     pub fn wait_turn_end(&self) {
         let began = Instant::now();
         while self.running() {
-            assert!(began.elapsed() < Duration::from_secs(60), "preparation: the turn did not end within 60 s");
+            assert!(began.elapsed() < PREPARATION, "preparation: the turn did not end within {PREPARATION:?}");
             std::thread::sleep(Duration::from_millis(20));
         }
     }

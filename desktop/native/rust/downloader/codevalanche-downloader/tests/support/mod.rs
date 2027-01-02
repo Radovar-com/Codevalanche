@@ -227,6 +227,11 @@ fn serve(mut stream: TcpStream, body: &[u8], fault: Fault) {
         _ => {
             let _ = stream.write_all(&payload);
             let _ = stream.flush();
+            // Everything is sent, not yet received: a socket closed now can take the rest with
+            // it on a slow machine. The end is said, then the reader hangs up when it has it all.
+            let _ = stream.shutdown(std::net::Shutdown::Write);
+            stream.set_read_timeout(Some(Duration::from_secs(60))).ok();
+            let _ = std::io::copy(&mut reader, &mut std::io::sink());
         }
     }
 }

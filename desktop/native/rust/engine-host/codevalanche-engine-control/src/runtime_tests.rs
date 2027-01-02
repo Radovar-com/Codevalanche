@@ -137,17 +137,19 @@
         assert!(leases.begin_drain(Duration::from_millis(0)));
 
         let waiting = Arc::clone(&leases);
+        let (asking, asked) = std::sync::mpsc::channel();
         let handle = std::thread::spawn(move || {
-            let started = Instant::now();
-            let lease = waiting.acquire();
-            (started.elapsed(), lease)
+            asking.send(()).unwrap();
+            waiting.acquire()
         });
+        // From the moment it asks, not from the moment its thread was ordered.
+        asked.recv().unwrap();
         std::thread::sleep(Duration::from_millis(80));
+        assert!(!handle.is_finished(), "it waits for the switch");
         assert_eq!(leases.active(), 0, "the door is shut while the switch runs");
         drop(guard);
 
-        let (waited, lease) = handle.join().expect("the waiting request resumed");
-        assert!(waited >= Duration::from_millis(50), "it waited for the switch: {waited:?}");
+        let lease = handle.join().expect("the waiting request resumed");
         assert_eq!(leases.active(), 1, "and then took its claim");
         drop(lease);
     }
@@ -1425,47 +1427,39 @@
 
     // ================================================================ D1 (14.2)
 
-    /// 14.2: the idle observation is taken BEFORE the exclusive switch right.
-    /// By the time the ticker holds it, the model it looked at may be gone and
-    /// a different one loaded in its place. Unloading then is an eviction of a
-    /// model nobody observed as idle.
-    #[test]
-    fn an_idle_observation_about_the_old_model_must_not_unload_its_replacement() {
-        let ttl = Duration::from_millis(25);
+    /// How long a model may sit unused in the two tests below, and a runtime whose
+    /// model-a has been unused for twice as long. The time is written into the
+    /// ledger, so no pause of the machine can make a fresh request look old.
+    const LONG_TTL: Duration = Duration::from_secs(30);
+    fn long_idle_supervisor() -> Arc<RuntimeSupervisor> {
         let supervisor = test_supervisor();
         {
             let mut inner = supervisor.inner.lock().expect("runtime lock");
             inner.phase = Phase::Ready;
             inner.tag = Some("model-a".to_string());
         }
-        supervisor.leases.touch();
-        std::thread::sleep(Duration::from_millis(60));
+        supervisor.leases.state.lock().expect("lease lock").last_activity =
+            Some(Instant::now().checked_sub(LONG_TTL * 2).expect("the machine started over a minute ago"));
+        supervisor
+    }
 
-        // The gate is taken FIRST, so the ticker cannot reach the unload until
-        // the switch this test performs has happened. Nothing in the ticker's
-        // first observation depends on when it runs: A is idle throughout.
-        let gate = supervisor.switch_gate.lock().expect("switch gate");
-        let ticking = Arc::clone(&supervisor);
-        let (entered, has_entered) = std::sync::mpsc::channel();
-        let ticker = std::thread::spawn(move || {
-            entered.send(()).expect("ticker signalled");
-            let evicted = ticking.stop_if_idle(ttl);
-            (evicted, Instant::now())
-        });
-        has_entered.recv_timeout(Duration::from_secs(5)).expect("the idle ticker started");
-        std::thread::sleep(Duration::from_millis(100));
+    /// 14.2: the idle observation is taken BEFORE the exclusive switch right.
+    /// By the time the ticker holds it, the model it looked at may be gone and
+    /// a different one loaded in its place. Unloading then is an eviction of a
+    /// model nobody observed as idle. The two halves are called directly, with
+    /// the switch in between, so there is no schedule to win.
+    #[test]
+    fn an_idle_observation_about_the_old_model_must_not_unload_its_replacement() {
+        let supervisor = long_idle_supervisor();
+        let observation = supervisor.idle_observation(LONG_TTL).expect("model A looks idle");
 
         // Model B wins the switch and is the model that is now loaded.
         supervisor.inner.lock().expect("runtime lock").tag = Some("model-b".to_string());
-        let released = Instant::now();
-        drop(gate);
 
-        let (evicted, returned_at) = ticker.join().expect("ticker thread");
         assert!(
-            returned_at >= released,
-            "the ticker never reached the switch gate, so the interleaving under test was not exercised",
+            !supervisor.evict_if_still_idle(LONG_TTL, observation),
+            "an observation about model A must not unload model B",
         );
-        assert!(!evicted, "an observation about model A must not unload model B");
         let inner = supervisor.inner.lock().expect("runtime lock");
         assert_eq!(inner.tag.as_deref(), Some("model-b"), "the newly loaded model is still held");
         assert!(matches!(inner.phase, Phase::Ready));
@@ -1475,38 +1469,16 @@
     /// between the age check and the unload rather than by a new model.
     #[test]
     fn an_idle_observation_must_not_survive_a_request_that_just_finished() {
-        let ttl = Duration::from_millis(25);
-        let supervisor = test_supervisor();
-        {
-            let mut inner = supervisor.inner.lock().expect("runtime lock");
-            inner.phase = Phase::Ready;
-            inner.tag = Some("model-a".to_string());
-        }
-        supervisor.leases.touch();
-        std::thread::sleep(Duration::from_millis(60));
+        let supervisor = long_idle_supervisor();
+        let observation = supervisor.idle_observation(LONG_TTL).expect("the model looks idle");
 
-        let gate = supervisor.switch_gate.lock().expect("switch gate");
-        let ticking = Arc::clone(&supervisor);
-        let (entered, has_entered) = std::sync::mpsc::channel();
-        let ticker = std::thread::spawn(move || {
-            entered.send(()).expect("ticker signalled");
-            let evicted = ticking.stop_if_idle(ttl);
-            (evicted, Instant::now())
-        });
-        has_entered.recv_timeout(Duration::from_secs(5)).expect("the idle ticker started");
-        std::thread::sleep(Duration::from_millis(100));
-
-        // A request arrives and finishes while the ticker waits for the gate.
+        // A request arrives and finishes before the ticker may act.
         drop(supervisor.leases.acquire());
-        let released = Instant::now();
-        drop(gate);
 
-        let (evicted, returned_at) = ticker.join().expect("ticker thread");
         assert!(
-            returned_at >= released,
-            "the ticker never reached the switch gate, so the interleaving under test was not exercised",
+            !supervisor.evict_if_still_idle(LONG_TTL, observation),
+            "a request that just finished is not an idle model",
         );
-        assert!(!evicted, "a request that just finished is not an idle model");
         assert!(matches!(supervisor.inner.lock().expect("runtime lock").phase, Phase::Ready));
     }
 

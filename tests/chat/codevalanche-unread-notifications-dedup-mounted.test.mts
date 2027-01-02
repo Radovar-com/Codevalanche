@@ -743,6 +743,15 @@ test("edge cases: error recovery, SSE disconnect/reconnect, and minimized window
   })
   // Advance 10.1s for fallback poll while minimized
   await page.clock.runFor(10_100)
+  // The badge and the list are two updates: wait until both are there, not a fixed time.
+  for (let waited = 0; waited < 4000; waited += 10) {
+    const metrics = await page.evaluate(() => {
+      const { lastBadge, latestItems } = (window as any).__lab.metrics
+      return { lastBadge, listed: latestItems.length }
+    })
+    if (metrics.lastBadge === 2 && metrics.listed === 2) break
+    await page.clock.runFor(10)
+  }
   const afterMinimizedPollRecovery = await page.evaluate(() => {
     const lab = (window as any).__lab
     return { badge: lab.metrics.lastBadge, titles: lab.metrics.latestItems.map((i: any) => i.title).sort(), patches: lab.metrics.requests.patch }

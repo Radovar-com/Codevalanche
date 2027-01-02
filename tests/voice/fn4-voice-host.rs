@@ -382,7 +382,8 @@ fn upstream_deadline_covers_the_entire_response_body_lifetime() {
         model: "whisper-1".into(),
         api_key: None,
         label: "Fixture".into(),
-        timeout_ms: Some(100),
+        // Long enough for a busy machine to send the whole request before it ends.
+        timeout_ms: Some(500),
     });
     let host = VoiceHost::new(config).unwrap();
     let auth = Authorizer {

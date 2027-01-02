@@ -6,11 +6,8 @@ import { translateCodevalancheStudio as studioT } from "@/lib/localization/codev
 import { ProviderIcon } from "./ProviderIcon"
 import { codevalancheStudioReasoningEffortLabel as reasoningEffortLabel } from "./codevalancheStudioReasoningEffortLabel"
 import { CodevalancheStudioSidebarCardLabels, CodevalancheStudioSidebarCardSignal } from "./CodevalancheStudioSidebarCard"
-import { sidebarCardNeedsYou, type SidebarCardSignal } from "./codevalancheStudioSidebarCardModel.ts"
+import { sidebarCardNamesBranch, sidebarCardNeedsYou, type SidebarCardSignal } from "./codevalancheStudioSidebarCardModel.ts"
 import type { CodevalancheStudioConversationLabel } from "./codevalancheStudioSidebarOrganizerModel.ts"
-
-/** Every repository has one of these: naming it on each task says nothing. */
-const DEFAULT_BRANCHES = new Set(["main", "master"])
 
 /** One task in a column of the Tasks page: what it is, its last reply in short, the model and when it last moved. */
 export function CodevalancheStudioTaskBoardBody(input: {
@@ -30,8 +27,8 @@ export function CodevalancheStudioTaskBoardBody(input: {
     {input.labels?.length ? <CodevalancheStudioSidebarCardLabels labels={input.labels} /> : null}
     {input.unread ? <span className="cv-sbc-dot" data-testid="sidebar-card-unread" role="img" aria-label={studioT("studio.core.unreadConversation")} /> : null}
   </span>
-  const branch = input.branch && !DEFAULT_BRANCHES.has(input.branch)
-    ? <span className="cv-tb-branch" title={input.branch} data-testid="sidebar-card-branch"><GitBranch aria-hidden="true" /><bdi dir="ltr">{input.branch}</bdi></span> : null
+  const named = sidebarCardNamesBranch(input.branch)
+  const branch = named ? <span className="cv-tb-branch" title={named} data-testid="sidebar-card-branch"><GitBranch aria-hidden="true" /><bdi dir="ltr">{named}</bdi></span> : null
   // A model that is gone is not worth a line here; the open task says so where it can be changed.
   const model = input.model?.label && input.model.label !== studioT("studio.projects.overview.modelUnknown") ? input.model.label : null
   const modelHint = model && input.model?.effort ? `${model} · ${reasoningEffortLabel(input.model.effort)}` : model

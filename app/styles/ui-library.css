@@ -201,6 +201,8 @@
 .cv-decision-card-source { color: var(--ui-text-primary); font-weight: 500; }
 .cv-decision-card-source a { text-decoration: none; border-radius: var(--cv-radius-control); }
 .cv-decision-card-source a:hover { text-decoration: underline; text-underline-offset: 2px; }
+/* A question under the message box: its answers and the typed one fit, and the conversation stays in view. */
+.cv-question-scroll { max-block-size: 45dvh; }
 .cv-decision-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cv-space-1); min-width: 0; }
 .cv-decision-card :is(.cv-decision-banner, .cv-decision-service) { padding: 0; border: 0; background: transparent; box-shadow: none; overflow: visible; border-radius: 0; }
 .cv-decision-card :is(.cv-decision-banner, .cv-decision-service)::before { display: none; }
@@ -236,6 +238,8 @@
   padding-block: calc(var(--cv-u) * 2);
   text-align: start;
 }
+/* An answer to pick is a row with room above and below, not a small button. */
+.cv-decision-option:is([role="checkbox"], [role="radio"]) { padding-block: var(--cv-space-1); }
 .cv-decision-option:is([role="checkbox"], [role="radio"]):focus-visible {
   outline: var(--cv-stroke) solid var(--ui-border-strong);
   outline-offset: 2px;
@@ -846,6 +850,28 @@
 .cv-clamp-fade { mask-image: linear-gradient(to bottom, #000 calc(100% - .45lh), transparent); }
 .cv-clamp-fade-inline { mask-image: linear-gradient(to right, #000 calc(100% - 1em), transparent); }
 .cv-clamp-fade-inline:dir(rtl) { mask-image: linear-gradient(to left, #000 calc(100% - 1em), transparent); }
+
+/* Page tabs of the Browser (pageTabFaceClassName): a hairline between two tabs
+   at rest, none beside the one in use or under the pointer. */
+.cv-page-tab + .cv-page-tab::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -2px;
+  top: 25%;
+  height: 50%;
+  width: 1px;
+  background: var(--cv-border);
+}
+.cv-page-tab:is([data-active="true"], :hover)::before,
+.cv-page-tab:is([data-active="true"], :hover) + .cv-page-tab::before { opacity: 0; }
+/* A held tab follows the pointer and the others make room (useCodevalancheStudioBrowserTabDrag). */
+.cv-page-tabs[data-dragging] { cursor: grabbing; }
+.cv-page-tabs[data-dragging] .cv-page-tab { pointer-events: none; transition: transform 160ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+.cv-page-tabs[data-dragging] .cv-page-tab::before { opacity: 0; }
+.cv-page-tabs[data-dragging] .cv-page-tab[data-shift="back"] { transform: translateX(calc(-1 * var(--cv-tab-room))); }
+.cv-page-tabs[data-dragging] .cv-page-tab[data-shift="on"] { transform: translateX(var(--cv-tab-room)); }
+.cv-page-tabs[data-dragging] .cv-page-tab[data-held] { z-index: 1; transform: translateX(var(--cv-tab-held)); transition: none; background: var(--cv-surface-hover); box-shadow: 0 0 0 1px var(--cv-border-strong); }
+@media (prefers-reduced-motion: reduce) { .cv-page-tabs[data-dragging] .cv-page-tab { transition: none; } }
 
 /* System color schemes can draw resting and focused borders with the same ink. */
 @media (forced-colors: active) {

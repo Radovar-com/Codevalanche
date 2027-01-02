@@ -47,6 +47,8 @@ export type CodevalancheStudioBrowserOpenRequest = {
    */
   readonly conversationId: string | null
   readonly requestedAt: number
+  /** "Record my app" under an answer: the page opens with the recording controls. */
+  readonly record?: boolean
 }
 
 const CODEVALANCHE_STUDIO_BROWSER_OPEN_EVENT = "codevalanche:studio-browser-open-request"
@@ -74,6 +76,7 @@ export function requestCodevalancheStudioBrowserOpen(input: {
   workspaceId?: string | null
   conversationId?: string | null
   source: CodevalancheStudioBrowserOpenSource
+  record?: boolean
   now?: number
 }): CodevalancheStudioBrowserOpenRequest | null {
   let url: string
@@ -92,6 +95,7 @@ export function requestCodevalancheStudioBrowserOpen(input: {
     source: input.source,
     conversationId: input.conversationId?.trim() || null,
     requestedAt: now,
+    ...(input.record ? { record: true } : {}),
   }
   pendingRequests = [...pendingRequests.filter((entry) => now - entry.requestedAt < PENDING_TTL_MS), request]
     .slice(-PENDING_LIMIT)

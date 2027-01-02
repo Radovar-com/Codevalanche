@@ -1,6 +1,35 @@
 //! Only the inspector protocol crosses the page-to-Studio bridge.
-use super::MAX_INSPECTOR_MESSAGE_BYTES;
 use serde_json::Value;
+
+/// The largest IPC frame a page may relay: an annotation carries one element
+/// crop as a data URL, which is well under this; anything larger is dropped
+/// before it is parsed.
+const MAX_INSPECTOR_MESSAGE_BYTES: usize = 4 * 1024 * 1024;
+
+/// Installed on document creation in every tab the Studio opens. It gives the
+/// annotation overlay (evaluated later with `userBrowser.evalScript`) one way
+/// back to the host: `window.__codevalancheInspector.post(frame)`. The page can
+/// call it too, which is no different from the preview iframe where any page
+/// script can `postMessage` - the renderer treats every frame as data, and a
+/// pick counts only with a press (`person_press`).
+pub const INSPECTOR_RELAY_SCRIPT: &str = r#"(() => {
+  if (window.__codevalancheInspector) return;
+  Object.defineProperty(window, "__codevalancheInspector", {
+    value: Object.freeze({
+      post(payload) {
+        try {
+          const ipc = window.ipc;
+          if (!ipc || typeof ipc.postMessage !== "function") return;
+          ipc.postMessage(JSON.stringify({ kind: "inspector", payload }));
+        } catch {
+          // The relay is evidence-only; the page keeps running.
+        }
+      },
+    }),
+    configurable: false,
+    writable: false,
+  });
+})();"#;
 
 /// The one frame shape the relay accepts: `{ kind: "inspector", payload: {...} }`
 /// under the size ceiling. Everything else a page posts is dropped.
@@ -78,7 +107,7 @@ fn is_inspector_frame(payload: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::super::{
-        inspector_frame_hands_focus_to_studio, UserBrowserEvent, INSPECTOR_RELAY_SCRIPT,
+        inspector_frame_hands_focus_to_studio, UserBrowserEvent,
     };
     use super::*;
     use serde_json::json;

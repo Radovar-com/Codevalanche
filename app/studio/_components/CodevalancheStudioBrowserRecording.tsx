@@ -2,10 +2,9 @@
 
 import { useCallback, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react"
 import { createPortal } from "react-dom"
-import { readCodevalancheDesktopModeFromGlobal } from "../../../lib/desktop/codevalancheDesktopModeClient.ts"
-import { Button } from "@/components/ui/button"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import { RecordApp } from "./video/RecordApp.tsx"
+import { browserPaneRecords } from "./video/recordingOffer.ts"
 import { recordWords } from "./video/recordWords.ts"
 import { registerStudioMixProtection } from "./codevalancheStudioMixProtection.ts"
 import "./codevalancheStudioBrowserRecording.css"
@@ -35,9 +34,11 @@ type BrowserRecordingProps = {
   hidden?: boolean
   onKeep?: (keep: boolean) => void
   onEditing: (open: boolean) => void
+  onClose: () => void
 }
 
-export default function BrowserRecording({ scope, project, hidden, onKeep, onEditing, modelChoice }: BrowserRecordingProps) {
+/** Mounted from "Record my app" until the recording is cancelled or its editor is closed. */
+export default function BrowserRecording({ scope, project, hidden, onKeep, onEditing, onClose, modelChoice }: BrowserRecordingProps) {
   const { translator, t } = useCodevalancheStudioLocalization()
   const translate = recordWords(translator.locale)
   const [session, setSession] = useState<"idle" | "recording">("idle")
@@ -76,8 +77,7 @@ export default function BrowserRecording({ scope, project, hidden, onKeep, onEdi
     return () => onEditing(false)
   }, [take, onEditing])
 
-  const mode = readCodevalancheDesktopModeFromGlobal()
-  if (!host || !mode.enabled || mode.platform !== "windows") return null
+  if (!host || !browserPaneRecords()) return null
   if (take) return <Suspense fallback={<><PendingRecording warning={t("studio.mix.editor.discardRecording")} /><span role="status">{translate("processing")}</span></>}>
     <VideoEditor locale={translator.locale} scope={scope} modelChoice={modelChoice} initialRecording={take} onClose={() => setTake(null)} />
   </Suspense>
@@ -86,12 +86,10 @@ export default function BrowserRecording({ scope, project, hidden, onKeep, onEdi
   return <div ref={slot} className="shrink-0">
     {active && <PendingRecording warning={discardTake} />}
     {createPortal(<div className="cv-browser-record" data-testid="browser-record-app" data-floating={floating}>
-      <RecordApp translate={translate} webcamLabel={t("studio.mix.editor.webcam")} onActive={setActive} onFailure={() => setOutcome("failed")}
+      <RecordApp translate={translate} webcamLabel={t("studio.mix.editor.webcam")} onActive={setActive} onFailure={() => setOutcome("failed")} close={onClose}
         discard={{ question: discardTake, action: t("studio.git.discard") }}
         onReady={(file, microphone, clicks) =>
           setTake({ file, microphone, clicks, title: project?.trim() || translate("record") })} />
-      {floating && failed && !active && <Button variant="native" size="unstyled" type="button" className="cv-browser-record-dismiss"
-        onClick={() => setOutcome("clear")}>{t("studio.core.close")}</Button>}
     </div>, host)}
   </div>
 }

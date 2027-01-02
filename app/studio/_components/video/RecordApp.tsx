@@ -19,6 +19,8 @@ type RecordAppProps = {
   onActive: (active: boolean) => void
   onFailure?: (reason: RecordFailure) => void
   discard?: { question: string, action: string }
+  /** Set where recording was asked for from a menu: Cancel then puts the whole box away. */
+  close?: () => void
 }
 type RecordPhase = "idle" | "chooseWindow" | "recording" | "processing"
 type RecordFailure = "denied" | "unsupported" | "failed"
@@ -41,7 +43,7 @@ function release(take: Take) {
   }
 }
 
-export function RecordApp({ translate, webcamLabel, onReady, onActive, onFailure, discard }: RecordAppProps) {
+export function RecordApp({ translate, webcamLabel, onReady, onActive, onFailure, discard, close }: RecordAppProps) {
   const [{ screen, camera }] = useState(() => recordingOffer())
   const active = useRef<Take | null>(null)
   const [phase, setPhase] = useState<RecordPhase>("idle")
@@ -86,6 +88,7 @@ export function RecordApp({ translate, webcamLabel, onReady, onActive, onFailure
     // The recording keeps running while the question is open.
     if (take.recorder?.state === "recording" && discard && cancelling === "no") return setCancelling("asking")
     finish(take, null)
+    close?.()
   }
 
   function complete(take: Take) {
@@ -255,7 +258,7 @@ export function RecordApp({ translate, webcamLabel, onReady, onActive, onFailure
   return <section className="cvcut-record" data-testid="record-box" data-state={phase}>
     {phase === "idle" ? <>
       <Button variant="native" size="unstyled" type="button" className="primary" data-testid="record-start" onClick={event => void begin(event)}>
-        <ScreenShare/>{translate("record")}
+        <ScreenShare/>{translate(close ? "start" : "record")}
       </Button>
       <Button variant="native" size="unstyled" type="button" data-testid="record-mic" aria-pressed={mic} onClick={() => chooseMic(mic ? "off" : "on")}>
         {mic ? <Mic/> : <MicOff/>}{translate("mic")}
@@ -267,6 +270,7 @@ export function RecordApp({ translate, webcamLabel, onReady, onActive, onFailure
         <span className="cvcut-mic-state" aria-hidden="true"><span>{webcam&&<Check size="sm"/>}</span></span>
       </Button>}
       <small role={error ? "alert" : undefined}>{error ? translate(error) : translate("recordHint")+" "+translate("local")}</small>
+      {close && <Button variant="native" size="unstyled" type="button" data-testid="record-close" onClick={close}>{translate("cancel")}</Button>}
     </> : <>
       <strong role="status" data-testid="record-status">
         {waitingForFrame && <progress aria-label={translate("processing")} data-testid="record-preparing"/>}

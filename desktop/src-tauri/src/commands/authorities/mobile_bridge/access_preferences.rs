@@ -67,6 +67,7 @@ pub(super) fn now_ms() -> u64 {
 /// Every other key survives, including any field a newer or older build
 /// persisted beside it. Returns false when nothing was
 /// written, which leaves the previous stored decision in force.
+#[cfg(test)]
 pub(crate) fn write_access_enabled(settings_path: &Path, enabled: bool) -> bool {
     write_access_decision(settings_path, enabled, None)
 }

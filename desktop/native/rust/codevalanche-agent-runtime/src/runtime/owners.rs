@@ -350,6 +350,9 @@ pub trait NativeRunArtifacts: Send + Sync {
     fn undo_blocked_by_overlap(&self, _run_id: &str) -> bool { false }
     /// The turn ran without a snapshot because the folder's could not be taken in time.
     fn undo_snapshot_missing(&self, _run_id: &str) -> bool { false }
+    /// The same, while the folder's first copies go on beside the project. `Some(true)`: the
+    /// first turn of the folder that ran so, the one that tells the person.
+    fn undo_copies_going_on(&self, _run_id: &str) -> Option<bool> { None }
     /// The turn ran without a snapshot because none was begun for it: a wake, or a message to an
     /// agent process whose own turn had none.
     fn undo_snapshot_not_begun(&self, _run_id: &str) -> bool { false }

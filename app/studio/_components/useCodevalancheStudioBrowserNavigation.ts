@@ -34,6 +34,7 @@ import {
   ensureCodevalancheUserBrowserPreviewTab,
   navigateCodevalancheUserBrowserTab,
   openCodevalancheUserBrowserTab,
+  moveCodevalancheUserBrowserTab,
   selectCodevalancheUserBrowserTab,
   updateCodevalancheUserBrowserTabMetadata,
 } from "./codevalancheStudioUserBrowserTabsModel"
@@ -149,6 +150,7 @@ export function useCodevalancheStudioBrowserNavigation(input: {
   activeBrowserUrl: string
   runningPreviewUrl: string
   browserSettings: CodevalancheDesktopBrowserSettings | null
+  onRecordApp?: () => void
   serverHistory: readonly CodevalancheDesktopBrowserHistoryEntry[]
   userBrowserBridge: CodevalancheDesktopUserBrowserBridge | null
   iframeRef: RefObject<HTMLIFrameElement | null>
@@ -286,6 +288,10 @@ export function useCodevalancheStudioBrowserNavigation(input: {
       return next
     })
     input.setTabsState((current) => closeCodevalancheUserBrowserTab(current, tabId))
+  }
+
+  function handleMoveTab(tabId: string, targetId: string, position: "before" | "after") {
+    input.setTabsState((current) => moveCodevalancheUserBrowserTab(current, tabId, targetId, position))
   }
 
   function handleNewTab() {
@@ -505,6 +511,7 @@ export function useCodevalancheStudioBrowserNavigation(input: {
 
   const openRequestedAddressRef = useRef<(request: CodevalancheStudioBrowserOpenRequest) => void>(() => {})
   openRequestedAddressRef.current = (request) => {
+    if (request.record) input.onRecordApp?.()
     const target = request.source === "link" && (codevalancheStudioPagesOpenInDefaultBrowser() || !shouldRouteElsewhere(request.url)) ? resolveLinkTarget(request.url) : null
     if (target?.kind === "focus") return focusLinkTab(target)
     if (target?.kind === "preview") return handleOpenPreviewTabFromHome()
@@ -661,6 +668,7 @@ export function useCodevalancheStudioBrowserNavigation(input: {
     get isAddressFocused() { return hasAddressFocus() },
     setIsAddressFocused,
     handleSelectTab,
+    handleMoveTab,
     handleCloseTab,
     handleNewTab,
     handleSecondSignIn() {

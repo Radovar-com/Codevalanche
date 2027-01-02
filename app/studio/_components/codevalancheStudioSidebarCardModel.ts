@@ -48,6 +48,13 @@ export function sidebarCardNeedsYou(signal: SidebarCardSignal | null): boolean {
   return !!signal && (signal.kind === "asks" || signal.kind === "permission" || signal.kind === "waiting")
 }
 
+/** Every repository has one of these: naming it on each card says nothing. */
+const DEFAULT_BRANCHES = new Set(["main", "master"])
+/** The branch a card names: only one that sets it apart. The hover card still names every branch. */
+export function sidebarCardNamesBranch(branch: string | null | undefined): string | null {
+  return branch && !DEFAULT_BRANCHES.has(branch) ? branch : null
+}
+
 export type { CodevalancheRunningWorkAttention as SidebarConversationAttention }
 
 export function deriveSidebarConversationSignal(input: {

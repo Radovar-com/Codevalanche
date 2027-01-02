@@ -104,7 +104,7 @@ fn restart_keeps_both_overlap_notices_without_giving_the_second_writer_a_turn() 
         fs::write(root.join("third.txt"), b"C").unwrap();
         store.finish("third", 5).unwrap();
         let journal = RuntimeStore::open(config.clone()).unwrap();
-        for id in ["second", "old", "untrusted", "command", "late", "none"] {
+        for id in ["second", "old", "untrusted", "command", "late", "none", "pending", "waiting"] {
             let payload = json!({
                 "actor":{"id":c.owner_id,"kind":"local_user"},
                 "workspace":{"id":wid,"conversationId":cid}, "permissionSnapshot":[],
@@ -119,6 +119,8 @@ fn restart_keeps_both_overlap_notices_without_giving_the_second_writer_a_turn() 
                 "command" => json!({"commandsWithoutUndo":true}),
                 "late" => json!({"undoCopyLate":true}),
                 "none" => json!({"undoCopyNone":true}),
+                "pending" => json!({"undoCopyPending":true}),
+                "waiting" => json!({"undoCopyWaiting":true}),
                 _ => json!({}),
             };
             journal.append(id, "run.finished", &end, &c.now).unwrap();
@@ -134,12 +136,13 @@ fn restart_keeps_both_overlap_notices_without_giving_the_second_writer_a_turn() 
     journal.on_background_verification_settled(move |ok| sent.send(ok).unwrap());
     journal.start_background_verification().unwrap();
     assert!(verified.recv_timeout(std::time::Duration::from_secs(10)).unwrap());
-    for id in ["holder", "second", "third", "old", "untrusted", "command", "late", "none"] {
+    for id in ["holder", "second", "third", "old", "untrusted", "command", "late", "none", "pending", "waiting"] {
         let (status, body) = observe(&app, &c, &m, id, true);
         assert_eq!(status, 200);
         assert_eq!(body.get("undoBlockedByOverlap"), matches!(id, "holder" | "second").then_some(&Value::Bool(true)), "{id}");
         assert_eq!(body.get("commandsWithoutUndo"), (id == "command").then_some(&Value::Bool(true)), "{id}");
-        let reason = match id { "late" => json!("copy_late"), "none" => json!("copy_none"), _ => Value::Null };
+        let reason = match id { "late" => json!("copy_late"), "none" => json!("copy_none"),
+            "pending" => json!("copy_pending"), "waiting" => json!("copy_waiting"), _ => Value::Null };
         assert_eq!(body["undoUnavailable"], reason, "{id}");
         assert_eq!(body["summary"].is_null(), !matches!(id, "holder" | "third"));
         if id == "third" { assert_eq!(body["summary"]["counts"]["created"], 1); }
@@ -372,5 +375,57 @@ fn the_turn_that_holds_the_folder_has_no_overlap_note_when_it_only_spoke() {
         journal.append(id, "tool.failed", &tool, &c.now).unwrap();
         journal.append(id, "run.finished", &json!({}), &c.now).unwrap();
         assert_eq!(note(id), worked, "{id} once it ended");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn unix_names_outside_the_undo_alphabet_do_not_hide_the_other_changes() {
+    let (_t, c, m) = fixture();
+    let app = runtime(Arc::new(Owners::default()));
+    let root = c.root(&m).unwrap();
+    let store = TurnStore::open(&root, &c.profile_dir).unwrap();
+    for (id, name) in [("question", "note?.txt"), ("colon", "draft:today.txt")] {
+        store.begin(id, 1).unwrap();
+        fs::write(root.join(name), b"odd").unwrap();
+        fs::write(root.join(id), b"normal").unwrap();
+        let record = store.finish(id, 2).unwrap();
+        assert_eq!(record.changes.len(), 2);
+        let (status, body) = observe(&app, &c, &m, id, true);
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["summary"]["counts"]["created"], 2);
+        assert_eq!(body["summary"]["status"], "unavailable");
+        assert_eq!(body["summary"]["canSelect"], false);
+        assert!(!body.to_string().contains(name));
+        assert!(store.undo(id, 3).is_err());
+        assert_eq!(fs::read(root.join(id)).unwrap(), b"normal");
+        assert_eq!(fs::read(root.join(name)).unwrap(), b"odd");
+    }
+}
+
+#[test]
+fn summary_rejects_malformed_paths_even_when_their_names_include_punctuation() {
+    let (_t, c, m) = fixture();
+    let app = runtime(Arc::new(Owners::default()));
+    let file = seed(&c, &m, 1).join("selected.json");
+    let mut snapshot: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    let mut read_rename = |from: &str| {
+        snapshot["record"]["changes"] = json!([{"path":"new.txt","kind":"renamed","fromPath":from}]);
+        fs::write(&file, serde_json::to_vec(&snapshot).unwrap()).unwrap();
+        observe(&app, &c, &m, "selected", true)
+    };
+    for from in ["../bad?", "/bad?", "bad:/../x", "C:/bad?", "bad\\..?\\x", "bad?/../x"] {
+        assert_eq!(read_rename(from).0, 503, "{from}");
+    }
+    for from in ["folder/old?.txt", "folder/old:draft.txt", "a:b"] {
+        let (status, body) = read_rename(from);
+        if cfg!(unix) {
+            assert_eq!(status, 200);
+            assert_eq!(body["summary"]["counts"]["renamed"], 1);
+            assert_eq!(body["summary"]["status"], "unavailable");
+            assert!(!body.to_string().contains(from));
+        } else {
+            assert_eq!(status, 503);
+        }
     }
 }

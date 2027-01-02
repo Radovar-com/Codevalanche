@@ -35,6 +35,7 @@ impl FailureClass {
             _ => return None,
         })
     }
+    #[cfg(test)]
     pub(super) fn name(self) -> &'static str {
         match self {
             Self::Aborted => "aborted",

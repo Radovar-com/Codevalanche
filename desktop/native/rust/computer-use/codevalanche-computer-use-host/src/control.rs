@@ -453,6 +453,18 @@ impl NativeControl {
         }
         true
     }
+    /// The same, for a Stop that answers at once: when the service thread is
+    /// already in the middle of this cleanup, its outcome is waited for, at
+    /// most `limit`. Otherwise a stop that worked was answered as unconfirmed.
+    pub fn service_cleanup_within(&self, limit: std::time::Duration) {
+        let start = std::time::Instant::now();
+        while !self.service_cleanup() && self.cleanup_running() && start.elapsed() < limit {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+    fn cleanup_running(&self) -> bool {
+        self.0.state.lock().is_ok_and(|state| state.cleanup_running)
+    }
     pub(crate) fn begin_effect(
         &self,
         ticket: &ControlTicket,
@@ -717,6 +729,34 @@ mod tests {
         worker.join().unwrap();
         assert!(!may_retry);
         assert!(port.cleanup_may_retry(Some(&owner)));
+    }
+    /// 1 Jan 2027: Stop answered "unconfirmed" when the service thread was in
+    /// the middle of the same cleanup.
+    #[test]
+    fn a_stop_waits_for_the_cleanup_already_running_but_not_forever() {
+        let (entered, entry) = std::sync::mpsc::channel();
+        let (release, gate) = std::sync::mpsc::channel();
+        let gate = Mutex::new(gate);
+        let port = NativeControl::new("stop-waits".into(), move || {
+            entered.send(()).unwrap();
+            gate.lock().unwrap().recv().unwrap();
+            OwnedInputCleanup::Complete
+        });
+        port.control(stop(&port, 1)).unwrap();
+        let service = port.clone();
+        let worker = std::thread::spawn(move || service.service_cleanup());
+        entry
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .unwrap();
+        port.service_cleanup_within(std::time::Duration::from_millis(20));
+        let held = port.receipt(1).unwrap();
+        assert_ne!(held.applied_state, ControlAppliedState::Stopped);
+        release.send(()).unwrap();
+        port.service_cleanup_within(std::time::Duration::from_secs(5));
+        let done = port.receipt(1).unwrap();
+        worker.join().unwrap();
+        assert_eq!(done.applied_state, ControlAppliedState::Stopped);
+        assert_eq!(done.owned_input_cleanup, OwnedInputCleanup::Complete);
     }
     fn stop(port: &NativeControl, seq: u64) -> ControlRequest {
         let snap = port.snapshot();

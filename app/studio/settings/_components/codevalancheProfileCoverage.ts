@@ -41,5 +41,5 @@ export function isCodevalancheProfileModelUncounted(model: CodevalancheProfileMo
 
 /** The model, or its agent when the agent did not say which model answered. */
 export function codevalancheProfileModelLabel(model: CodevalancheProfileModelUsage): string {
-  return model.modelId === "unknown" ? describeCodevalancheProfileProvider(model.driverId).label : model.modelId
+  return model.modelId === "unknown" ? describeCodevalancheProfileProvider(model.driverId).label : model.modelId.replace(/^(?:creator-local|lmstudio|openai-compatible-local):/, "")
 }

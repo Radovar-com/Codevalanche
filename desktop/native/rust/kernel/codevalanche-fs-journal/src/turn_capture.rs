@@ -14,7 +14,7 @@ impl TurnStore {
             // Blobs of an unfinished capture have no manifest: they are the next one's when
             // only time was short, else reclaimed now.
             let late = turn_tree::out_of_time(error);
-            if error.code == FsErrorCode::LimitExceeded && !(late && self.keep_unfinished(prepare::MOST_BYTES)) {
+            if error.code == FsErrorCode::LimitExceeded && !(late && self.keep_unfinished(self.most_ahead())) {
                 if let Ok(snapshots) = self.snapshots() {
                     let _ = self.blobs.prune(&blob_refs(&snapshots), &self.limits);
                 }

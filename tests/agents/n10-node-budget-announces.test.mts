@@ -12,6 +12,7 @@ import test from "node:test"
 import "../helpers/codevalancheLocalizationTestBundles.mts"
 
 import { foldCodevalancheAgentRunSteps } from "../../lib/agent/codevalancheAgentRunSteps.ts"
+import { describeCodevalancheAgentRunWarning } from "../../app/studio/_components/codevalancheAgentRunNotice.ts"
 import { listCodevalancheMessagePlaceholders } from "../../lib/localization/codevalancheLocaleBundleContract.ts"
 import { listCodevalancheLocaleBundles } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 
@@ -33,10 +34,20 @@ test("a journal that announces a reached step limit reads as two lines that say 
   assert.match(narration[1]!.text, /keeps going/u)
 })
 
+test("an old conversation's limit lines open in the reader's language and do not send anyone to Settings", () => {
+  const lines = foldCodevalancheAgentRunSteps(budgets.map((payload, index) => ({
+    v: 1, runId: "run_n10_steps", seq: index + 1, ts: "2026-11-15T10:00:00.000Z", kind: "budget.updated", payloadV: 1, payload,
+  }) as const)).narration.filter((item) => item.kind === "warning").map(describeCodevalancheAgentRunWarning)
+  assert.deepEqual(lines, [
+    "Close to this run's step limit: 2 of 3. The limit only informs; the run keeps going.",
+    "This run reached its step limit: 3 of 3. It keeps going; the limit only informs.",
+  ])
+})
+
 test("the words for a reached limit or budget say it keeps going, in all 18 languages; no key promises a stop", async () => {
   const reached = ["studio.steps.runLimit.stepsReached", "studio.steps.runLimit.tokensReached", "studio.steps.workspaceBudget.tokensReached"]
   const warnings = ["studio.steps.runLimit.stepsWarning", "studio.steps.runLimit.tokensWarning", "studio.steps.workspaceBudget.tokensWarning"]
-  const gone = ["studio.steps.runLimit.stepsStopped", "studio.steps.runLimit.tokensStopped", "studio.steps.workspaceBudget.tokensStopped"]
+  const gone = ["studio.steps.runLimit.stepsStopped", "studio.steps.runLimit.tokensStopped", "studio.steps.workspaceBudget.tokensStopped", "studio.steps.runLimit.where"]
   const bundles = await listCodevalancheLocaleBundles()
   assert.ok(bundles.length >= 18)
   const english = bundles.find((bundle) => bundle.locale === "en")!
@@ -44,8 +55,8 @@ test("the words for a reached limit or budget say it keeps going, in all 18 lang
     for (const key of [...reached, ...warnings]) {
       const message = bundle.messages[key]
       assert.equal(typeof message, "string", `${bundle.locale}/${key} is present`)
-      const expected = key.includes("workspaceBudget") ? ["current", "limit"] : ["current", "limit", "where"]
-      assert.deepEqual(listCodevalancheMessagePlaceholders(message!).sort(), expected.sort(), `${bundle.locale}/${key} placeholders`)
+      // No {where}: Settings has no run limit since 17 Oct 2026, so the line sends nobody there.
+      assert.deepEqual(listCodevalancheMessagePlaceholders(message!).sort(), ["current", "limit"], `${bundle.locale}/${key} placeholders`)
       if (bundle.locale !== "en") assert.notEqual(message, english.messages[key], `${bundle.locale}/${key} is translated`)
     }
     for (const key of gone) assert.equal(bundle.messages[key], undefined, `${bundle.locale}/${key} is gone`)

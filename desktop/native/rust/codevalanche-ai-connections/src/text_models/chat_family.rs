@@ -58,9 +58,6 @@ fn from_code(family: &Family, message: String) -> RouteError {
     let code = message.split(": ").next().unwrap_or_default().to_owned();
     RouteError::Family(FamilyFailure { name: family.error_name, code, message, status: None })
 }
-fn invalid(family: &Family) -> Failure {
-    coded(family, "response_invalid", &format!("{} returned an invalid chat-completions response.", family.label))
-}
 
 /// `isTextModelMessageArray`.
 fn message_array(turns: &[Value]) -> bool {

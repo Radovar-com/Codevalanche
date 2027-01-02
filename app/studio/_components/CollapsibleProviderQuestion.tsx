@@ -46,7 +46,7 @@ function QuestionDisclosure(input: QuestionProps) {
         </Button>
       </div>
       {/* Keep the request's controls mounted. Only the original form owns the unsent answer. */}
-      <div id={bodyId} ref={body} hidden={!expanded} className="max-h-64 overflow-y-auto *:grid *:gap-2">
+      <div id={bodyId} ref={body} hidden={!expanded} className="cv-question-scroll overflow-y-auto *:grid *:gap-2">
         <CompactDecisionCards><ProviderQuestionRow {...input} /></CompactDecisionCards>
       </div>
     </TimelineSurface>

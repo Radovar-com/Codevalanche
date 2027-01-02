@@ -42,11 +42,17 @@ test("the bridge lets through every event the shell declares, with exactly its m
   const sample: Record<string, unknown> = {
     tabId: "tab-1", workspaceDigest: "0123456789abcdef", url: "https://example.com/", canGoBack: true, canGoForward: false,
     permissionKind: 2, bounds: { x: 0, y: 0, width: 800, height: 600 }, visible: true, payload: {}, pressed: false, title: "Example",
+    icon: "data:image/png;base64,iVBORw0KGgo=", loading: true,
   }
   for (const [type, members] of Object.entries(userBrowserEventMembers)) {
     const event = { type, ...Object.fromEntries(members.map(member => [member, sample[member]])) }
     assert.deepEqual([type, admits(event), isUserBrowserEvent(event)], [type, true, true])
     const { [members[0]]: _dropped, ...short } = event as Record<string, unknown>
     for (const other of [{ ...event, extra: 1 }, short]) assert.deepEqual([type, admits(other), isUserBrowserEvent(other)], [type, false, false])
+  }
+  const icon = (icon: string) => admits({ type: "faviconChanged", tabId: "tab-1", url: "http://localhost:4004/", icon })
+  assert.equal(icon(""), true, "a page without an icon")
+  for (const refused of ["https://example.com/favicon.ico", "data:image/svg+xml;base64,iVBORw0KGgo=", "data:image/png;base64,R0lG", `data:image/png;base64,iVBORw0KGgo${"A".repeat(87_381)}`]) {
+    assert.equal(icon(refused), false)
   }
 })

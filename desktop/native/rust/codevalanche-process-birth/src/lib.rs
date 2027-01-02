@@ -17,8 +17,7 @@
 //! needs DUPLICATE_HANDLE on the sender. Other creation-time readers in the
 //! fleet are NOT callers here, because their contracts differ:
 //! cli-update persists its stamp in a pending-recovery record across upgrades,
-//! the process supervisor's `--process-start-ticks` emits .NET ticks for the
-//! sidecar's leases, and engine-control checks its own suspended child before
+//! and engine-control checks its own suspended child before
 //! resume. Coupling a persisted format to this wire format would widen the
 //! blast radius of a change instead of narrowing it.
 //!

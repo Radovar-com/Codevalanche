@@ -3,7 +3,7 @@ use super::ports::TurnMutationOwner;
 use codevalanche_fs_journal::{
     error::{FsError, FsErrorCode},
     paths::SafeRelPath,
-    turn::{scopes_overlap, UndoPreparation, TurnRecord, TurnStatus, TurnStore},
+    turn::{scopes_overlap, TurnRecord, TurnStatus, TurnStore},
 };
 use codevalanche_projects::{http::NativeResponse, ProjectsContext, ProjectsResult};
 use serde_json::{json, Value};
@@ -70,21 +70,44 @@ fn change_failure(error: FsError, store: &TurnStore, id: &str) -> NativeResponse
 }
 /// How many of the files that stayed as they are the row names; the rest are counted.
 const KEPT_SHOWN: usize = 20;
+/// A Unix snapshot may contain a name the cross-platform restore engine cannot
+/// replay. Count it without sending that name to the screen or offering Undo.
+/// No path constructed here is ever joined to the workspace or stored.
+fn replayable_name(path: &std::path::Path) -> Option<bool> {
+    if SafeRelPath::parse(path).is_ok() {
+        return Some(true);
+    }
+    #[cfg(unix)]
+    {
+        let name = path.to_str()?;
+        if name.len() <= codevalanche_fs_journal::paths::MAX_PATH_BYTES
+            && name.contains(['?', ':']) && !name.contains('\\')
+            && !matches!(name.as_bytes(), [b'a'..=b'z' | b'A'..=b'Z', b':', b'/', ..])
+            && name.split('/').all(|part| !matches!(part, "" | "." | ".."))
+        {
+            // Validate every other character and component with the original policy.
+            SafeRelPath::parse(std::path::Path::new(&name.replace(['?', ':'], "_"))).ok()?;
+            return Some(false);
+        }
+    }
+    None
+}
 /// The transcript needs aggregate counts and status. File paths and process
 /// identity remain in the journal. Old clients retain the full GET response.
 fn summary(turn: &TurnRecord) -> Option<Value> {
     let (mut created, mut modified, mut deleted, mut renamed) = (0usize, 0usize, 0usize, 0usize);
+    let mut replayable = true;
     for change in &turn.changes {
         if !turn.undone_selection.is_empty() && !turn.undone_selection.contains(&change.path) {
             continue;
         }
-        SafeRelPath::parse(&change.path).ok()?;
+        replayable &= replayable_name(&change.path)?;
         match change.kind.as_str() {
             "created" => created += 1,
             "modified" => modified += 1,
             "deleted" => deleted += 1,
             "renamed" => {
-                SafeRelPath::parse(change.from_path.as_deref()?).ok()?;
+                replayable &= replayable_name(change.from_path.as_deref()?)?;
                 renamed += 1;
             }
             _ => return None,
@@ -96,14 +119,21 @@ fn summary(turn: &TurnRecord) -> Option<Value> {
             codevalanche_projects::test_changes::is_test_file(&path.replace('\\', "/")) == test
         })
     });
+    let mut shown = Vec::new();
+    for path in turn.kept.iter().take(KEPT_SHOWN) {
+        if replayable_name(path)? {
+            shown.push(path);
+        }
+    }
+    let status = if replayable { turn.status } else { TurnStatus::Unavailable };
     let mut summary = json!({
-        "status": turn.status,
-        "kept": { "files": turn.kept.iter().take(KEPT_SHOWN).collect::<Vec<_>>(), "total": turn.kept.len() },
+        "status": status,
+        "kept": { "files": shown, "total": turn.kept.len() },
         "partial": !turn.undone_selection.is_empty(),
-        "canSelect": matches!(turn.status, TurnStatus::Complete | TurnStatus::Undone) && turn.changes.len() > 1,
+        "canSelect": matches!(status, TurnStatus::Complete | TurnStatus::Undone) && turn.changes.len() > 1,
         "counts": { "created": created, "modified": modified, "deleted": deleted, "renamed": renamed }
     });
-    if turn.status == TurnStatus::Complete && changed(true) && changed(false) {
+    if status == TurnStatus::Complete && changed(true) && changed(false) {
         summary["tests"] = Value::Bool(true);
     }
     Some(summary)
@@ -165,6 +195,10 @@ pub fn unavailable_conversation(journal: &crate::RuntimeStore, ctx: &ProjectsCon
         changed.then_some("lost")
     } else if hint("undoCopyLate")? {
         Some("copy_late")
+    } else if hint("undoCopyPending")? {
+        Some("copy_pending")
+    } else if hint("undoCopyWaiting")? {
+        Some("copy_waiting")
     } else {
         hint("undoCopyNone")?.then_some("copy_none")
     };
@@ -196,32 +230,8 @@ fn run_conversation(journal: &crate::RuntimeStore, ctx: &ProjectsContext, manife
     }
 }
 
-/// How long a preparation waits for the app to start or for an agent to finish.
-const QUIET_WITHIN: std::time::Duration = std::time::Duration::from_secs(5 * 60);
-
-/// The person is about to write: the copies the first turn needs are made meanwhile, one
-/// project at a time and never beside a working agent. The answer waits for nothing, and a
-/// failure costs only the time it would have saved.
-pub fn prepare(ctx: &ProjectsContext, m: &Value, owner: std::sync::Arc<dyn TurnMutationOwner>) -> ProjectsResult<NativeResponse> {
-    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let (root, profile) = (ctx.root(m)?, ctx.profile_dir.clone());
-    let _ = std::thread::Builder::new().name("undo-prepare".into()).spawn(move || {
-        crate::journal_compaction::schedule::lower_priority();
-        let _one = ONE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        let until = std::time::Instant::now() + QUIET_WITHIN;
-        while std::time::Instant::now() < until {
-            if owner.quiet() {
-                let done = TurnStore::open(&root, &profile)
-                    .and_then(|store| store.prepare(&|| owner.quiet(), &crate::journal_compaction::schedule::lower_priority));
-                if !matches!(done, Ok(UndoPreparation::Paused)) {
-                    return;
-                }
-            }
-            std::thread::sleep(std::time::Duration::from_millis(500));
-        }
-    });
-    Ok(NativeResponse::json(202, json!({"ok":true})))
-}
+mod copies;
+pub use copies::{copy_ahead, forget_copies, prepare};
 
 pub fn handle(
     ctx: &ProjectsContext,

@@ -437,6 +437,15 @@ export function ApprovalRow(props: ApprovalRowProps) {
   </CodevalancheStudioDecisionCard>
 }
 
+/**
+ * The full path of a file to write already says its folder; the folder is not written a second time under it.
+ * Never for a command: where it runs is part of what the person approves, even when its program is in that folder.
+ */
+function namesFolder(scope: string | null | undefined, preview: string | null | undefined, folder: string) {
+  const plain = (path: string) => path.trim().replace(/\\/g, "/").replace(/\/+$/, "")
+  return scope === "fs.write" && !!preview && !/[\r\n]/.test(preview.trim()) && plain(preview).startsWith(`${plain(folder)}/`)
+}
+
 function ApprovalContent({ part, pendingAction, onRunAction, onApproveOnce, onAlwaysAllow, onDeny, draftKey }: ApprovalRowProps) {
   // SPEC-DECISIONS (14 Nov 2026): where the harness hands the words to the agent, "Deny" first asks
   // for them (optional); everywhere else it denies at once, as before.
@@ -489,7 +498,7 @@ function ApprovalContent({ part, pendingAction, onRunAction, onApproveOnce, onAl
         {part.commandPreview ? (
           <p className="cv-decision-code font-mono text-[var(--cv-fg)]" dir="ltr" title={part.commandPreview}>{part.commandPreview}</p>
         ) : null}
-        {part.cwd ? <p className="cv-decision-folder" title={part.cwd}><bdi dir="ltr">{part.cwd}</bdi></p> : null}
+        {part.cwd && !namesFolder(part.scope, part.commandPreview, part.cwd) ? <p className="cv-decision-folder" title={part.cwd}><bdi dir="ltr">{part.cwd}</bdi></p> : null}
         {allowAlwaysRules ? (
           <p data-testid="codevalanche-approval-allow-always-rules" className="cv-decision-detail text-[var(--cv-fg-secondary)]">
             {allowAlwaysRules}

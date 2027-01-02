@@ -354,7 +354,9 @@ impl super::NativeRuntime {
     /// Why the turn ran without a snapshot, as its last event records it.
     fn no_snapshot_hint(&self, id: &str) -> Option<&'static str> {
         let artifacts = &self.services.artifacts;
-        if artifacts.undo_snapshot_missing(id) {
+        if let Some(first) = artifacts.undo_copies_going_on(id) {
+            Some(if first { "undoCopyPending" } else { "undoCopyWaiting" })
+        } else if artifacts.undo_snapshot_missing(id) {
             Some("undoCopyLate")
         } else {
             artifacts.undo_snapshot_not_begun(id).then_some("undoCopyNone")

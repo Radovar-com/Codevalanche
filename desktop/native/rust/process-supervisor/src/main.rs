@@ -197,7 +197,6 @@ const STOP_FRAME_V3: &str = "CODEVALANCHE-SUPERVISOR-STOP/3\n";
 const CAPABILITY_PREFIX_V3: &str = "CODEVALANCHE-SUPERVISOR/3 ";
 const ENVIRONMENT_PREFIX_V3: &str = "CODEVALANCHE-SUPERVISOR-ENV/3 ";
 const CONTROL_PIPE_PREFIX: &str = r"\\.\pipe\Codevalanche.ProcessSupervisor.";
-const PROCESS_START_SCHEMA: &str = "codevalanche.process-start@1";
 
 /// The hash of this file's bytes, bound at compile time by `build.rs`. A receipt can never be
 /// pointed at an image built from different source.
@@ -1799,25 +1798,6 @@ fn duplicate_approved_handle(source: HANDLE, stable_name: &str) -> Result<OwnedH
 // ---------------------------------------------------------------------------------------------
 
 fn run(argv: &[OsString]) -> Result<i32> {
-    // Read-only identity query used by the sidecar's generation fences. This
-    // mode neither launches a target nor acquires a process-control right.
-    if argv.get(1).is_some_and(|value| value == "--process-start-ticks") {
-        if argv.len() != 3 { return fail(EXIT_USAGE, "invalid_identity_probe_arguments"); }
-        let pid = parse_parent_pid(argv.get(2)
-            .ok_or_else(|| Failure::new(EXIT_USAGE, "invalid_identity_probe_arguments"))?)?;
-        // SAFETY: OpenProcess takes scalar access/ID inputs; the result is validated before any query and then owned by OwnedHandle.
-        let process = OwnedHandle::new(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid) });
-        if !process.valid() { return fail(EXIT_PARENT, "process_identity_unavailable"); }
-        // FILETIME begins in 1601; the legacy .NET UTC ticks begin in 0001.
-        // Preserve that exact representation so existing leases remain valid.
-        let ticks = process_creation_file_time(process.get())?
-            .checked_add(504_911_232_000_000_000)
-            .ok_or_else(|| Failure::new(EXIT_PARENT, "process_identity_overflow"))?;
-        let frame = format!("{{\"schema\":\"{PROCESS_START_SCHEMA}\",\"pid\":{pid},\"creationTicks\":\"{ticks}\"}}\n");
-        // SAFETY: GetStdHandle takes a predefined scalar selector; write_raw handles an invalid or unwritable borrowed result as an I/O error.
-        write_raw(unsafe { GetStdHandle(STD_OUTPUT_HANDLE) }, &frame)?;
-        return Ok(0);
-    }
     let options = parse_options(argv)?;
 
     // SAFETY: OpenProcess takes scalar access/ID inputs; the returned handle is validated and owned below before any query or wait.

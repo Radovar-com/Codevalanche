@@ -93,6 +93,59 @@ fn measuring_an_ordinary_project_leaves_its_copies_for_the_next_turn() {
     assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
 }
 
+/// Maintainer, 29 Dec 2026: a project of 771 MB said after every message that its changes could
+/// not be undone, and its copies began again from nothing.
+#[test]
+fn the_first_copies_go_on_and_the_person_is_told_once() {
+    let roots = TooLargeRoots::default();
+    let base = tempfile::tempdir().unwrap();
+    let (root, store) = (base.path().join("large"), base.path().join(TOO_LARGE_FILE));
+    std::fs::create_dir_all(&root).unwrap();
+    let start = SystemTime::now();
+    assert_eq!(roots.late_reason(&root, &store, || panic!("not late")), FOLDER_HELD);
+    begin_unless_too_large(&roots, &root, start, Some(&store), limit_exceeded).unwrap();
+    assert_eq!(roots.late_reason(&root, &store, || true), COPIES_BEGUN);
+    assert_eq!(roots.late_reason(&root, &store, || panic!("asked again")), COPIES_GOING_ON);
+    // The app starts again: the person was told.
+    let restarted = TooLargeRoots::default();
+    restarted.remember(&store, start);
+    assert_eq!(restarted.late_reason(&root, &store, || panic!("asked again")), COPIES_GOING_ON);
+    // The copies are made and the snapshot fits: the next message has its Undo.
+    let resolved = std::fs::canonicalize(&root).unwrap();
+    restarted.copies_settled(&resolved, &store, true, |folder| folder == root);
+    assert_eq!(begin_unless_too_large(&restarted, &root, start, Some(&store), || Ok(())).unwrap(), Snapshot::Taken);
+    let after = TooLargeRoots::default();
+    after.remember(&store, start);
+    assert!(!after.skips(&root));
+    // A folder that is not marked is not measured.
+    after.copies_settled(&resolved, &store, true, |_| panic!("measured"));
+}
+
+/// The copies were made and the snapshot still takes too long, or none were kept: each turn says so.
+#[test]
+fn copies_that_do_not_help_are_not_promised_again() {
+    let roots = TooLargeRoots::default();
+    let base = tempfile::tempdir().unwrap();
+    let store = base.path().join(TOO_LARGE_FILE);
+    let (slow, none) = (base.path().join("slow"), base.path().join("none"));
+    let start = SystemTime::now();
+    for root in [&slow, &none] {
+        begin_unless_too_large(&roots, root, start, Some(&store), limit_exceeded).unwrap();
+    }
+    assert_eq!(roots.late_reason(&none, &store, || false), FOLDER_TOO_LARGE);
+    assert_eq!(roots.late_reason(&slow, &store, || true), COPIES_BEGUN);
+    // The disk is short and the copies are gone: said each time, never left without a word.
+    roots.copies_settled(&slow, &store, false, |_| panic!("measured on a short disk"));
+    assert_eq!(roots.late_reason(&slow, &store, || false), FOLDER_TOO_LARGE);
+    assert_eq!(roots.late_reason(&slow, &store, || true), COPIES_BEGUN);
+    roots.copies_settled(&slow, &store, true, |_| false);
+    assert!(roots.skips(&slow));
+    assert_eq!(roots.late_reason(&slow, &store, || panic!("asked again")), FOLDER_TOO_LARGE);
+    let restarted = TooLargeRoots::default();
+    restarted.remember(&store, start);
+    assert_eq!(restarted.late_reason(&slow, &store, || panic!("asked again")), FOLDER_TOO_LARGE);
+}
+
 #[test]
 fn the_retry_is_a_day_not_half_an_hour() {
     assert_eq!(TOO_LARGE_RETRY, Duration::from_secs(24 * 60 * 60));
@@ -949,6 +1002,33 @@ fn owner_after_wake_respects_snapshot_limit(marked: bool) {
     assert_eq!(owner.close_turn().unwrap(), Value::Null);
     assert!(TooLargeRoots::shared().skips(&owner.inner.snapshot_root));
     assert!(fixture.folder("profile").join(TOO_LARGE_FILE).is_file());
+}
+
+#[test]
+fn the_next_prompt_to_a_kept_writer_gets_undo_when_the_first_copies_are_ready() {
+    use codevalanche_agent_runtime::actors::parked::RetainedHandoffAuthority;
+    let (fixture, wake, mut process) = retained_wake_fixture();
+    let root = &wake.inner.snapshot_root;
+    let file = fixture.folder("profile").join(TOO_LARGE_FILE);
+    persist_large_folder_mark(&fixture, root);
+    let first = fixture.reservation("first-without-copies", "small");
+    drop(host::DesktopHandoff { previous: wake.clone(), next: first.clone() }.transfer().unwrap());
+    assert!(first.inner.turnless.load(Ordering::Acquire));
+
+    let path = root.join("a.txt");
+    std::fs::write(&path, "first answer").unwrap();
+    let turns = codevalanche_fs_journal::turn::TurnStore::open(root, &fixture.folder("profile")).unwrap();
+    TooLargeRoots::shared().copies_settled(root, &file, true, |_| turns.fits_with_copies(&|| {}).unwrap());
+    assert!(!TooLargeRoots::shared().skips(root));
+
+    let next = fixture.reservation("next-after-copies", "small");
+    drop(host::DesktopHandoff { previous: first, next: next.clone() }.transfer().unwrap());
+    std::fs::write(&path, "second answer").unwrap();
+    process.stop_and_drain().unwrap();
+    assert!(!next.inner.turnless.load(Ordering::Acquire), "the first interval's limit must not follow the writer");
+    next.close_turn().unwrap();
+    turns.undo(&next.inner.turn_id, now_ms().unwrap()).unwrap();
+    assert_eq!(std::fs::read_to_string(path).unwrap(), "first answer");
 }
 
 #[test]

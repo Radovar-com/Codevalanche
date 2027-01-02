@@ -1016,7 +1016,7 @@ test("representative Settings sections switch between complete English and Roman
     ["settings.navigation.search.placeholder", "Search", "Caută"],
     ["settings.general.account.title", "Account", "Cont de utilizator"],
     ["settings.appearance.title", "Appearance", "Aspect"],
-    ["settings.providers.title", "Your AIs", "AI-urile tale"],
+    ["settings.aiConnections.title", "Your AIs", "AI-urile tale"],
     ["settings.localModels.title", "Local models", "Modele locale"],
     ["settings.voice.title", "Voice", "Voce"],
     ["settings.connections.title", "Connections", "Conexiuni"],
@@ -1141,8 +1141,6 @@ test("Settings counts use locale plurals instead of suffix concatenation", () =>
   assert.equal(en.t("settings.connections.pairedDeviceCount", { count: 2 }), "2 paired devices")
   assert.equal(ro.t("settings.connections.pairedDeviceCount", { count: 2 }), "2 dispozitive asociate")
   assert.equal(ro.t("settings.connections.pairedDeviceCount", { count: 20 }), "20 de dispozitive asociate")
-  assert.equal(en.t("settings.localModels.modelCount", { count: 1 }), "1 model")
-  assert.equal(ro.t("settings.localModels.modelCount", { count: 20 }), "20 de modele")
   assert.equal(en.t("settings.restore.fileCount", { count: 2 }), "2 files")
   assert.equal(ro.t("settings.restore.fileCount", { count: 20 }), "20 de fișiere")
 

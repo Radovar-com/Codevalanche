@@ -161,6 +161,13 @@ impl NativeRunArtifacts for NativeTurnArtifacts {
     fn undo_snapshot_missing(&self, run_id: &str) -> bool {
         crate::commands::authorities::update::fn3::turn_snapshot_missing(run_id) == Some("folder_too_large")
     }
+    fn undo_copies_going_on(&self, run_id: &str) -> Option<bool> {
+        match crate::commands::authorities::update::fn3::turn_snapshot_missing(run_id) {
+            Some("folder_copies_begun") => Some(true),
+            Some("folder_copies_going_on") => Some(false),
+            _ => None,
+        }
+    }
     fn undo_snapshot_not_begun(&self, run_id: &str) -> bool {
         crate::commands::authorities::update::fn3::turn_snapshot_missing(run_id) == Some("not_begun")
     }

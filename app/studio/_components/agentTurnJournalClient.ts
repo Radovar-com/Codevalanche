@@ -62,9 +62,11 @@ function endpoint(workspaceId: string) {
   return codevalancheRoutePath("/api/codevalanche/workspaces/:param/agent-turns", workspaceId)
 }
 
-/** Why a turn that may have changed files has no Undo: its folder was not copied in time, no copy was begun, or its changes could not be recorded. */
-type UndoUnavailable = "copy_late" | "copy_none" | "lost"
-const isUndoUnavailable = (value: unknown): value is UndoUnavailable => value === "copy_late" || value === "copy_none" || value === "lost"
+/** Why a turn that may have changed files has no Undo: its folder was not copied in time, no copy was begun, or its changes could not be recorded.
+ * `copy_pending`: the first copy of a large folder goes on beside the project. `copy_waiting`: it still does, and an earlier turn already said so. */
+const UNDO_UNAVAILABLE = ["copy_late", "copy_none", "copy_pending", "copy_waiting", "lost"] as const
+type UndoUnavailable = typeof UNDO_UNAVAILABLE[number]
+const isUndoUnavailable = (value: unknown): value is UndoUnavailable => UNDO_UNAVAILABLE.some(reason => reason === value)
 
 /** Files an Undo left as they are: the first ones by name, and how many there are. */
 type KeptFiles = { files: string[]; total: number }

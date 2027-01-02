@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
-import { EllipsisVertical as MoreVertical, RefreshCw, Link2, ExternalLink, Plus, History, Download, Eye } from "@/components/ui/icons"
+import { EllipsisVertical as MoreVertical, RefreshCw, Link2, ExternalLink, Plus, History, Download, Eye, ScreenShare } from "@/components/ui/icons"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -106,6 +106,8 @@ export function CodevalancheStudioBrowserMoreMenu(input: {
   onToggleFullUrl?: () => void
   onShowHistory?: () => void
   onShowDownloads?: () => void
+  /** Undefined where this window cannot record one. */
+  onRecordApp?: () => void
 }) {
   return (
     <DropdownMenu modal={false}>
@@ -134,6 +136,12 @@ export function CodevalancheStudioBrowserMoreMenu(input: {
           {studioT("studio.remaining.openExternally")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={input.onNewTab}><Plus className="size-[var(--cv-icon)]" />{studioT("studio.remaining.newTab")}</DropdownMenuItem>
+        {input.onRecordApp ? (
+          <DropdownMenuItem data-testid="codevalanche-browser-menu-record-app" onSelect={input.onRecordApp}>
+            <ScreenShare className="size-[var(--cv-icon)]" />
+            {studioT("studio.mix.record.record")}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         {input.onShowHistory ? (
           <DropdownMenuItem data-testid="codevalanche-browser-menu-history" onSelect={input.onShowHistory}>

@@ -5,11 +5,6 @@ import {
   clampCodevalancheComposerAutoContinueWaitMinutes,
   type CodevalancheComposerFollowUpBehavior,
 } from "../../ai/codevalancheComposerFollowUpContract.ts"
-import {
-  CODEVALANCHE_AGENT_RUN_LIMIT_DEFAULTS,
-  CODEVALANCHE_AGENT_RUN_LIMIT_RETIRED_DEFAULTS,
-  normalizeCodevalancheAgentRunLimitSetting,
-} from "../../agent/codevalancheAgentRunLimitPolicy.ts"
 import type { NotificationBlock, NotificationFrequency } from "../../generated/contracts/workspace-routes/settings-reads.ts"
 
 /**
@@ -63,16 +58,6 @@ export type CodevalancheDesktopComposerSettings = {
   readonly autoContinueNonCriticalQuestions: boolean
   /** Minutes to wait before continuing. Clamped to 1 minute … 24 hours. */
   readonly autoContinueWaitMinutes: number
-  /**
-   * UPF 1.5, review E1-BUDGET F3: the most steps one run takes before it is
-   * stopped like Stop (warned at 80% first); null is Off. Off by default and
-   * no longer shown in Settings (owner decision 17 Oct 2026): absent, or the
-   * retired default the old row wrote, is Off; another stored number is still
-   * honoured (`codevalancheAgentRunLimitPolicy.ts`).
-   */
-  readonly runMaxSteps?: number | null
-  /** The same for the new tokens the harness reports for one run (cache reads never count); null is Off. */
-  readonly runMaxTokens?: number | null
 }
 // ---------------------------------------------------------------------------
 // Notification settings defaults & normalization
@@ -116,8 +101,6 @@ export function createDefaultCodevalancheDesktopComposerSettings(): Codevalanche
     followUpBehavior: CODEVALANCHE_COMPOSER_DEFAULT_FOLLOW_UP_BEHAVIOR,
     autoContinueNonCriticalQuestions: false,
     autoContinueWaitMinutes: CODEVALANCHE_COMPOSER_AUTO_CONTINUE_DEFAULT_WAIT_MINUTES,
-    runMaxSteps: CODEVALANCHE_AGENT_RUN_LIMIT_DEFAULTS.maxSteps,
-    runMaxTokens: CODEVALANCHE_AGENT_RUN_LIMIT_DEFAULTS.maxTokens,
   }
 }
 /**
@@ -145,9 +128,6 @@ export function normalizeCodevalancheDesktopComposerSettings(
     autoContinueWaitMinutes: raw.autoContinueWaitMinutes === undefined
       ? defaults.autoContinueWaitMinutes
       : clampCodevalancheComposerAutoContinueWaitMinutes(raw.autoContinueWaitMinutes),
-    // null, absent, damaged or the retired default is Off (the default); another positive whole number is kept.
-    runMaxSteps: normalizeCodevalancheAgentRunLimitSetting(raw.runMaxSteps, CODEVALANCHE_AGENT_RUN_LIMIT_DEFAULTS.maxSteps, CODEVALANCHE_AGENT_RUN_LIMIT_RETIRED_DEFAULTS.maxSteps),
-    runMaxTokens: normalizeCodevalancheAgentRunLimitSetting(raw.runMaxTokens, CODEVALANCHE_AGENT_RUN_LIMIT_DEFAULTS.maxTokens, CODEVALANCHE_AGENT_RUN_LIMIT_RETIRED_DEFAULTS.maxTokens),
   }
 }
 function normalizeCodevalancheNotificationFrequency(

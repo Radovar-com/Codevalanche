@@ -8,8 +8,7 @@ import {
   type CodevalancheUserBrowserTabNavigation,
   type CodevalancheUserBrowserTabsState,
 } from "../../../lib/codevalanche/browser/codevalancheUserBrowserContracts.ts"
-import { isCodevalancheFigmaHostUrl } from "../../../lib/codevalanche/browser/codevalancheFigmaUrl.ts"
-import { isSecondSignIn, secondSignInTabId, createCodevalancheUserBrowserTabId, openCodevalancheUserBrowserTab, updateCodevalancheUserBrowserTabMetadata } from "./codevalancheStudioUserBrowserTabsModel.ts"
+import { beginCodevalancheUserBrowserTabDocument, isSecondSignIn, secondSignInTabId, createCodevalancheUserBrowserTabId, openCodevalancheUserBrowserTab, nameCodevalancheUserBrowserTabPage, updateCodevalancheUserBrowserTabMetadata } from "./codevalancheStudioUserBrowserTabsModel.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { codevalancheStudioBrowserNoticeAfterPageLoad, type CodevalancheStudioBrowserRefusedTab } from "./codevalancheStudioBrowserFailureMessage.ts"
 
@@ -68,6 +67,20 @@ export function applyCodevalancheStudioBrowserNativeEvent(input: {
     }))
     return
   }
+  if (action.type === "loadStarted") {
+    input.setTabsState((current) => beginCodevalancheUserBrowserTabDocument(current, action.tabId, action.url))
+    return
+  }
+  // A tab whose page was let go waits for nothing.
+  if (action.type === "loadingChanged" || action.type === "closed") {
+    const loading = action.type === "loadingChanged" && action.loading
+    input.setTabsState((current) => updateCodevalancheUserBrowserTabMetadata(current, action.tabId, { loading }))
+    return
+  }
+  if (action.type === "faviconChanged") {
+    input.setTabsState((current) => nameCodevalancheUserBrowserTabPage(current, action.tabId, action.url, { faviconUrl: action.icon || null }))
+    return
+  }
   if (action.type === "commitNavigation") {
     const sourceTab = snapshot.tabs.find((tab) => tab.id === action.tabId)
     const currentNavigation = input.tabNavigationRef.current.get(action.tabId)
@@ -89,17 +102,12 @@ export function applyCodevalancheStudioBrowserNativeEvent(input: {
     return
   }
   if (action.type === "titleChanged") {
-    if (isCodevalancheStudioBrowserPageTitleMeaningful(action.title, action.url)) {
-      input.rememberBrowserTitle?.(input.workspaceId, action.tabId, action.url, action.title.trim())
-      // Figma tab (22 Oct 2026): a Figma page's title is the file's name, which
-      // the tab, its floating bar and the composer's context chip show.
-      if (isCodevalancheFigmaHostUrl(action.url)) {
-        const title = action.title.trim()
-        input.setTabsState((current) => current.tabs.some((tab) => tab.id === action.tabId && tab.url === action.url)
-          ? updateCodevalancheUserBrowserTabMetadata(current, action.tabId, { title })
-          : current)
-      }
-    }
+    // The tab is named by its page, as in any browser; a page without a name
+    // leaves the tab to its address. (In a Figma tab the name is the file's,
+    // which its floating bar and the composer's context chip show too.)
+    const title = isCodevalancheStudioBrowserPageTitleMeaningful(action.title, action.url) ? action.title.trim() : ""
+    if (title) input.rememberBrowserTitle?.(input.workspaceId, action.tabId, action.url, title)
+    input.setTabsState((current) => nameCodevalancheUserBrowserTabPage(current, action.tabId, action.url, { title }))
     return
   }
   if (action.type === "openTab") {

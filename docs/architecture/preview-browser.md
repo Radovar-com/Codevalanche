@@ -53,8 +53,6 @@ Un refuz explicit al listenerului produce problema existentă „Preview unreach
 
 ## Astra 125: registrul și salvările rapide
 
-Registrul și transportul HMR au cauze distincte. La citirea unui pointer de workspace, `resolveWorkspaceFilePath` caută cel mai apropiat strămoș existent pentru a verifica destinațiile linkurilor. Dacă rădăcina dispare după capturarea identității în memo-ul citirii, căutarea se oprește la rădăcină și păstrează `ENOENT`; nu urcă la părintele ei și nu îl etichetează greșit ca ieșire prin symlink. Cititorul pointerului aplică tratarea existentă pentru fișier absent. Descendenții inexistenți dintr-o rădăcină prezentă rămân acceptați, iar linkurile către exterior rămân refuzate.
-
 Next folosește `POST /__nextjs_original-stack-frames` pentru consultarea cadrelor sursă ale erorilor din overlay-ul de dezvoltare. Proxy-ul permite exclusiv această adresă exactă pentru POST, păstrând corpul și eliminarea credențialelor. Celelalte metode/adrese interzise păstrează 405, iar POST nu participă la recuperarea prin repetarea GET/HEAD. Această cerere de diagnostic trebuie să reușească; un 405 suplimentar nu se ascunde din colectarea erorilor. Regresia așteaptă răspunsul real al serverului Next, deoarece simpla recepție a erorii de la inspector precedă consultarea asincronă a cadrelor.
 
 Dovezile și calificarea pe două versiuni Chromium sunt în [audit/ASTRA-125.md](../../audit/ASTRA-125.md).

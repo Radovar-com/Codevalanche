@@ -2818,7 +2818,7 @@
   "studio.run.harnessRetrying": "AI апликација (Claude/Codex) покушава поново: {detail}",
   "studio.run.harnessError": "AI апликација (Claude/Codex) пријавила је грешку: {detail}",
   "studio.run.retryStopping": "заустављање покретања",
-  "studio.run.stoppedBeforeCompletion": "Заустављено пре довршетка. Поље за поруку је спремно за следећи упит.",
+  "studio.run.stoppedBeforeCompletion": "Заустављено пре довршетка.",
   "studio.run.lastMessageNotSynced": "Ваша последња порука још није синхронизована са сервером. Codevalanche чува копију и покушава поново кад опет отворите ово ћаскање.",
   "studio.runStatus.failureNoAnswer": "Модел је завршио без писања одговора, па задатак није довршен. Пробајте поново.",
   "studio.runStatus.failureCodexHome": "Codevalanche није успео да верификује Codex фасциклу. Сачекајте тренутак и пробајте поново.",

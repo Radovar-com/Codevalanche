@@ -48,7 +48,8 @@ registerRepositoryImportResolution()
 
 const RUN_ID = "run_tr12"
 const NEXT_RUN_ID = "run_tr12_continued"
-const STOP_TOAST = "Stopped before completion. Composer is ready for the next prompt."
+// Said, not drawn: the stopped turn already shows it, and a toast covered the composer.
+const STOP_TOAST = "announcement: Stopped before completion."
 const FOLLOW_POLL_MS = 5_000
 
 /** What happens to the run on the server after its stream ended, and when (ms after the end). */
@@ -152,7 +153,7 @@ async function followedTurn(t: { after: (fn: () => void) => void }, afterwards: 
     dispatchChatActionForConversation: dispatch,
     clearSubmittedComposerDraft() {}, clearSubmittedLocalChatAttachments() {},
     setError: (message: unknown) => { if (message) seen.errors.push(String(message)) },
-    setStudioFeedbackToast: (toast: { message: string }) => { seen.toasts.push(toast.message) },
+    setStudioFeedbackToast: (toast: { message: string; presentation?: string }) => { seen.toasts.push(`${toast.presentation ?? "toast"}: ${toast.message}`) },
     setDesktopAgentProjection: (projection: CodevalancheAgentStudioProjection | null) => { if (projection) seen.projections.push(projection) },
     onProjectionRestored() {}, refreshDesktopAgentRunHistory() {},
     abortAgentRunIfContextStale: () => false, throwIfAgentRunContextStale() {},

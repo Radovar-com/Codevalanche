@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "Manandrana indray ny app AI (Claude/Codex): {detail}",
   "studio.run.harnessError": "Nitatitra hadisoana ny app AI (Claude/Codex): {detail}",
   "studio.run.retryStopping": "mampiato ny fandehanana",
-  "studio.run.stoppedBeforeCompletion": "Najanona talohan'ny nahavitany. Vonona handray ny fangatahana manaraka ny boaty fanoratana.",
+  "studio.run.stoppedBeforeCompletion": "Najanona talohan'ny nahavitany.",
   "studio.run.lastMessageNotSynced": "Mbola tsy voampifanaraka tamin'ny mpizara ny hafatrao farany. Mitazona dika ny Codevalanche ary manandrana indray rehefa sokafanao indray ity chat ity.",
   "studio.runStatus.failureNoAnswer": "Vita ny modely nefa tsy nanoratra valiny, ka tsy vita ny asa. Andramo indray.",
   "studio.runStatus.failureCodexHome": "Tsy afaka nanamarina ny lahatahiry Codex ny Codevalanche. Andraso kely dia andramo indray.",

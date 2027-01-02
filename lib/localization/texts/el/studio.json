@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "Η εφαρμογή AI (Claude/Codex) δοκιμάζει ξανά: {detail}",
   "studio.run.harnessError": "Η εφαρμογή AI (Claude/Codex) ανέφερε σφάλμα: {detail}",
   "studio.run.retryStopping": "διακοπή της εκτέλεσης",
-  "studio.run.stoppedBeforeCompletion": "Διακόπηκε πριν ολοκληρωθεί. Το πλαίσιο μηνύματος είναι έτοιμο για την επόμενη προτροπή.",
+  "studio.run.stoppedBeforeCompletion": "Διακόπηκε πριν ολοκληρωθεί.",
   "studio.run.lastMessageNotSynced": "Το τελευταίο σας μήνυμα δεν έχει συγχρονιστεί ακόμη με τον διακομιστή. Το Codevalanche διατηρεί ένα αντίγραφο και δοκιμάζει ξανά όταν ανοίξετε πάλι αυτήν τη συνομιλία.",
   "studio.runStatus.failureNoAnswer": "Το μοντέλο τελείωσε χωρίς να γράψει απάντηση, επομένως η εργασία δεν ολοκληρώθηκε. Δοκιμάστε ξανά.",
   "studio.runStatus.failureCodexHome": "Το Codevalanche δεν μπόρεσε να επαληθεύσει τον φάκελο Codex. Περιμένετε λίγο και δοκιμάστε ξανά.",

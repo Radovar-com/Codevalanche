@@ -2818,7 +2818,7 @@
   "studio.run.harnessRetrying": "Aplicația AI (Claude/Codex) reîncearcă: {detail}",
   "studio.run.harnessError": "Aplicația AI (Claude/Codex) a raportat o eroare: {detail}",
   "studio.run.retryStopping": "rularea se oprește",
-  "studio.run.stoppedBeforeCompletion": "Oprit înainte de finalizare. Caseta de mesaj este gata pentru următorul mesaj.",
+  "studio.run.stoppedBeforeCompletion": "Oprit înainte de finalizare.",
   "studio.run.lastMessageNotSynced": "Ultimul tău mesaj nu s-a sincronizat încă cu serverul. Codevalanche păstrează o copie și reîncearcă atunci când redeschizi această conversație.",
   "studio.runStatus.failureNoAnswer": "Modelul a terminat fără să scrie un răspuns, așa că sarcina nu s-a încheiat. Încearcă din nou.",
   "studio.runStatus.failureCodexHome": "Codevalanche nu a putut verifica folderul Codex. Așteaptă puțin și încearcă din nou.",

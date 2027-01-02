@@ -2867,7 +2867,7 @@
   "studio.run.harnessRetrying": "ШІ-застосунок (Claude/Codex) повторює спробу: {detail}",
   "studio.run.harnessError": "ШІ-застосунок (Claude/Codex) повідомив про помилку: {detail}",
   "studio.run.retryStopping": "зупинка запуску",
-  "studio.run.stoppedBeforeCompletion": "Зупинено до завершення. Поле повідомлення готове до наступного запиту.",
+  "studio.run.stoppedBeforeCompletion": "Зупинено до завершення.",
   "studio.run.lastMessageNotSynced": "Ваше останнє повідомлення ще не синхронізовано із сервером. Codevalanche зберігає копію та повторить спробу, коли ви знову відкриєте цей чат.",
   "studio.runStatus.failureNoAnswer": "Модель завершила роботу, не написавши відповіді, тому завдання не виконано. Спробуйте ще раз.",
   "studio.runStatus.failureCodexHome": "Codevalanche не вдалося перевірити папку Codex. Зачекайте трохи та спробуйте ще раз.",

@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "ЖИ қолданбасы (Claude/Codex) қайталап жатыр: {detail}",
   "studio.run.harnessError": "ЖИ қолданбасы (Claude/Codex) қате хабарлады: {detail}",
   "studio.run.retryStopping": "іске қосу тоқтатылуда",
-  "studio.run.stoppedBeforeCompletion": "Аяқталмай тұрып тоқтатылды. Хабар өрісі келесі промптқа дайын.",
+  "studio.run.stoppedBeforeCompletion": "Аяқталмай тұрып тоқтатылды.",
   "studio.run.lastMessageNotSynced": "Соңғы хабарыңыз серверге әлі синхрондалмаған. Codevalanche көшірмесін сақтайды және бұл чатты қайта ашқанда қайталайды.",
   "studio.runStatus.failureNoAnswer": "Модель жауап жазбай аяқтады, сондықтан тапсырма орындалмады. Қайта көріңіз.",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex бумасын растап тексере алмады. Сәл күтіп, қайта көріңіз.",

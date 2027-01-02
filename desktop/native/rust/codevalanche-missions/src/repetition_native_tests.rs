@@ -99,6 +99,20 @@ fn repetition_codex_file_search_and_list_are_commands_only_with_concrete_results
     }
 }
 
+/// The Codex adapter shows every command as `run` beside the command itself
+/// (projection.rs, `classify_activity`); an edit is still never a repetition.
+#[test]
+fn repetition_codex_commands_are_judged_with_the_step_shown_beside_them() {
+    let bare = read_work(&native_codex("t", "output"), false).unwrap();
+    let shown = |kind: &str| {
+        let mut frames = native_codex("t", "output");
+        frames.insert(3, native(json!({"format":"codevalanche.agent_plan.v1","activity":{"kind":kind,"target":"cat config.txt"}})));
+        read_work(&frames, false)
+    };
+    assert!(shown("run") == Some(bare));
+    assert!(shown("edit").is_none());
+}
+
 #[test]
 fn repetition_claude_stream_envelopes_do_not_hide_a_complete_read() {
     let mut frames = claude_read("t", "output");

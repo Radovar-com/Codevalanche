@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "برنامهٔ هوش مصنوعی (Claude/Codex) دوباره تلاش می‌کند: {detail}",
   "studio.run.harnessError": "برنامهٔ هوش مصنوعی (Claude/Codex) خطا گزارش داد: {detail}",
   "studio.run.retryStopping": "در حال توقف اجرا",
-  "studio.run.stoppedBeforeCompletion": "پیش از تکمیل متوقف شد. کادر پیام برای درخواست بعدی آماده است.",
+  "studio.run.stoppedBeforeCompletion": "پیش از تکمیل متوقف شد.",
   "studio.run.lastMessageNotSynced": "آخرین پیام شما هنوز با سرور همگام نشده است. Codevalanche نسخه‌ای نگه می‌دارد و وقتی این گپ را دوباره باز کنید دوباره تلاش می‌کند.",
   "studio.runStatus.failureNoAnswer": "مدل بدون نوشتن پاسخ تمام کرد، پس وظیفه تکمیل نشد. دوباره تلاش کنید.",
   "studio.runStatus.failureCodexHome": "Codevalanche نتوانست پوشهٔ Codex را راستی‌آزمایی کند. کمی صبر کنید و دوباره تلاش کنید.",

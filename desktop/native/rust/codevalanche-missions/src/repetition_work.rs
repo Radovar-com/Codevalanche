@@ -247,7 +247,7 @@ pub(super) fn read_work(events: &[Value], observed_idle: bool) -> Option<Work> {
                 if frame["activity"].is_object()
                     && !matches!(
                         frame["activity"]["kind"].as_str()?,
-                        "read" | "search" | "command" | "thinking"
+                        "read" | "search" | "run" | "thinking"
                     )
                 {
                     return None;

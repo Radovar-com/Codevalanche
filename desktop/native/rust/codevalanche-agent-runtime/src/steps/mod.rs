@@ -11,6 +11,9 @@
 //! redaction. The studio projection redaction is the one already ported in
 //! `http/runs/redaction.rs`.
 pub(crate) mod codex_subagents;
+mod command_queue;
+#[cfg(test)]
+mod command_queue_tests;
 pub(crate) mod describe;
 pub(crate) mod harness_calls;
 pub(crate) mod js;

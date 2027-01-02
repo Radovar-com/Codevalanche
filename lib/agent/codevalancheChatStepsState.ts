@@ -1,4 +1,5 @@
 import { readCodevalancheChatRecovery } from "./codevalancheChatRecovery.ts"
+import { announceCodevalancheChatCommand, codevalancheChatStepDuration, joinCodevalancheChatCommands, releaseCodevalancheChatCommands, type CodevalancheChatStepQueue } from "./codevalancheChatStepsQueue.ts"
 import type { CodevalancheChatEvent } from "./codevalancheChatEvent.ts"
 import type {
   CodevalancheAgentRunStepKind,
@@ -145,6 +146,7 @@ type MutableStep = {
   rawDescription: string
   /** 11 Oct 2026: a command started in the background, and whether the harness said it ended. */
   background: "running" | "ended" | null
+  queue?: CodevalancheChatStepQueue
   /** 13 Oct 2026 (lane A): a question row's questions and the person's answers (raw; redacted when presented). */
   question?: CodevalancheAgentRunQuestionRecord
   version: number
@@ -268,7 +270,7 @@ export function createCodevalancheChatStepsState(input: {
       cache: null,
     }
     steps.set(id, step)
-    order.push(step)
+    order.push(joinCodevalancheChatCommands(order, step))
     // Lane D3: what the turn said since the previous step belongs before this one.
     for (const item of pendingNarration) item.beforeStepId = id
     pendingNarration = []
@@ -768,6 +770,7 @@ export function createCodevalancheChatStepsState(input: {
     const backgroundTaskId = step.background ? /\bID:\s*([\w-]{1,200})/u.exec(text ?? "")?.[1] : undefined
     if (backgroundTaskId) claudeBackgroundTasks.set(backgroundTaskId, step)
     finish(step, block.is_error === true ? "failed" : "done", readTimestampMs(event.ts))
+    releaseCodevalancheChatCommands(order, step)
     touch(step)
     return true
   }
@@ -779,7 +782,7 @@ export function createCodevalancheChatStepsState(input: {
     if (frame.subtype === "task_started") {
       const step = steps.get(`claude:${readString(frame.tool_use_id)}`)
       if (step?.background) claudeBackgroundTasks.set(taskId, step)
-      return false
+      return frame.is_backgrounded !== true && announceCodevalancheChatCommand(order, step)
     }
     const ended = frame.subtype === "task_notification" || (frame.subtype === "task_updated" && isRecord(frame.patch) && /^(?:completed|failed|stopped|killed)$/u.test(readString(frame.patch.status)))
     const step = ended ? claudeBackgroundTasks.get(taskId) : undefined
@@ -981,10 +984,7 @@ export function createCodevalancheChatStepsState(input: {
     if (step.cache && step.cache.version === step.version && (outputAllowed || step.cache.value.output === null)) {
       return step.cache.value
     }
-    const durationMs = step.reportedDurationMs
-      ?? (step.status !== "running" && step.startedAtMs !== null && step.endedAtMs !== null && step.endedAtMs >= step.startedAtMs
-        ? step.endedAtMs - step.startedAtMs
-        : null)
+    const startedAtMs = step.queue === "waiting" ? null : step.startedAtMs, durationMs = codevalancheChatStepDuration(step, startedAtMs)
     const value: CodevalancheAgentRunStep = {
       id: step.id,
       kind: step.kind,
@@ -992,7 +992,7 @@ export function createCodevalancheChatStepsState(input: {
       label: sanitizeLabel(step.rawLabel, rootPattern, limits.labelChars),
       toolName: step.toolName ? sanitizeLabel(step.toolName, null, 120) : null,
       status: step.status,
-      startedAt: step.startedAtMs !== null ? new Date(step.startedAtMs).toISOString() : null,
+      startedAt: startedAtMs !== null ? new Date(startedAtMs).toISOString() : null,
       durationMs,
       exitCode: step.exitCode,
       output: outputAllowed && !step.outputHidden && step.output ? presentOutput(step.output, rootPattern) : null,

@@ -2368,6 +2368,11 @@
  "desktop/native/rust/codevalanche-agent-runtime/src/runtime/preview_servers.rs": [
   "physical.poll(Duration::ZERO)"
  ],
+ "desktop/native/rust/codevalanche-agent-runtime/src/runtime/provider_refusal.rs": [
+  "failed(CODEX_SIGN_IN)",
+  "failed(CONTEXT_WINDOW)",
+  "failed(UNREACHABLE)"
+ ],
  "desktop/native/rust/codevalanche-agent-runtime/src/runtime/quota.rs": [
   "..key.len()",
   "..old.len()",
@@ -2437,7 +2442,10 @@
   "sweep_dead_worker_leases(self.store.journal_root(),&|id|ended.contains(id),LEASE_SWEEP_BUDGET,should_stop,&self.clock.now(),)"
  ],
  "desktop/native/rust/codevalanche-agent-runtime/src/runtime/text_only.rs": [
-  "all>steps.len()as u64"
+  "all<=steps.len()as u64",
+  "all>steps.len()as u64",
+  "children.len()>=helpers",
+  "let helpers=run[\"steps\"].as_array().into_iter().flatten().filter(|step|step[\"kind\"]==\"subagent\").count()"
  ],
  "desktop/native/rust/codevalanche-agent-runtime/src/runtime/transcript.rs": [
   "answer.len()>MAX_TOOL_RESOLVED_TRANSCRIPT_BYTES",

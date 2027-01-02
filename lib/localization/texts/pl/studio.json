@@ -2867,7 +2867,7 @@
   "studio.run.harnessRetrying": "Aplikacja AI (Claude/Codex) ponawia próbę: {detail}",
   "studio.run.harnessError": "Aplikacja AI (Claude/Codex) zgłosiła błąd: {detail}",
   "studio.run.retryStopping": "zatrzymywanie uruchomienia",
-  "studio.run.stoppedBeforeCompletion": "Zatrzymano przed końcem. Pole wiadomości jest gotowe na następne polecenie.",
+  "studio.run.stoppedBeforeCompletion": "Zatrzymano przed końcem.",
   "studio.run.lastMessageNotSynced": "Ostatnia wiadomość nie zsynchronizowała się jeszcze z serwerem. Codevalanche zachowuje kopię i ponowi próbę po ponownym otwarciu tego czatu.",
   "studio.runStatus.failureNoAnswer": "Model skończył bez napisania odpowiedzi, więc zadanie nie zostało wykonane. Spróbuj ponownie.",
   "studio.runStatus.failureCodexHome": "Codevalanche nie udało się zweryfikować folderu Codex. Odczekaj chwilę i spróbuj ponownie.",

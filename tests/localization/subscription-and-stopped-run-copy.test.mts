@@ -29,7 +29,6 @@ mock.module(runtime, { namedExports: {
 const containers = "../../app/studio/_components/containers/"
 const { deriveCodevalancheStudioUsageLimitWarning } = await import(`${containers}codevalancheDesktopUsageLimitWarning.ts`)
 const { deriveCodevalancheDesktopRateLimitNotice } = await import(`${containers}codevalancheDesktopRateLimitNotice.ts`)
-const { buildCodevalancheDesktopRateLimitConversationNotice } = await import(`${containers}codevalancheDesktopRateLimitConversationNotice.ts`)
 
 const NOW = Date.UTC(2026, 11, 23, 10)
 const RESET = NOW / 1000 + 3 * 24 * 3600
@@ -61,26 +60,19 @@ test("the usage limit banner keeps its English and is read in the reader's langu
   }
 })
 
-test("the notice of a close limit follows the interface language, in a toast and in the conversation", () => {
+test("the notice of a close limit follows the interface language, and so does one an older version saved", () => {
   const toast = () => deriveCodevalancheDesktopRateLimitNotice({
     providerLabel: "Claude Code", previousStatus: "allowed", nextStatus: "allowed_warning", resetsAtUnixSeconds: RESET, rateLimitType: "weekly", freshness: "current", nowMs: NOW,
   })!.message
-  const entry = () => buildCodevalancheDesktopRateLimitConversationNotice({
-    providerId: "anthropic-cli", modelId: "anthropic-cli:claude-sonnet-5-6", kind: "approaching", status: "allowed_warning",
-    resetAtIso: null, resetsAtUnixSeconds: RESET, rateLimitType: "weekly", observedAtMs: NOW, nowMs: NOW,
-  })!
   current = english
   assert.match(toast(), /^Approaching the Claude Code subscription limit \(weekly limit\)\. Resets 2026-\d\d-\d\d \d\d:\d\d\. You can keep working; Codevalanche only pauses if the limit is actually reached\.$/u)
-  const stored = entry()
-  assert.equal(stored.statusLabel, "Approaching usage limit")
-  assert.deepEqual(stored.body.split("\n"), [
-    `${stored.providerLabel} is close to its weekly limit.`, `Resets at ${new Date(RESET * 1000).toISOString()}.`,
+  const saved = [
+    "Claude Code is close to its weekly limit.", `Resets at ${new Date(RESET * 1000).toISOString()}.`,
     "You can keep working. Codevalanche only pauses if the limit is actually reached.",
-  ])
+  ].join("\n")
   for (const translator of others) {
     current = translator
-    assert.equal(entry().body, stored.body, "the stored bytes do not depend on the language")
-    for (const text of [toast(), entry().statusLabel, localizeCodevalancheRunStatusBody(stored.body, translator)]) {
+    for (const text of [toast(), localizeCodevalancheRunStatusBody(saved, translator)]) {
       assert.doesNotMatch(ownWords(translator, text), ENGLISH, `${translator.locale}: ${text}`)
       assert.doesNotMatch(text, /[{}]/u)
     }

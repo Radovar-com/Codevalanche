@@ -37,6 +37,8 @@ export const CODEVALANCHE_RUST_FAILURE_CODE_ENTRIES: readonly Entry[] = [
   ...codes("studio.runStatus.failureConnectionLost", ["claude_cli_connection_lost"]),
   // Claude's own service was down or overloaded (`runtime/claude_failure.rs`).
   ...codes("studio.runStatus.failureProviderUnavailable", ["claude_cli_provider_unavailable"]),
+  // The provider refused the key of this connection (`runtime/provider_refusal.rs`).
+  ...codes("studio.runStatus.failureKeyRejected", ["claude_cli_provider_key_rejected"]),
   // The store, opened by an older build after a newer one migrated it (`codevalanche-store/src/error.rs`).
   ...codes("studio.runStatus.failureDataFromNewerVersion", ["store.error.schema_too_new"]),
   ...codes("studio.runStatus.failureDataNotSaved", ["store.error.sqlite", "store.error.json", "store.error.invalid_input", "store.error.writer_panicked"]),

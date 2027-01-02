@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "AI యాప్ (Claude/Codex) మళ్లీ ప్రయత్నిస్తోంది: {detail}",
   "studio.run.harnessError": "AI యాప్ (Claude/Codex) లోపాన్ని తెలియజేసింది: {detail}",
   "studio.run.retryStopping": "రన్‌ను ఆపుతోంది",
-  "studio.run.stoppedBeforeCompletion": "పూర్తికాకముందే ఆగింది. సందేశ పెట్టె తదుపరి ప్రాంప్ట్‌కు సిద్ధంగా ఉంది.",
+  "studio.run.stoppedBeforeCompletion": "పూర్తికాకముందే ఆగింది.",
   "studio.run.lastMessageNotSynced": "మీ చివరి సందేశం ఇంకా సర్వర్‌కు సింక్ కాలేదు. Codevalanche కాపీని ఉంచి, మీరు ఈ చాట్‌ను మళ్లీ తెరిచినప్పుడు మళ్లీ ప్రయత్నిస్తుంది.",
   "studio.runStatus.failureNoAnswer": "మోడల్ సమాధానం రాయకుండానే ముగించింది, కాబట్టి టాస్క్ పూర్తి కాలేదు. మళ్లీ ప్రయత్నించండి.",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex ఫోల్డర్‌ను ధృవీకరించలేకపోయింది. కొద్దిసేపు ఆగి మళ్లీ ప్రయత్నించండి.",

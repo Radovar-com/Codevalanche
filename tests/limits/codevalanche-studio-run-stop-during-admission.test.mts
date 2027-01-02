@@ -39,7 +39,8 @@ import { registerRepositoryImportResolution } from "../_helpers/sessionTestHelpe
 registerRepositoryImportResolution()
 
 const RUN_ID = "run_tr06"
-const STOP_TOAST = "Stopped before completion. Composer is ready for the next prompt."
+// Said, not drawn: the stopped turn already shows it, and a toast covered the composer.
+const STOP_TOAST = "announcement: Stopped before completion."
 type StopMoment = "before_the_run_id" | "while_the_turn_is_handed_over"
 
 /**
@@ -128,7 +129,7 @@ async function turnStoppedDuringAdmission(t: { after: (fn: () => void) => void }
     dispatchChatActionForConversation: dispatch,
     clearSubmittedComposerDraft() {}, clearSubmittedLocalChatAttachments() {},
     setError: (message: unknown) => { if (message) seen.errors.push(String(message)) },
-    setStudioFeedbackToast: (toast: { message: string }) => { seen.toasts.push(toast.message) },
+    setStudioFeedbackToast: (toast: { message: string; presentation?: string }) => { seen.toasts.push(`${toast.presentation ?? "toast"}: ${toast.message}`) },
     setDesktopAgentProjection() {}, onProjectionRestored() {}, refreshDesktopAgentRunHistory() {},
     abortAgentRunIfContextStale: () => false, throwIfAgentRunContextStale() {},
     isAgentRunContextCurrent: () => true,

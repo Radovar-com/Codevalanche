@@ -29,7 +29,7 @@ pub const LOCAL_TURN_RELEASED_CODE: &str = "local_engine_turn_released";
 pub const LOCAL_TURN_RELEASED_SENTENCE: &str = "This work went on after its turn had ended and the local model had been released, so it stopped before it was finished. Send a message to continue.";
 /// `CLAUDE_CLI_COLD_START_WINDOW_MS`.
 pub const COLD_START_WINDOW_MS: u64 = 30 * 60_000;
-const TAIL_MARKER: &str = "\n\nstderr tail:\n";
+pub(super) const TAIL_MARKER: &str = "\n\nstderr tail:\n";
 
 /// The run's credential route (`ClaudeCliCredentialRoute`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "AI ilovasi (Claude/Codex) qayta urinmoqda: {detail}",
   "studio.run.harnessError": "AI ilovasi (Claude/Codex) xato xabar qildi: {detail}",
   "studio.run.retryStopping": "ishga tushirish toʻxtatilmoqda",
-  "studio.run.stoppedBeforeCompletion": "Yakunlanmasdan toʻxtatildi. Xabar maydoni keyingi soʻrovga tayyor.",
+  "studio.run.stoppedBeforeCompletion": "Yakunlanmasdan toʻxtatildi.",
   "studio.run.lastMessageNotSynced": "Oxirgi xabaringiz hali serverga sinxronlanmagan. Codevalanche nusxasini saqlaydi va bu chatni qayta ochganingizda qayta urinadi.",
   "studio.runStatus.failureNoAnswer": "Model javob yozmasdan tugatdi, shuning uchun vazifa bajarilmadi. Qayta urinib koʻring.",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex jildini tekshira olmadi. Biroz kuting va qayta urinib koʻring.",

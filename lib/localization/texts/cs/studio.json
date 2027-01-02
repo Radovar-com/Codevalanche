@@ -2867,7 +2867,7 @@
   "studio.run.harnessRetrying": "AI aplikace (Claude/Codex) to zkouší znovu: {detail}",
   "studio.run.harnessError": "AI aplikace (Claude/Codex) nahlásila chybu: {detail}",
   "studio.run.retryStopping": "zastavování běhu",
-  "studio.run.stoppedBeforeCompletion": "Zastaveno před dokončením. Pole pro zprávu je připravené na další zadání.",
+  "studio.run.stoppedBeforeCompletion": "Zastaveno před dokončením.",
   "studio.run.lastMessageNotSynced": "Vaše poslední zpráva se ještě nesynchronizovala se serverem. Codevalanche si uchovává kopii a zkusí to znovu, až tento chat otevřete.",
   "studio.runStatus.failureNoAnswer": "Model skončil, aniž by napsal odpověď, takže se úkol nedokončil. Zkuste to znovu.",
   "studio.runStatus.failureCodexHome": "Codevalanche se nepodařilo ověřit složku Codex. Chvíli počkejte a zkuste to znovu.",

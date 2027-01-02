@@ -2720,7 +2720,7 @@
   "studio.run.harnessRetrying": "Aplikasi AI (Claude/Codex) lagi jajal maneh: {detail}",
   "studio.run.harnessError": "Aplikasi AI (Claude/Codex) nglaporake kasalahan: {detail}",
   "studio.run.retryStopping": "lagi mandhegake proses",
-  "studio.run.stoppedBeforeCompletion": "Mandheg sadurunge rampung. Kothak pesen siyap kanggo prompt sabanjure.",
+  "studio.run.stoppedBeforeCompletion": "Mandheg sadurunge rampung.",
   "studio.run.lastMessageNotSynced": "Pesen pungkasan sampeyan durung sinkron menyang server. Codevalanche nyimpen salinan lan jajal maneh nalika sampeyan mbukak maneh obrolan iki.",
   "studio.runStatus.failureNoAnswer": "Model rampung tanpa nulis wangsulan, mula tugase ora rampung. Jajal maneh.",
   "studio.runStatus.failureCodexHome": "Codevalanche gagal verifikasi folder Codex. Enteni sedhela lan jajal maneh.",

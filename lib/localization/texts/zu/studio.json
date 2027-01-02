@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "I-app ye-AI (Claude/Codex) izama futhi: {detail}",
   "studio.run.harnessError": "I-app ye-AI (Claude/Codex) ibike iphutha: {detail}",
   "studio.run.retryStopping": "imisa ukusebenza",
-  "studio.run.stoppedBeforeCompletion": "Kumiswe ngaphambi kokuqeda. Ibhokisi lomlayezo lilungele umyalo olandelayo.",
+  "studio.run.stoppedBeforeCompletion": "Kumiswe ngaphambi kokuqeda.",
   "studio.run.lastMessageNotSynced": "Umlayezo wakho wokugcina awukavumelaniswa neseva okwamanje. I-Codevalanche igcina ikhophi futhi izama futhi lapho uvula kabusha le ngxoxo.",
   "studio.runStatus.failureNoAnswer": "Imodeli iqede ngaphandle kokubhala impendulo, ngakho umsebenzi awuqedwanga. Zama futhi.",
   "studio.runStatus.failureCodexHome": "I-Codevalanche ayikwazanga ukuqinisekisa ifolda ye-Codex. Linda umzuzwana bese uzama futhi.",

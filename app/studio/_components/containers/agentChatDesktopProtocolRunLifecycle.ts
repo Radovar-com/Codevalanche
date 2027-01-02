@@ -1,5 +1,6 @@
 import { announcePersistedTurn } from "../codevalancheStudioWorkspaceFilesEvent.ts"
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { keepCodevalancheCauseInLog } from "../../../../lib/observability/codevalancheCauseLog.ts"
 import { giveAgentChatDraftBack, handOnAgentChatBusyStart, restoreAgentChatAdmittedRetry, settleAgentChatDesktopFailedDraft } from "./agentChatFailedDraftSettlement.ts"
 import type { AgentChatSendAdmissionReceipt } from "./agentChatRunReceipts.ts"
 import { readAgentChatPersonStops } from "./agentChatReturnedFollowUp.ts"
@@ -33,7 +34,7 @@ import type { StudioAction, StudioChatRunLocalEntry, StudioChatState } from "../
 import {
   buildAgentChatDesktopProtocolEntryIds,
   buildAgentChatDesktopProtocolFailureCleanupIds,
-  buildAgentChatDesktopProtocolFailureDecision,
+  agentChatFailureBanner, buildAgentChatDesktopProtocolFailureDecision,
   buildAgentChatDesktopProtocolInitialEntries,
   buildAgentChatDesktopProtocolSuccessDecision,
   chooseAgentChatDesktopProtocolAnswerBody,
@@ -135,7 +136,7 @@ export type RunAgentChatDesktopProtocolLifecycleInput = AgentChatModelAuthorityL
     phase?: "before-admission" | "admitted",
   ) => void
   setError: (message: string | null) => void
-  setStudioFeedbackToast: (toast: { kind: "success" | "error"; message: string }) => void
+  setStudioFeedbackToast: (toast: { kind: "success" | "error"; message: string; presentation?: "announcement" }) => void
   /**
    * TEST SEAM ONLY. Reads the freshest known subscription rate-limit signal
    * for the model just used and returns a conversation notice if the status
@@ -613,7 +614,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
       input.setError(null)
       const cancellation = buildAgentChatDesktopProtocolFailureDecision({
         error: new DOMException("Stopped before completion.", "AbortError"),
-        isAbortError: true,
+        isAbortError: true, abortReason: "user_cancelled",
       })
       if (cancellation.kind === "abort") {
         input.setStudioFeedbackToast(cancellation.toast)
@@ -622,9 +623,9 @@ export async function runAgentChatDesktopProtocolLifecycle(
       // An agent-default run (no concrete model) has no model to continue from or switch away from.
       if (draft.modelId !== undefined) announceAlternateModelQuotaPause({ draft, runContext, activeGoal: input.activeGoal, runId: result.runId || projection.runId || startedServerRunId, checkpoint: quotaCheckpoint })
       const message = buildCodevalancheDesktopRateLimitConversationNotice({
-        providerId: quotaCheckpoint.provider, modelId: draft.modelId ?? null, kind: "reached", status: "rejected",
+        providerId: quotaCheckpoint.provider, modelId: draft.modelId ?? null,
         resetAtIso: quotaCheckpoint.resetAt, resetsAtUnixSeconds: null, rateLimitType: quotaCheckpoint.rateLimitType,
-        observedAtMs: Date.now(), nowMs: Date.now(),
+        nowMs: Date.now(),
       })?.body ?? studioT("studio.conversationAdvisory.resetUnknown")
       const displayMessage = localizeCodevalancheRunStatusBody(message, getCodevalancheLocalizationSnapshot().translator)
       const runId = result.runId || projection.runId || startedServerRunId
@@ -651,11 +652,9 @@ export async function runAgentChatDesktopProtocolLifecycle(
       // neither lives in the transcript, so a user returning to this
       // conversation would find it silently ended. Say so where it stopped.
       if (draft.modelId !== undefined) appendDesktopAgentRateLimitConversationNotice(input, runContext, {
-        entryId: buildCodevalancheDesktopRateLimitConversationEntryId({ draftId: draft.id, kind: "reached" }),
+        entryId: buildCodevalancheDesktopRateLimitConversationEntryId({ draftId: draft.id }),
         modelId: draft.modelId,
         providerId: quotaCheckpoint.provider,
-        kind: "reached",
-        status: "rejected",
         resetAtIso: quotaCheckpoint.resetAt,
         resetsAtUnixSeconds: null,
         rateLimitType: quotaCheckpoint.rateLimitType,
@@ -710,7 +709,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
         // #140: the run's own failure code, so the notice reads its plain sentence, not "Run failed."
         failedReason: projection.failedReason, failedDetail: projection.failedDetail, ...(draft.modelId !== undefined ? { continueLocal: { ...runContext, failedModelId: draft.modelId, runId: result.runId || projection.runId || startedServerRunId || draft.id, message: projection.summary } } : {}), // W7-CONT-LOCAL
       })
-      input.setError(failure.kind === "failure" ? failure.errorMessage : studioT("studio.runFlow.harnessStoppedEarly"))
+      input.setError(failure.kind === "failure" ? agentChatFailureBanner(failure.errorMessage) : studioT("studio.runFlow.harnessStoppedEarly"))
     } else {
       if (draft.modelId !== undefined) void notifyDesktopAgentApproachingRateLimit(
         input,
@@ -873,7 +872,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
       input.setStudioFeedbackToast(failure.toast)
     } else {
       settleAgentChatDesktopFailedDraft(input, draft, runContext, startedServerRunId)
-      input.setError(failure.errorMessage)
+      input.setError(startedServerRunId ? agentChatFailureBanner(failure.errorMessage) : failure.errorMessage)
       // Opt-in error report (no-op unless "Help improve the app" is on): the code only.
       recordCodevalancheError({ code: classifyCodevalancheRunFailure(typeof failure.errorMessage === "string" ? failure.errorMessage : null, Boolean(startedServerRunId)),
         screen: "conversation", step: startedServerRunId ? "receive_answer" : "start_agent", ai: codevalancheErrorReportAiKindFor(draft.modelId) })
@@ -917,7 +916,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
  * belongs to. Best-effort and self-contained: a notice that cannot name its
  * provider is not written at all, and nothing here may affect run outcome.
  *
- * TOTAL BY CONSTRUCTION — the whole body is inside a catch that swallows.
+ * TOTAL BY CONSTRUCTION — the whole body is inside a catch that only logs.
  *
  * This is not defensive decoration. The "reached" caller runs inside the
  * lifecycle's own try block, on the branch that has just decided the run
@@ -940,12 +939,9 @@ function appendDesktopAgentRateLimitConversationNotice(
     entryId: string
     modelId: string
     providerId: string | null
-    kind: "reached" | "approaching"
-    status: "allowed" | "allowed_warning" | "rejected" | null
     resetAtIso: string | null
     resetsAtUnixSeconds: number | null
     rateLimitType: string | null
-    observedAtMs?: number | null
     nowMs?: number
     resumesAutomatically?: boolean
   },
@@ -955,12 +951,9 @@ function appendDesktopAgentRateLimitConversationNotice(
     const built = buildCodevalancheDesktopRateLimitConversationNotice({
       providerId: notice.providerId,
       modelId: notice.modelId,
-      kind: notice.kind,
-      status: notice.status,
       resetAtIso: notice.resetAtIso,
       resetsAtUnixSeconds: notice.resetsAtUnixSeconds,
       rateLimitType: notice.rateLimitType,
-      observedAtMs: notice.observedAtMs ?? nowMs,
       nowMs,
       resumesAutomatically: notice.resumesAutomatically === true,
     })
@@ -981,9 +974,10 @@ function appendDesktopAgentRateLimitConversationNotice(
     // reducer and the store both dedupe by entry id, so the stable id means a
     // repeat cannot stack duplicates. #86: and sent to the server NOW, label and all, not at the next reload.
     input.checkpointLocalChatEntries(entries, { persist: true })
-  } catch {
-    // Deliberately swallowed. See the contract above: a failure to ANNOUNCE a
-    // limit must never be upgraded into a failure OF the run that hit it.
+  } catch (error) {
+    // Goes no further. See the contract above: a failure to ANNOUNCE a limit
+    // must never be upgraded into a failure OF the run that hit it.
+    keepCodevalancheCauseInLog("Codevalanche limit notice was not written", error)
   }
 }
 
@@ -1015,23 +1009,20 @@ async function notifyDesktopAgentApproachingRateLimit(
     if (!notice) return
     if (!input.isModelAuthorityCurrent()) return
     input.setStudioFeedbackToast({ kind: "error", message: notice.message })
-    // A toast is gone by the time the user looks up. The same edge-triggered
-    // signal also belongs in the transcript, so "you are close to the limit"
-    // is still there when they come back and start the next turn.
+    // A limit that is only close stops nothing, so it is never written into the
+    // conversation: the card above the composer keeps saying it until dismissed.
     const signal = notice.signal
-    if (!signal) return
+    if (signal?.status !== "rejected") return
     appendDesktopAgentRateLimitConversationNotice(input, runContext, {
-      entryId: buildCodevalancheDesktopRateLimitConversationEntryId({ draftId, kind: "approaching" }),
+      entryId: buildCodevalancheDesktopRateLimitConversationEntryId({ draftId }),
       modelId,
       providerId: signal.providerId,
-      kind: signal.status === "rejected" ? "reached" : "approaching",
-      status: signal.status,
       resetAtIso: null,
       resetsAtUnixSeconds: signal.resetsAtUnixSeconds,
       rateLimitType: signal.rateLimitType,
-      observedAtMs: signal.observedAtMs,
     })
-  } catch {
+  } catch (error) {
     // Best-effort UX signal; must never affect the run it rides along with.
+    keepCodevalancheCauseInLog("Codevalanche limit reading was not announced", error)
   }
 }

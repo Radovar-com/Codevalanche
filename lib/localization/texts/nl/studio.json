@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "De AI-app (Claude/Codex) probeert het opnieuw: {detail}",
   "studio.run.harnessError": "De AI-app (Claude/Codex) meldde een fout: {detail}",
   "studio.run.retryStopping": "de run stoppen",
-  "studio.run.stoppedBeforeCompletion": "Gestopt voor voltooiing. Het berichtvak is klaar voor de volgende prompt.",
+  "studio.run.stoppedBeforeCompletion": "Gestopt voor voltooiing.",
   "studio.run.lastMessageNotSynced": "Je laatste bericht is nog niet met de server gesynchroniseerd. Codevalanche bewaart een kopie en probeert het opnieuw wanneer je deze chat weer opent.",
   "studio.runStatus.failureNoAnswer": "Het model was klaar zonder een antwoord te schrijven, dus de taak is niet voltooid. Probeer het opnieuw.",
   "studio.runStatus.failureCodexHome": "Codevalanche kan de Codex-map niet verifiëren. Wacht even en probeer het opnieuw.",

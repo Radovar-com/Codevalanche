@@ -2,6 +2,7 @@
 //! steps of one agent turn, folded from its journal.
 use super::wire;
 use super::codex_subagents::{self, Fold as CodexFold};
+use super::command_queue::{self, Queue};
 use super::describe::{self, Seed};
 use super::harness_calls::{self, Frame, Reader as HarnessReader};
 use super::js::{self, read_string, timestamp_ms};
@@ -37,16 +38,16 @@ struct Question {
 }
 
 #[derive(Clone, Debug)]
-struct Step {
-    id: String,
-    kind: &'static str,
+pub(super) struct Step {
+    pub(super) id: String,
+    pub(super) kind: &'static str,
     file_action: Option<&'static str>,
     raw_label: String,
     tool_name: Option<String>,
-    status: &'static str,
-    started_at_ms: Option<f64>,
-    ended_at_ms: Option<f64>,
-    reported_duration_ms: Option<f64>,
+    pub(super) status: &'static str,
+    pub(super) started_at_ms: Option<f64>,
+    pub(super) ended_at_ms: Option<f64>,
+    pub(super) reported_duration_ms: Option<f64>,
     exit_code: Option<f64>,
     output: Option<OutputBuffer>,
     output_final: bool,
@@ -54,7 +55,8 @@ struct Step {
     subagent: Option<(Option<String>, Option<String>, Option<String>)>,
     review: Option<(String, Option<String>)>,
     raw_description: String,
-    background: Option<&'static str>,
+    pub(super) background: Option<&'static str>,
+    pub(super) queue: Option<Queue>,
     question: Option<Question>,
 }
 
@@ -320,10 +322,11 @@ impl StepsState {
             review: None,
             raw_description: seed.description.clone().unwrap_or_default(),
             background: seed.background.then_some("running"),
+            queue: None,
             question: None,
         };
         let index = self.arena.len();
-        self.arena.push(step);
+        self.arena.push(command_queue::join(&self.arena, &self.order, step));
         self.steps.insert(id.to_string(), index);
         self.order.push(index);
         for n in std::mem::take(&mut self.pending) {
@@ -1034,14 +1037,11 @@ impl StepsState {
         {
             step.file_action = Some("create");
         }
-        let background_task = if step.background.is_some() {
-            BACKGROUND_ID
-                .captures(text.as_deref().unwrap_or(""))
-                .map(|c| c[1].to_string())
-        } else {
-            None
-        };
+        let background_task = step.background
+            .and_then(|_| BACKGROUND_ID.captures(text.as_deref().unwrap_or("")))
+            .map(|c| c[1].to_string());
         finish(step, if is_error { "failed" } else { "done" }, timestamp_ms(&event["ts"]));
+        command_queue::release(&mut self.arena, &self.order, i);
         if let Some(task) = background_task {
             self.claude_background.insert(task, i);
         }
@@ -1058,6 +1058,7 @@ impl StepsState {
                 if self.arena[i].background.is_some() {
                     self.claude_background.insert(task, i);
                 }
+                return get(frame, "is_backgrounded") != true && command_queue::announce(&mut self.arena, &self.order, i);
             }
             return false;
         }
@@ -1261,15 +1262,12 @@ impl StepsState {
 
     fn present(&self, step: &Step, output_allowed: bool) -> Result<wire::Step, String> {
         let root = self.root_pattern.as_ref();
-        let duration = step.reported_duration_ms.or_else(|| match (step.started_at_ms, step.ended_at_ms) {
-            (Some(s), Some(e)) if step.status != "running" && e >= s => Some(e - s),
-            _ => None,
-        });
+        let (started_at_ms, duration) = command_queue::times(step);
         Ok(wire::Step {
             id: step.id.clone(), kind: step.kind, file_action: step.file_action,
             label: text::label(&step.raw_label, root, LIMITS.label_chars),
             tool_name: step.tool_name.as_ref().map(|t| text::label(t, None, 120)),
-            status: step.status, started_at: step.started_at_ms.map(js::iso).transpose()?,
+            status: step.status, started_at: started_at_ms.map(js::iso).transpose()?,
             duration_ms: duration, exit_code: step.exit_code,
             output: if output_allowed && !step.output_hidden {
                 step.output.as_ref().and_then(|o| o.present(root))

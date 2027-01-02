@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "የAI መተግበሪያው (Claude/Codex) እንደገና እየሞከረ ነው፦ {detail}",
   "studio.run.harnessError": "የAI መተግበሪያው (Claude/Codex) ስህተት አሳውቋል፦ {detail}",
   "studio.run.retryStopping": "ክንውኑን በማቆም ላይ",
-  "studio.run.stoppedBeforeCompletion": "ከመጠናቀቁ በፊት ቆሟል። የመልዕክት ሳጥኑ ለሚቀጥለው ጥያቄ ተዘጋጅቷል።",
+  "studio.run.stoppedBeforeCompletion": "ከመጠናቀቁ በፊት ቆሟል።",
   "studio.run.lastMessageNotSynced": "የመጨረሻው መልዕክትዎ ገና ከአገልጋዩ ጋር አልተመሳሰለም። Codevalanche ቅጂ ያስቀምጣል፣ ይህን ቻት እንደገና ሲከፍቱም እንደገና ይሞክራል።",
   "studio.runStatus.failureNoAnswer": "ሞዴሉ መልስ ሳይጽፍ ስላጠናቀቀ ተግባሩ አልተጠናቀቀም። እንደገና ይሞክሩ።",
   "studio.runStatus.failureCodexHome": "Codevalanche የCodex አቃፊውን ማረጋገጥ አልቻለም። ትንሽ ጠብቀው እንደገና ይሞክሩ።",

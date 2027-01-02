@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "Tekoälysovellus (Claude/Codex) yrittää uudelleen: {detail}",
   "studio.run.harnessError": "Tekoälysovellus (Claude/Codex) ilmoitti virheestä: {detail}",
   "studio.run.retryStopping": "pysäytetään ajoa",
-  "studio.run.stoppedBeforeCompletion": "Pysäytetty ennen valmistumista. Viestikenttä on valmis seuraavaa kehotetta varten.",
+  "studio.run.stoppedBeforeCompletion": "Pysäytetty ennen valmistumista.",
   "studio.run.lastMessageNotSynced": "Viimeisintä viestiäsi ei ole vielä synkronoitu palvelimelle. Codevalanche säilyttää kopion ja yrittää uudelleen, kun avaat tämän keskustelun uudelleen.",
   "studio.runStatus.failureNoAnswer": "Malli lopetti kirjoittamatta vastausta, joten tehtävä ei valmistunut. Yritä uudelleen.",
   "studio.runStatus.failureCodexHome": "Codevalanche ei voinut varmistaa Codex-kansiota. Odota hetki ja yritä uudelleen.",

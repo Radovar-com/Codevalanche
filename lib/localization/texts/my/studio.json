@@ -2720,7 +2720,7 @@
   "studio.run.harnessRetrying": "AI အက်ပ် (Claude/Codex) ထပ်စမ်းနေသည်: {detail}",
   "studio.run.harnessError": "AI အက်ပ် (Claude/Codex) က အမှား အစီရင်ခံသည်: {detail}",
   "studio.run.retryStopping": "လုပ်ဆောင်မှု ရပ်နေသည်",
-  "studio.run.stoppedBeforeCompletion": "မပြီးမီ ရပ်ခဲ့သည်။ မက်ဆေ့ဂျ်အကွက်သည် နောက် prompt အတွက် အသင့်ဖြစ်ပါပြီ။",
+  "studio.run.stoppedBeforeCompletion": "မပြီးမီ ရပ်ခဲ့သည်။",
   "studio.run.lastMessageNotSynced": "သင့်နောက်ဆုံး မက်ဆေ့ဂျ်ကို ဆာဗာသို့ စင့်ခ် မလုပ်ရသေးပါ။ Codevalanche က မိတ္တူတစ်ခု သိမ်းထားပြီး ဤချတ်ကို ပြန်ဖွင့်သည့်အခါ ထပ်စမ်းပါသည်။",
   "studio.runStatus.failureNoAnswer": "မော်ဒယ်သည် အဖြေမရေးဘဲ ပြီးသွားသဖြင့် လုပ်ဆောင်စရာ မပြီးမြောက်ခဲ့ပါ။ ထပ်စမ်းကြည့်ပါ။",
   "studio.runStatus.failureCodexHome": "Codevalanche သည် Codex ဖိုင်တွဲကို အတည်မပြုနိုင်ခဲ့ပါ။ ခဏစောင့်ပြီး ထပ်စမ်းကြည့်ပါ။",

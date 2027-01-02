@@ -2172,7 +2172,7 @@
   "settings.remotePcs.working": "Na-arụ ọrụ na {name}…",
   "settings.remotePcs.pendingSend": "Amaghị ma nke a ruru {name}.",
   "settings.remotePcs.unconfirmedSend": "Izipu akwadobeghị na {name}. Lelee tupu ị nwaa ọzọ.",
-  "settings.remotePcs.unconfirmedStop": "Nkwụsị akwadobeghị na {name}. Lelee tupu ị nwaa ọzọ.",
+  "settings.remotePcs.unconfirmedStop": "Ejighị n'aka ma ọ kwụsịla na {name}. Lelee tupu ị nwaa ọzọ.",
   "settings.remotePcs.unconfirmedCommands": "Iwu akwadobeghị na {name}. Lelee tupu ị nwaa ọzọ.",
   "settings.remotePcs.commandsUnavailable": "Enwelighị ike ịlele iwu na {name}.",
   "settings.remotePcs.resend": "Zipu ọzọ",

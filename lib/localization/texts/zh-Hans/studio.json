@@ -2720,7 +2720,7 @@
   "studio.run.harnessRetrying": "AI 应用（Claude/Codex）正在重试：{detail}",
   "studio.run.harnessError": "AI 应用（Claude/Codex）报告了错误：{detail}",
   "studio.run.retryStopping": "正在停止运行",
-  "studio.run.stoppedBeforeCompletion": "已在完成前停止。输入框已准备好接收下一条提示词。",
+  "studio.run.stoppedBeforeCompletion": "已在完成前停止。",
   "studio.run.lastMessageNotSynced": "你的最后一条消息尚未同步到服务器。Codevalanche 会保留一份副本，并在你重新打开此对话时重试。",
   "studio.runStatus.failureNoAnswer": "模型没有写出回答就结束了，因此任务未完成。请重试。",
   "studio.runStatus.failureCodexHome": "Codevalanche 无法验证 Codex 文件夹。请稍后重试。",

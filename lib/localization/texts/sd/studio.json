@@ -2769,7 +2769,7 @@
   "studio.run.harnessRetrying": "AI ايپ (Claude/Codex) ٻيهر ڪوشش ڪري رهي آهي: {detail}",
   "studio.run.harnessError": "AI ايپ (Claude/Codex) غلطي ٻڌائي: {detail}",
   "studio.run.retryStopping": "رن روڪجي رهيو آهي",
-  "studio.run.stoppedBeforeCompletion": "مڪمل ٿيڻ کان اڳ روڪيو ويو. پيغام باڪس ايندڙ پرامپٽ لاءِ تيار آهي.",
+  "studio.run.stoppedBeforeCompletion": "مڪمل ٿيڻ کان اڳ روڪيو ويو.",
   "studio.run.lastMessageNotSynced": "توهان جو آخري پيغام اڃا سرور سان هم وقت نه ٿيو آهي. Codevalanche ڪاپي رکي ٿو ۽ توهان جي هي چيٽ ٻيهر کولڻ تي ٻيهر ڪوشش ڪري ٿو.",
   "studio.runStatus.failureNoAnswer": "ماڊل جواب لکڻ کانسواءِ ختم ڪيو، تنهنڪري ٽاسڪ مڪمل نه ٿيو. ٻيهر ڪوشش ڪريو.",
   "studio.runStatus.failureCodexHome": "Codevalanche کان Codex فولڊر جي تصديق نه ٿي سگهي. ٿوري دير ترسي ٻيهر ڪوشش ڪريو.",

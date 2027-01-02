@@ -2867,7 +2867,7 @@
   "studio.run.harnessRetrying": "Приложение ИИ (Claude/Codex) повторяет попытку: {detail}",
   "studio.run.harnessError": "Приложение ИИ (Claude/Codex) сообщило об ошибке: {detail}",
   "studio.run.retryStopping": "запуск останавливается",
-  "studio.run.stoppedBeforeCompletion": "Остановлено до завершения. Поле ввода готово к следующему сообщению.",
+  "studio.run.stoppedBeforeCompletion": "Остановлено до завершения.",
   "studio.run.lastMessageNotSynced": "Ваше последнее сообщение ещё не синхронизировано с сервером. Codevalanche хранит копию и повторит попытку, когда вы снова откроете этот чат.",
   "studio.runStatus.failureNoAnswer": "Модель завершила работу, не написав ответа, поэтому задача не выполнена. Попробуйте ещё раз.",
   "studio.runStatus.failureCodexHome": "Codevalanche не удалось проверить папку Codex. Подождите немного и повторите попытку.",

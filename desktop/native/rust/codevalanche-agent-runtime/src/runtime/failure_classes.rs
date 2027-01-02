@@ -166,6 +166,7 @@ pub const TABLE: &[(&str, FailureClass)] = {
         ("claude_cli_harness_turn_gone", Safe),
         ("claude_cli_local_server_unavailable", Transient),
         ("claude_cli_oauth_refresh_busy", Transient),
+        ("claude_cli_provider_key_rejected", Safe),
         ("claude_cli_provider_rate_limited", Limit),
         ("claude_cli_provider_unavailable", Transient),
         ("claude_cli_question_session_missing", Safe),

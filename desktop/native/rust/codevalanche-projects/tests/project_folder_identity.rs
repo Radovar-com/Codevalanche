@@ -241,6 +241,69 @@ fn a_lost_project_whose_old_place_is_another_projects_can_be_linked_elsewhere() 
     assert_eq!(registry::get(&ctx, other.as_str().unwrap()).unwrap()["rootDir"], json!(external));
 }
 
+/// The link is lost and an unknown folder stands in the old place. The refusal stays, and it asks the
+/// person: only the yes for exactly that folder links it, with everything the project had.
+#[test]
+fn a_lost_project_with_an_unknown_folder_in_its_old_place_is_linked_where_the_person_says() {
+    let (_t, ctx) = fixture();
+    let (external, id, kept) = adopted(&ctx);
+    let link = kept.join("workspace-root.json");
+    let moved = ctx.home_dir.join("moved");
+    fs::rename(&external, &moved).unwrap();
+    fs::remove_file(&link).unwrap();
+    fs::write(kept.join("conversations.json"), "{\"kept\":true}").unwrap();
+    let ask = |folder: &Path, yes: Option<&Value>| {
+        let mut body = json!({"name":"External","rootDir":folder,"restoreWorkspaceId":id});
+        if let Some(yes) = yes { body["confirmFolder"] = yes.clone() }
+        create(&ctx, body)
+    };
+    // A yes given while nothing stood there does not count once a folder does.
+    let early = ask(&moved, None).unwrap_err().details.unwrap()["confirmFolder"].clone();
+    fs::create_dir(&external).unwrap();
+    fs::write(external.join("stranger.txt"), "not ours").unwrap();
+    let (before, strangers) = (files(&kept), files(&external));
+    let asked = ask(&moved, Some(&early)).unwrap_err();
+    assert_eq!(asked.code, "folder_in_place");
+    let details = asked.details.unwrap();
+    assert_eq!(details["folder"], json!(moved));
+    assert!(files(&kept) == before, "nothing changes before the yes");
+    // The yes is for that folder alone.
+    let elsewhere = ctx.home_dir.join("elsewhere");
+    fs::create_dir(&elsewhere).unwrap();
+    assert_eq!(ask(&elsewhere, Some(&details["confirmFolder"])).unwrap_err().code, "folder_in_place");
+    // Adding the folder in the old place on its own links nothing.
+    assert_eq!(create(&ctx, json!({"name": "Again", "rootDir": external})).unwrap_err().code, "folder_replaced");
+    assert!(!link.exists());
+
+    assert_eq!(ask(&moved, Some(&details["confirmFolder"])).unwrap()["id"], json!(id));
+    assert_eq!(registry::get(&ctx, &id).unwrap()["rootDir"], json!(moved));
+    assert_eq!(fs::read(kept.join("conversations.json")).unwrap(), b"{\"kept\":true}");
+    assert_eq!(fs::read(moved.join("README.md")).unwrap(), b"user project\n");
+    assert!(files(&external) == strangers, "the folder in the old place is left alone");
+    // Its link is whole again, so its folder is known and no other one can take its place.
+    let known = ask(&elsewhere, None).unwrap_err();
+    assert_eq!((known.code.as_str(), known.details), ("folder_in_place", None));
+}
+
+/// Another project of the list is waiting for its folder too: its old place is not offered to this one.
+#[test]
+fn a_lost_project_never_takes_the_place_of_another_lost_one() {
+    let (_t, ctx) = fixture();
+    let (_external, id, kept) = adopted(&ctx);
+    let theirs = ctx.home_dir.join("theirs");
+    fs::create_dir(&theirs).unwrap();
+    let other = create(&ctx, json!({"name": "Theirs", "rootDir": theirs})).unwrap()["id"].as_str().unwrap().to_owned();
+    for kept in [kept, ctx.workspace_dir(&other).unwrap().join(".creator")] {
+        fs::remove_file(kept.join("workspace-root.json")).unwrap();
+    }
+    let ask = |id: &str| create(&ctx, json!({"name":"Any","rootDir":theirs,"restoreWorkspaceId":id})).unwrap_err();
+    let refused = ask(&id);
+    assert_eq!((refused.code.as_str(), refused.details), ("folder_of_other_project", None));
+    let own = ask(&other);
+    assert_eq!(own.code, "folder_replaced");
+    assert!(own.details.unwrap()["confirmFolder"].is_string());
+}
+
 /// The app's own projects open wherever its storage is now: put back from a
 /// copy, on another computer, or under another user's name.
 #[test]

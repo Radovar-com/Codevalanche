@@ -339,6 +339,24 @@ fn renderer_keys_use_unicode_regex_and_schema_caps_use_codepoints() {
     );
 }
 
+/// Each harness with permission modes of its own keeps the remembered one. The
+/// list is the page's, so a harness added there cannot be forgotten here.
+#[test]
+fn every_harness_with_its_own_modes_keeps_its_remembered_mode() {
+    let page = include_str!("../../../../../../lib/ai/codevalancheNativePermission.ts");
+    let list = page.split_once("NATIVE_PERMISSION_HARNESS_IDS = [").unwrap().1.split_once(']').unwrap().0;
+    let harnesses: Vec<&str> = list.split(',').map(|name| name.trim().trim_matches('"')).collect();
+    assert!(harnesses.contains(&"gemini-cli"), "{harnesses:?}");
+    for harness in harnesses {
+        for place in ["app-native-permission:v1:tenant:user", "workspace-native-permission:v1:tenant:user:project:folder"] {
+            let key = format!("codevalanche-studio:{place}:{harness}");
+            let saved = Fixture::new().call("PATCH", json!({"rendererPreferences": {&key: "mode"}}));
+            assert_eq!(saved["status"], 200, "{key}");
+            assert_eq!(saved["body"]["studioUiState"]["rendererPreferences"][&key], "mode", "{key}");
+        }
+    }
+}
+
 #[test]
 fn renderer_storage_cap_uses_utf16_and_keeps_existing_value() {
     let f = Fixture::new();

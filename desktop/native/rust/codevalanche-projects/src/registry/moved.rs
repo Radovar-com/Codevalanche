@@ -43,9 +43,9 @@ pub(super) fn readable_link(ctx: &ProjectsContext, id: &str) -> ProjectsResult<O
 /// Whether `root` is the folder a listed project had before its link was lost. Nothing proves it is
 /// the same folder, so the person links it from the list; a second project made of it would keep it
 /// from the first, with its conversations.
-pub(super) fn is_place_of_lost_project(ctx: &ProjectsContext, root: &Path) -> ProjectsResult<bool> {
+pub(super) fn is_place_of_lost_project(ctx: &ProjectsContext, root: &Path, except: Option<&str>) -> ProjectsResult<bool> {
     for id in ids(ctx)? {
-        if removed(ctx, &id).unwrap_or(true) || is_being_deleted(ctx, &id) || !matches!(readable_link(ctx, &id), Ok(None)) {
+        if except == Some(id.as_str()) || removed(ctx, &id).unwrap_or(true) || is_being_deleted(ctx, &id) || !matches!(readable_link(ctx, &id), Ok(None)) {
             continue;
         }
         let registry = ctx.workspace_dir(&id)?;
@@ -136,18 +136,23 @@ fn link_other_folder(
     let old_root = PathBuf::from(text(&known, "rootDir"));
     // Two folders of one project would share its conversations: while its own is there, it stays the one.
     let same_unknown = known["rootIdentity"].is_null() && equal_path(&old_root, root);
-    if !same_unknown && identity::verify(&old_root, Some(&known["rootIdentity"])).is_ok_and(|there| {
-        // With no identity to know it by, a folder another project has is not this one's.
-        !(known["rootIdentity"].is_null() && belongs_to_other(ctx, id, &old_root, &there).unwrap_or(false))
-    }) {
-        return Err(error(409, "folder_in_place", "folder_in_place"));
+    // With no identity to know it by, a folder another project has is not this one's.
+    let there = identity::verify(&old_root, Some(&known["rootIdentity"])).ok().filter(|there| {
+        !same_unknown && !(known["rootIdentity"].is_null() && belongs_to_other(ctx, id, &old_root, there).unwrap_or(false))
+    });
+    let in_place = || error(409, "folder_in_place", "folder_in_place");
+    if there.is_some() && !known["rootIdentity"].is_null() {
+        return Err(in_place());
     }
-    if belongs_to_other(ctx, id, root, &chosen)? {
+    if belongs_to_other(ctx, id, root, &chosen)? || (!same_unknown && is_place_of_lost_project(ctx, root, Some(id))?) {
         return Err(error(409, "folder_of_other_project", "This folder belongs to another project. Choose a different folder."));
     }
-    let shown = confirmation(id, &known, root, &chosen);
+    // Nothing tells whether the folder in the old place is this project's own: the refusal stays, and only
+    // the person can say otherwise. That yes counts while the same folder stands there.
+    let shown = confirmation(id, there.as_ref().unwrap_or(&known["rootIdentity"]), root, &chosen);
     if confirmed != Some(shown.as_str()) {
-        return Err(replaced().with_details(json!({"confirmFolder":shown,"folder":path_text(root)})));
+        let refused = if there.is_some() { in_place() } else { replaced() };
+        return Err(refused.with_details(json!({"confirmFolder":shown,"folder":path_text(root)})));
     }
     // Undo of earlier turns describes the other folder: a turn or an Undo cut off there would be
     // finished over the files of this one. It goes before the project gets the folder.
@@ -180,10 +185,10 @@ pub(super) fn leave_turns_of_others(ctx: &ProjectsContext, root: &Path) -> Proje
 }
 
 /// The yes is for one project, the folder it had, and this folder at this place.
-fn confirmation(id: &str, known: &Value, root: &Path, chosen: &Value) -> String {
+fn confirmation(id: &str, had: &Value, root: &Path, chosen: &Value) -> String {
     use sha2::{Digest, Sha256};
     let part = |identity: &Value| ["device", "inode", "birthtimeMs"].map(|key| text(identity, key).to_owned());
-    format!("{:x}", Sha256::digest(json!([id, part(&known["rootIdentity"]), path_text(root), part(chosen)]).to_string()))
+    format!("{:x}", Sha256::digest(json!([id, part(had), path_text(root), part(chosen)]).to_string()))
 }
 
 /// Whether this is the folder of another project, by its place or by the folder itself.

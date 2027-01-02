@@ -76,6 +76,7 @@ import {
   type CodevalancheStudioAutomationRead,
   type CodevalancheStudioAutomationSchedulerHealth,
 } from "./codevalancheStudioAutomationsData"
+import { nameCodevalancheStudioUnreadProjects } from "./codevalancheStudioUnreadProjects.ts"
 import { buildCodevalancheStudioAutomationScopes, type CodevalancheStudioAutomationScopeOption } from "./codevalancheStudioAutomationScope"
 import { BoardEmpty, BoardFrame, BoardNew, BoardProject, BoardSearch } from "./CodevalancheStudioHomeBoards"
 import { useCodevalancheStudioHomeBoardPresses } from "./codevalancheStudioHomeBoardsStore.ts"
@@ -150,7 +151,9 @@ function AutomationsDialogBody({
     () => buildCodevalancheStudioAutomationScopes({ workspaces, selectedWorkspaceId }),
     [workspaces, selectedWorkspaceId],
   )
-  const options = useMemo(() => scopes.options.map((option): AutomationScope => ({ ...option, key: `${option.workspaceId}\u0000${option.rootDir}` })), [scopes])
+  const places = useMemo(() => scopes.options.map((option): AutomationScope => ({ ...option, key: `${option.workspaceId}\u0000${option.rootDir}` })), [scopes])
+  // A project without its folder says so where it is opened; here nothing of it can be read, and Retry cannot bring it back.
+  const options = useMemo(() => places.filter(place => !place.folderMissing), [places])
   // On the board nothing chosen means every project; the dialog always shows one.
   const [chosen, setChosen] = useState("")
   const said = useAutomationNextRun()
@@ -178,7 +181,10 @@ function AutomationsDialogBody({
   const { saving: isSaving } = draft
   const form = draft.aside ? null : draft.form
   // Where the board's form saves. In the dialog a new draft follows the picker above it (Q38).
-  const formScope = board ? scopeOf(draft.project) ?? activeScope : activeScope
+  // A folder lost meanwhile does not send the draft to another project: Save says why it cannot.
+  const target = board ? draft.project : chosen || draft.project
+  const lostScope = draft.form ? places.find(place => place.folderMissing && place.workspaceId === target) : undefined
+  const formScope = lostScope ?? (board ? scopeOf(draft.project) : null) ?? activeScope
   const [models, setModels] = useState<CodevalancheChatModelOption[]>([])
   const [modelsRead, setModelsRead] = useState<"loading" | "failed" | "ready">("loading")
   const [modelsRetry, setModelsRetry] = useState(0)
@@ -611,13 +617,15 @@ function AutomationsDialogBody({
   const refusal = actionError && !form && !deleteTarget ? (
     <Banner tone="danger"><CodevalancheStudioAutomationError message={actionError} detail={actionErrorDetail} /></Banner>
   ) : null
-  const failures = view.map(scope => [scope, failureOf(listOf(scope))] as const).filter(([, error]) => error !== null).map(([scope, error]) => (
+  const unread = view.filter(scope => failureOf(listOf(scope)) !== null)
+  const failures = unread.length > 1
+    ? <ErrorState message={studioT("studio.boards.pagesUnread", { projects: nameCodevalancheStudioUnreadProjects(unread.map(nameOf)) })}
+      retryLabel={studioT("studio.core.retry")} onRetry={() => unread.forEach(retryList)} />
     // The shared failure state keeps the list's faithful technical code
     // beside the human sentence, like every other Automations refusal.
-    <ErrorState key={scope.key} message={<>{view.length > 1 ? <b className="me-2"><bdi>{nameOf(scope)}</bdi></b> : null}
-      <CodevalancheStudioAutomationError inline message={describeCodevalancheStudioAutomationError(error!, "load")} detail={error} /></>}
-      retryLabel={studioT("studio.core.retry")} onRetry={() => retryList(scope)} />
-  ))
+    : unread.map(scope => <ErrorState key={scope.key} message={<>{view.length > 1 ? <b className="me-2"><bdi>{nameOf(scope)}</bdi></b> : null}
+      <CodevalancheStudioAutomationError inline message={describeCodevalancheStudioAutomationError(failureOf(listOf(scope))!, "load")} detail={failureOf(listOf(scope))} /></>}
+      retryLabel={studioT("studio.core.retry")} onRetry={() => retryList(scope)} />)
   // R3-14 (lane B4): this said "open a folder first" and offered no
   // way to do it. The button is the Studio's own folder picker — the
   // same one the sidebar's "New project" opens.
@@ -634,7 +642,7 @@ function AutomationsDialogBody({
       <SelectValue placeholder={studioT("studio.remaining.selectAProject")} />
     </SelectTrigger>
     <SelectContent>
-      {options.map((option) => (
+      {(lostScope ? [...options, lostScope] : options).map((option) => (
         <SelectItem key={option.workspaceId} value={option.workspaceId}>
           {nameOf(option)}
           {option.detail ? <span className="ms-2 text-ds-neutral-500">{option.detail}</span> : null}
@@ -752,7 +760,7 @@ function AutomationsDialogBody({
             runs use "the workspace selected here", and this is where. */}
         <label className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.automation.runsIn")}</span>
-          {form?.editingId ? locked : pickProject(activeScope?.workspaceId ?? "", (value) => {
+          {form?.editingId ? locked : pickProject((lostScope ?? activeScope)?.workspaceId ?? "", (value) => {
             setChosen(value)
             setExpandedHistory(null)
             if (!form) reportActionError(null)

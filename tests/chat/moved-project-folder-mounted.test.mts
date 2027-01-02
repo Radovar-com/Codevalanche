@@ -32,7 +32,7 @@ window.fetch=async(input,init)=>{
     if(f.refuses){const {code,error}=f.refuses;return Response.json({ok:false,code,error},{status:409})}
     // What a_yes_counts_only_for_the_folder_that_was_shown in http_flow.rs proves: a yes for the folder as it was shown.
     if(f.copies&&body.confirmFolder===f.copies)f.picked=body.rootDir
-    else if(f.copies)return Response.json({ok:false,code:'folder_replaced',error:'This location now contains a different folder. Open the project from the list and choose its folder there.',folder:body.rootDir,confirmFolder:f.copies},{status:409})
+    else if(f.copies)return Response.json({ok:false,code:f.askCode||'folder_replaced',error:'This location now contains a different folder. Open the project from the list and choose its folder there.',folder:body.rootDir,confirmFolder:f.copies},{status:409})
     else if(body.rootDir!=='C:/work/renamed')return Response.json({ok:false,code:'folder_replaced',error:'This location now contains a different folder. Open the project from the list and choose its folder there.'},{status:409})
     f.moved=false;return Response.json({ok:true,existing:true,workspace:site()})
   }
@@ -160,6 +160,21 @@ test("another folder is used for the project only after a yes to the question th
   await question.getByRole("button", { name: "Use this folder" }).click()
   await page.locator("output", { hasText: "site/old-chat@D:/backup/site" }).waitFor()
   assert.deepEqual((await posts()).slice(2), [["D:/backup/site", "site", "first"], ["D:/backup/site", "site", "second"]])
+  assert.deepEqual(errors, [])
+})
+
+// a_lost_project_with_an_unknown_folder_in_its_old_place_... in project_folder_identity.rs: the screen only refreshed.
+test("a project whose link is lost asks the same question when an unknown folder stands in its old place", async t => {
+  const { page, errors } = await openCodevalancheChromiumBundle(t, await fixture())
+  page.setDefaultTimeout(8000)
+  const question = page.getByTestId("project-folder-question")
+  await page.getByTestId("project-folder-missing").waitFor()
+  await page.evaluate(() => Object.assign((window as any).fixture, { copies: "yes", askCode: "folder_in_place", picked: "D:/moved/site" }))
+  await page.getByTestId("project-folder-choose").click()
+  await question.waitFor()
+  assert.match(await question.innerText(), /Use it for “Site”\?[\s\S]*D:\/moved\/site/u)
+  await question.getByRole("button", { name: "Use this folder" }).click()
+  await page.locator("output", { hasText: "site/old-chat@D:/moved/site" }).waitFor()
   assert.deepEqual(errors, [])
 })
 

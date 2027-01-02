@@ -4,6 +4,7 @@ import {
   resolveCanonicalCodevalancheReservedWorkspace,
   type CodevalancheReservedRoleWorkspaceFields,
 } from "../../../lib/codevalanche/workspace/workspaceReservedRole.ts"
+import type { CodevalancheWorkspaceSummary } from "../../../lib/codevalanche/workspace/workspaceTypes.ts"
 
 /**
  * Where an automation runs, as the Automations dialog offers it.
@@ -36,6 +37,8 @@ export type CodevalancheStudioAutomationScopeOption = {
   readonly name: string | null
   /** Where a project lives, shown only when another project has its name. */
   readonly detail: string | null
+  /** Its folder was moved, removed or replaced: nothing runs there, and its automations cannot be read or changed until it is found. */
+  readonly folderMissing: boolean
 }
 
 function isTaskStorage(workspace: CodevalancheStudioAutomationScopeWorkspace): boolean {
@@ -53,7 +56,7 @@ function describeRootDir(rootDir: string): string {
 }
 
 export function buildCodevalancheStudioAutomationScopes(input: {
-  readonly workspaces: readonly CodevalancheStudioAutomationScopeWorkspace[]
+  readonly workspaces: readonly (CodevalancheStudioAutomationScopeWorkspace & Pick<CodevalancheWorkspaceSummary, "folderProblem">)[]
   /** The workspace open in the studio; a task opens on the Tasks entry. */
   readonly selectedWorkspaceId: string | null
 }): {
@@ -72,7 +75,7 @@ export function buildCodevalancheStudioAutomationScopes(input: {
     const shared = (nameCounts.get(project.name) ?? 0) > 1
     const detail = shared ? describeRootDir(rootDir) : null
     if (detail) details.set(`${project.name}\u0000${detail}`, (details.get(`${project.name}\u0000${detail}`) ?? 0) + 1)
-    return { workspaceId: project.id, rootDir, kind: "project", name: project.name, detail }
+    return { workspaceId: project.id, rootDir, kind: "project", name: project.name, detail, folderMissing: !!project.folderProblem }
   }).map((option) => (
     // Two roots whose last two folders also match are told apart by the whole path.
     option.detail && (details.get(`${option.name}\u0000${option.detail}`) ?? 0) > 1
@@ -82,16 +85,14 @@ export function buildCodevalancheStudioAutomationScopes(input: {
 
   const options: CodevalancheStudioAutomationScopeOption[] = [
     ...(tasksHome?.rootDir
-      ? [{ workspaceId: tasksHome.id, rootDir: tasksHome.rootDir, kind: "tasks" as const, name: null, detail: null }]
+      ? [{ workspaceId: tasksHome.id, rootDir: tasksHome.rootDir, kind: "tasks" as const, name: null, detail: null, folderMissing: !!tasksHome.folderProblem }]
       : []),
     ...projectOptions,
   ]
 
   const selected = local.find((workspace) => workspace.id === input.selectedWorkspaceId) ?? null
-  const defaultWorkspaceId = selected && isTaskStorage(selected)
-    ? (tasksHome?.id ?? options[0]?.workspaceId ?? null)
-    : selected && options.some((option) => option.workspaceId === selected.id)
-      ? selected.id
-      : options[0]?.workspaceId ?? null
+  const usable = options.filter((option) => !option.folderMissing)
+  const preferred = selected && isTaskStorage(selected) ? tasksHome?.id : selected?.id
+  const defaultWorkspaceId = usable.find((option) => option.workspaceId === preferred)?.workspaceId ?? usable[0]?.workspaceId ?? null
   return { options, defaultWorkspaceId }
 }

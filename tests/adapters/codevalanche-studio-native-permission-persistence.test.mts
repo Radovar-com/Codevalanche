@@ -5,6 +5,8 @@ import path from "node:path"
 import test from "node:test"
 import { runInNewContext } from "node:vm"
 import { sliceSourceFunction } from "../helpers/agentChatContainerSources.mts"
+import { CODEVALANCHE_NATIVE_PERMISSION_HARNESS_IDS } from "../../lib/ai/codevalancheNativePermission.ts"
+import { isStudioDurableRendererPreferenceKey } from "../../lib/codevalanche/studio/studioUiStateDocument.ts"
 
 import {
   getWorkspaceNativePermissionPreferenceStorageKey,
@@ -86,6 +88,20 @@ test("an explicit native permission survives remounts and conversation switches 
       "codevalanche-studio:workspace-native-permission:v1:tenant-a:owner-a:workspace-shared:C%3A%5Cwork%5Calpha:codex",
     )
   })
+})
+
+test("the remembered mode of every harness with modes of its own is kept across a restart", () => {
+  for (const harnessId of CODEVALANCHE_NATIVE_PERMISSION_HARNESS_IDS) {
+    const key = getWorkspaceNativePermissionPreferenceStorageKey({
+      subject: OWNER_A,
+      workspaceId: WORKSPACE.id,
+      workspaceRoot: WORKSPACE.rootDir,
+      harnessId,
+    })
+    assert.ok(isStudioDurableRendererPreferenceKey(key), key)
+    assert.ok(isStudioDurableRendererPreferenceKey(`codevalanche-studio:app-native-permission:v1:tenant-a:owner-a:${harnessId}`), harnessId)
+  }
+  assert.equal(isStudioDurableRendererPreferenceKey("codevalanche-studio:app-native-permission:v1:tenant-a:owner-a:cursor"), false)
 })
 
 test("native permission preferences isolate owners, workspace folders, and Codex versus Claude", () => {

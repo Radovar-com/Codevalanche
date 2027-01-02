@@ -6,6 +6,7 @@
 #[path = "support/n10_h2_journal.rs"]
 mod journal;
 use journal::*;
+use std::io::Write as _;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -13,9 +14,11 @@ use std::time::{Duration, Instant};
 /// An unoptimized build hashes about ten times slower.
 const LONGEST_WAIT: Duration = if cfg!(debug_assertions) { Duration::from_secs(5) } else { Duration::from_millis(500) };
 
-/// Calls `act` every few milliseconds from the first signal until the signals
+const OFTEN: Duration = Duration::from_millis(5);
+
+/// Calls `act`, `gap` apart, from the first signal until the signals
 /// are dropped; answers how many calls, the slowest one, and when it began.
-fn keep_doing(signals: &mut Vec<Sender<()>>, pass: Instant, mut act: impl FnMut(usize) + Send + 'static) -> std::thread::JoinHandle<(usize, Duration, Duration)> {
+fn keep_doing(signals: &mut Vec<Sender<()>>, pass: Instant, gap: Duration, mut act: impl FnMut(usize) + Send + 'static) -> std::thread::JoinHandle<(usize, Duration, Duration)> {
     let (signal, told) = channel();
     signals.push(signal);
     std::thread::spawn(move || {
@@ -29,7 +32,7 @@ fn keep_doing(signals: &mut Vec<Sender<()>>, pass: Instant, mut act: impl FnMut(
                 (slowest, at) = (began.elapsed(), began - pass);
             }
             calls += 1;
-            go = told.recv_timeout(Duration::from_millis(5)) != Err(RecvTimeoutError::Disconnected);
+            go = told.recv_timeout(gap) != Err(RecvTimeoutError::Disconnected);
         }
         (calls, slowest, at)
     })
@@ -78,21 +81,29 @@ fn n10_h2_09_nobody_waits_for_a_large_pass() {
             let began = Instant::now();
             let message = {
                 let (store, runs) = (store.clone(), open_runs.clone());
-                keep_doing(&mut waiting, began, move |n| {
+                keep_doing(&mut waiting, began, OFTEN, move |n| {
                     let payload = serde_json::json!({"text": format!("message {n} {}", "word ".repeat(100))});
                     store.append(&runs[n % runs.len()], "run.checkpointed", &payload, "2026-10-12T12:00:00.000Z").unwrap();
                 })
             };
             let opening = {
                 let (store, old) = (store.clone(), old.clone());
-                keep_doing(&mut waiting, began, move |n| {
+                keep_doing(&mut waiting, began, OFTEN, move |n| {
                     assert_eq!(store.read_run(&old[(n * 37) % old.len()]).unwrap().len(), EVENTS_PER_RUN);
                 })
             };
             let list = {
                 let store = store.clone();
-                keep_doing(&mut waiting, began, move |_| {
+                keep_doing(&mut waiting, began, OFTEN, move |_| {
                     store.run_summary_scopes().unwrap();
+                })
+            };
+            // Not a limit: a small file of its own, beside the journal and without the store. A fast
+            // disk beside a slow wait points at the store; a slow one says only that the disk was busy.
+            let disk = {
+                let mut file = std::fs::File::create(copy.root.with_extension("disk-probe")).unwrap();
+                keep_doing(&mut waiting, began, Duration::from_millis(50), move |_| {
+                    file.write_all(b"probe\n").and_then(|_| file.sync_all()).unwrap();
                 })
             };
             let signals = Arc::new(Mutex::new(waiting));
@@ -121,9 +132,10 @@ fn n10_h2_09_nobody_waits_for_a_large_pass() {
             for (step, ms) in steps.lock().unwrap().iter() {
                 println!("n10_h2_09:   {step} at {ms} ms");
             }
-            for (name, (calls, slowest, at)) in &waits {
-                println!("n10_h2_09:   {name}: {calls} calls, slowest {slowest:?}, begun at {at:?}");
-            }
+            let disk = disk.join().unwrap();
+            let told = |(name, (calls, slowest, at)): (&str, (usize, Duration, Duration))| format!("{name}: {calls} calls, slowest {slowest:?}, begun at {at:?}");
+            let all = waits.into_iter().chain([("disk alone", disk)]).map(told).collect::<Vec<_>>().join("; ");
+            println!("n10_h2_09:   {all}");
             if pass == "rewrite" {
                 let result = result.unwrap();
                 assert_eq!((result.outcome, result.reason.as_str()), ("committed", "archived"));
@@ -132,7 +144,7 @@ fn n10_h2_09_nobody_waits_for_a_large_pass() {
             sent += waits[0].1 .0;
             let steps = steps.lock().unwrap();
             for (name, (_, slowest, at)) in waits {
-                assert!(slowest < LONGEST_WAIT, "all_held={all_held}, {pass}: {name} waited {slowest:?} {}", during(&steps, at, slowest));
+                assert!(slowest < LONGEST_WAIT, "all_held={all_held}, {pass}: {name} waited {slowest:?} {} ({all})", during(&steps, at, slowest));
             }
         }
         // Nothing sent during the passes is lost, now or after opening again.

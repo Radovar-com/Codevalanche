@@ -446,7 +446,7 @@ impl ComputerUseRuntime {
         });
         let result = port.control(request.clone());
         // Only the independent control service may prove owned-input cleanup.
-        port.service_cleanup();
+        port.service_cleanup_within(Duration::from_millis(250));
         let receipt = port.receipt(seq).or_else(|| result.ok());
         let mut s = self.state();
         if seq != s.control_sequence || epoch != s.authority.authority_epoch {

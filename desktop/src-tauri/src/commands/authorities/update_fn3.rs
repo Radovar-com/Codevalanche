@@ -45,6 +45,16 @@ mod turn_limit;
 pub fn turn_snapshot_missing(run_id: &str) -> Option<&'static str> {
     turn_limit::no_undo_reason(run_id)
 }
+/// The last event of `run_id` told the person that the first copies go on.
+pub fn first_copies_told(run_id: &str) {
+    turn_limit::TooLargeRoots::shared().told(run_id);
+}
+/// A project's first copies are made, or cannot be: its next turn has its Undo if they fit.
+/// Without `room` on the disk they are gone, and each turn says again that it has no Undo.
+pub fn first_copies_settled(root: &std::path::Path, user_data: &std::path::Path, room: bool) {
+    let store = user_data.join(turn_limit::TOO_LARGE_FILE);
+    turn_limit::TooLargeRoots::shared().copies_settled(root, &store, room, |folder| turn_limit::snapshot_fits(folder, user_data));
+}
 #[path = "update_fn3_spawn_diagnostic.rs"]
 mod spawn_diagnostic;
 #[path = "update_fn3_crash_capture.rs"]
@@ -541,15 +551,17 @@ impl DesktopRunReservation {
                 // A folder marked too large is skipped; one another turn
                 // holds is not marked.
                 let user_data = self.inner.authority.config.user_data_path.clone();
-                turn_limit::TooLargeRoots::shared().recheck_when_due(
-                    self.inner.snapshot_root(), std::time::SystemTime::now(), &store,
-                    move |folder| turn_limit::snapshot_fits(folder, &user_data),
-                );
-                let reason = if turn_limit::TooLargeRoots::shared().skips(self.inner.snapshot_root()) {
-                    turn_limit::FOLDER_TOO_LARGE
+                let (roots, root) = (turn_limit::TooLargeRoots::shared(), self.inner.snapshot_root());
+                let reason = roots.late_reason(&self.inner.binding.run_id, root, &store, || turn_limit::copies_begun(root, &user_data));
+                if matches!(reason, turn_limit::COPIES_BEGUN | turn_limit::COPIES_GOING_ON) {
+                    // Beside no agent: once they are made, the folder is measured (`first_copies_settled`).
+                    codevalanche_agent_runtime::workspace::turns::copy_ahead(
+                        root, &user_data, crate::native_composition::agents_owners_turns::turns_owner());
                 } else {
-                    turn_limit::FOLDER_HELD
-                };
+                    roots.recheck_when_due(root, std::time::SystemTime::now(), &store,
+                        move |folder| codevalanche_agent_runtime::workspace::turns::room_on_disk(&user_data)
+                            && turn_limit::snapshot_fits(folder, &user_data));
+                }
                 turn_limit::note_no_undo(&self.inner.binding.run_id, reason);
             } else if turn_limit::TurnlessWriters::shared().any(self.inner.snapshot_root()) {
                 // A run without a turn still writes here: this turn gets no undo.

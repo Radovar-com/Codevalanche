@@ -1,5 +1,5 @@
 import {
-  NativeAppState, NativeDrafts, maxCollapsedProjects, maxConversationDrafts,
+  NativeAppState, NativeDrafts, maxCollapsedProjects,
   maxSidebarCharacters, maxRendererPreferenceUnits,
 } from "../../generated/contracts/workspace-routes/studio-configuration.ts"
 import { MAX_DRAFT_FILES } from "../../generated/contracts/wire-constants/wire-constants.ts"
@@ -40,7 +40,6 @@ export const STUDIO_UI_STATE_SCHEMA_VERSION = 1
 export const STUDIO_UI_STATE_MAX_DRAFT_BODY_CHARS = 120_000
 const STUDIO_UI_STATE_MAX_DRAFT_REFERENCES = 200
 const STUDIO_UI_STATE_MAX_DRAFT_REFERENCE_CHARS = 2_000
-export const STUDIO_UI_STATE_MAX_CONVERSATION_DRAFTS = maxConversationDrafts
 export const STUDIO_UI_STATE_MAX_COLLAPSED_PROJECTS = maxCollapsedProjects
 export const STUDIO_UI_STATE_MAX_SIDEBAR_STATE_CHARS = maxSidebarCharacters
 
@@ -248,7 +247,7 @@ export const StudioWorkspaceUiStateDocumentSchema = z.object({
   updatedAt: z.string().datetime(),
 })
 
-export type StudioWorkspaceUiStateDocument = z.infer<typeof StudioWorkspaceUiStateDocumentSchema>
+type StudioWorkspaceUiStateDocument = z.infer<typeof StudioWorkspaceUiStateDocumentSchema>
 
 export const StudioAppUiStateDocumentSchema = z.object({
   schemaVersion: z.literal(STUDIO_UI_STATE_SCHEMA_VERSION),
@@ -352,40 +351,10 @@ export function readStudioDraftsReply(value: unknown, workspaceId: string) {
   return reply.data
 }
 
-export function normalizeStudioWorkspaceUiStateDocument(
-  value: unknown,
-): StudioWorkspaceUiStateDocument | null {
-  const parsed = StudioWorkspaceUiStateDocumentSchema.safeParse(value)
-  return parsed.success ? parsed.data : null
-}
-
 /** A draft with nothing in it is an ABSENCE, not a value worth persisting. */
 export function isEmptyStudioUiComposerDraft(draft: StudioUiComposerDraft): boolean {
   return draft.body.trim().length === 0 && draft.references.length === 0 && !draft.attachments?.length
     && !draft.executionContext?.environment && !(draft.executionContext?.additionalFolderPaths.length)
-}
-
-/**
- * Plan fundație A2 (3 Dec 2026): the draft map is bounded by REFUSAL, never by
- * eviction. A write that would add a draft past `maxDrafts` is refused whole, so
- * no other conversation's saved words go to make room; editing, shrinking or
- * emptying a draft that is already saved stays possible. Same rule as the
- * native writer (`studio_ui.rs`).
- */
-export function studioUiComposerDraftsFit(
-  drafts: Record<string, StudioUiComposerDraft>,
-  conversationId: string,
-  maxDrafts = STUDIO_UI_STATE_MAX_CONVERSATION_DRAFTS,
-): boolean {
-  return conversationId in drafts || Object.keys(drafts).length < maxDrafts
-}
-
-export class StudioComposerDraftsFullError extends Error {
-  readonly code = "studio_composer_drafts_full"
-  constructor() {
-    super("This project holds too many unsent drafts to save another one.")
-    this.name = "StudioComposerDraftsFullError"
-  }
 }
 
 type StudioModelPreferenceFallbackSource =

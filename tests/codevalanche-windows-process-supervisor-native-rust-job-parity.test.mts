@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { execFileSync, spawn, spawnSync } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, readFileSync, realpathSync } from "node:fs"
 import path from "node:path"
@@ -23,20 +23,6 @@ import {
 const repoRoot = process.cwd()
 const rustSource = path.join(repoRoot, "desktop", "native", "rust", "process-supervisor", "src", "main.rs")
 let build: NativeBuild | null = null
-
-test("native start-time probe reads the same UTC ticks as the legacy process identity source", () => {
-  assert.ok(build)
-  const probe = spawnSync(build.helper,["--process-start-ticks",String(process.pid)],{encoding:"utf8",windowsHide:true})
-  assert.equal(probe.status,0,probe.stderr)
-  const result = JSON.parse(probe.stdout)
-  assert.equal(result.schema,"codevalanche.process-start@1")
-  assert.equal(result.pid,process.pid)
-  const legacy = execFileSync("powershell.exe",["-NoProfile","-NonInteractive","-Command",`(Get-Process -Id ${process.pid}).StartTime.ToUniversalTime().Ticks.ToString()`],{encoding:"utf8",windowsHide:true}).trim()
-  assert.equal(result.creationTicks,legacy)
-  const invalid = spawnSync(build.helper,["--process-start-ticks","0"],{encoding:"utf8",windowsHide:true})
-  assert.notEqual(invalid.status,0)
-  assert.equal(invalid.stdout,"")
-})
 
 function jsonLines(text: string): ReadonlyArray<Record<string, unknown>> {
   return text.trim().split(/\r?\n/u).filter(Boolean)

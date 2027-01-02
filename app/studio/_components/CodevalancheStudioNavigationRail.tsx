@@ -1,6 +1,6 @@
 "use client"
 
-import { Files, Gamepad2, LayoutGrid, MessagesSquare, Workflow } from "@/components/ui/icons"
+import { ArrowDown, ArrowUp, Files, Gamepad2, LayoutGrid, MessagesSquare, RotateCcw, Workflow } from "@/components/ui/icons"
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 import { ARCADE_NAME } from "@/lib/localization/arcade/names.ts"
 import { Button } from "@/components/ui/button"
@@ -140,12 +140,12 @@ function RailSections({ board, waiting, labelWithWaiting }: {
           </Button>
         </ContextMenu.Trigger>
         <ContextMenu.Portal><ContextMenu.Content className={`${PLATFORM_OVERLAY_CONTENT_CLASS} ${PLATFORM_OVERLAY_COMPACT_CONTENT_CLASS}`} aria-label={name(id)}>
-          <ContextMenu.Item className={itemClass} data-testid="sidebar-board-up" disabled={index === 0} onSelect={() => move(id, index - 1)}>{t("studio.mix.layers.up")}</ContextMenu.Item>
-          <ContextMenu.Item className={itemClass} data-testid="sidebar-board-down" disabled={index === order.length - 1} onSelect={() => move(id, index + 1)}>{t("studio.mix.layers.down")}</ContextMenu.Item>
+          <ContextMenu.Item className={itemClass} data-testid="sidebar-board-up" disabled={index === 0} onSelect={() => move(id, index - 1)}><ArrowUp aria-hidden />{t("studio.mix.layers.up")}</ContextMenu.Item>
+          <ContextMenu.Item className={itemClass} data-testid="sidebar-board-down" disabled={index === order.length - 1} onSelect={() => move(id, index + 1)}><ArrowDown aria-hidden />{t("studio.mix.layers.down")}</ContextMenu.Item>
           <ContextMenu.Item className={itemClass} data-testid="sidebar-board-reset" disabled={order.join() === CODEVALANCHE_STUDIO_RAIL_SECTIONS.join()} onSelect={() => {
             writeCodevalancheStudioRailOrder(CODEVALANCHE_STUDIO_RAIL_SECTIONS)
             say(t("studio.boards.resetOrder"))
-          }}>{t("studio.boards.resetOrder")}</ContextMenu.Item>
+          }}><RotateCcw aria-hidden />{t("studio.boards.resetOrder")}</ContextMenu.Item>
         </ContextMenu.Content></ContextMenu.Portal>
       </ContextMenu.Root>
     })}

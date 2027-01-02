@@ -16,24 +16,22 @@ function describeCodevalancheAgentRunNotice(notice: CodevalancheAgentRunNotice):
 
 /**
  * UPF 1.5, review E1-BUDGET F9: the run's own step or token limit, warned or
- * reached, in the person's language and with where to change it ("Close to
- * this run's step limit: 8,000 of 10,000. The limit only informs; the run
- * keeps going. ..."). n10 I2: a reached limit or budget never stops the run,
- * so the words never say it did.
+ * reached, in the person's language ("Close to this run's step limit: 8,000 of
+ * 10,000. The limit only informs; the run keeps going."). Only a conversation
+ * kept from before 17 Oct 2026 holds one: no setting makes a limit any more, so
+ * the words never say where to change it. n10 I2: nor that the run was stopped.
  */
 function describeCodevalancheAgentRunLimitNote(note: NonNullable<CodevalancheAgentRunNarration["runLimit"]>): string {
   if (note.scope === "workspace") { // UPF S4: the token budget the person set on the project
     const counts = { current: formatCodevalancheCompactTokens(note.current), limit: formatCodevalancheCompactTokens(note.limit) }
     return studioT(note.severity === "blocked" ? "studio.steps.workspaceBudget.tokensReached" : "studio.steps.workspaceBudget.tokensWarning", counts)
   }
-  const where = studioT("studio.steps.runLimit.where")
   if (note.metric === "steps") {
-    return studioT(note.severity === "blocked" ? "studio.steps.runLimit.stepsReached" : "studio.steps.runLimit.stepsWarning", { current: note.current, limit: note.limit, where })
+    return studioT(note.severity === "blocked" ? "studio.steps.runLimit.stepsReached" : "studio.steps.runLimit.stepsWarning", { current: note.current, limit: note.limit })
   }
   return studioT(note.severity === "blocked" ? "studio.steps.runLimit.tokensReached" : "studio.steps.runLimit.tokensWarning", {
     current: formatCodevalancheCompactTokens(note.current),
     limit: formatCodevalancheCompactTokens(note.limit),
-    where,
   })
 }
 

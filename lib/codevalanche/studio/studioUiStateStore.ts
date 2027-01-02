@@ -1,10 +1,10 @@
 /**
- * Server-side persistence for Codevalanche Studio's renderer state.
+ * The app-level state of the Studio, for the web preview page (`npm run dev`):
  *
- * Two documents, deliberately separate files:
+ *   <tenantStorageRoot>/.creator-private/studio-ui-state.json
  *
- *   app-level     <tenantStorageRoot>/.creator-private/studio-ui-state.json
- *   workspace     <workspaceRoot>/.creator/studio-ui-state.json
+ * The app itself reads and writes this file, and each project's composer
+ * drafts (`<workspaceRoot>/.creator/studio-ui-state.json`), in Rust.
  *
  * Live #80: the app-level document moved into `.creator-private`, a folder
  * the credential authority makes owner-only at boot (`profile_files.rs`); the
@@ -12,15 +12,8 @@
  * Codex sandbox's working trees. The old `<tenantStorageRoot>/studio-ui-state.json`
  * is read while the new one does not exist, never written, never deleted.
  *
- * The workspace document is NOT folded into `.creator/studio-preferences.json`
- * on purpose: the preferences file holds the project's model choice and is
- * written once per deliberate pick, while this one is written on a debounced
- * composer keystroke. Sharing a file would rewrite the model preference
- * hundreds of times an hour and put it in the blast radius of every draft
- * write.
- *
- * Every write goes through the same containment door as the rest of `.creator`
- * (`prepareContainedCodevalancheMetadataWritePath`) and the same atomic
+ * Every write goes through a containment door
+ * (`prepareContainedWriteUnderRoot`) and the same atomic
  * publisher, so a junction dropped on the path between resolve and write is
  * refused rather than followed.
  */
@@ -37,30 +30,21 @@ import {
 } from "../../ai/codevalancheModelPreference.ts"
 
 import {
-  studioUiComposerDraftsFit,
-  StudioComposerDraftsFullError,
   createEmptyStudioAppUiStateDocument,
-  createEmptyStudioWorkspaceUiStateDocument,
-  isEmptyStudioUiComposerDraft,
   isStudioDurableRendererPreferenceKey,
   isStudioPaneLayoutConversationPreferenceKey,
   normalizeStudioAppUiStateDocument,
-  normalizeStudioWorkspaceUiStateDocument,
   STUDIO_UI_STATE_MAX_COLLAPSED_PROJECTS,
-  STUDIO_UI_STATE_MAX_CONVERSATION_DRAFTS,
   STUDIO_UI_STATE_MAX_PANE_LAYOUT_ENTRIES,
   STUDIO_UI_STATE_MAX_RENDERER_PREFERENCE_CHARS,
   STUDIO_UI_STATE_SCHEMA_VERSION,
   type StudioAppUiStateDocument,
   type StudioDurableRendererPreferenceKey,
-  type StudioUiComposerDraft,
   type StudioUiModelPreference,
-  type StudioWorkspaceUiStateDocument,
 } from "./studioUiStateDocument.ts"
 import { writeJsonFileAtomic } from "../workspace/workspaceAtomicWrite.ts"
 import { getTenantStorageRoot } from "../workspace/workspaceStoragePaths.ts"
 import { prepareContainedWriteUnderRoot } from "../workspace/workspaceStoreFileTree.ts"
-import { prepareContainedCodevalancheMetadataWritePath, resolveCodevalancheWorkspaceInternalMetadataPath } from "../workspace/workspaceInternalMetadataPath.ts"
 import { withCodevalancheWorkspaceMutationLock } from "../workspace/workspaceMutationMutex.ts"
 import type { CodevalancheAccountSubject } from "../session/sessionTypes.ts"
 
@@ -79,12 +63,8 @@ export function getStudioAppUiStatePath(tenantId: string) {
 }
 
 /** Where builds before live #80 kept it: a read fallback only. */
-export function getLegacyStudioAppUiStatePath(tenantId: string) {
+function getLegacyStudioAppUiStatePath(tenantId: string) {
   return path.join(getTenantStorageRoot(tenantId), STUDIO_UI_STATE_FILENAME)
-}
-
-export function getStudioWorkspaceUiStatePath(workspaceRoot: string) {
-  return resolveCodevalancheWorkspaceInternalMetadataPath(workspaceRoot, STUDIO_UI_STATE_FILENAME)
 }
 
 function buildAppUiStateLockKey(tenantId: string) {
@@ -252,119 +232,6 @@ export async function writeStudioAppUiState(input: {
       filePath: getStudioAppUiStatePath(tenantId),
       refusalLabel: "Studio UI state",
       createParentDirectory: true,
-    })
-    await writeJsonFileAtomic(filePath, next)
-    return next
-  })
-}
-
-export async function readStudioWorkspaceUiState(input: {
-  workspaceId: string
-  workspaceRoot: string
-}): Promise<StudioWorkspaceUiStateDocument | null> {
-  const document = normalizeStudioWorkspaceUiStateDocument(
-    await readBoundedJsonDocument(getStudioWorkspaceUiStatePath(input.workspaceRoot)),
-  )
-  if (!document) return null
-  if (document.workspaceId !== input.workspaceId.trim()) return null
-  return document
-}
-
-export async function readStudioWorkspaceComposerDraft(input: {
-  workspaceId: string
-  workspaceRoot: string
-  conversationId: string
-}): Promise<StudioUiComposerDraft | null> {
-  const document = await readStudioWorkspaceUiState(input)
-  return document?.composerDrafts[input.conversationId] ?? null
-}
-
-/**
- * Whether a draft write is older than what the store already holds for the
- * conversation: its draft (any write older than it) or its last clear (a draft
- * not newer than it -- a send wins over a save made in the same moment). A
- * write whose revision cannot be read is not refused here; the schema already
- * requires one.
- */
-function isOlderThanStoredComposerDraftRevision(
-  document: StudioWorkspaceUiStateDocument,
-  conversationId: string,
-  writtenAt: string,
-  clearing: boolean,
-): boolean {
-  const writtenAtMs = Date.parse(writtenAt)
-  if (!Number.isFinite(writtenAtMs)) return false
-  const storedAtMs = Date.parse(document.composerDrafts[conversationId]?.updatedAt ?? "")
-  if (Number.isFinite(storedAtMs) && writtenAtMs < storedAtMs) return true
-  const clearedAtMs = Date.parse(document.composerDraftClearedAt[conversationId] ?? "")
-  if (!Number.isFinite(clearedAtMs)) return false
-  return clearing ? writtenAtMs < clearedAtMs : writtenAtMs <= clearedAtMs
-}
-
-/** The clear records are bounded like the drafts: the oldest go first. */
-function boundStudioUiComposerDraftClears(clears: Record<string, string>): Record<string, string> {
-  const entries = Object.entries(clears)
-  if (entries.length <= STUDIO_UI_STATE_MAX_CONVERSATION_DRAFTS) return clears
-  return Object.fromEntries(entries
-    .sort((left, right) => Date.parse(right[1]) - Date.parse(left[1]))
-    .slice(0, STUDIO_UI_STATE_MAX_CONVERSATION_DRAFTS))
-}
-
-/**
- * Writes (or clears) one conversation's durable composer draft. An empty draft
- * CLEARS the entry rather than storing an empty body: a submitted prompt must
- * not come back on the next restart.
- */
-export async function writeStudioWorkspaceComposerDraft(input: {
-  workspaceId: string
-  workspaceRoot: string
-  conversationId: string
-  draft: StudioUiComposerDraft | null
-  now?: string
-}): Promise<StudioWorkspaceUiStateDocument> {
-  const workspaceId = input.workspaceId.trim()
-  const conversationId = input.conversationId.trim()
-  if (!workspaceId || !conversationId) {
-    throw new Error("Studio UI state requires a workspace and a conversation.")
-  }
-  return withCodevalancheWorkspaceMutationLock(workspaceId, async () => {
-    const raw = await readBoundedJsonDocument(getStudioWorkspaceUiStatePath(input.workspaceRoot), MISSING)
-    const normalized = raw === MISSING ? null : normalizeStudioWorkspaceUiStateDocument(raw)
-    const existing = normalized?.workspaceId === workspaceId ? normalized : createEmptyStudioWorkspaceUiStateDocument({ workspaceId, now: input.now })
-    const now = input.now ?? new Date().toISOString()
-    const clearing = !input.draft || isEmptyStudioUiComposerDraft(input.draft)
-    // Live bug #1 (owner, 9 Oct 2026): every write carries its revision (the
-    // draft's own clock; a bare clear is stamped now), and the newest one
-    // wins whatever order the requests arrive in. Last-writer-wins let a save
-    // of the words still in flight when Send was pressed land after the clear
-    // and bring a sent prompt back into the composer.
-    const writtenAt = input.draft?.updatedAt ?? now
-    if (isOlderThanStoredComposerDraftRevision(existing, conversationId, writtenAt, clearing)) return existing
-    const composerDrafts = { ...existing.composerDrafts }
-    const composerDraftClearedAt = { ...existing.composerDraftClearedAt }
-    if (clearing) {
-      delete composerDrafts[conversationId]
-      composerDraftClearedAt[conversationId] = writtenAt
-    } else {
-      if (!studioUiComposerDraftsFit(existing.composerDrafts, conversationId)) throw new StudioComposerDraftsFullError()
-      composerDrafts[conversationId] = input.draft!
-      // A newer draft supersedes the clear; an older save is refused above
-      // by this draft's own revision.
-      delete composerDraftClearedAt[conversationId]
-    }
-    const next: StudioWorkspaceUiStateDocument = {
-      schemaVersion: STUDIO_UI_STATE_SCHEMA_VERSION,
-      workspaceId,
-      composerDrafts,
-      composerDraftClearedAt: boundStudioUiComposerDraftClears(composerDraftClearedAt),
-      updatedAt: now,
-    }
-    // Re-check immediately before the write: the lock is acquired between
-    // resolving this path and using it.
-    const filePath = await prepareContainedCodevalancheMetadataWritePath({
-      workspaceRoot: input.workspaceRoot,
-      relativeSegments: [STUDIO_UI_STATE_FILENAME],
-      refusalLabel: "Studio UI state",
     })
     await writeJsonFileAtomic(filePath, next)
     return next

@@ -795,7 +795,7 @@ function CodevalancheProfileModelsSection(input: { onRetry: () => void; models?:
                 <span className="shrink-0 tabular-nums text-[var(--cv-fg-muted)]">{isCodevalancheProfileModelUncounted(model) ? "—" : `${formatProfilePercent(model.percentOfTokens)}%`}</span>
               </div>
               <div className="h-1 w-full overflow-hidden rounded-[var(--cv-radius-pill)] bg-[var(--cv-surface-raised)]">
-                {isCodevalancheProfileModelUncounted(model) ? null : <div className="h-full rounded-[var(--cv-radius-pill)] bg-[var(--cv-accent)]" style={{ width: `${Math.min(100, Math.max(2, model.percentOfTokens))}%` }} />}
+                {isCodevalancheProfileModelUncounted(model) || model.percentOfTokens <= 0 ? null : <div className="h-full rounded-[var(--cv-radius-pill)] bg-[var(--cv-accent)]" style={{ width: `${Math.min(100, Math.max(2, model.percentOfTokens))}%` }} />}
               </div>
             </li>
           ))}

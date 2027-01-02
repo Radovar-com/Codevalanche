@@ -15,7 +15,7 @@ export function VercelApprovalCard({request,busy,onConfirm,onCancel}:{request:Ve
     <p className="mt-2">{request.source}</p>
     <pre dir="ltr" className="my-3 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] p-3 text-left text-xs">{request.files?.join("\n")}</pre>
     <p className="text-[var(--cv-fg-secondary)]">{t("settings.vercel.changeBody")}</p>
-    {busy ? <p role="status" className="mt-4">{t("settings.plugins.loading")}</p> : <div className="cv-decision-service-actions mt-4 flex flex-wrap gap-2">
+    {busy ? <p role="status" className="mt-4">{t("common.loading")}</p> : <div className="cv-decision-service-actions mt-4 flex flex-wrap gap-2">
       <DecisionButton onClick={onConfirm}>{t("settings.vercel.confirm")}</DecisionButton>
       <DecisionButton variant="outline" onClick={onCancel}>{t("settings.vercel.cancel")}</DecisionButton>
     </div>}

@@ -8,7 +8,7 @@ import { displayCodevalancheStudioConversationTitle } from "./codevalancheStudio
 import { createCodevalancheStudioConversation } from "./codevalancheStudioCreateConversation.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import { createCodevalancheStudioHub } from "./codevalancheStudioNewHub.ts"
-import { CODEVALANCHE_STUDIO_PROJECT_KIND_TOOLS, readCodevalancheStudioProjectSetup, writeCodevalancheStudioProjectSetup } from "./codevalancheStudioProjectKind.ts"
+import { CODEVALANCHE_STUDIO_PROJECT_KIND_TOOLS, readCodevalancheStudioProjectSetup } from "./codevalancheStudioProjectKind.ts"
 import { fetchStudioAppUiState } from "./containers/studioDurableUiStateClient.ts"
 import { readCurrentRunningWorkSnapshot } from "./useCodevalancheRunningWork"
 
@@ -85,11 +85,12 @@ export function arcadePlaces(studio: ArcadeStudio, made: { current: string | und
       const kept = made.current
       let project = workspaceId || kept
       if (!project) {
-        const created = await createCodevalancheStudioHub({ name: projectName, goal: "", icon: null, context: { kind: "none" }, coordinator: false },
+        const created = await createCodevalancheStudioHub({
+          name: projectName, goal: "", icon: null, context: { kind: "none" }, coordinator: false,
+          setup: { kind: "game", tools: CODEVALANCHE_STUDIO_PROJECT_KIND_TOOLS.game },
+        },
           { fetch: codevalancheRouteFetch, subject: undefined, openCoordinator: () => Promise.reject(new CodevalancheStudioError("arcade_conversation_unavailable")) })
         project = made.current = created.workspaceId
-        // Not kept means only that the project shows every tool.
-        writeCodevalancheStudioProjectSetup(project, { kind: "game", tools: CODEVALANCHE_STUDIO_PROJECT_KIND_TOOLS.game })
       }
       let conversation
       try { conversation = await createConversation(project, title) } catch (error) {

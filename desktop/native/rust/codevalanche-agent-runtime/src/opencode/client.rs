@@ -23,7 +23,6 @@ pub struct HttpError {
 pub fn error(code: &str, executed: bool) -> HttpError {
     HttpError { code: code.to_owned(), may_have_executed: executed, native: None }
 }
-type Fail = HttpError;
 
 #[derive(Clone, Debug)]
 pub struct Config {

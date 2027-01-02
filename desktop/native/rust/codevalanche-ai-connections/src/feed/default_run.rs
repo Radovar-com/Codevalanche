@@ -220,7 +220,6 @@ pub struct Input {
 }
 
 struct Snapshot {
-    choice: Value,
     home: PathBuf,
     subject: String,
     credential_present: bool,
@@ -283,9 +282,8 @@ fn snapshot(ctx: &Context, connection_id: &str, input: &Input, admitted_home: Op
     // Content revision: stable over identical native configuration, not a metadata-policy revision.
     // The full reference is always compared too; this safe integer is not an authority token.
     let revision = u64::from_str_radix(&digest[..13], 16).map_err(|_| UNAVAILABLE)? + 1;
-    let choice = decode_choice(&json!({"kind": "agent_default", "connectionId": connection_id, "driverId": driver, "harnessId": harness})).ok_or(UNAVAILABLE)?;
+    decode_choice(&json!({"kind": "agent_default", "connectionId": connection_id, "driverId": driver, "harnessId": harness})).ok_or(UNAVAILABLE)?;
     Ok(Snapshot {
-        choice,
         home,
         subject,
         credential_present: current.source.credential_present,

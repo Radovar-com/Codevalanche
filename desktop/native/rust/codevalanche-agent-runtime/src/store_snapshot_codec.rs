@@ -2,9 +2,10 @@
 //! after the durable writer has authenticated the complete compressed payload.
 use crate::{AgentError, AgentResult};
 use base64::Engine;
-use flate2::{write::ZlibEncoder, Compression, Decompress, FlushDecompress, Status};
-use serde_json::{json, Value};
-use std::io::Write;
+use flate2::{Decompress, FlushDecompress, Status};
+use serde_json::Value;
+#[cfg(test)]
+use {flate2::{write::ZlibEncoder, Compression}, serde_json::json, std::io::Write};
 
 pub(in crate::store) const SCHEMA: &str = "codevalanche-runtime-state@2";
 pub(in crate::store) const MAX_RAW_BYTES: u64 = 512 * 1024 * 1024;
@@ -24,10 +25,12 @@ fn invalid() -> AgentError {
     )
 }
 
+#[cfg(test)]
 pub(in crate::store) fn encode(payload: Value, metrics: &mut Metrics) -> AgentResult<Value> {
     encode_with_limit(payload, metrics, MAX_RAW_BYTES)
 }
 
+#[cfg(test)]
 fn encode_with_limit(payload: Value, metrics: &mut Metrics, raw_limit: u64) -> AgentResult<Value> {
     let raw = serde_json::to_vec(&payload).map_err(|_| invalid())?;
     metrics.raw_bytes = raw.len() as u64;

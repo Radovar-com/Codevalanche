@@ -41,7 +41,7 @@ function joinClassNames(...values: readonly (string | false | null | undefined)[
  * faint tint of the accent, so "no tokens" never reads as "a few tokens".
  */
 const CODEVALANCHE_PROFILE_HEATMAP_LEVEL_CLASS: Record<CodevalancheProfileHeatmapLevel, string> = {
-  0: "bg-[var(--cv-surface-raised)]",
+  0: "bg-[color-mix(in_srgb,var(--cv-fg)_9%,transparent)]",
   1: "bg-[color-mix(in_srgb,var(--codevalanche-primary)_24%,transparent)]",
   2: "bg-[color-mix(in_srgb,var(--codevalanche-primary)_46%,transparent)]",
   3: "bg-[color-mix(in_srgb,var(--codevalanche-primary)_72%,transparent)]",

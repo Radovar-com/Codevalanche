@@ -113,6 +113,9 @@ impl TurnMutationOwner for NativeTurnOwner {
     fn quiet(&self) -> bool {
         super::agents::composed_runtime().is_some_and(|runtime| runtime.quiet())
     }
+    fn copies_settled(&self, root: &std::path::Path, profile: &std::path::Path, room: bool) {
+        crate::commands::authorities::update::fn3::first_copies_settled(root, profile, room);
+    }
     fn spoke_only(&self, manifest: &Value, run_id: &str) -> bool {
         super::agents::composed_journal()
             .is_some_and(|journal| codevalanche_agent_runtime::workspace::turns::spoke_only(&journal, manifest, run_id))

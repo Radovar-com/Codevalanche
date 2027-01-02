@@ -18,6 +18,8 @@ export type CodevalancheDesktopHostUserBrowserEvent =
   | { readonly type: "closed"; readonly tabId: string }
   | { readonly type: "inspector"; readonly tabId: string; readonly payload: Readonly<Record<string, unknown>>; readonly pressed: boolean }
   | { readonly type: "titleChanged"; readonly tabId: string; readonly url: string; readonly title: string }
+  | { readonly type: "faviconChanged"; readonly tabId: string; readonly url: string; readonly icon: string }
+  | { readonly type: "loadingChanged"; readonly tabId: string; readonly loading: boolean }
 
 /** Every event with the members it carries beside `type`. The bridge admits exactly these. */
 export const userBrowserEventMembers = {
@@ -36,6 +38,8 @@ export const userBrowserEventMembers = {
   closed: ["tabId"],
   inspector: ["tabId","payload","pressed"],
   titleChanged: ["tabId","url","title"],
+  faviconChanged: ["tabId","url","icon"],
+  loadingChanged: ["tabId","loading"],
 } as const satisfies { [K in CodevalancheDesktopHostUserBrowserEvent["type"]]: readonly (keyof Extract<CodevalancheDesktopHostUserBrowserEvent, { type: K }>)[] }
 
 /** The bridge has checked the values; a member it dropped or added stops here. */

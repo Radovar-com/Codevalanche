@@ -40,6 +40,15 @@ import {
   readStudioUiStateRowChanges,
   type StudioUiStateRowChanges,
 } from "./studioUiStateRowChanges.ts"
+import {
+  beginStudioUiStateNotes,
+  changedStudioUiStateSinceBoot,
+  confirmStudioUiStateChange,
+  followStudioUiStateChanges,
+  knowSavedStudioUiState,
+  noteUnsentStudioUiStateChange,
+  savedStudioUiStateWithUnsent,
+} from "./studioUiStateUnsentChanges.ts"
 import type { CodevalancheAccountSubject } from "../../../../lib/codevalanche/session/sessionTypes.ts"
 
 type CacheStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
@@ -88,6 +97,8 @@ const OWNER_COPY_KEYS = [
   "codevalanche-studio:new-bar:v1",
   ...ACCOUNT_CACHE_KEYS,
 ]
+/** Lists whose saved rows this cache had no room for: what it shows must not be sent over them. */
+let unplacedRows = new Set<string>()
 /** What the app writes here by itself: a value it made up while the saved one was unread gives way to it. */
 const OWN_RECORD_KEYS: ReadonlySet<string> = new Set([
   "codevalanche.analytics.installation",
@@ -121,7 +132,9 @@ export function adoptStudioUiStateCache(
   organizerReadLateFor = null
   rowsReadLateFor = null
   unreadPreferences = new Map()
+  unplacedRows = new Set()
   const self = subjectKey(subject)
+  followStudioUiStateChanges(storage, self, [], () => null)
   unreadChanges = readUnreadChanges(storage, self)
   const neverRead = new Set(unreadChanges?.unread)
   try {
@@ -129,8 +142,13 @@ export function adoptStudioUiStateCache(
   } finally {
     if (document) placeReadPreferences(document, storage, neverRead)
     else noteUnreadPreferences(storage, neverRead)
+    // Also when the document could not be read: a save may fail as the read did.
+    if (storage.getItem(OWNER_KEY) === self) follow(storage, self, (key) => !unplacedRows.has(key) && (document || unreadPreferences.has(key)) ? savedValue(document, key) : undefined)
   }
 }
+
+const follow = (storage: CacheStorage, self: string, seen: (key: string) => string | null | undefined) =>
+  followStudioUiStateChanges(storage, self, ACCOUNT_ROW_PREFERENCE_KEYS, seen)
 
 function adoptRows(
   document: StudioAppUiStateDocument | null, self: string, storage: CacheStorage, soleLocalIdentity: boolean, neverRead: ReadonlySet<string>,
@@ -139,7 +157,10 @@ function adoptRows(
   const durable = (key: string) => savedValue(document, key)
   if (owner === self) {
     // An earlier boot of this account wrote these without having seen the saved ones.
-    if (document) for (const key of ACCOUNT_ROW_PREFERENCE_KEYS) if (neverRead.has(key)) place(storage, key, durable(key))
+    if (document) for (const key of ACCOUNT_ROW_PREFERENCE_KEYS) {
+      if (neverRead.has(key)) place(storage, key, durable(key))
+      else placeSavedRows(storage, self, key, durable(key))
+    }
     return
   }
   // An empty cache says nothing about what the document that could not be read holds.
@@ -150,6 +171,7 @@ function adoptRows(
       const saved = durable(key)
       if (typeof saved === "string" && holdsNothing(key, storage.getItem(key)) && !holdsNothing(key, saved)) tryWrite(storage, key, saved)
     }
+    if (document) for (const key of ACCOUNT_ROW_PREFERENCE_KEYS) placeSavedRows(storage, self, key, durable(key))
     return
   }
   const rows = readRows(storage)
@@ -197,6 +219,17 @@ function adoptRows(
     placeAll()
   }
   storage.removeItem(SET_ASIDE_PREFIX + self)
+  // The copy set aside may be as old as any cache.
+  if (document && kept) for (const key of ACCOUNT_ROW_PREFERENCE_KEYS) placeSavedRows(storage, self, key, durable(key))
+}
+
+/** An app that was killed comes back with an older cache than the document it had already saved. */
+function placeSavedRows(storage: CacheStorage, self: string, key: string, saved: string | null): void {
+  const cached = storage.getItem(key)
+  // Too long for the document: this copy is the only one.
+  if (cached !== null && cached.length > durableLimit(key)) return
+  const value = savedStudioUiStateWithUnsent(storage, self, key, saved)
+  if (value !== null && value !== cached && !tryWrite(storage, key, value)) unplacedRows.add(key)
 }
 
 /** The preferences of the app itself an earlier boot of this account showed unread; rows are placed with their owner. */
@@ -250,6 +283,24 @@ export function keepUnreadStudioUiStateChange(key: string, value: string | null)
   keepUnreadChanges(window.localStorage)
 }
 
+/** A value is about to be sent to the document. */
+export function noteStudioUiStateSend(key: string, value: string | null): void {
+  const owner = cacheOwner()
+  if (owner && !owner.startsWith(UNREAD_PREFIX)) noteUnsentStudioUiStateChange(window.localStorage, owner, key, value)
+}
+
+/** The document holds it. */
+export function noteStudioUiStateSaved(key: string, value: string | null): void {
+  const owner = cacheOwner()
+  if (owner && !owner.startsWith(UNREAD_PREFIX)) confirmStudioUiStateChange(window.localStorage, owner, key, value)
+}
+
+/** What the person changed between the boot and the moment the page began to listen. */
+export function studioUiStateChangedSinceBoot(): PlacedPreference[] {
+  const owner = cacheOwner()
+  return owner && !owner.startsWith(UNREAD_PREFIX) ? changedStudioUiStateSinceBoot(window.localStorage, owner) : []
+}
+
 type PlacedPreference = [key: string, value: string | null]
 type SettledPreferences = { placed: PlacedPreference[]; toSend: PlacedPreference[] }
 
@@ -266,9 +317,11 @@ export function settleUnreadStudioUiState(document: StudioAppUiStateDocument | n
   if (!owner || !self || (document ? self !== subjectKey(document) : unreadPreferences.size > 0)) return settled
   const storage = window.localStorage
   const changes = unreadChanges?.for === self ? unreadChanges.changes : {}
+  const read = new Map<string, string | null>()
   for (const key of new Set([...unreadPreferences.keys(), ...Object.keys(changes)])) {
     const saved = unreadPreferences.has(key) ? savedValue(document, key) : storage.getItem(key)
     const change = changes[key]
+    if (unreadPreferences.has(key)) read.set(key, saved)
     // Nothing saved: what the app started with is the first value.
     const base = saved ?? (ACCOUNT_CACHE_KEYS.includes(key) ? null : storage.getItem(key))
     const value = change ? applyStudioUiStateRowChanges(key, base, change) : base
@@ -287,7 +340,12 @@ export function settleUnreadStudioUiState(document: StudioAppUiStateDocument | n
     adoptLateStudioSidebarOrganizer(document)
     // An organizer written before the read stays unsent, so the cache stays `unread` for the next boot.
     if (organizerReadLateFor !== owner || !tryWrite(storage, OWNER_KEY, self)) rowsReadLateFor = owner
+    else {
+      follow(storage, self, (key) => storage.getItem(key))
+      beginStudioUiStateNotes(storage, self)
+    }
   }
+  for (const [key, saved] of read) knowSavedStudioUiState(key, saved)
   return settled
 }
 

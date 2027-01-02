@@ -85,9 +85,6 @@ impl Family {
     pub(super) fn structured_output(&self) -> String {
         format!("The Codevalanche {} route does not expose structured output.", self.label)
     }
-    pub(super) fn plain_text_only(&self) -> String {
-        format!("The Codevalanche {} route publishes plain text only.", self.label)
-    }
     pub(super) fn key_missing(&self) -> String {
         format!("{} is missing. Add a {} API key in Desktop settings.", self.env_var, self.label)
     }

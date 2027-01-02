@@ -1,13 +1,13 @@
 "use client"
 import { InlineAlertSurface } from "@/components/ui/dialog"
-import { EmptyState, ErrorState } from "@/components/ui/screen-states"
+import { BusyIndicator, EmptyState, ErrorState } from "@/components/ui/screen-states"
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { AppWindow, Download, Earth as Globe2, History, Plus, ShieldQuestion, Trash2, X } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Banner } from "@/components/ui/banner"
-import { CHIP_TRACK_GAP_CLASS, chipFaceClassName } from "@/components/ui/chip-styles"
+import { pageTabFaceClassName } from "@/components/ui/chip-styles"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { StatusPill } from "@/components/ui/status"
@@ -18,6 +18,8 @@ import type { CodevalancheUserBrowserTab } from "@/lib/codevalanche/browser/code
 import type { CodevalancheDesktopBrowserConsentDecision, CodevalancheDesktopBrowserConsentRequest } from "@/lib/desktop/codevalancheDesktopBrowserConsent.ts"
 import type { CodevalancheDesktopBrowserDownloadEntry, CodevalancheDesktopBrowserHistoryEntry } from "@/lib/desktop/codevalancheDesktopBrowserDataStore.ts"
 import { CodevalancheFigmaLogo } from "./CodevalancheFigmaLogo"
+import { isCodevalancheStudioLocalBrowserUrl } from "./CodevalancheStudioBrowserPanelModel"
+import { useCodevalancheStudioBrowserTabDrag } from "./useCodevalancheStudioBrowserTabDrag"
 import type { CodevalancheBrowserAgentActivity } from "./codevalancheStudioBrowserAgentActivity.ts"
 import { browserAgentTabDescription, CodevalancheStudioBrowserAgentMark } from "./CodevalancheStudioBrowserAgentMark"
 import { CODEVALANCHE_STUDIO_BROWSER_FIGMA_NAME, formatCodevalancheStudioBrowserFigmaTabLabel, isCodevalancheStudioBrowserFigmaTab, listCodevalancheStudioBrowserNewTabMenuEntries } from "./codevalancheStudioBrowserNewTabMenu"
@@ -30,6 +32,27 @@ import { CODEVALANCHE_BROWSER_NAV_BUTTON_CLASS } from "./CodevalancheStudioBrows
 function isRenderableCodevalancheBrowserFaviconUrl(value: string | null): value is string {
   if (!value) return false
   return /^https?:\/\//i.test(value) || /^data:image\//i.test(value)
+}
+
+/**
+ * The icon of the page in a tab. A native tab is told its page's icon
+ * (`faviconChanged`). The app preview is a frame, which tells nobody, so its
+ * own local server is asked where every site keeps one; no other address is.
+ */
+function browserTabIconUrl(tab: CodevalancheUserBrowserTab): string | null {
+  if (isRenderableCodevalancheBrowserFaviconUrl(tab.faviconUrl)) return tab.faviconUrl
+  return tab.kind === "preview" && isCodevalancheStudioLocalBrowserUrl(tab.url) ? new URL("/favicon.ico", tab.url).href : null
+}
+
+function BrowserTabIcon({ tab }: { tab: CodevalancheUserBrowserTab }) {
+  const url = browserTabIconUrl(tab)
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null)
+  if (tab.loading) return <span className="contents text-[var(--cv-fg-muted)] motion-reduce:[&_svg]:animate-none"><BusyIndicator decorative size="sm" /></span>
+  if (isCodevalancheStudioBrowserFigmaTab(tab)) return <CodevalancheFigmaLogo className="h-3.5 w-2.5" />
+  if (url && url !== brokenUrl) {
+    return <img alt="" src={url} draggable={false} onError={() => setBrokenUrl(url)} className="size-[var(--cv-icon)] object-contain" />
+  }
+  return <Globe2 className="size-[var(--cv-icon)] text-[var(--cv-fg-muted)]" />
 }
 
 function formatCodevalancheStudioBrowserTabLabel(tab: CodevalancheUserBrowserTab): string {
@@ -48,6 +71,10 @@ export function CodevalancheStudioBrowserTabStrip(input: {
   waitingRunIds?: readonly string[]
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
+  /** Absent: the tabs keep their places. */
+  onMoveTab?: (tabId: string, targetId: string, position: "before" | "after") => void
+  /** False for a tab with a place of its own (the app preview, another conversation's tab). */
+  canMoveTab?: (tabId: string) => boolean
   onNewTab: () => void
   onSecondSignIn?: () => void
   /** + → Figma (22 Oct 2026). */
@@ -61,6 +88,16 @@ export function CodevalancheStudioBrowserTabStrip(input: {
   const showSessions = input.tabs.some(tab => isSecondSignIn(tab.id))
   const activeChip = useRef<HTMLDivElement>(null)
   const closing = useRef<HTMLButtonElement>(null)
+  const [said, say] = useState("")
+  const drag = useCodevalancheStudioBrowserTabDrag({
+    tabIds: input.tabs.map(tab => tab.id),
+    movableIds: input.tabs.flatMap(tab => tab.kind !== "preview" && (input.canMoveTab?.(tab.id) ?? true) ? [tab.id] : []),
+    onMove: input.onMoveTab,
+    onMoved(id, place) {
+      const tab = input.tabs.find(candidate => candidate.id === id)
+      if (tab) say(studioT("studio.boards.sectionMoved", { name: formatCodevalancheStudioBrowserTabLabel(tab), position: place + 1, count: input.tabs.length }))
+    },
+  })
   useLayoutEffect(() => {
     activeChip.current?.scrollIntoView({ block: "nearest", inline: "nearest" })
   }, [input.activeTabId])
@@ -77,7 +114,9 @@ export function CodevalancheStudioBrowserTabStrip(input: {
   }, [input.tabs])
   return (
     <CodevalancheStudioPaneHeader testId="codevalanche-browser-tab-strip" controls={input.trailing}>
-      <div className={"flex min-w-0 flex-1 items-center overflow-x-auto py-1 " + CHIP_TRACK_GAP_CLASS}>
+      <div {...drag.row} className="cv-page-tabs flex min-w-0 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none]"
+        // A mouse wheel turns one way only: it walks along tabs that do not fit.
+        onWheel={(event) => { if (!event.deltaX) event.currentTarget.scrollLeft += event.deltaY }}>
         {input.tabs.map((tab) => {
           const isActive = tab.id === input.activeTabId
           const session = showSessions && tab.kind === "web"
@@ -90,34 +129,33 @@ export function CodevalancheStudioBrowserTabStrip(input: {
           return (
             <div
               key={tab.id}
+              {...drag.tab(tab.id)}
               ref={isActive ? activeChip : undefined}
               data-testid="codevalanche-browser-tab"
               data-active={isActive ? "true" : "false"}
+              data-loading={tab.loading ? "true" : undefined}
               title={description || undefined}
-              className={[
-                chipFaceClassName(isActive),
-                "group min-w-0 max-w-56 shrink-0 transition-colors",
-              ].join(" ")}
+              // The middle button closes a tab, as in every browser.
+              onMouseDown={(event) => { if (event.button === 1) event.preventDefault() }}
+              onAuxClick={(event) => { if (event.button === 1) input.onCloseTab(tab.id) }}
+              className={pageTabFaceClassName(isActive)}
             >
-              <span className="relative flex size-[var(--cv-icon)] shrink-0 items-center justify-center">
-                {isCodevalancheStudioBrowserFigmaTab(tab) ? (
-                  <CodevalancheFigmaLogo className="h-3.5 w-2.5" />
-                ) : isRenderableCodevalancheBrowserFaviconUrl(tab.faviconUrl) ? (
-                  <img alt="" src={tab.faviconUrl} className="size-[var(--cv-icon)] rounded-[var(--cv-radius-control)]" />
-                ) : (
-                  <Globe2 className="size-[var(--cv-icon)] text-[var(--cv-fg-muted)]" />
-                )}
+              <span className="pointer-events-none absolute start-2 flex size-[var(--cv-icon)] items-center justify-center">
+                <BrowserTabIcon tab={tab} />
                 {activity ? <CodevalancheStudioBrowserAgentMark activity={activity} waiting={waiting} className="absolute -bottom-1 -end-1" /> : null}
               </span>
               <Button variant="native" size="unstyled"
                 type="button"
                 data-native-tab-id={tab.id}
+                data-tab-face=""
+                aria-keyshortcuts={input.onMoveTab ? "Alt+ArrowLeft Alt+ArrowRight" : undefined}
                 onClick={() => input.onSelectTab(tab.id)}
-                title={description || tab.url || studioT("studio.remaining.newTab")}
+                title={drag.dragging ? undefined : description || [tab.title, tab.url].filter(Boolean).join("\n") || studioT("studio.remaining.newTab")}
                 aria-description={description || undefined}
-                className="min-w-0 flex-1 self-stretch truncate text-start text-[length:inherit] leading-[inherit] [font-weight:inherit]"
+                aria-busy={tab.loading || undefined}
+                className="min-w-0 flex-1 self-stretch rounded-[inherit] ps-8 text-start text-[length:inherit] leading-[inherit] [font-weight:inherit]"
               >
-                {label}
+                <span className="cv-clamp-fade-inline block overflow-hidden whitespace-nowrap">{label}</span>
               </Button>
               <Button variant="native" size="unstyled"
                 type="button"
@@ -131,7 +169,7 @@ export function CodevalancheStudioBrowserTabStrip(input: {
                   input.onCloseTab(tab.id)
                 }}
                 className={[
-                  "cv-text-target grid size-[var(--cv-icon)] shrink-0 place-items-center rounded-[var(--cv-radius-control)] transition-opacity ui-hover-surface",
+                  "me-1 grid size-5 shrink-0 place-items-center rounded-[var(--cv-radius-control)] transition-opacity ui-hover-surface",
                   isActive ? "opacity-70 hover:opacity-100" : "opacity-0 group-hover:opacity-70 focus-visible:opacity-100 [@media(hover:none)]:opacity-70",
                 ].join(" ")}
               >
@@ -141,6 +179,7 @@ export function CodevalancheStudioBrowserTabStrip(input: {
           )
         })}
       </div>
+      <span className="sr-only" role="status">{said}</span>
       {input.onNewFigmaTab ? (
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>

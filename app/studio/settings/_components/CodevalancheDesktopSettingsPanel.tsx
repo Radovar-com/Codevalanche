@@ -668,8 +668,8 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
               </CodevalancheStudioPanelBoundary>
             </div>
           </section>
-          {/* A save/error never inserts a row above Settings or covers its controls. */}
-          {input.preferenceFeedback !== undefined ? <div className="h-14 shrink-0 overflow-y-auto" data-testid="settings-preference-feedback-slot">
+          {/* A save/error never inserts a row above Settings or covers its controls: it takes its line below, and only while there is one. */}
+          {input.preferenceFeedback !== undefined ? <div className="max-h-14 shrink-0 overflow-y-auto empty:hidden" data-testid="settings-preference-feedback-slot">
             <CodevalancheSettingsSaveFeedback feedback={input.preferenceFeedback} activeSection={activeSection} profileKey={input.connectionsProfileKey ?? null} />
           </div> : null}
           </div>

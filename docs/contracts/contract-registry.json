@@ -1076,25 +1076,6 @@
       "notes": "No product code reads these receipts in TS today; the readers exist for the harness and the native job parity test."
     },
     {
-      "id": "process-supervisor.process-start-probe",
-      "title": "Process supervisor --process-start-ticks output (codevalanche.process-start@1)",
-      "boundary": { "from": "Rust codevalanche-process-supervisor (probe mode)", "to": "nobody since the old TypeScript engine left", "transport": "process-argv-stdout" },
-      "direction": "to->from",
-      "pattern": "request-reply",
-      "kind": "rust-owned",
-      "state": "hand-written-duplicate",
-      "owner": ["desktop/native/rust/process-supervisor/src/main.rs:PROCESS_START_SCHEMA"],
-      "versions": ["codevalanche.process-start@1"],
-      "validation": [],
-      "validationDepth": "shape-partial",
-      "consumers": [],
-      "copies": [],
-      "driftGuards": ["scripts/contracts/generate-wire-constants.mjs", "tests/contracts/codevalanche-wire-constants.test.mts"],
-      "sideTests": [],
-      "satellites": ["process-supervisor"],
-      "notes": "The schema id is a named constant in the supervisor (PROCESS_START_SCHEMA, used by the probe's output frame) and is generated (9 Oct 2026) into the wire-constants module. No TypeScript reads the probe any more; the Rust engine reads process-generation identity itself."
-    },
-    {
       "id": "account-credential-authority.stdio-json",
       "title": "Account credential authority: one JSON request on stdin, one JSON response",
       "boundary": {

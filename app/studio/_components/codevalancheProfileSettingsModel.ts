@@ -544,7 +544,7 @@ export type CodevalancheProfileHeatmapColumn = {
   readonly key: string
   /** Always exactly seven slots, so the grid can never render a ragged column. */
   readonly slots: readonly CodevalancheProfileHeatmapSlot[]
-  /** Month name when this column starts a new month, `null` otherwise. */
+  /** Month name when this column starts a new month and the next column does not (two names would overlap), `null` otherwise. */
   readonly monthLabel: string | null
 }
 
@@ -622,7 +622,7 @@ function buildCodevalancheProfileHeatmapColumns(
     }
     columns.push({ key: firstCell?.key ?? `column-${index}`, slots: week, monthLabel })
   }
-  return columns
+  return columns.map((column, index) => column.monthLabel && columns[index + 1]?.monthLabel ? { ...column, monthLabel: null } : column)
 }
 
 export function buildCodevalancheProfileHeatmapModel(

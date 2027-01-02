@@ -158,6 +158,26 @@ export function closeCodevalancheUserBrowserTab(
   return { tabs, activeTabId, version: state.version + 1 }
 }
 
+/**
+ * Moves a tab beside another; which tab is on screen, and every page, stay as
+ * they are. The preview tab keeps the first place: it neither moves nor lets
+ * another tab before it.
+ */
+export function moveCodevalancheUserBrowserTab(
+  state: CodevalancheUserBrowserTabsState,
+  tabId: string,
+  targetId: string,
+  position: "before" | "after",
+): CodevalancheUserBrowserTabsState {
+  const tab = state.tabs.find((candidate) => candidate.id === tabId)
+  const target = state.tabs.find((candidate) => candidate.id === targetId)
+  if (!tab || !target || tab === target || tab.kind === "preview") return state
+  const tabs = state.tabs.filter((candidate) => candidate !== tab)
+  tabs.splice(tabs.indexOf(target) + (position === "after" || target.kind === "preview" ? 1 : 0), 0, tab)
+  if (tabs.every((candidate, index) => candidate === state.tabs[index])) return state
+  return { tabs, activeTabId: state.activeTabId, version: state.version + 1 }
+}
+
 /** Unknown tabId and re-selecting the active tab are identity no-ops. */
 export function selectCodevalancheUserBrowserTab(
   state: CodevalancheUserBrowserTabsState,
@@ -181,9 +201,14 @@ export function navigateCodevalancheUserBrowserTab(
 ): CodevalancheUserBrowserTabsState {
   const tab = state.tabs.find((candidate) => candidate.id === tabId)
   if (!tab) return state
-  if (tab.url === url && tab.title === "" && tab.faviconUrl === null) return state
+  if (tab.url === url && tab.title === "") return state
+  // WebView2 tells a name or an icon again only when it differs from the one before:
+  // the same address keeps its name, and a page of the same site its icon.
+  const title = tab.url === url ? tab.title : ""
+  const faviconUrl = originOf(tab.url) === originOf(url) ? tab.faviconUrl : null
+  const leaving = tab.pageOrigin !== undefined && tab.pageOrigin !== originOf(url)
   const tabs = state.tabs.map((candidate) =>
-    candidate.id === tabId ? { ...candidate, url, title: "", faviconUrl: null } : candidate,
+    candidate.id === tabId ? { ...candidate, url, title, faviconUrl, leaving } : candidate,
   )
   return { tabs, activeTabId: state.activeTabId, version: state.version + 1 }
 }
@@ -192,11 +217,12 @@ export type CodevalancheUserBrowserTabMetadataPatch = {
   readonly url?: string
   readonly title?: string
   readonly faviconUrl?: string | null
+  readonly loading?: boolean
 }
 
 /**
- * Merges committed navigation metadata reported by the guest (final url,
- * document title, favicon). Fields absent from the patch stay untouched; a
+ * Merges what the guest reported about its page (final url, document title,
+ * favicon, whether it loads). Fields absent from the patch stay untouched; a
  * patch that changes no field returns the same state object.
  */
 export function updateCodevalancheUserBrowserTabMetadata(
@@ -209,11 +235,54 @@ export function updateCodevalancheUserBrowserTabMetadata(
   const url = patch.url ?? tab.url
   const title = patch.title ?? tab.title
   const faviconUrl = patch.faviconUrl === undefined ? tab.faviconUrl : patch.faviconUrl
-  if (url === tab.url && title === tab.title && faviconUrl === tab.faviconUrl) return state
+  const loading = patch.loading ?? tab.loading ?? false
+  if (url === tab.url && title === tab.title && faviconUrl === tab.faviconUrl && loading === (tab.loading ?? false)) return state
   const tabs = state.tabs.map((candidate) =>
-    candidate.id === tabId ? { ...candidate, url, title, faviconUrl } : candidate,
+    candidate.id === tabId ? { ...candidate, url, title, faviconUrl, loading } : candidate,
   )
   return { tabs, activeTabId: state.activeTabId, version: state.version + 1 }
+}
+
+function originOf(url: string): string | null {
+  return URL.canParse(url) ? new URL(url).origin : null
+}
+
+/**
+ * A new document begins to arrive in a tab. Pages of one site keep the name
+ * and icon on screen until the next page says its own, so moving around a site
+ * does not flicker; a page of another site never wears the previous one's.
+ */
+export function beginCodevalancheUserBrowserTabDocument(
+  state: CodevalancheUserBrowserTabsState,
+  tabId: string,
+  url: string,
+): CodevalancheUserBrowserTabsState {
+  const tab = state.tabs.find((candidate) => candidate.id === tabId)
+  if (!tab) return state
+  const pageOrigin = originOf(url)
+  const sameSite = pageOriginOf(tab) === pageOrigin
+  if (sameSite && tab.pageOrigin === pageOrigin && !tab.leaving) return state
+  const page = sameSite ? { title: tab.title, faviconUrl: tab.faviconUrl } : { title: "", faviconUrl: null }
+  const tabs = state.tabs.map((candidate) => candidate.id === tabId ? { ...candidate, ...page, pageOrigin, leaving: false } : candidate)
+  return { tabs, activeTabId: state.activeTabId, version: state.version + 1 }
+}
+
+const pageOriginOf = (tab: CodevalancheUserBrowserTab) => tab.pageOrigin === undefined ? originOf(tab.url) : tab.pageOrigin
+
+/**
+ * The name or icon a page says it has. Only the page that is in the tab may
+ * say it: the one being left still runs until the next begins to arrive, and a
+ * picture can come after its page has gone.
+ */
+export function nameCodevalancheUserBrowserTabPage(
+  state: CodevalancheUserBrowserTabsState,
+  tabId: string,
+  pageUrl: string,
+  patch: Pick<CodevalancheUserBrowserTabMetadataPatch, "title" | "faviconUrl">,
+): CodevalancheUserBrowserTabsState {
+  const tab = state.tabs.find((candidate) => candidate.id === tabId)
+  if (!tab || tab.leaving || pageOriginOf(tab) !== originOf(pageUrl)) return state
+  return updateCodevalancheUserBrowserTabMetadata(state, tabId, patch)
 }
 
 function resolveSurvivingActiveTabId(

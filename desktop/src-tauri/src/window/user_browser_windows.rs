@@ -36,6 +36,7 @@ use super::webview_data_directory;
 mod bounds;
 pub use bounds::PageBounds;
 mod inspector;
+pub use inspector::INSPECTOR_RELAY_SCRIPT;
 use inspector::parse_inspector_ipc_message;
 mod person_press; // a pick counts only after a press the page cannot make
 mod history;
@@ -47,11 +48,15 @@ mod cutouts; // a menu of the Studio over the page is seen through it
 mod owner;
 mod overlay; // Tab 6: the agent's cursor, ring and outline, from an isolated world
 mod title;
+mod favicon;
+mod loading;
 mod zoom;
 mod session_cookies; // f40: a sign-in survives a restart
 use history::{admit_user_browser_load_event, agent_tab_move, install_history_handlers, traverse_native_history};
 use capture::{capture_visible_tab, retire_capture_visibility};
 use title::title_changed_event;
+use favicon::install_favicon_handler;
+use loading::install_loading_handlers;
 
 const MAX_WORKSPACE_ID: usize = 160;
 const MAX_TAB_ID: usize = 128;
@@ -405,6 +410,22 @@ pub enum UserBrowserEvent {
         url: String,
         title: String,
     },
+    /// The icon of the page at `url`, a PNG data URL, empty when it has none
+    /// (`favicon.rs`).
+    #[serde(rename = "faviconChanged")]
+    FaviconChanged {
+        #[serde(rename = "tabId")]
+        tab_id: String,
+        url: String,
+        icon: String,
+    },
+    /// The tab began or stopped waiting for a page (`loading.rs`).
+    #[serde(rename = "loadingChanged")]
+    LoadingChanged {
+        #[serde(rename = "tabId")]
+        tab_id: String,
+        loading: bool,
+    },
 }
 
 pub(super) fn download_refused_event(tab_id: &str, url: &str) -> UserBrowserEvent {
@@ -420,36 +441,6 @@ fn download_refusal_callback(
 ) -> impl Fn(&str) + 'static {
     move |url| sinks.emit(download_refused_event(&tab_id, url))
 }
-
-/// The largest IPC frame a page may relay: an annotation carries one element
-/// crop as a data URL, which is well under this; anything larger is dropped
-/// before it is parsed.
-const MAX_INSPECTOR_MESSAGE_BYTES: usize = 4 * 1024 * 1024;
-
-/// Installed on document creation in every tab the Studio opens. It gives the
-/// annotation overlay (evaluated later with `userBrowser.evalScript`) one way
-/// back to the host: `window.__codevalancheInspector.post(frame)`. The page can
-/// call it too, which is no different from the preview iframe where any page
-/// script can `postMessage` - the renderer treats every frame as data, and a
-/// pick counts only with a press (`person_press`).
-pub const INSPECTOR_RELAY_SCRIPT: &str = r#"(() => {
-  if (window.__codevalancheInspector) return;
-  Object.defineProperty(window, "__codevalancheInspector", {
-    value: Object.freeze({
-      post(payload) {
-        try {
-          const ipc = window.ipc;
-          if (!ipc || typeof ipc.postMessage !== "function") return;
-          ipc.postMessage(JSON.stringify({ kind: "inspector", payload }));
-        } catch {
-          // The relay is evidence-only; the page keeps running.
-        }
-      },
-    }),
-    configurable: false,
-    writable: false,
-  });
-})();"#;
 
 pub type UserBrowserEventSink = Arc<dyn Fn(UserBrowserEvent) + Send + Sync>;
 pub type UserBrowserOpenUrlSink = Arc<dyn Fn(serde_json::Value) + Send + Sync>;
@@ -681,6 +672,7 @@ impl UserBrowserWebViews {
         let page_url = Arc::new(std::sync::Mutex::new(String::new()));
         let load_page_url = Arc::clone(&page_url);
         let history_page_url = Arc::clone(&page_url);
+        let favicon_page_url = Arc::clone(&page_url);
         // Owner, 12 Oct 2026: a page's title reaches the history, named with the page the tab is on.
         let (title_page_url, title_tab, title_sinks) = (Arc::clone(&page_url), request.tab_id.to_owned(), sinks.clone());
         let download_tab = request.tab_id.to_owned();
@@ -756,6 +748,8 @@ impl UserBrowserWebViews {
             .map_err(|error| UserBrowserError::WebView(error.to_string()))?;
 
         install_security_handlers(&webview, request.tab_id, sinks.clone())?;
+        install_loading_handlers(&webview, request.tab_id, sinks.clone())?;
+        install_favicon_handler(&webview, request.tab_id, sinks.clone(), favicon_page_url)?;
         install_history_handlers(&webview, request.tab_id, sinks.clone(), Arc::clone(&agent_generation), history_page_url)?;
         zoom::install(&webview, request.bounds.studio_zoom, Arc::clone(&visible), request.on_zoom)
             .map_err(|error| UserBrowserError::WebView(error.to_string()))?;

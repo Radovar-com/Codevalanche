@@ -74,6 +74,10 @@ const LOCAL_BROWSER_IFRAME_SANDBOX = "allow-scripts allow-forms allow-downloads"
 // contrast without a hand-inverted ramp and a `dark:` twin for every class
 // (the twin double-inverted: 1.3:1 on the URL text in dark, 2026-09-09).
 const BROWSER_NAV_BUTTON_CLASS = CODEVALANCHE_BROWSER_NAV_BUTTON_CLASS
+/** The faint arrow of a direction with no page: its place would read as a missing button. Nothing to press. */
+function BrowserNoWay({ children }: { children: ReactNode }) {
+  return <span aria-hidden className="grid size-8 place-items-center text-[var(--cv-fg-muted)] opacity-40">{children}</span>
+}
 const BROWSER_ACTION_BUTTON_CLASS = BROWSER_NAV_BUTTON_CLASS
 // Pressed = the selected surface and the accent glyph, like the other toolbar
 // toggles. The brand fill with white ink was a white block in dark mode: the
@@ -119,6 +123,7 @@ export function CodevalancheStudioBrowserToolbar(input: {
   onToggleFullUrl?: () => void
   onShowHistory?: () => void
   onShowDownloads?: () => void
+  onRecordApp?: () => void
 }) {
   const toolbarRef = useRef<HTMLDivElement | null>(null)
   const suggestionsRef = useRef<HTMLDivElement | null>(null)
@@ -157,7 +162,7 @@ export function CodevalancheStudioBrowserToolbar(input: {
           title={studioT("studio.remaining.back")}
         >
           <ArrowLeft className="size-[var(--cv-icon)] rtl:rotate-180" />
-        </Button> : null}
+        </Button> : <BrowserNoWay><ArrowLeft className="size-[var(--cv-icon)] rtl:rotate-180" /></BrowserNoWay>}
         {input.canGoForward ? <Button variant="native" size="unstyled"
           type="button"
           onClick={input.onForward}
@@ -166,7 +171,7 @@ export function CodevalancheStudioBrowserToolbar(input: {
           title={studioT("studio.remaining.forward")}
         >
           <ArrowRight className="size-[var(--cv-icon)] rtl:rotate-180" />
-        </Button> : null}
+        </Button> : <BrowserNoWay><ArrowRight className="size-[var(--cv-icon)] rtl:rotate-180" /></BrowserNoWay>}
       </div> : null}
       {input.canReload ? <Button variant="native" size="unstyled"
         type="button"
@@ -301,6 +306,7 @@ export function CodevalancheStudioBrowserToolbar(input: {
         onToggleFullUrl={input.onToggleFullUrl}
         onShowHistory={input.onShowHistory}
         onShowDownloads={input.onShowDownloads}
+        onRecordApp={input.onRecordApp}
       />
     </div>
     {/* Address suggestions still need real layout space above the native

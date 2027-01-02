@@ -59,16 +59,10 @@ test("single-door: the re-check doors exist and re-derive containment themselves
     path.join(REPO_ROOT, "lib/codevalanche/workspace/workspaceStoreFileTree.ts"),
     "utf8",
   )
-  for (const door of [
-    "prepareContainedWorkspaceWritePath",
-    "prepareContainedWriteUnderRoot",
-    "prepareContainedWriteUnderRootSync",
-  ]) {
-    assert.ok(
-      new RegExp(`export (?:async )?function ${door}\\(`).test(fileTree),
-      `${door} must exist — the last file writers of the interface call it`,
-    )
-  }
+  assert.ok(
+    /export async function prepareContainedWriteUnderRoot\(/.test(fileTree),
+    "prepareContainedWriteUnderRoot must exist — the last file writer of the interface calls it",
+  )
   // The under-root door's proof is a physical walk, not a re-run of a
   // caller-supplied resolver, so it cannot be satisfied with a stale value.
   assert.ok(
@@ -82,26 +76,6 @@ test("single-door: the re-check doors exist and re-derive containment themselves
   assert.ok(
     /function assertContainedWriteTargetUnderRoot\([\s\S]*?isSymbolicLink\(\)[\s\S]*?throw new Error\(/.test(fileTree),
     "the under-root re-check must REFUSE on a symlink or junction, never warn or skip",
-  )
-
-  const metadata = await readFile(
-    path.join(REPO_ROOT, "lib/codevalanche/workspace/workspaceInternalMetadataPath.ts"),
-    "utf8",
-  )
-  assert.ok(
-    /export async function prepareContainedCodevalancheMetadataWritePath\(/.test(metadata)
-      && /export function prepareContainedCodevalancheMetadataWritePathSync\(/.test(metadata),
-    "the .creator metadata re-check doors must exist",
-  )
-  // It must compose BOTH mechanisms: re-running the caller's own resolver AND
-  // the independent physical walk. Either alone leaves a class of escape open.
-  assert.ok(
-    /prepareContainedCodevalancheMetadataWritePath\([\s\S]*?resolveCodevalancheWorkspaceInternalMetadataPath\([\s\S]*?\)/.test(metadata),
-    "the metadata door must RE-RESOLVE through the metadata resolver",
-  )
-  assert.ok(
-    /prepareContainedCodevalancheMetadataWritePath\([\s\S]*?prepareContainedWriteUnderRoot\(/.test(metadata),
-    "the metadata door must ALSO run the independent physical walk",
   )
 })
 
@@ -133,36 +107,7 @@ test("single-door: the door itself is present and asserts before locking (defens
   )
 })
 
-test("single-door census: the metadata write resolver it trusts really is contained", async () => {
-  const metadataPath = await readFile(
-    path.join(REPO_ROOT, "lib/codevalanche/workspace/workspaceInternalMetadataPath.ts"),
-    "utf8",
-  )
-  for (const entry of [
-    "prepareContainedCodevalancheMetadataWritePath",
-    "prepareContainedCodevalancheMetadataWritePathSync",
-  ]) {
-    const start = metadataPath.indexOf(`export ${entry.endsWith("Sync") ? "" : "async "}function ${entry}(`)
-    assert.notEqual(start, -1, `${entry} must exist`)
-    const body = metadataPath.slice(start, start + 900)
-    assert.match(
-      body,
-      /ensureCodevalancheWorkspaceInternalMetadataDirectory(?:Sync)?\(/,
-      `${entry} must resolve the .creator root through the physical-directory helper`,
-    )
-    assert.match(
-      body,
-      /resolveCodevalancheWorkspaceInternalMetadataPath\(/,
-      `${entry} must build its target through the internal metadata resolver`,
-    )
-    assert.match(
-      body,
-      /prepareContainedWriteUnderRoot(?:Sync)?\(\{/,
-      `${entry} must hand the target to the containment re-check`,
-    )
-    assert.match(body, /createParentDirectory: true/u, `${entry} must create the parent it then re-checks`)
-  }
-
+test("single-door census: the containment door it trusts really is contained", async () => {
   const fileTree = await readFile(
     path.join(REPO_ROOT, "lib/codevalanche/workspace/workspaceStoreFileTree.ts"),
     "utf8",

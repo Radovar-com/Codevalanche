@@ -26,7 +26,7 @@ const CREDENTIAL_PATH_SEQUENCES = [
   [".terraform.d", "credentials.tfrc.json"],
 ] as const
 
-export function isCodevalancheWorkspaceWritablePath(relativePath: string) {
+function isCodevalancheWorkspaceWritablePath(relativePath: string) {
   const normalized = normalizeCodevalancheWorkspaceRelativePath(relativePath)
   return normalized.trim().length > 0 && !hasUnsafePathSyntax(normalized)
 }

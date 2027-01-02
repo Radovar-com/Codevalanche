@@ -377,7 +377,7 @@ export function CodevalancheKeyboardShortcutRowView(input: {
               {settingsT("settings.shortcuts.alsoUsesTheseKeys").trimEnd()}{" "}{input.rivalLabels.join(", ")}
             </p>
           ) : null}
-          {input.conflicts.length > 0 ? (
+          {input.conflicts.length > 0 && !fixedReason ? (
             <p className="mt-1 flex items-start gap-2 text-platform-caption text-[var(--cv-warning)]">
               <Warning className="mt-1 size-[var(--cv-icon)] shrink-0" aria-hidden />
               <span>

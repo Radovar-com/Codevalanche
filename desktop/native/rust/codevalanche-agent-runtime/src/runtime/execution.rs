@@ -1991,12 +1991,6 @@ mod interruption_tests {
     }
 }
 
-/// Whether a parked run's live background work is only shell commands (or
-/// none): nothing in it asks the model. Any other kind (a subagent) does.
-pub(crate) fn parked_on_shell_work_only(live_tasks: &Value) -> bool {
-    live_tasks.as_array().is_none_or(|tasks| tasks.iter().all(|task| task["taskType"] == "local_bash"))
-}
-
 /// Gives a run's managed local engine round back when the run's worker ends,
 /// whatever the outcome (no-op for a run without one).
 struct LocalEngineRound(Arc<dyn crate::ports::ModelReservation>);

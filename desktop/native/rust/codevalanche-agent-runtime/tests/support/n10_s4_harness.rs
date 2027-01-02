@@ -251,6 +251,7 @@ impl Scenario {
     }
 
     fn start_with(mode: Mode, before_turn: bool, spawning: Option<&str>) -> Self {
+        // Each script says its pid through .NET, before any command that makes PowerShell look through its modules.
         let root = std::env::var_os("FN3_TEST_ROOT").expect("FN3_TEST_ROOT required");
         let dir = tempfile::tempdir_in(root).unwrap();
         let pids = dir.path().join("pids.txt");
@@ -262,19 +263,19 @@ impl Scenario {
         );
         let ps = |file: &Path| format!("'-NoProfile','-ExecutionPolicy','Bypass','-File','\"{}\"'", quote(file));
         std::fs::write(&grandchild, format!(
-            "Add-Content -LiteralPath '{p}' \"grandchild $PID\"\r\nStart-Sleep -Seconds 600\r\n",
+            "[IO.File]::AppendAllText('{p}', \"grandchild $PID`r`n\")\r\nStart-Sleep -Seconds 600\r\n",
             p = quote(&pids))).unwrap();
         if let Some(marker) = spawning {
             std::fs::write(&child, format!(
-                "Add-Content -LiteralPath '{p}' \"child $PID\"\r\n$w = Join-Path $env:SystemRoot 'System32\\waitfor.exe'\r\nfor($i=0; $i -lt 400; $i++){{ $g = Start-Process -PassThru -WindowStyle Hidden -FilePath $w -ArgumentList '/T','600',('{m}' + $i); Add-Content -LiteralPath '{p}' ('gc ' + $g.Id); Start-Sleep -Milliseconds 20 }}\r\nStart-Sleep -Seconds 600\r\n",
+                "[IO.File]::AppendAllText('{p}', \"child $PID`r`n\")\r\n$w = Join-Path $env:SystemRoot 'System32\\waitfor.exe'\r\nfor($i=0; $i -lt 400; $i++){{ $g = Start-Process -PassThru -WindowStyle Hidden -FilePath $w -ArgumentList '/T','600',('{m}' + $i); Add-Content -LiteralPath '{p}' ('gc ' + $g.Id); Start-Sleep -Milliseconds 20 }}\r\nStart-Sleep -Seconds 600\r\n",
                 p = quote(&pids), m = marker)).unwrap();
         } else {
             std::fs::write(&child, format!(
-                "Add-Content -LiteralPath '{p}' \"child $PID\"\r\nStart-Process -WindowStyle Hidden -FilePath powershell.exe -ArgumentList {g} | Out-Null\r\nStart-Sleep -Seconds 600\r\n",
+                "[IO.File]::AppendAllText('{p}', \"child $PID`r`n\")\r\nStart-Process -WindowStyle Hidden -FilePath powershell.exe -ArgumentList {g} | Out-Null\r\nStart-Sleep -Seconds 600\r\n",
                 p = quote(&pids), g = ps(&grandchild))).unwrap();
         }
         std::fs::write(&older, format!(
-            "Add-Content -LiteralPath '{p}' \"older $PID\"\r\nStart-Sleep -Seconds 600\r\n",
+            "[IO.File]::AppendAllText('{p}', \"older $PID`r`n\")\r\nStart-Sleep -Seconds 600\r\n",
             p = quote(&pids))).unwrap();
         let session = "11111111-1111-4111-8111-111111111111";
         let answer = if mode == Mode::End {
@@ -312,7 +313,7 @@ impl Scenario {
             ""
         };
         std::fs::write(&cli, format!(
-            "$out=[Console]::Out\r\nAdd-Content -LiteralPath '{p}' \"cli $PID\"\r\n{early}while(($line=[Console]::In.ReadLine()) -ne $null){{\r\n try {{ $f = $line | ConvertFrom-Json }} catch {{ continue }}\r\n if($f.type -eq 'control_request'){{ $out.WriteLine('{{\"type\":\"control_response\",\"response\":{{\"subtype\":\"success\",\"request_id\":\"' + $f.request_id + '\",\"response\":{{}}}}}}'); $out.Flush(); {interrupted}\r\n continue }}\r\n if($f.type -eq 'user'){{\r\n  $out.WriteLine('{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"{session}\",\"model\":\"fixture-model\"}}'); $out.Flush()\r\n  Start-Sleep -Milliseconds 300\r\n  Start-Process -NoNewWindow -FilePath powershell.exe -ArgumentList {c} | Out-Null\r\n{answer} }}\r\n}}\r\nStart-Sleep -Seconds 600\r\n",
+            "$out=[Console]::Out\r\n[IO.File]::AppendAllText('{p}', \"cli $PID`r`n\")\r\n{early}while(($line=[Console]::In.ReadLine()) -ne $null){{\r\n try {{ $f = $line | ConvertFrom-Json }} catch {{ continue }}\r\n if($f.type -eq 'control_request'){{ $out.WriteLine('{{\"type\":\"control_response\",\"response\":{{\"subtype\":\"success\",\"request_id\":\"' + $f.request_id + '\",\"response\":{{}}}}}}'); $out.Flush(); {interrupted}\r\n continue }}\r\n if($f.type -eq 'user'){{\r\n  $out.WriteLine('{{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"{session}\",\"model\":\"fixture-model\"}}'); $out.Flush()\r\n  Start-Sleep -Milliseconds 300\r\n  Start-Process -NoNewWindow -FilePath powershell.exe -ArgumentList {c} | Out-Null\r\n{answer} }}\r\n}}\r\nStart-Sleep -Seconds 600\r\n",
             p = quote(&pids), c = ps(&child))).unwrap();
 
         let helper_pid = Arc::new(AtomicU32::new(0));

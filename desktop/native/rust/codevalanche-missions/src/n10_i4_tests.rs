@@ -6,6 +6,8 @@ use codevalanche_store::{Store, StoreOptions};
 const MODEL: &str = "synthetic:model-m";
 
 fn fixture() -> (Missions, Fake, Agent) {
+    /// Two tests that start in the same tick of the clock must not share one folder.
+    static FIXTURES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let base = std::env::var_os("FN3_TEST_ROOT")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
@@ -13,7 +15,7 @@ fn fixture() -> (Missions, Fake, Agent) {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let path = base.join(format!("n10-i4-{}-{stamp}", std::process::id()));
+    let path = base.join(format!("n10-i4-{}-{stamp}-{}", std::process::id(), FIXTURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     std::fs::create_dir_all(&path).unwrap();
     let (db, _) = Store::open(
         path.join("missions.db"),

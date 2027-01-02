@@ -2797,6 +2797,8 @@
   "studio.run.lastMessageNotSynced": "Votre dernier message n’a pas encore été synchronisé avec le serveur. Codevalanche en garde une copie et réessaie quand vous rouvrez cette conversation.",
   "studio.runStatus.failureNoAnswer": "Le modèle s’est arrêté sans écrire de réponse, la tâche n’a donc pas été terminée. Réessayez.",
   "studio.runStatus.failureCodexHome": "Codevalanche n’a pas pu vérifier le dossier de Codex. Patientez un instant et réessayez.",
+  "studio.runStatus.failureAgentStartTimedOut": "L’ordinateur est très sollicité et l’agent n’a pas démarré à temps. Réessayez.",
+  "studio.runStatus.failureAgentHelperStopped": "Le programme auxiliaire s’est arrêté au démarrage de l’agent. Réessayez.",
   "studio.runStatus.failureCodexGuardBusy": "Le PC est très occupé : la protection contre les suppressions de l’accès complet n’a pas démarré à temps, même au second essai. Rien n’a été exécuté. Patientez un instant, puis renvoyez le message.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche n’a pas pu préparer le dossier de cette tâche.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex n’a pas confirmé avoir reçu les fichiers joints. Vérifiez sa réponse ou renvoyez les fichiers.",

@@ -294,9 +294,9 @@ test("Q51: a watched run counts from its own start and names what it is doing", 
   assert.equal(watched.elapsedMs, 12_000, "12 s since the run's own start, not 0 s")
   assert.equal(watched.label, "Receiving response...")
 
-  // Before any answer text, the latest harness activity names the row.
+  // Before the agent has said anything its process may still be starting: the row says so, for as long as it takes.
   const early = readAgentChatWatchedRunEvidence({ runId: "run-d6b58de3", events: RUN_EVENTS.slice(0, 3) })
-  assert.equal(early.label, "Running desktop agent...")
+  assert.equal(early.label, "Starting desktop agent...")
 })
 
 test("Q51: an attached run, a finished run or another run's evidence leaves the row to its owner", () => {

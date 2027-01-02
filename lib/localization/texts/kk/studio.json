@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Соңғы хабарыңыз серверге әлі синхрондалмаған. Codevalanche көшірмесін сақтайды және бұл чатты қайта ашқанда қайталайды.",
   "studio.runStatus.failureNoAnswer": "Модель жауап жазбай аяқтады, сондықтан тапсырма орындалмады. Қайта көріңіз.",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex бумасын растап тексере алмады. Сәл күтіп, қайта көріңіз.",
+  "studio.runStatus.failureAgentStartTimedOut": "Компьютерге жүктеме көп болғандықтан, агент уақытында іске қосылмады. Қайталап көріңіз.",
+  "studio.runStatus.failureAgentHelperStopped": "Агент іске қосылғанда көмекші бағдарлама тоқтап қалды. Қайталап көріңіз.",
   "studio.runStatus.failureCodexGuardBusy": "Компьютер өте бос емес, сондықтан «Толық қолжетімділік» режиміне арналған жоюдан қорғаныс екінші әрекетте де уақытында іске қосылмады. Ештеңе орындалмады. Сәл күтіп, хабарды қайта жіберіңіз.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche бұл тапсырманың бумасын дайындай алмады.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex тіркелген файлдарды алғанын растаған жоқ. Оның жауабын тексеріңіз немесе файлдарды қайта жіберіңіз.",

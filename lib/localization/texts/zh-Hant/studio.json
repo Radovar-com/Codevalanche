@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "你的最後一則訊息尚未同步到伺服器。Codevalanche 會保留一份副本，並在你重新開啟此聊天時重試。",
   "studio.runStatus.failureNoAnswer": "模型沒有寫出回答就結束了，因此任務未完成。請再試一次。",
   "studio.runStatus.failureCodexHome": "Codevalanche 無法驗證 Codex 資料夾。請稍後再試。",
+  "studio.runStatus.failureAgentStartTimedOut": "電腦負載過高，代理程式未能及時啟動。請再試一次。",
+  "studio.runStatus.failureAgentHelperStopped": "啟動代理程式時，輔助程式已停止。請再試一次。",
   "studio.runStatus.failureCodexGuardBusy": "電腦非常忙碌，因此「完整存取」的刪除保護未能及時啟動，第二次嘗試也未成功。未執行任何內容。請稍候，然後重新傳送訊息。",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche 無法準備此任務的資料夾。",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex 未確認已收到附加的檔案。請檢查它的回答，或重新傳送這些檔案。",

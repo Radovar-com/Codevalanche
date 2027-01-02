@@ -248,6 +248,8 @@ pub(crate) fn unanswered_failure(state: &Value) -> std::borrow::Cow<'static, str
         }
         // 1.1.67 real-app proof: another agent's turn held the folder.
         "lock_busy" => return FOLDER_BUSY_SENTENCE.into(),
+        "agent_helper_stopped" => return AGENT_HELPER_STOPPED_SENTENCE.into(),
+        "agent_start_timed_out" => return AGENT_START_TIMED_OUT_SENTENCE.into(),
         // V19: the worker's copy or branch changed between its send and its start.
         "agent_work_place_changed" => return WORK_PLACE_CHANGED_SENTENCE.into(),
         // Automatic refuses a linked settings file: the person can put the real one back.
@@ -375,6 +377,9 @@ pub(crate) const MODEL_NOT_OFFERED_SENTENCE: &str =
     "This model is not available for this conversation right now, so the run did not start. Pick it again in the model menu, or choose another model.";
 pub(crate) const FOLDER_BUSY_SENTENCE: &str =
     "Another agent is working in this folder right now, so this run did not start. Try again when it finishes.";
+pub(crate) const AGENT_HELPER_STOPPED_SENTENCE: &str = "The helper stopped while starting the agent. Try again.";
+/// `studio.runStatus.failureAgentStartTimedOut`, the same English bytes.
+pub(crate) const AGENT_START_TIMED_OUT_SENTENCE: &str = "The PC is very busy, so the agent did not start in time. Try again.";
 /// Kept word for word as `failureWorkPlaceChanged` in the app's own copy.
 const WORK_PLACE_CHANGED_SENTENCE: &str =
     "This agent's working copy or its branch changed just before it started, so it did not start and nothing was changed. Your message was kept. Send it again to start on the current branch.";
@@ -405,6 +410,8 @@ mod unanswered_failure_tests {
         );
         assert_eq!(unanswered_failure(&failed("acp_turn_declined", "")), CONTENT_DECLINED_SENTENCE);
         assert_eq!(unanswered_failure(&failed("acp_turn_step_cap", "")), STEP_LIMIT_SENTENCE);
+        assert_eq!(unanswered_failure(&failed("agent_helper_stopped", "")), AGENT_HELPER_STOPPED_SENTENCE);
+        assert_eq!(unanswered_failure(&failed("agent_start_timed_out", "")), AGENT_START_TIMED_OUT_SENTENCE);
         // Codevalanche's own codes keep the old rule.
         assert_eq!(unanswered_failure(&failed("acp_process_failed", "raw line")), UNANSWERED_SENTENCE);
     }

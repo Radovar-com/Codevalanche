@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Hindi pa na-sync sa server ang huli mong mensahe. Nagtatago ang Codevalanche ng kopya at susubok ulit kapag binuksan mo ulit ang chat na ito.",
   "studio.runStatus.failureNoAnswer": "Natapos ang model nang walang isinulat na sagot, kaya hindi nakumpleto ang task. Subukan ulit.",
   "studio.runStatus.failureCodexHome": "Hindi na-verify ng Codevalanche ang folder ng Codex. Maghintay sandali at subukan ulit.",
+  "studio.runStatus.failureAgentStartTimedOut": "Abalang-abala ang computer kaya hindi nagsimula sa oras ang agent. Subukan ulit.",
+  "studio.runStatus.failureAgentHelperStopped": "Huminto ang pantulong na programa habang sinisimulan ang agent. Subukan ulit.",
   "studio.runStatus.failureCodexGuardBusy": "Masyadong busy ang PC, kaya hindi nagsimula sa tamang oras ang bantay sa pag-delete para sa Buong access, kahit sa pangalawang pagsubok. Walang pinatakbo. Maghintay sandali, pagkatapos ay ipadala ulit ang mensahe.",
   "studio.runStatus.failureWorkspacePreparation": "Hindi naihanda ng Codevalanche ang folder ng task na ito.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Hindi kinumpirma ng Codex na natanggap nito ang mga naka-attach na file. Tingnan ang sagot nito, o ipadala ulit ang mga file.",

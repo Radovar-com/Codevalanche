@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "ඔබේ අවසන් පණිවිඩය තවම සේවාදායකයට සමමුහුර්ත වී නැත. Codevalanche පිටපතක් තබාගෙන ඔබ මෙම චැට් නැවත විවෘත කරන විට නැවත උත්සාහ කරයි.",
   "studio.runStatus.failureNoAnswer": "ආකෘතිය පිළිතුරක් නොලියා අවසන් කළ බැවින් කාර්යය සම්පූර්ණ වූයේ නැත. නැවත උත්සාහ කරන්න.",
   "studio.runStatus.failureCodexHome": "Codex ෆෝල්ඩරය සත්‍යාපනය කිරීමට Codevalanche හට නොහැකි විය. මොහොතක් රැඳී සිට නැවත උත්සාහ කරන්න.",
+  "studio.runStatus.failureAgentStartTimedOut": "පරිගණකය ඉතා කාර්යබහුල නිසා නියෝජිතයා නියමිත වේලාවට ආරම්භ වූයේ නැත. නැවත උත්සාහ කරන්න.",
+  "studio.runStatus.failureAgentHelperStopped": "නියෝජිතයා ආරම්භ කරන විට සහායක වැඩසටහන නතර විය. නැවත උත්සාහ කරන්න.",
   "studio.runStatus.failureCodexGuardBusy": "පරිගණකය ඉතා කාර්යබහුල බැවින් පූර්ණ ප්‍රවේශය සඳහා වන මැකීම් ආරක්ෂකය දෙවන උත්සාහයේදීවත් නියමිත වේලාවට ආරම්භ වූයේ නැත. කිසිවක් ධාවනය කළේ නැත. මොහොතක් රැඳී සිට, පණිවිඩය නැවත යවන්න.",
   "studio.runStatus.failureWorkspacePreparation": "මෙම කාර්යයේ ෆෝල්ඩරය සූදානම් කිරීමට Codevalanche හට නොහැකි විය.",
   "studio.runStatus.failureAttachmentNotConfirmed": "අමුණා ඇති ගොනු ලැබුණු බව Codex තහවුරු කළේ නැත. එහි පිළිතුර පරීක්ෂා කරන්න, නැතහොත් ගොනු නැවත යවන්න.",

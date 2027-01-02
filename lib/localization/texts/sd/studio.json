@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "توهان جو آخري پيغام اڃا سرور سان هم وقت نه ٿيو آهي. Codevalanche ڪاپي رکي ٿو ۽ توهان جي هي چيٽ ٻيهر کولڻ تي ٻيهر ڪوشش ڪري ٿو.",
   "studio.runStatus.failureNoAnswer": "ماڊل جواب لکڻ کانسواءِ ختم ڪيو، تنهنڪري ٽاسڪ مڪمل نه ٿيو. ٻيهر ڪوشش ڪريو.",
   "studio.runStatus.failureCodexHome": "Codevalanche کان Codex فولڊر جي تصديق نه ٿي سگهي. ٿوري دير ترسي ٻيهر ڪوشش ڪريو.",
+  "studio.runStatus.failureAgentStartTimedOut": "ڪمپيوٽر تمام گهڻو مصروف آهي، تنهنڪري ايجنٽ وقت تي شروع نه ٿيو. ٻيهر ڪوشش ڪريو.",
+  "studio.runStatus.failureAgentHelperStopped": "ايجنٽ شروع ڪرڻ وقت مددگار پروگرام بند ٿي ويو. ٻيهر ڪوشش ڪريو.",
   "studio.runStatus.failureCodexGuardBusy": "PC تمام مصروف آهي، تنهنڪري پوري رسائي لاءِ ڊليٽ کان بچاءُ وقت تي شروع نه ٿيو، ٻي ڪوشش تي به نه. ڪجهه به نه هلايو ويو. ٿوري دير ترسو، پوءِ پيغام ٻيهر موڪليو.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche هن ٽاسڪ جو فولڊر تيار نه ڪري سگهيو.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex تصديق نه ڪئي ته کيس منسلڪ فائلون مليون. ان جو جواب جاچيو، يا فائلون ٻيهر موڪليو.",

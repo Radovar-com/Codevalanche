@@ -5583,6 +5583,8 @@
   "studio.run.lastMessageNotSynced": "c6872560",
   "studio.runStatus.failureNoAnswer": "fa7782bc",
   "studio.runStatus.failureCodexHome": "2486292e",
+  "studio.runStatus.failureAgentHelperStopped": "ae9fca7a",
+  "studio.runStatus.failureAgentStartTimedOut": "0a75079f",
   "studio.runStatus.failureCodexGuardBusy": "803eece9",
   "studio.runStatus.failureWorkspacePreparation": "491e7a76",
   "studio.runStatus.failureAttachmentNotConfirmed": "bf70b40b",

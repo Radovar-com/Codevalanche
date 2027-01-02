@@ -2822,6 +2822,8 @@
   "studio.run.lastMessageNotSynced": "Ваша последња порука још није синхронизована са сервером. Codevalanche чува копију и покушава поново кад опет отворите ово ћаскање.",
   "studio.runStatus.failureNoAnswer": "Модел је завршио без писања одговора, па задатак није довршен. Пробајте поново.",
   "studio.runStatus.failureCodexHome": "Codevalanche није успео да верификује Codex фасциклу. Сачекајте тренутак и пробајте поново.",
+  "studio.runStatus.failureAgentStartTimedOut": "Рачунар је веома оптерећен па се агент није покренуо на време. Покушајте поново.",
+  "studio.runStatus.failureAgentHelperStopped": "Помоћни програм је стао при покретању агента. Покушајте поново.",
   "studio.runStatus.failureCodexGuardBusy": "Рачунар је веома заузет, па заштита од брисања за Потпун приступ није кренула на време, чак ни из другог покушаја. Ништа није покренуто. Сачекајте тренутак, па поново пошаљите поруку.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche није успео да припреми фасциклу овог задатка.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex није потврдио да је примио приложене датотеке. Проверите његов одговор или поново пошаљите датотеке.",

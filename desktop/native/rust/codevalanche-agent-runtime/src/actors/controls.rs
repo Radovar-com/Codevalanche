@@ -675,18 +675,20 @@ impl ActorInbox {
     }
     /// A runner that ends the child on retirement but not on Stop: the actor
     /// owns what happens to its child after a Stop (a protocol-level stop
-    /// first, then the kill).
+    /// first, then the kill). Until the child has `started` there is nobody to
+    /// ask: a Stop then ends the start itself, which can take long on a busy PC.
     pub(crate) fn runner_deferring_stop(
         &self,
         inner: Arc<dyn codevalanche_agent_process::HelperRunner>,
+        started: Arc<AtomicBool>,
     ) -> Arc<dyn codevalanche_agent_process::HelperRunner> {
         Arc::new(super::StopRunner {
             inner,
             stop: self.urgent.stop.clone(),
             retire: self.urgent.retire.clone(),
-            retained: Arc::new(AtomicBool::new(true)),
+            retained: started,
             background: self.urgent.background.clone(),
-            stop_owned: false,
+            stop_owned: true,
         })
     }
     pub fn stop_signal(&self) -> Arc<AtomicBool> {

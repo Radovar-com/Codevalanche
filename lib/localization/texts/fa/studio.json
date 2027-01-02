@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "آخرین پیام شما هنوز با سرور همگام نشده است. Codevalanche نسخه‌ای نگه می‌دارد و وقتی این گپ را دوباره باز کنید دوباره تلاش می‌کند.",
   "studio.runStatus.failureNoAnswer": "مدل بدون نوشتن پاسخ تمام کرد، پس وظیفه تکمیل نشد. دوباره تلاش کنید.",
   "studio.runStatus.failureCodexHome": "Codevalanche نتوانست پوشهٔ Codex را راستی‌آزمایی کند. کمی صبر کنید و دوباره تلاش کنید.",
+  "studio.runStatus.failureAgentStartTimedOut": "رایانه بسیار مشغول است و عامل به‌موقع راه‌اندازی نشد. دوباره تلاش کنید.",
+  "studio.runStatus.failureAgentHelperStopped": "برنامهٔ کمکی هنگام راه‌اندازی عامل متوقف شد. دوباره تلاش کنید.",
   "studio.runStatus.failureCodexGuardBusy": "PC بسیار مشغول است، پس محافظ حذف برای «دسترسی کامل» حتی در تلاش دوم هم به‌موقع آغاز نشد. چیزی اجرا نشد. کمی صبر کنید، سپس دوباره پیام را بفرستید.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche نتوانست پوشهٔ این وظیفه را آماده کند.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex دریافت فایل‌های پیوست را تأیید نکرد. پاسخ آن را بررسی کنید یا فایل‌ها را دوباره بفرستید.",

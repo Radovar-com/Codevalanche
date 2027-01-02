@@ -31,8 +31,10 @@ pub mod host_load;
 pub mod logging;
 mod main_thread_watchdog;
 mod packaged_dirs;
+mod shell_environment;
 mod production_seams;
 use packaged_dirs::{packaged_native_dir, packaged_runtime_dir};
+use shell_environment::{electron_platform_name, home_dir};
 pub mod menu;
 pub mod native_composition;
 pub mod native_defaults;
@@ -528,17 +530,25 @@ pub fn run() {
             // `build()`'s `expect` — a crash with no window, no message and no
             // teardown, which is the shape item 14 exists to remove. It gets the
             // same bounded ending as everything else instead: the children die,
-            // the failure is logged, and the process exits once. It is the one
-            // failure left with no surface, and deliberately so — a shell that
+            // the failure is logged, and the process exits once. A shell that
             // cannot create a webview cannot create a second one to apologise
-            // with, which is exactly what the splash used to be here.
+            // with: the system's own message says it (`window::fatal_message`).
             if let Err(error) = window::builder_platform::once_the_last_browser_has_gone(
                 || StudioWindow::create_first_frame(app.handle(), handoff.clone(), &bridge, &window_user_data),
-                std::thread::sleep,
+                |delay| {
+                    std::thread::sleep(delay);
+                    !window::reopen_after_close::is_start_failed()
+                },
+                {
+                    let asked = std::time::Instant::now();
+                    move || asked.elapsed()
+                },
             ) {
-                boot_preparations.close();
-                crate::shell_log!(Error, "studio_window_failed:{error}");
-                fatal.trigger_detached("studio_window_failed");
+                if !window::reopen_after_close::is_start_failed() {
+                    boot_preparations.close();
+                    crate::shell_log!(Error, "studio_window_failed:{error}");
+                    fatal.trigger_detached("studio_window_failed");
+                }
             }
             // W6-TRAY (items 21, 23): beside the window, never in front of it.
             // Each one checks its own kill-switch feature and, switched off,
@@ -863,10 +873,14 @@ fn fatal_teardown_controller(
     let teardown_app = app.clone();
     let exit_app = app.clone();
     let message_app = app.clone();
+    let message = std::sync::Arc::new(window::fatal_message::FatalMessage::default());
+    let shown = message.clone();
     std::sync::Arc::new(window::teardown::FatalTeardown::new(
         window::teardown::TeardownSteps {
             show_error: Box::new(move |code| {
                 crate::shell_log!(Error, "fatal:{code}");
+                // Opened again from here on, it opens once this process has left.
+                window::reopen_after_close::start_failed();
                 // W6 item 3: a start of a fresh update that ends here is a failed start.
                 commands::authorities::update_boot_health::record_boot_fatal(code);
                 // ONE SURFACE: the Studio window, on screen from ~263 ms and
@@ -875,11 +889,11 @@ fn fatal_teardown_controller(
                 // navigated to the fatal document instead.
                 //
                 // `false` means there is no window — `create_first_frame` itself
-                // failed — and there is then nothing to show a message on. Said
-                // in the log rather than papered over; the teardown still kills
-                // the children and still exits.
+                // failed. The operating system shows the message then, beside
+                // the teardown, which still kills the children and still exits.
                 if !window::show_fatal_document(&message_app, &handoff, code) {
                     crate::shell_log!(Error, "fatal_without_a_surface:{code}");
+                    message.show(code);
                 }
             }),
             tear_down: Box::new(move || {
@@ -896,6 +910,8 @@ fn fatal_teardown_controller(
             }),
             hold: window::teardown::FATAL_MESSAGE_HOLD,
             exit: Box::new(move |code| {
+                shown.wait(window::fatal_message::ANSWERED_WITHIN, window::reopen_after_close::is_requested);
+                window::reopen_after_close::spawn_if_requested();
                 logging::shutdown_file_logging();
                 // `app.exit` unwinds the Tauri event loop cleanly when there is
                 // one; the process exit behind it is the backstop for a failure
@@ -916,16 +932,6 @@ fn update_exit_controller(
             app.exit(0);
         }
     })
-}
-
-/// The user's home directory — the one root outside the profile a safe reset may
-/// consider, matching `allowedExternalRoots: [app.getPath('home')]`.
-fn home_dir() -> Option<std::path::PathBuf> {
-    ["USERPROFILE", "HOME"]
-        .into_iter()
-        .filter_map(std::env::var_os)
-        .map(std::path::PathBuf::from)
-        .find(|candidate| candidate.is_absolute() && candidate.is_dir())
 }
 
 /// The runtime half of the Studio capability: `main-studio-runtime`, bound to
@@ -1484,12 +1490,6 @@ fn attach_runtime(
         crate::shell_log!(Error, "studio_window_missing_at_bind");
         fatal.trigger_detached("studio_window_failed");
     }
-}
-
-/// The `process.platform` value Electron would report for this build, so the
-/// `boot.main.start` line carries the same vocabulary on both shells.
-fn electron_platform_name() -> &'static str {
-    codevalanche_platform::node_platform()
 }
 
 #[cfg(test)]

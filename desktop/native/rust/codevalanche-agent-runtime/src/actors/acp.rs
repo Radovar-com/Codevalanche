@@ -87,7 +87,7 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
             let owned = resources.sink.retain_idle_process();
             let cli = start::prepare(&resources, &inbox, start::CliStart { args: &config.args, overlay: None, helper: config.helper, stop: start::StopRule::OfTheCli })
                 .map_err(|e| e.code)?;
-            let mut process = cli.start(&resources, "acp", &mut closure).map_err(|_| "acp_spawn_failed")?;
+            let mut process = cli.start(&resources, "acp", &mut closure).map_err(|e| start::failure(&e, "acp_spawn_failed"))?;
             let mut client = AcpClient::new();
             let mut requests: BTreeMap<String, (Value, Value)> = BTreeMap::new();
             let mut stage = 0;

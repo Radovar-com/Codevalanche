@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "သင့်နောက်ဆုံး မက်ဆေ့ဂျ်ကို ဆာဗာသို့ စင့်ခ် မလုပ်ရသေးပါ။ Codevalanche က မိတ္တူတစ်ခု သိမ်းထားပြီး ဤချတ်ကို ပြန်ဖွင့်သည့်အခါ ထပ်စမ်းပါသည်။",
   "studio.runStatus.failureNoAnswer": "မော်ဒယ်သည် အဖြေမရေးဘဲ ပြီးသွားသဖြင့် လုပ်ဆောင်စရာ မပြီးမြောက်ခဲ့ပါ။ ထပ်စမ်းကြည့်ပါ။",
   "studio.runStatus.failureCodexHome": "Codevalanche သည် Codex ဖိုင်တွဲကို အတည်မပြုနိုင်ခဲ့ပါ။ ခဏစောင့်ပြီး ထပ်စမ်းကြည့်ပါ။",
+  "studio.runStatus.failureAgentStartTimedOut": "ကွန်ပျူတာ အလုပ်များလွန်းသဖြင့် အေးဂျင့် အချိန်မီ မစတင်နိုင်ပါ။ ထပ်စမ်းကြည့်ပါ။",
+  "studio.runStatus.failureAgentHelperStopped": "အေးဂျင့်ကို စတင်စဉ် အကူပရိုဂရမ် ရပ်သွားသည်။ ထပ်စမ်းကြည့်ပါ။",
   "studio.runStatus.failureCodexGuardBusy": "PC အလွန်အလုပ်များနေသဖြင့် “အပြည့်အဝ ဝင်ရောက်ခွင့်” အတွက် ဖျက်ခြင်းကာကွယ်မှုသည် ဒုတိယအကြိမ်တွင်ပင် အချိန်မီ မစတင်ခဲ့ပါ။ ဘာမျှ မလုပ်ဆောင်ခဲ့ပါ။ ခဏစောင့်ပြီး မက်ဆေ့ဂျ်ကို ထပ်ပို့ပါ။",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche သည် ဤလုပ်ဆောင်စရာ၏ ဖိုင်တွဲကို အသင့်မပြင်နိုင်ခဲ့ပါ။",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex သည် ပူးတွဲဖိုင်များကို လက်ခံရရှိကြောင်း အတည်မပြုခဲ့ပါ။ ၎င်း၏အဖြေကို စစ်ဆေးပါ သို့မဟုတ် ဖိုင်များကို ထပ်ပို့ပါ။",

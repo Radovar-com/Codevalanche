@@ -2724,6 +2724,8 @@
   "studio.run.lastMessageNotSynced": "你的最后一条消息尚未同步到服务器。Codevalanche 会保留一份副本，并在你重新打开此对话时重试。",
   "studio.runStatus.failureNoAnswer": "模型没有写出回答就结束了，因此任务未完成。请重试。",
   "studio.runStatus.failureCodexHome": "Codevalanche 无法验证 Codex 文件夹。请稍后重试。",
+  "studio.runStatus.failureAgentStartTimedOut": "电脑负载过高，智能体未能及时启动。请重试。",
+  "studio.runStatus.failureAgentHelperStopped": "启动智能体时，辅助程序已停止。请重试。",
   "studio.runStatus.failureCodexGuardBusy": "电脑非常繁忙，“完全访问”的删除保护未能及时启动，第二次尝试也未成功。未运行任何内容。请稍候，然后重新发送消息。",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche 无法准备此任务的文件夹。",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex 未确认已收到附加的文件。请检查它的回答，或重新发送这些文件。",

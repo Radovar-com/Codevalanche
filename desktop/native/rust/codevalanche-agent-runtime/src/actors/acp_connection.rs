@@ -574,7 +574,7 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
             let owned = resources.sink.retain_idle_process();
             let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
                 .map_err(|e| e.code)?;
-            let mut process = cli.start(&resources, "acp", &mut closure).map_err(|_| "acp_process_failed")?;
+            let mut process = cli.start(&resources, "acp", &mut closure).map_err(|e| start::failure(&e, "acp_process_failed"))?;
             let mut machine = Machine::new(&config);
             // (native request id) -> (id, params) of a question awaiting the person.
             let mut requests: BTreeMap<String, (Value, Value)> = BTreeMap::new();

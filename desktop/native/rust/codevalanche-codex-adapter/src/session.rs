@@ -90,9 +90,16 @@ pub struct Session {
 /// A start whose helper could not be shown gone; every other start failure
 /// (`process_failed`) left nothing running.
 pub const PROCESS_CLOSURE_UNCONFIRMED: &str = "process_closure_unconfirmed";
+/// A helper that was alive and still starting at the limit: the PC was too busy.
+pub const AGENT_START_TIMED_OUT: &str = "agent_start_timed_out";
+pub const AGENT_HELPER_STOPPED: &str = "agent_helper_stopped";
 fn spawn_error(error: std::io::Error) -> AdapterError {
     AdapterError::new(if error.to_string() == codevalanche_agent_process::START_CLOSURE_UNCONFIRMED {
         PROCESS_CLOSURE_UNCONFIRMED
+    } else if error.to_string() == codevalanche_agent_process::START_TIMED_OUT {
+        AGENT_START_TIMED_OUT
+    } else if error.to_string() == codevalanche_agent_process::HELPER_EXITED {
+        AGENT_HELPER_STOPPED
     } else {
         "process_failed"
     })
@@ -426,4 +433,10 @@ fn p15_byte_refusal_is_atomic_even_when_part_of_the_batch_fits() {
     assert_eq!(events.bytes, before);
     assert_eq!(events.drain(), vec![first]);
     assert_eq!(events.bytes, 0);
+}
+
+#[test]
+fn a_helper_that_ended_during_startup_is_not_a_missing_codex() {
+    let ended = std::io::Error::other("contained helper exited during handshake");
+    assert_eq!(spawn_error(ended).code, "agent_helper_stopped");
 }

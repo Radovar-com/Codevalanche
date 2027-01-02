@@ -18,6 +18,8 @@ test('a Codex home check failure is distinct from expired authentication', () =>
 })
 
 test('a deletion guard that a busy PC held back asks for another try in plain words', () => {
+  assert.equal(readCodevalancheAgentFailureSentenceKey('agent_helper_stopped'), 'studio.runStatus.failureAgentHelperStopped')
+  assert.equal(readCodevalancheAgentFailureSentenceKey('agent_start_timed_out'), 'studio.runStatus.failureAgentStartTimedOut')
   assert.equal(readCodevalancheAgentFailureSentenceKey('codex_delete_guard_busy'), 'studio.runStatus.failureCodexGuardBusy')
 })
 

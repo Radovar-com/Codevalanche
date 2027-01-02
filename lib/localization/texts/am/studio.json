@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "የመጨረሻው መልዕክትዎ ገና ከአገልጋዩ ጋር አልተመሳሰለም። Codevalanche ቅጂ ያስቀምጣል፣ ይህን ቻት እንደገና ሲከፍቱም እንደገና ይሞክራል።",
   "studio.runStatus.failureNoAnswer": "ሞዴሉ መልስ ሳይጽፍ ስላጠናቀቀ ተግባሩ አልተጠናቀቀም። እንደገና ይሞክሩ።",
   "studio.runStatus.failureCodexHome": "Codevalanche የCodex አቃፊውን ማረጋገጥ አልቻለም። ትንሽ ጠብቀው እንደገና ይሞክሩ።",
+  "studio.runStatus.failureAgentStartTimedOut": "ኮምፒውተሩ በጣም ስለተጨናነቀ ወኪሉ በጊዜው አልጀመረም። እንደገና ይሞክሩ።",
+  "studio.runStatus.failureAgentHelperStopped": "ወኪሉን የሚያስጀምረው ፕሮግራም ቆሟል። እንደገና ይሞክሩ።",
   "studio.runStatus.failureCodexGuardBusy": "PCው በጣም ስለተጠመደ የ“ሙሉ መዳረሻ” የስረዛ ጠባቂ በሁለተኛ ሙከራም እንኳ በጊዜ አልጀመረም። ምንም አልተሠራም። ትንሽ ጠብቀው መልዕክቱን እንደገና ይላኩ።",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche የዚህን ተግባር አቃፊ ማዘጋጀት አልቻለም።",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex የተያያዙትን ፋይሎች መቀበሉን አላረጋገጠም። መልሱን ይፈትሹ ወይም ፋይሎቹን እንደገና ይላኩ።",

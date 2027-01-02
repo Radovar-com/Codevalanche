@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Oxirgi xabaringiz hali serverga sinxronlanmagan. Codevalanche nusxasini saqlaydi va bu chatni qayta ochganingizda qayta urinadi.",
   "studio.runStatus.failureNoAnswer": "Model javob yozmasdan tugatdi, shuning uchun vazifa bajarilmadi. Qayta urinib koʻring.",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex jildini tekshira olmadi. Biroz kuting va qayta urinib koʻring.",
+  "studio.runStatus.failureAgentStartTimedOut": "Kompyuter juda band, shuning uchun agent vaqtida ishga tushmadi. Qayta urining.",
+  "studio.runStatus.failureAgentHelperStopped": "Agent ishga tushayotganda yordamchi dastur to‘xtadi. Qayta urining.",
   "studio.runStatus.failureCodexGuardBusy": "Kompyuter juda band boʻlgani uchun Toʻliq kirish huquqining oʻchirishdan himoyasi hatto ikkinchi urinishda ham vaqtida ishga tushmadi. Hech narsa bajarilmadi. Biroz kuting, soʻng xabarni qayta yuboring.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche bu vazifa jildini tayyorlay olmadi.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex biriktirilgan fayllarni olganini tasdiqlamadi. Javobini tekshiring yoki fayllarni qayta yuboring.",

@@ -2871,6 +2871,8 @@
   "studio.run.lastMessageNotSynced": "Vaša posledná správa sa ešte nezosynchronizovala so serverom. Codevalanche si uchováva kópiu a skúsi to znova, keď tento čet znova otvoríte.",
   "studio.runStatus.failureNoAnswer": "Model skončil bez toho, aby napísal odpoveď, takže úloha sa nedokončila. Skúste to znova.",
   "studio.runStatus.failureCodexHome": "Codevalanche nedokázal overiť priečinok Codex. Chvíľu počkajte a skúste to znova.",
+  "studio.runStatus.failureAgentStartTimedOut": "Počítač je veľmi vyťažený a agent sa nespustil včas. Skúste to znova.",
+  "studio.runStatus.failureAgentHelperStopped": "Pri spúšťaní agenta sa zastavil pomocný program. Skúste to znova.",
   "studio.runStatus.failureCodexGuardBusy": "Počítač je veľmi vyťažený, preto sa poistka proti vymazávaniu pre Úplný prístup nespustila včas, ani na druhý pokus. Nič sa nespustilo. Chvíľu počkajte a potom správu odošlite znova.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche nedokázal pripraviť priečinok tejto úlohy.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex nepotvrdil, že dostal priložené súbory. Skontrolujte jeho odpoveď alebo súbory odošlite znova.",

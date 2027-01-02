@@ -1,7 +1,7 @@
 //! Private relay, started inside the existing process-supervisor authority.
 use codevalanche_agent_process::{
     crosses_trace_mark, listening_ports, read_frame, turn_processes, write_frame, Launch,
-    END_DIRECT_CHILD, OUTPUT_CHUNK,
+    END_DIRECT_CHILD, OUTPUT_CHUNK, STILL_STARTING,
 };
 use std::{
     io::{self, Read, Write},
@@ -385,7 +385,7 @@ fn run() -> io::Result<()> {
     ))?;
     socket.set_nodelay(true)?;
     socket.write_all(&token)?;
-    socket.set_read_timeout(Some(Duration::from_secs(15)))?;
+    socket.set_read_timeout(Some(STILL_STARTING))?;
     let (kind, setup) = read_frame(&mut socket)?;
     if kind != 0 {
         return Err(io::Error::other("invalid relay setup"));

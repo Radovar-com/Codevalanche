@@ -53,58 +53,100 @@ pub(super) fn with_browser_data_directory<'a, R: Runtime, M: tauri::Manager<R>>(
 /// `ERROR_BUSY`, as WebView2 answers while the browser of the app before this
 /// one is still closing over the same folder.
 const BROWSER_STILL_CLOSING: &str = "0x800700AA";
-/// Under four seconds in all: nothing is on screen yet.
-const WAITS_FOR_THE_LAST_BROWSER: [Duration; 4] =
-    [Duration::from_millis(250), Duration::from_millis(500), Duration::from_secs(1), Duration::from_secs(2)];
+/// How long the last browser may take to close on a busy computer. Nothing is on screen yet,
+/// so a start that still fails says why (`fatal_message`).
+const THE_LAST_BROWSER_CLOSES_WITHIN: Duration = Duration::from_secs(15);
+/// The browser itself is asked each time: the window opens at most this long after it closed.
+const ASKED_AGAIN_AFTER: Duration = Duration::from_millis(500);
 
-/// Creates the window, and again a few times while the last browser closes.
-/// Any other failure, and one that lasts, is returned at once.
+/// Creates the window: at once, or as soon as the last browser has closed.
+/// Any other failure, and one that lasts, is returned. `since_start` tells how long this has
+/// taken, the attempts included. `wait` returns false if the engine failed
+/// during the pause. The failure path then owns the only message.
 pub fn once_the_last_browser_has_gone<T, E: Display>(
     mut create: impl FnMut() -> Result<T, E>,
-    wait: impl Fn(Duration),
+    wait: impl Fn(Duration) -> bool,
+    since_start: impl Fn() -> Duration,
 ) -> Result<T, E> {
-    for pause in WAITS_FOR_THE_LAST_BROWSER {
-        match create() {
-            Err(error) if error.to_string().contains(BROWSER_STILL_CLOSING) => {
-                crate::logging::warn("window waits for the last browser to close", Some(serde_json::json!({ "error": error.to_string() })));
-                wait(pause);
+    let mut asked = 1;
+    loop {
+        let answer = create();
+        let closing = answer.as_ref().err().map(ToString::to_string).filter(|error| error.contains(BROWSER_STILL_CLOSING));
+        let waited = since_start();
+        let facts = || Some(serde_json::json!({ "asked": asked, "waitedMs": waited.as_millis() as u64, "error": closing }));
+        if closing.is_none() || waited >= THE_LAST_BROWSER_CLOSES_WITHIN {
+            if asked > 1 {
+                crate::logging::warn("window stopped waiting for the last browser", facts());
             }
-            settled => return settled,
+            return answer;
         }
+        if asked == 1 {
+            crate::logging::warn("window waits for the last browser to close", facts());
+        }
+        if !wait(ASKED_AGAIN_AFTER) {
+            crate::logging::warn("window stopped waiting after boot failure", facts());
+            return answer;
+        }
+        asked += 1;
     }
-    create()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::{Cell, RefCell};
+    use std::cell::Cell;
 
     const BUSY: &str = "failed to create webview: WebView2 error: WindowsError(Error { code: HRESULT(0x800700AA), message: \"The requested resource is in use.\" })";
 
-    /// The answer after `failures` of `error`, how often it was asked, and the waits.
-    fn start(error: &'static str, failures: usize) -> (Result<(), &'static str>, usize, Vec<Duration>) {
-        let (asked, waits) = (Cell::new(0), RefCell::new(vec![]));
+    /// A start while the browser answers `error` until `closed`, each attempt taking `attempt`:
+    /// the answer, how often it was asked, and the time it took.
+    fn start(error: &'static str, closed: Duration, attempt: Duration) -> (Result<(), &'static str>, usize, Duration) {
+        let (asked, now) = (Cell::new(0), Cell::new(Duration::ZERO));
         let answer = once_the_last_browser_has_gone(
             || {
                 asked.set(asked.get() + 1);
-                if asked.get() > failures { Ok(()) } else { Err(error) }
+                let answer = if now.get() >= closed { Ok(()) } else { Err(error) };
+                now.set(now.get() + attempt);
+                answer
             },
-            |pause| waits.borrow_mut().push(pause),
+            |pause| { now.set(now.get() + pause); true },
+            || now.get(),
         );
-        (answer, asked.get(), waits.into_inner())
+        (answer, asked.get(), now.get())
     }
+    const AT_ONCE: Duration = Duration::ZERO;
 
     #[test]
     fn a_start_while_the_last_browser_closes_waits_for_it() {
-        assert_eq!(start(BUSY, 0), (Ok(()), 1, vec![]));
-        assert_eq!(start(BUSY, 2), (Ok(()), 3, WAITS_FOR_THE_LAST_BROWSER[..2].to_vec()));
+        assert_eq!(start(BUSY, AT_ONCE, AT_ONCE), (Ok(()), 1, AT_ONCE), "an ordinary start waits for nothing");
+        for seconds in [1, 5, 12] {
+            let closed = Duration::from_secs(seconds);
+            assert_eq!(start(BUSY, closed, AT_ONCE), (Ok(()), 2 * seconds as usize + 1, closed));
+        }
+    }
+
+    #[test]
+    fn a_failed_boot_stops_retrying_before_the_window_opens_beside_the_message() {
+        let asked = Cell::new(0);
+        let answer = once_the_last_browser_has_gone(
+            || {
+                asked.set(asked.get() + 1);
+                if asked.get() == 1 { Err(BUSY) } else { Ok(()) }
+            },
+            |_| false, // The engine failed during the wait.
+            || Duration::ZERO,
+        );
+        assert_eq!(answer, Err(BUSY));
+        assert_eq!(asked.get(), 1);
     }
 
     #[test]
     fn one_that_never_closes_and_any_other_failure_are_told() {
-        assert_eq!(start(BUSY, 99), (Err(BUSY), 5, WAITS_FOR_THE_LAST_BROWSER.to_vec()));
+        assert_eq!(start(BUSY, Duration::MAX, AT_ONCE), (Err(BUSY), 31, THE_LAST_BROWSER_CLOSES_WITHIN));
+        // Slow attempts count too: the person is told in time.
+        let (answer, _, took) = start(BUSY, Duration::MAX, Duration::from_secs(4));
+        assert!(answer.is_err() && took < Duration::from_secs(20), "{took:?}");
         let missing = "WebView2 error: WindowsError(Error { code: HRESULT(0x80070002) })";
-        assert_eq!(start(missing, 1), (Err(missing), 1, vec![]));
+        assert_eq!(start(missing, Duration::MAX, AT_ONCE), (Err(missing), 1, AT_ONCE));
     }
 }

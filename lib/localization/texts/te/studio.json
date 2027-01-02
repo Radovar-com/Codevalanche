@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "మీ చివరి సందేశం ఇంకా సర్వర్‌కు సింక్ కాలేదు. Codevalanche కాపీని ఉంచి, మీరు ఈ చాట్‌ను మళ్లీ తెరిచినప్పుడు మళ్లీ ప్రయత్నిస్తుంది.",
   "studio.runStatus.failureNoAnswer": "మోడల్ సమాధానం రాయకుండానే ముగించింది, కాబట్టి టాస్క్ పూర్తి కాలేదు. మళ్లీ ప్రయత్నించండి.",
   "studio.runStatus.failureCodexHome": "Codevalanche Codex ఫోల్డర్‌ను ధృవీకరించలేకపోయింది. కొద్దిసేపు ఆగి మళ్లీ ప్రయత్నించండి.",
+  "studio.runStatus.failureAgentStartTimedOut": "కంప్యూటర్ చాలా బిజీగా ఉండటంతో ఏజెంట్ సమయానికి ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.",
+  "studio.runStatus.failureAgentHelperStopped": "ఏజెంట్‌ను ప్రారంభిస్తున్నప్పుడు సహాయక ప్రోగ్రామ్ ఆగిపోయింది. మళ్లీ ప్రయత్నించండి.",
   "studio.runStatus.failureCodexGuardBusy": "PC చాలా బిజీగా ఉంది, కాబట్టి పూర్తి యాక్సెస్‌కు తొలగింపు రక్షణ రెండో ప్రయత్నంలోనూ సమయానికి ప్రారంభం కాలేదు. ఏదీ నడపబడలేదు. కొద్దిసేపు ఆగి, సందేశాన్ని మళ్లీ పంపండి.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche ఈ టాస్క్ ఫోల్డర్‌ను సిద్ధం చేయలేకపోయింది.",
   "studio.runStatus.failureAttachmentNotConfirmed": "అటాచ్ చేసిన ఫైల్‌లు అందినట్లు Codex నిర్ధారించలేదు. దాని సమాధానాన్ని తనిఖీ చేయండి లేదా ఫైల్‌లను మళ్లీ పంపండి.",

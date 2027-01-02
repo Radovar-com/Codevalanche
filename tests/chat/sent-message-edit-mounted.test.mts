@@ -252,6 +252,22 @@ test("sent prompt keeps its attachment, Escape cancels, failed fork keeps the wo
       await send.click()
       await page.waitForFunction(()=>Reflect.get(window,"sent").length===2)
       const retried = await page.evaluate(()=>Reflect.get(window,"sent")[1])
+      // Retry is in sight without pointing at the message, and a double press sends it once.
+      const retry = user.getByRole("button",{name:copy["studio.core.retry"],exact:true})
+      await page.mouse.move(0,0)
+      await retry.waitFor()
+      await capture("retry-button")
+      started=true
+      await retry.click()
+      await user.getByText(copy["studio.failure.actionFailed"],{exact:true}).waitFor()
+      assert.equal(await page.evaluate(()=>Reflect.get(window,"sent").length),2,"an agent that did start gets nothing twice")
+      started=false
+      await retry.dblclick()
+      await page.waitForFunction(()=>Reflect.get(window,"sent").length===3)
+      await user.locator('[data-testid="sent-message-retry"]:disabled').waitFor()
+      const again = await page.evaluate(()=>Reflect.get(window,"sent").slice(2))
+      assert.deepEqual(again.map((draft:Record<string,unknown>)=>[draft.body,draft.replaceRunId,draft.conversationId]),[[original,"run_2","c"]])
+      assert.equal(await retry.isDisabled(),true)
       assert.equal(retried.conversationId,"c")
       assert.equal(retried.replaceRunId,"run_2")
       assert.equal(retried.body,updated)

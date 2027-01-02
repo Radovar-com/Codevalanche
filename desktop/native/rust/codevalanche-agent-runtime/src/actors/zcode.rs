@@ -67,13 +67,11 @@ impl ZCodeRun {
     }
 }
 
-/// Node's `fail(code, message)`.
 struct Fail {
     code: String,
     message: String,
 }
 impl Fail {
-    /// A thrown `Error(message)`: the run fails as `zcode_native_failed`.
     fn thrown(message: impl Into<String>) -> Self {
         Self { code: "zcode_native_failed".into(), message: message.into() }
     }
@@ -865,11 +863,13 @@ pub fn spawn(resources: ActorResources, config: ZCodeRun, capacity: usize) -> Ru
             session::write_owned_file(&admitted.home, &config_path, &provider).map_err(|m| Fail::thrown(m))?;
             drop(provider);
             let reasoning = admitted.reasoning_level.clone().map_err(Fail::thrown)?;
-            // n10 NATIV / B2-stop2: Stop is the session's own stop; the
-            // runner ends the Job only on close, owned or not.
+            // Stop belongs to the session. Only closing ends the Job.
             let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
                 .map_err(|e| Fail::thrown(e.code))?;
-            let process = cli.start(&resources, "zcode", &mut closure).map_err(|_| Fail::thrown("zcode_protocol_process_spawn_failed"))?;
+            let process = cli.start(&resources, "zcode", &mut closure).map_err(|e| match start::failure(&e, "") {
+                "" => Fail::thrown("zcode_protocol_process_spawn_failed"),
+                code => Fail::with(code, code),
+            })?;
             let mut live = Live {
                 run: &config,
                 resources: resources.share(),

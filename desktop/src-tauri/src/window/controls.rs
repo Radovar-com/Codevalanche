@@ -231,10 +231,15 @@ pub fn raising_after_sign_in<R: Runtime>(app: &tauri::AppHandle<R>, sink: StateS
     }))
 }
 
+/// A process whose start failed has nothing to raise: the launch opens the app once it is gone.
+fn after_failed_start(failed: bool, otherwise: SecondLaunchRaise) -> SecondLaunchRaise {
+    if failed { SecondLaunchRaise::LeaveClosing } else { otherwise }
+}
+
 /// The single-instance hand-over's window half (`lib.rs`).
 pub fn raise_studio_for_second_launch<R: Runtime>(app: &tauri::AppHandle<R>) -> SecondLaunchRaise {
     let close = app.try_state::<super::close_shutdown::CloseShutdown>();
-    let decision = second_launch_raise(close.as_deref());
+    let decision = after_failed_start(super::reopen_after_close::is_start_failed(), second_launch_raise(close.as_deref()));
     match decision {
         SecondLaunchRaise::Raise => {
             if let Some(window) = app.get_webview_window(crate::MAIN_STUDIO_LABEL) {
@@ -262,6 +267,13 @@ mod tests {
             assert_eq!(CaptionToggle::send(Maximized { ok: Flag, maximized }), json!({"ok":true,"maximized":maximized}));
         }
         assert_eq!(CaptionClose::send(Refused::new("window_unavailable")), json!({"ok":false,"error":"window_unavailable"}));
+    }
+
+    #[test]
+    fn a_launch_beside_a_failed_start_is_kept_for_after_it() {
+        assert_eq!(after_failed_start(true, SecondLaunchRaise::Raise), SecondLaunchRaise::LeaveClosing);
+        assert_eq!(after_failed_start(false, SecondLaunchRaise::Raise), SecondLaunchRaise::Raise);
+        assert_eq!(after_failed_start(false, SecondLaunchRaise::LeaveClosing), SecondLaunchRaise::LeaveClosing);
     }
 
     #[test]

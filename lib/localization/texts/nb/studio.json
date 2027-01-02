@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Den siste meldingen din er ikke synkronisert til serveren ennå. Codevalanche beholder en kopi og prøver på nytt når du åpner denne chatten igjen.",
   "studio.runStatus.failureNoAnswer": "Modellen ble ferdig uten å skrive et svar, så oppgaven ble ikke fullført. Prøv på nytt.",
   "studio.runStatus.failureCodexHome": "Codevalanche kunne ikke bekrefte Codex-mappen. Vent litt og prøv på nytt.",
+  "studio.runStatus.failureAgentStartTimedOut": "Datamaskinen er svært belastet, så agenten startet ikke i tide. Prøv igjen.",
+  "studio.runStatus.failureAgentHelperStopped": "Hjelpeprogrammet stoppet da agenten skulle starte. Prøv igjen.",
   "studio.runStatus.failureCodexGuardBusy": "PC-en er svært opptatt, så slettevakten for Full tilgang startet ikke i tide, selv ikke på andre forsøk. Ingenting ble kjørt. Vent litt, og send meldingen på nytt.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche kunne ikke klargjøre mappen til denne oppgaven.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex bekreftet ikke at den mottok de vedlagte filene. Sjekk svaret, eller send filene på nytt.",

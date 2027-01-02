@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Deine letzte Nachricht wurde noch nicht mit dem Server synchronisiert. Codevalanche behält eine Kopie und versucht es erneut, wenn du diese Unterhaltung wieder öffnest.",
   "studio.runStatus.failureNoAnswer": "Das Modell hat ohne Antwort aufgehört, daher wurde die Aufgabe nicht abgeschlossen. Versuche es erneut.",
   "studio.runStatus.failureCodexHome": "Codevalanche konnte den Codex-Ordner nicht prüfen. Warte kurz und versuche es erneut.",
+  "studio.runStatus.failureAgentStartTimedOut": "Der Computer ist stark ausgelastet. Der Agent ist nicht rechtzeitig gestartet. Versuche es erneut.",
+  "studio.runStatus.failureAgentHelperStopped": "Das Hilfsprogramm wurde beim Start des Agenten beendet. Versuche es erneut.",
   "studio.runStatus.failureCodexGuardBusy": "Der PC ist stark ausgelastet, daher ist der Löschschutz für Vollzugriff auch beim zweiten Versuch nicht rechtzeitig gestartet. Es wurde nichts ausgeführt. Warte kurz und sende die Nachricht erneut.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche konnte den Ordner für diese Aufgabe nicht vorbereiten.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex hat nicht bestätigt, dass es die angehängten Dateien erhalten hat. Prüfe die Antwort oder sende die Dateien erneut.",

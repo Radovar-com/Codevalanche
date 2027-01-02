@@ -2773,6 +2773,8 @@
   "studio.run.lastMessageNotSynced": "Umlayezo wakho wokugcina awukavumelaniswa neseva okwamanje. I-Codevalanche igcina ikhophi futhi izama futhi lapho uvula kabusha le ngxoxo.",
   "studio.runStatus.failureNoAnswer": "Imodeli iqede ngaphandle kokubhala impendulo, ngakho umsebenzi awuqedwanga. Zama futhi.",
   "studio.runStatus.failureCodexHome": "I-Codevalanche ayikwazanga ukuqinisekisa ifolda ye-Codex. Linda umzuzwana bese uzama futhi.",
+  "studio.runStatus.failureAgentStartTimedOut": "Ikhompyutha imatasa kakhulu, ngakho i-ejenti ayiqalanga ngesikhathi. Zama futhi.",
+  "studio.runStatus.failureAgentHelperStopped": "Uhlelo olusizayo lume ngesikhathi kuqalwa i-ejenti. Zama futhi.",
   "studio.runStatus.failureCodexGuardBusy": "I-PC imatasa kakhulu, ngakho isivikelo sokusula sokufinyelela okugcwele asiqalanga ngesikhathi, ngisho nangomzamo wesibili. Akukho okuqhutshiwe. Linda umzuzwana, bese uthumela umlayezo futhi.",
   "studio.runStatus.failureWorkspacePreparation": "I-Codevalanche ayikwazanga ukulungisa ifolda yalo msebenzi.",
   "studio.runStatus.failureAttachmentNotConfirmed": "I-Codex ayiqinisekisanga ukuthi iwatholile amafayela anamathiselwe. Hlola impendulo yayo, noma uthumele amafayela futhi.",

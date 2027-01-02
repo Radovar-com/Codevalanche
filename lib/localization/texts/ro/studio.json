@@ -2822,6 +2822,8 @@
   "studio.run.lastMessageNotSynced": "Ultimul tău mesaj nu s-a sincronizat încă cu serverul. Codevalanche păstrează o copie și reîncearcă atunci când redeschizi această conversație.",
   "studio.runStatus.failureNoAnswer": "Modelul a terminat fără să scrie un răspuns, așa că sarcina nu s-a încheiat. Încearcă din nou.",
   "studio.runStatus.failureCodexHome": "Codevalanche nu a putut verifica folderul Codex. Așteaptă puțin și încearcă din nou.",
+  "studio.runStatus.failureAgentStartTimedOut": "PC-ul este foarte ocupat, iar agentul nu a pornit la timp. Încearcă din nou.",
+  "studio.runStatus.failureAgentHelperStopped": "Programul ajutător s-a oprit în timp ce pornea agentul. Încearcă din nou.",
   "studio.runStatus.failureCodexGuardBusy": "PC-ul este foarte ocupat, iar protecția la ștergeri pentru acces complet nu a pornit la timp, nici la a doua încercare. Nu s-a rulat nimic. Așteaptă puțin, apoi trimite mesajul din nou.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche nu a putut pregăti folderul acestei sarcini.",
   "studio.runStatus.failureAttachmentNotConfirmed": "Codex nu a confirmat că a primit fișierele atașate. Verifică răspunsul sau trimite fișierele din nou.",

@@ -2969,6 +2969,8 @@
   "studio.run.lastMessageNotSynced": "لم تتم مزامنة آخر رسالة لك مع الخادم بعد. يحتفظ Codevalanche بنسخة منها ويعيد المحاولة عند إعادة فتح هذه المحادثة.",
   "studio.runStatus.failureNoAnswer": "انتهى النموذج دون أن يكتب إجابة، لذلك لم تكتمل المهمة. حاول مرة أخرى.",
   "studio.runStatus.failureCodexHome": "تعذّر على Codevalanche التحقق من مجلد Codex. انتظر قليلًا ثم أعد المحاولة.",
+  "studio.runStatus.failureAgentStartTimedOut": "الحاسوب مشغول جدًا، فلم يبدأ الوكيل في الوقت المحدد. حاول مرة أخرى.",
+  "studio.runStatus.failureAgentHelperStopped": "توقف البرنامج المساعد أثناء بدء تشغيل الوكيل. حاول مرة أخرى.",
   "studio.runStatus.failureCodexGuardBusy": "الكمبيوتر مشغول جدًا، لذلك لم تبدأ حماية الحذف الخاصة بالوصول الكامل في الوقت المناسب، حتى في المحاولة الثانية. لم يتم تشغيل أي شيء. انتظر قليلًا ثم أرسل الرسالة مجددًا.",
   "studio.runStatus.failureWorkspacePreparation": "تعذّر على Codevalanche تجهيز مجلد هذه المهمة.",
   "studio.runStatus.failureAttachmentNotConfirmed": "لم يؤكد Codex أنه استلم الملفات المرفقة. تحقّق من إجابته، أو أرسل الملفات مرة أخرى.",

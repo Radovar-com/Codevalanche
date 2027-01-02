@@ -6,6 +6,8 @@ mod delete_values;
 pub mod delete_scope;
 pub mod codex_delete_guard;
 pub mod heavy_commands;
+mod helper_start;
+pub use helper_start::{HELPER_EXITED, STILL_STARTING, START_TIMED_OUT};
 pub mod known_text;
 use rand::RngCore;
 use std::{
@@ -29,11 +31,10 @@ const HELD_OUTPUT_FRAMES: usize = 4096;
 /// only (`AgentProcess::end_direct_child`). Accepted only on a retained
 /// containment.
 pub const END_DIRECT_CHILD: u8 = 6;
-const HANDSHAKE: Duration = Duration::from_secs(15);
 /// How long a captured spawn may take before the host acknowledges it. The
 /// host prepares the turn first (custody, the undo snapshot, which stops on
 /// its own after 15 s, the write-safety baseline), so a large folder or a busy
-/// machine exceeds HANDSHAKE; a shorter wait failed it as `claude_spawn_failed`.
+/// machine takes longer than 15 s; a shorter wait failed it as `claude_spawn_failed`.
 const START_ACK: Duration = Duration::from_secs(120);
 pub use codevalanche_platform::bounded_probe::{ProbeError, ProbeOutput};
 /// Host implementation must acknowledge only a captured spawn_backend_process
@@ -217,6 +218,9 @@ impl AgentProcess {
         if before_setup.is_some() {
             match start_ack.recv_timeout(START_ACK) {
                 Ok(Ok(())) => {}
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    return Err(abandon_start(&cancel, supervised, helper_start::timed_out()));
+                }
                 _ => {
                     return Err(abandon_start(&cancel, supervised, io::Error::other(
                         "captured helper start was not acknowledged",
@@ -224,40 +228,7 @@ impl AgentProcess {
                 }
             }
         }
-        let connect = || -> io::Result<TcpStream> {
-            let deadline = Instant::now() + HANDSHAKE;
-            loop {
-                if supervised.is_finished() {
-                    return Err(io::Error::other("contained helper exited during handshake"));
-                }
-                if Instant::now() >= deadline {
-                    return Err(io::Error::new(
-                        io::ErrorKind::TimedOut,
-                        "contained helper handshake",
-                    ));
-                }
-                match listener.accept() {
-                    Ok((mut socket, peer)) if peer.ip().is_loopback() => {
-                        socket.set_nonblocking(false)?;
-                        socket.set_read_timeout(Some(Duration::from_millis(250)))?;
-                        let mut supplied = [0u8; 32];
-                        if socket.read_exact(&mut supplied).is_ok()
-                            && constant_time_eq(&token, &supplied)
-                        {
-                            socket.set_read_timeout(None)?;
-                            socket.set_nodelay(true)?;
-                            return Ok(socket);
-                        }
-                    }
-                    Ok(_) => {}
-                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                        thread::sleep(Duration::from_millis(5))
-                    }
-                    Err(e) => return Err(e),
-                }
-            }
-        };
-        let mut socket = match connect() {
+        let mut socket = match helper_start::helper_connection(&listener, &token, STILL_STARTING, || supervised.is_finished()) {
             Ok(s) => s,
             Err(e) => {
                 return Err(abandon_start(&cancel, supervised, e));
@@ -294,7 +265,7 @@ impl AgentProcess {
                 }
             };
         }
-        stop_on_error!(socket.set_read_timeout(Some(HANDSHAKE)));
+        stop_on_error!(socket.set_read_timeout(Some(STILL_STARTING)));
         let ready = read_frame(&mut socket);
         stop_on_error!(socket.set_read_timeout(None));
         match ready {
@@ -306,6 +277,10 @@ impl AgentProcess {
                     } else {
                         b"ready".as_slice()
                     } => {}
+            // A socket's read limit is `WouldBlock` on Unix and `TimedOut` on Windows.
+            Err(e) if matches!(e.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) => {
+                return Err(abandon_start(&cancel, supervised, helper_start::timed_out()));
+            }
             _ => {
                 return Err(abandon_start(&cancel, supervised, io::Error::other("contained target failed to start")));
             }
@@ -666,14 +641,13 @@ pub mod secret_stream;
 
 #[cfg(test)]
 mod start_ack_tests {
-    use super::{HANDSHAKE, START_ACK};
+    use super::START_ACK;
     use std::time::Duration;
 
     #[test]
     fn the_host_gets_longer_than_its_own_snapshot_budget_to_acknowledge_a_spawn() {
         // 1.1.32: the host's custody + undo snapshot (its own 15 s budget) + baseline
         // ran past the old 15 s wait and the first message failed as claude_spawn_failed.
-        assert!(START_ACK > HANDSHAKE);
         assert!(START_ACK >= Duration::from_secs(60));
     }
 }

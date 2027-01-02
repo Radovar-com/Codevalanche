@@ -75,8 +75,10 @@ mod tests {
     use super::*;
     use std::fs;
     fn directory() -> std::path::PathBuf {
+        /// Two tests that start in the same tick of the clock must not share one folder.
+        static FIXTURES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let suffix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let dir = std::env::temp_dir().join(format!("usage-transport-{}-{suffix}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("usage-transport-{}-{suffix}-{}", std::process::id(), FIXTURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
         fs::create_dir(&dir).unwrap();
         dir
     }
